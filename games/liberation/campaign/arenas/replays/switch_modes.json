@@ -1,0 +1,35 @@
+{
+  "frames": 203,
+  "p1": [
+    {"frame": 70, "buttons": ["select"]},
+    {"frame": 71, "buttons": []},
+    {"frame": 80, "buttons": ["up"]},
+    {"frame": 81, "buttons": []},
+    {"frame": 90, "buttons": ["down"]},
+    {"frame": 91, "buttons": []},
+    {"frame": 100, "buttons": ["down"]},
+    {"frame": 101, "buttons": []},
+    {"frame": 110, "buttons": ["select"]},
+    {"frame": 111, "buttons": []},
+    {"frame": 120, "buttons": ["down"]},
+    {"frame": 121, "buttons": []},
+    {"frame": 130, "buttons": ["down"]},
+    {"frame": 131, "buttons": []},
+    {"frame": 150, "buttons": ["r", "start"]},
+    {"frame": 151, "buttons": []}
+  ],
+  "p2": [
+    {"frame": 150, "buttons": ["start"]},
+    {"frame": 151, "buttons": []}
+  ],
+  "checks": [
+    {"frame": 74, "state": {"title": 1, "tour_choice": 0, "route_choice": 1, "run_mode": 0}},
+    {"frame": 84, "state": {"title": 1, "tour_choice": 2, "route_choice": 0, "run_mode": 0}},
+    {"frame": 94, "state": {"title": 1, "tour_choice": 0, "route_choice": 0, "run_mode": 0}},
+    {"frame": 104, "state": {"title": 1, "tour_choice": 1, "route_choice": 0, "run_mode": 0}},
+    {"frame": 114, "state": {"title": 1, "tour_choice": 0, "route_choice": 1, "run_mode": 0}},
+    {"frame": 124, "state": {"title": 1, "tour_choice": 1, "route_choice": 0, "run_mode": 0}},
+    {"frame": 134, "state": {"title": 1, "tour_choice": 2, "route_choice": 0, "run_mode": 0}},
+    {"frame": 198, "state": {"title": 0, "practice": 0, "difficulty": 2, "players": 2, "run_mode": 2, "tour_choice": 0, "route_choice": 0, "run_points": 0, "district_no": 1, "camera": 4608, "blast_count": 5, "remaining1": 180}}
+  ]
+}

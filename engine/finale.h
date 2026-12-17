@@ -38,6 +38,9 @@ u16 component_flash, component_dirty, stun;
 #endif
 #ifdef HAS_ASSAULT
 #include "assault.h"
+#ifdef HAS_SEQUENCE
+#include "sequence.h"
+#endif
 #endif
 
 static void start_boss(void) {
@@ -57,6 +60,9 @@ static void start_boss(void) {
 #endif
 #ifdef HAS_ASSAULT
     reset_attack();
+#ifdef HAS_SEQUENCE
+    seq_action = seq_index = seq_period = 0;
+#endif
     if (ATTACK_KIND == DIVE)
         height_b = 44;
 #endif
@@ -128,7 +134,11 @@ static void arena_actor(u16 i) {
 #endif
     move_actor(p, pad_keys[i]);
 #ifdef HAS_ASSAULT
-    if (ATTACK_KIND == DIVE || ATTACK_KIND == SURGE) {
+    if (ATTACK_KIND == DIVE || ATTACK_KIND == SURGE
+#ifdef HAS_SEQUENCE
+        || (ATTACK_KIND == SEQUENCE && seq_action != SEQ_RAM && seq_action != SEQ_PUSH)
+#endif
+    ) {
         if (depth >= 10 && p->grounded && !(ticks & 1))
             p->x--;
         if (p->x > ARENA + bx - 18)
@@ -185,7 +195,11 @@ static void arena_actor(u16 i) {
     if (s->x < ARENA || s->x >= DISTANCE)
         s->speed = 0;
 #ifdef HAS_ASSAULT
-    else if (ATTACK_KIND == DIVE && intercept_trooper(s))
+    else if ((ATTACK_KIND == DIVE
+#ifdef HAS_SEQUENCE
+              || (ATTACK_KIND == SEQUENCE && seq_action == SEQ_TROOPS)
+#endif
+             ) && intercept_trooper(s))
         return;
 #endif
     else if (s->x >= ARENA + bx + 14 && s->x < ARENA + bx + 90 &&
@@ -231,6 +245,14 @@ static void arena_actor(u16 i) {
                     bonus += 500;
                 }
                 /* Cancel a charge so it cannot resume on top of a player. */
+#ifdef HAS_SEQUENCE
+                if (ATTACK_KIND == SEQUENCE) {
+                    height_b = 0;
+                    boss = STALL;
+                    clock_b = 0;
+                    costume(2);
+                } else
+#endif
                 if (boss == RUSH
 #ifdef HAS_ASSAULT
                     && ATTACK_KIND != DIVE && ATTACK_KIND != SURGE
@@ -310,11 +332,30 @@ static void boss_step(void) {
             arena_actor(1);
         if (stun)
             stun--;
+#ifdef HAS_SEQUENCE
+        if (!stun && ATTACK_KIND == SEQUENCE && boss < WRECK)
+            sequence_begin();
+#endif
         return;
     }
 #endif
     clock_b++;
 #ifdef HAS_ASSAULT
+#ifdef HAS_SEQUENCE
+    if (ATTACK_KIND == SEQUENCE && boss >= BELL && boss <= BACK) {
+        sequence_step();
+        arena_actor(0);
+        if (active == 2)
+            arena_actor(1);
+        if (seq_action == SEQ_TROOPS)
+            check_volley();
+        else
+            sequence_contact();
+        if (drop)
+            hazard();
+        return;
+    }
+#endif
     if (ATTACK_KIND && boss >= BELL && boss <= BACK) {
 #ifdef HAS_CHARGE
         if (ATTACK_KIND == CHARGE)
@@ -352,6 +393,10 @@ static void boss_step(void) {
         if (part == 6)
             bx -= 2;
         if (bx == 160) {
+#ifdef HAS_SEQUENCE
+            if (ATTACK_KIND == SEQUENCE)
+                sequence_begin();
+#endif
 #ifdef HAS_CHARGE
             if (ATTACK_KIND == CHARGE)
                 charge_begin(0);
@@ -478,6 +523,9 @@ static void commit_boss(void) {
 
 static void draw_boss(void) {
     s16 y = FLOOR - 64, x = bx;
+#ifdef HAS_SEQUENCE
+    s16 shell_x;
+#endif
     u16 pal = 2;
 #ifdef HAS_CONVOY
     y -= height_b;
@@ -508,6 +556,11 @@ static void draw_boss(void) {
     if (boss == DONE || skin == 4 || (boss == ENTER && part < 6))
         y = 224;
 #ifdef HAS_ASSAULT
+#ifdef HAS_SEQUENCE
+    if (ATTACK_KIND == SEQUENCE)
+        draw_sequence();
+    else
+#endif
 #ifdef HAS_CHARGE
     if (ATTACK_KIND == CHARGE)
         draw_charge();
@@ -536,10 +589,30 @@ static void draw_boss(void) {
 #endif
     if (boss == WRECK && clock_b < 70)
         y = FLOOR - 22 - (clock_b & 31);
+#ifdef HAS_SEQUENCE
+    if (ATTACK_KIND == SEQUENCE && (boss == RUSH || boss == BELL)) {
+        if (seq_action == SEQ_STOMP)
+            y = FLOOR - height_b - 12;
+        else if (y != 224 && (seq_action == SEQ_BURST || seq_action == SEQ_PULSE))
+            y = FLOOR - 40;
+        else if (y != 224 && (seq_action == SEQ_VENT || seq_action == SEQ_SHELL))
+            y = FLOOR - 54;
+    }
+#endif
     sprite(25, x + 9, y, ICON + 19, 4, 0);
     sprite(35, target - 4, drop ? FLOOR - 6 : 224, ICON + 2, 4, 0);
     y = drop ? FLOOR - 8 - drop_height[drop] : 224;
+#ifdef HAS_SEQUENCE
+    if (ATTACK_KIND == SEQUENCE && drop && drop < 33) {
+        /* The reticle stays locked while the shell crosses the arena. */
+        shell_x = target + (((bx - (s16)target) * (33 - (s16)drop)) >> 5);
+        y -= 33 - drop;
+    } else
+        shell_x = target;
+    sprite(36, shell_x - 4, y, ICON + 18, 4, 0);
+#else
     sprite(36, target - 4, y, ICON + 18, 4, 0);
+#endif
 #ifdef HAS_COMPONENT
     if (component_flash)
         sprite(37, x + 12, FLOOR - height_b - 46, ICON + 19, 4, 0);

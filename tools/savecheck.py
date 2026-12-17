@@ -48,7 +48,7 @@ def expected(saved, players):
                 difficulty=saved[9] if saved else 0)
 
 
-def capture(rom, case, address, folder):
+def capture(rom, case, address, folder, gallery=False):
     # The emulator observes MVN once per byte, before the corresponding
     # store. The exported battery file supplies the final post-write image.
     initial, final = folder / "empty.srm", folder / "final.srm"
@@ -56,9 +56,52 @@ def capture(rom, case, address, folder):
     state = folder / "writes.json"
     run([LUNA, "state", rom, "--until-frame", str(case["frames"]), "--no-render",
          "--srm-in", initial, "--srm-out", final, "--out", state,
-         "--peek-at", address, "--peek", "70:0000:20", "--peek-at-out", folder/"writes.csv",
+         "--peek-at", address, "--peek", "70:0000:4c" if gallery else "70:0000:20", "--peek-at-out", folder/"writes.csv",
          *inputs(case)], timeout=120+case["frames"]//30)
     return json.loads(state.read_text()).get("peek_hits", []), final.read_bytes()
+
+
+def garage_writes(trace, initial=0):
+    """Locate each first boarding from the update trace, independently of SRAM."""
+    mask = initial
+    for frame, state in trace.items():
+        now = state["garage_mask"]
+        if mask == now:
+            continue
+        bit = now ^ mask
+        if (bit & mask or bit & (bit - 1) or now > 63 or state["practice"]
+                or state["run_mode"] or not state["driver"]):
+            raise ValueError(f"invalid vehicle unlock at frame {frame}")
+        mask = now
+        yield frame, bit.bit_length()-1
+
+
+def garage_image(image, writes):
+    data = bytearray(image)
+    for _, model in writes:
+        data[64+model*2:66+model*2] = bytes([81+model, 174-model])
+    return bytes(data)
+
+
+def separate_garage(hits, final, trace):
+    """Validate both stores for each new ride, keeping journal probes in order."""
+    writes = list(garage_writes(trace))
+    remaining = [(f, 64+model*2+j, v) for f, model in writes
+                 for j, v in enumerate((81+model, 174-model))]
+    expected = bytearray(BLANK[32:76])
+    journal = []
+    for hit in hits:
+        data = bytes.fromhex(hit["peeks"][0]["bytes_hex"])
+        if data[32:] != expected:
+            raise ValueError("unexpected garage or score record before SRAM write")
+        if remaining and hit["frame"] in (remaining[0][0]-1, remaining[0][0]):
+            _, offset, value = remaining.pop(0)
+            expected[offset-32] = value
+        else:
+            journal.append(dict(hit, peeks=[dict(bytes_hex=data[:32].hex())]))
+    if remaining or final[32:] != garage_image(BLANK, writes)[32:]:
+        raise ValueError("incomplete garage writes or damaged battery")
+    return journal, final[:32] + BLANK[32:], writes
 
 
 def transactions(hits, final, clears, levels, counts):
@@ -152,8 +195,12 @@ def verify(rom, archive, report, case, full):
     failures, records = [], []
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp)
-        hits, final = capture(rom, case, address, folder)
-        for i, (prior, goal, images) in enumerate(transactions(hits, final, clears, levels, counts)):
+        gallery = "gallery" in report["campaign"]
+        hits, final = capture(rom, case, address, folder, gallery)
+        journal, writes = final, []
+        if gallery:
+            hits, journal, writes = separate_garage(hits, final, trace)
+        for i, (prior, goal, images) in enumerate(transactions(hits, journal, clears, levels, counts)):
             players = clears[i]["players"]
             failed = []
             for n, image in enumerate(images):
@@ -172,5 +219,6 @@ def verify(rom, archive, report, case, full):
                 input_sha256=digest(case), probe=address, sram_sha256=hashlib.sha256(final).hexdigest(),
                 replay={k:route[k] for k in ("updates","checks","skipped","max_wait_scanline",
                                              "peak_pcm","sprites","journey")},
+                **(dict(garage_writes=writes) if gallery else {}),
                 checkpoints=records, checkpoint_boots=len(hits)+len(records),
                 fixtures=[name for name, _, _ in fixtures(counts)], failures=failures)

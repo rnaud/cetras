@@ -37,7 +37,9 @@ static void reset_wall(void);
 #ifdef SIGNALS_SIZE
 u16 front_kind;
 #endif
-#ifdef SCORECARDS_SIZE
+#ifdef GPANEL_SIZE
+u16 telemetry[197];
+#elif defined(SCORECARDS_SIZE)
 u16 telemetry[190];
 #elif defined(SIGNALS_SIZE)
 u16 telemetry[183];
@@ -356,6 +358,9 @@ static void spawn(Actor *p, s16 x) {
 
 #ifdef HAS_VEHICLE
 static void move_actor(Actor *p, u16 pad);
+#ifdef GPANEL_SIZE
+static void garage_add(void);
+#endif
 #include "vehicle.h"
 #endif
 #ifdef SIGNALS_SIZE
@@ -695,6 +700,9 @@ static void interact(Actor *p) {
 
 #ifdef HAS_PATROL
 #include "patrol.h"
+#endif
+#ifdef GPANEL_SIZE
+#include "gallery.h"
 #endif
 static void encounter(void) {
 #ifdef HAS_PATROL
@@ -1036,6 +1044,12 @@ static void step(void) {
     if (title) {
 #if defined(HAS_CAMPAIGN) && defined(HAS_CONVOY)
 #ifdef SCORECARDS_SIZE
+#ifdef GPANEL_SIZE
+        if (gallery_entry || ((press & KEY_A) && !(press & KEY_START))) {
+            gallery_input(press);
+            return;
+        }
+#endif
         if ((press & (KEY_DOWN | KEY_UP)) && !(press & KEY_START)) {
             tour_choice = (tour_choice + ((press & KEY_DOWN) ? 1 : 2)) % 3;
             route_choice = 0;
@@ -2174,6 +2188,47 @@ static void commit_poses(void) {
 }
 #endif
 
+#ifdef BANNER_SIZE
+/* The illustration borrows the BG1 ring and left tilemap while on the
+ * title. Use the existing forced-blank street reload on a direct Start. */
+#define MENU_ADDR (INTRO_ADDR + 6 * 32)
+static u16 banner_phase, cursor_tick;
+static void commit_banner(void) {
+    if (!banner_phase) {
+        setScreenOff();
+        setMainScreen(0x05);
+        dmaCopyVram(ct_banner, STREET_ADDR, BANNER_SIZE / 2);
+        banner_phase = 1;
+    } else if (banner_phase == 1) {
+        dmaCopyVram(ct_banner + BANNER_SIZE / 2, STREET_ADDR + BANNER_SIZE / 4, BANNER_SIZE / 2);
+        dmaCopyVram(ct_bannermap, STREETMAP_ADDR, BANNERMAP_SIZE);
+        dmaCopyCGram(ct_bannerpal, 0, BANNERPAL_SIZE);
+        banner_phase = 2;
+    } else if (banner_phase == 2) {
+        resume_screen();
+        banner_phase = 3;
+        cursor_tick = 0;
+    } else {
+        /* Slide the cursors without blinking the letters or changing the
+         * seven illustration palettes. The menu strip owns the gaps. */
+        u16 offset = (cursor_tick++ >> 3) & 7;
+        if (offset > 3)
+            offset = 7 - offset;
+        REG_VMAIN = 0x80;
+        REG_VMADDL = (MENU_ADDR + 9*32 + 4) & 255;
+        REG_VMADDH = (MENU_ADDR + 9*32 + 4) >> 8;
+        REG_VMDATAL = 13 + offset;
+        REG_VMDATAH = 0x24;
+        REG_VMADDL = (MENU_ADDR + 9*32 + 27) & 255;
+        REG_VMADDH = (MENU_ADDR + 9*32 + 27) >> 8;
+        REG_VMDATAL = 13 + offset;
+        REG_VMDATAH = 0x64;
+    }
+}
+#else
+#define MENU_ADDR INTRO_ADDR
+#endif
+
 static void commit_scroll(void) {
     u16 next_label;
 #if defined(HAS_CAMPAIGN) && defined(HAS_CONVOY)
@@ -2188,8 +2243,13 @@ static void commit_scroll(void) {
         REG_VMADDH = (HUDMAP_ADDR + 32 + 28) >> 8;
         REG_VMDATAL = 48 + blasts;
         REG_VMDATAH = 0x24;
+#ifdef BANNER_SIZE
+        REG_VMDATAL = shield_active ? 114 : 127;
+        REG_VMDATAH = 0x24;
+#else
         REG_VMDATAL = shield_active ? 88 : 0;
         REG_VMDATAH = 0x24;
+#endif
         shield_dirty = 0;
     }
 #endif
@@ -2197,34 +2257,48 @@ static void commit_scroll(void) {
 #ifdef CHOICES_SIZE
 #ifdef SCORECARDS_SIZE
         if (tour_choice) {
-            dmaCopyVram(ct_choices + (TOTAL_DISTRICTS + tour_choice) * 192, INTRO_ADDR + 9 * 32, 192);
-            display_points(INTRO_ADDR + 11*32 + 16, 5, 0x20);
+            dmaCopyVram(ct_choices + (TOTAL_DISTRICTS + tour_choice) * 192, MENU_ADDR + 9 * 32, 192);
+            display_points(MENU_ADDR + 11*32 + 16, 5, 0x20);
         } else
 #endif
-            dmaCopyVram(ct_choices + route_choice * 192, INTRO_ADDR + 9 * 32, 192);
+            dmaCopyVram(ct_choices + route_choice * 192, MENU_ADDR + 9 * 32, 192);
         if (route_dirty == 2) {
             /* Only validated journal entries index the saved district,
              * difficulty and card masks. Album cells use the results font. */
             if (saved_game) {
                 u8 *save = journal[journal_slot];
                 u16 row = 1 + (save[5] - 1) * 3 + save[9];
-                dmaCopyVram(ct_saves + row * 192, INTRO_ADDR + 13 * 32, 192);
-                dmaCopyVram(ct_albumrow + (save[7] << 4), INTRO_ADDR + 15 * 32 + 20, 16);
+                dmaCopyVram(ct_saves + row * 192, MENU_ADDR + 13 * 32, 192);
+                dmaCopyVram(ct_albumrow + (save[7] << 4), MENU_ADDR + 15 * 32 + 20, 16);
             } else
-                dmaCopyVram(ct_saves, INTRO_ADDR + 13 * 32, 192);
+                dmaCopyVram(ct_saves, MENU_ADDR + 13 * 32, 192);
         }
 #else
         REG_VMAIN = 0x80;
 #ifdef PV
-        REG_VMADDLH = INTRO_ADDR + 21 * 32 + 25;
+        REG_VMADDLH = MENU_ADDR + 21 * 32 + 25;
 #else
-        REG_VMADDL = (INTRO_ADDR + 21 * 32 + 25) & 255;
-        REG_VMADDH = (INTRO_ADDR + 21 * 32 + 25) >> 8;
+        REG_VMADDL = (MENU_ADDR + 21 * 32 + 25) & 255;
+        REG_VMADDH = (MENU_ADDR + 21 * 32 + 25) >> 8;
 #endif
         REG_VMDATAL = route_choice ? 48 + route_choice : 45;
         REG_VMDATAH = 0x24;
 #endif
         route_dirty = 0;
+    }
+#endif
+#ifdef BANNER_SIZE
+    if (title) {
+        reload = blanked = 0;
+        commit_banner();
+        return;
+    }
+    if (banner_phase) {
+        setScreenOff();
+        setMainScreen(0x17);
+        dmaCopyCGram(ct_colors, 0, BANNERPAL_SIZE);
+        reload = 1;
+        banner_phase = 0;
     }
 #endif
     if (blanked == 1) {
@@ -2403,6 +2477,9 @@ int main(void) {
 #ifdef SCORECARDS_SIZE
     run_mode = tour_choice = run_end = score_dirty = shield_dirty = score_saved = run_points = 0;
     read_records();
+#ifdef GPANEL_SIZE
+    garage_read();
+#endif
 #endif
 #ifdef HAS_PROGRESS
     read_progress();
@@ -2437,6 +2514,9 @@ int main(void) {
     patrol_drawn = 0;
 #endif
     show_title();
+#ifdef BANNER_SIZE
+    banner_phase = 0;
+#endif
 #ifdef HAS_MOTION
     loaded[0] = loaded[1] = 12;
 #ifdef HAS_ACTIONS
@@ -2483,6 +2563,17 @@ int main(void) {
             }
 #endif
         }
+#ifdef GPANEL_SIZE
+        if (gallery_entry) {
+            gallery_prepare();
+            campaign_state();
+            while (REG_HVBJOY & 0x80) {
+            }
+            ct_game_wait();
+            gallery_commit();
+            continue;
+        }
+#endif
         if (load_phase) {
             change_district();
             continue;

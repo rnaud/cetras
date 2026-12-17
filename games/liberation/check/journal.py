@@ -53,6 +53,10 @@ def leg(route, n, clears):
     return case
 
 
+def menu_start(rom):
+    return 15 if " ct_banner\n" in rom.with_suffix(".sym").read_text() else 9
+
+
 def title(rom, out, label, image, district, album, difficulty=0, choice=0):
     """Check displayed text and palette bits independently of the generated strips."""
     with tempfile.TemporaryDirectory() as tmp:
@@ -63,21 +67,28 @@ def title(rom, out, label, image, district, album, difficulty=0, choice=0):
         png = out / f"{label}.png"
         run([LUNA, "state", rom, "--until-frame", "92", "--srm-in", folder / "in.srm",
              "--srm-out", folder / "out.srm", "--screenshot", png, *pad,
-             "--peek", f"VRAM:{VRAM['intro']+9*32:x}:1c0", "--out", folder / "state.json"])
+             "--peek", f"VRAM:{VRAM['intro']+menu_start(rom)*32:x}:1c0", "--out", folder / "state.json"])
         require((folder / "out.srm").read_bytes() == image, "title changed the battery")
         raw = bytes.fromhex(json.loads((folder / "state.json").read_text())["peeks"][0]["bytes_hex"])
     words = struct.unpack("<224H", raw)
     rows = []
+    illustrated = menu_start(rom) == 15
     for i in (0, 1, 2, 4, 5, 6):
         text = ""
         for word in words[i*32+3:i*32+29]:
             tile = word & 1023
+            if illustrated and tile in (3,7,13,14,15,16):
+                continue
             require(tile == 44 or 91 <= tile <= 127, f"{label}: invalid panel glyph {tile}")
             text += "." if tile == 44 else PANEL_CHARS[tile-91]
         rows.append(" ".join(text.split()))
     expected = [f"START PRACTICE {choice}" if choice else "START NEW STORY",
                 NAMES[choice-1 if choice else 0], "L RESISTANCE R VETERAN"]
-    if not district:
+    if illustrated and not choice:
+        expected[1] = ""
+    if not district and illustrated:
+        expected += ["", "P2 START TO JOIN", ""]
+    elif not district:
         expected += ["NO SAVED STORY", "CLEAR A DISTRICT TO SAVE", "ONE POSTCARD PER DISTRICT"]
     else:
         mode = ["NORMAL", "RESISTANCE", "VETERAN"][difficulty]

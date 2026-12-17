@@ -1,0 +1,11 @@
+{
+  "model": "gemini-nano-banana-3",
+  "ratio": "21:9",
+  "target": [
+    256,
+    112
+  ],
+  "prompt": "Create ONE spectacular original late 1980s Japanese arcade cabinet title graphic for the historical run-and-gun game LIBÉRATION, Paris 1944. This is the wide illustrated masthead, not the whole game interface. Exact composition for a very small 256 x 112 pixel area, wide 21:9, absolutely full bleed. Authentic detailed hand-placed 16-bit PIXEL ART, chunky clusters, bold hard-edged stair-step pixels, limited 32-color arcade palette, no blurry outlines or airbrush. The attached sprite sheet is reference for the two characters only. Draw TWO enormous heroic anime pixel art head-and-shoulder portraits, charismatic adult French resistance fighters looking in opposite directions. On far left third handsome brown-haired man in navy beret with a tiny tricolour badge and brown leather jacket looking up and left; on far right third brown-haired woman with hair whipping in wind and crimson red beret and tan jacket looking up right. Big determined expressive eyes, beautiful hot peach sunset rim light. Top middle behind them iconic black Eiffel tower silhouette in front of a blazing golden sun, dramatic orange clouds against royal purple and indigo evening with two tiny fighter planes. In the FOREGROUND across the LOWER half, in front of their shoulders BELOW their eyes, dominate the whole width with the exact single word 'LIBÉRATION' in huge readable hand-lettered slanted block capitals, shiny pale yellow to molten orange and red horizontal bands, white bevel highlights and thick dark navy 3D extruded shadows, blue white red French speed stripes behind the word. Make the letter shapes simple and very bold and fill 88 percent of width. Underneath it the only other text 'PARIS 1944' in small chunky spaced WHITE capitals, centered on deep ink navy with a short red rule on either side. Dark midnight navy at bottom edge so it can fade into a dark menu below. Keep all lettering visible within margins. No watermark, no framing, no border, no additional words, no other people, no menus or UI or controls, no sprite sheet. A single iconic 1989 arcade game title image.",
+  "reference_sha256": "1dee7f154a2282e692cb34e46272d1028d8d6b972c4edad6e41aa896a0cd6bee",
+  "sha256": "26e256876fe708a03ed5d48c847b5b880da4199d7d6698ac73edd7b44b6a24af"
+}

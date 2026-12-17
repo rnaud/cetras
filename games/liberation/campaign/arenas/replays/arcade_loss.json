@@ -1,0 +1,37 @@
+{
+  "frames": 739,
+  "p1": [
+    {"frame": 70, "buttons": ["down"]},
+    {"frame": 71, "buttons": []},
+    {"frame": 100, "buttons": ["start", "right"]},
+    {"frame": 123, "buttons": ["right"]},
+    {"frame": 265, "buttons": ["y", "right"]},
+    {"frame": 276, "buttons": []},
+    {"frame": 346, "buttons": ["start"]},
+    {"frame": 347, "buttons": []},
+    {"frame": 406, "buttons": ["start"]},
+    {"frame": 407, "buttons": []},
+    {"frame": 647, "buttons": []},
+    {"frame": 693, "buttons": ["start"]},
+    {"frame": 694, "buttons": []},
+    {"frame": 725, "buttons": ["down"]},
+    {"frame": 726, "buttons": []}
+  ],
+  "p2": [],
+  "checks": [
+    {"frame": 91, "state": {"tour_choice": 1}},
+    {"frame": 121, "state": {"run_mode": 1, "loading": 21}},
+    {"frame": 347, "state": {"front_no": 1, "front_kind": 3, "front_wave": 1, "front_goal": 4, "front_time": 70, "front_lives": 3, "front_hits": 0, "front_kills": 0, "front_done": 0, "front_faults": 0, "front_owner": 0, "front_target": 230, "front_partner": 26, "front_shots": 1, "street_camera": 256, "street_x1": 346, "hearts": 3, "paused": 1, "bonus": 0}},
+    {"frame": 377, "state": {"front_no": 1, "front_kind": 3, "front_wave": 1, "front_goal": 4, "front_time": 70, "front_lives": 3, "front_hits": 0, "front_kills": 0, "front_done": 0, "front_faults": 0, "front_owner": 0, "front_target": 230, "front_partner": 26, "front_shots": 1, "street_camera": 256, "street_x1": 346, "hearts": 3, "paused": 1, "bonus": 0, "hud_prompt": "PAUSED"}},
+    {"frame": 406, "state": {"front_no": 1, "front_kind": 3, "front_wave": 1, "front_goal": 4, "front_time": 70, "front_lives": 3, "front_hits": 0, "front_kills": 0, "front_done": 0, "front_faults": 0, "front_owner": 0, "front_target": 230, "front_partner": 26, "front_shots": 1, "street_camera": 256, "street_x1": 346, "hearts": 3, "paused": 1, "bonus": 0}},
+    {"frame": 407, "state": {"front_no": 1, "front_kind": 3, "front_wave": 1, "front_goal": 4, "front_time": 70, "front_lives": 3, "front_hits": 0, "front_kills": 0, "front_done": 0, "front_faults": 0, "front_owner": 0, "front_target": 230, "front_partner": 26, "front_shots": 1, "street_camera": 256, "street_x1": 346, "hearts": 3, "paused": 0, "bonus": 0}},
+    {"frame": 443, "state": {"front_no": 1, "front_kind": 3, "front_wave": 1, "front_goal": 4, "front_time": 106, "front_lives": 3, "front_hits": 0, "front_kills": 0, "front_done": 0, "front_faults": 0, "front_owner": 0, "front_target": 230, "front_partner": 26, "front_shots": 1, "street_camera": 256, "street_x1": 346, "hearts": 3, "paused": 0, "bonus": 0}},
+    {"frame": 444, "state": {"front_no": 1, "front_kind": 3, "front_wave": 1, "front_goal": 4, "front_time": 107, "front_lives": 2, "front_hits": 1, "front_kills": 0, "front_done": 0, "front_faults": 0, "front_owner": 0, "front_target": 230, "front_partner": 26, "front_shots": 1, "street_camera": 256, "street_x1": 346, "hearts": 3, "paused": 0, "bonus": 0}},
+    {"frame": 533, "state": {"front_no": 1, "front_kind": 3, "front_wave": 1, "front_goal": 4, "front_time": 196, "front_lives": 2, "front_hits": 1, "front_kills": 0, "front_done": 0, "front_faults": 0, "front_owner": 0, "front_target": 230, "front_partner": 26, "front_shots": 3, "street_camera": 256, "street_x1": 346, "hearts": 3, "paused": 0, "bonus": 0}},
+    {"frame": 534, "state": {"front_no": 1, "front_kind": 3, "front_wave": 1, "front_goal": 4, "front_time": 197, "front_lives": 1, "front_hits": 2, "front_kills": 0, "front_done": 0, "front_faults": 0, "front_owner": 0, "front_target": 230, "front_partner": 26, "front_shots": 3, "street_camera": 256, "street_x1": 346, "hearts": 3, "paused": 0, "bonus": 0}},
+    {"frame": 642, "state": {"front_no": 1, "front_kind": 3, "front_wave": 1, "front_goal": 4, "front_time": 305, "front_lives": 1, "front_hits": 2, "front_kills": 0, "front_done": 0, "front_faults": 0, "front_owner": 0, "front_target": 230, "front_partner": 26, "front_shots": 5, "street_camera": 256, "street_x1": 346, "hearts": 3, "paused": 0, "bonus": 0}},
+    {"frame": 643, "state": {"front_no": 1, "front_kind": 3, "front_wave": 1, "front_goal": 4, "front_time": 306, "front_lives": 0, "front_hits": 3, "front_kills": 0, "front_done": 0, "front_faults": 1, "front_owner": 0, "front_target": 230, "front_partner": 26, "front_shots": 5, "street_camera": 256, "street_x1": 346, "hearts": 3, "paused": 0, "bonus": 0}},
+    {"frame": 651, "state": {"run_mode": 1, "run_end": 1, "score_saved": 0}},
+    {"frame": 734, "state": {"title": 1, "players": 1, "tour_choice": 1, "run_mode": 0, "run_points": 0, "completed": 0, "album": 0}}
+  ]
+}

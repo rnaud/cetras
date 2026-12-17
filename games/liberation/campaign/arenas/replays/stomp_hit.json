@@ -1,0 +1,39 @@
+{
+  "frames": 1786,
+  "p1": [
+    {"frame": 100, "buttons": ["select"]},
+    {"frame": 101, "buttons": []},
+    {"frame": 102, "buttons": ["select"]},
+    {"frame": 103, "buttons": []},
+    {"frame": 104, "buttons": ["select"]},
+    {"frame": 105, "buttons": []},
+    {"frame": 106, "buttons": ["select"]},
+    {"frame": 107, "buttons": []},
+    {"frame": 108, "buttons": ["select"]},
+    {"frame": 109, "buttons": []},
+    {"frame": 110, "buttons": ["select"]},
+    {"frame": 111, "buttons": []},
+    {"frame": 112, "buttons": ["select"]},
+    {"frame": 113, "buttons": []},
+    {"frame": 114, "buttons": ["start"]},
+    {"frame": 115, "buttons": []},
+    {"frame": 135, "buttons": ["y", "right"]},
+    {"frame": 644, "buttons": ["b", "y", "right"]},
+    {"frame": 645, "buttons": ["y", "right"]},
+    {"frame": 817, "buttons": ["down"]},
+    {"frame": 818, "buttons": ["y", "right"]},
+    {"frame": 1521, "buttons": ["l"]},
+    {"frame": 1522, "buttons": ["down"]},
+    {"frame": 1523, "buttons": ["y", "right"]},
+    {"frame": 1606, "buttons": ["right"]}
+  ],
+  "p2": [],
+  "checks": [
+    {"frame": 1606, "state": {"boss": 1, "practice": 1, "district_no": 7}},
+    {"frame": 1673, "state": {"boss": 2, "hud_prompt": "JUMP WAVE", "hearts": 2, "arena_hits": 0}},
+    {"frame": 1714, "state": {"boss": 3, "hearts": 2, "attack_clock": 55, "arena_hits": 0, "hud_prompt": "JUMP WAVE", "volley_x": 138}},
+    {"frame": 1715, "state": {"boss": 3, "hearts": 1, "attack_clock": 56, "arena_hits": 1, "hud_prompt": "JUMP WAVE", "volley_x": 0}},
+    {"frame": 1720, "state": {"hearts": 1, "arena_hits": 1}},
+    {"frame": 1784, "state": {"boss": 4, "hearts": 1, "arena_hits": 1, "attack_clock": 125, "volley_count": 1, "hud_prompt": "OPEN FIRE"}}
+  ]
+}

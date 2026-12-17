@@ -131,6 +131,8 @@ def check_campaign_probes(rom, bundle):
         end = "front_owner"
     if "scorecards" in bundle.payload:
         end = "score_saved"
+    if "gpanel" in bundle.payload:
+        end = "gallery_dma"
     require(symbols(rom)[-1] == FIELDS.index(end) + 1, "missing campaign telemetry")
 
 
@@ -236,7 +238,10 @@ def check_journey(progress, first, last, plan, stages):
             selection = loads[pos]
             choice = selection["selection"]
             rush = choice == "rush"
-            if choice in ("arcade", "rush", "title"):
+            if choice == "gallery":
+                require(plan.get("gallery") and not challenge and selection["destination"] == 1
+                        and selection["players"] == 1, "invalid gallery return")
+            elif choice in ("arcade", "rush", "title"):
                 require(tour and selection["destination"] == 1 and
                         (choice == "title") == challenge, "invalid tour selection")
                 challenge = choice != "title"

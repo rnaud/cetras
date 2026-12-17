@@ -129,7 +129,9 @@ def describe(game, blobs, district):
         if "attack" in game["finale"]:
             style = game["finale"]["attack"]
             result["finale"]["attack"] = dict(
-                style=style, warnings_bytes=144, phases=3, additional_vram_bytes=0,
+                style=style, warnings_bytes=144,
+                phases=len(game["finale"]["cycles"]) if style == "sequence" else 3,
+                additional_vram_bytes=0,
                 arena_slots=[43, 44] if style in ("surge", "charge") else list(range(43, 52)),
                 hdma=dict(channel=5, mode=1, registers=["CGADSUB", "COLDATA"], table_bytes=19)
                 if style == "surge" and "trafficflash" in blobs else None,

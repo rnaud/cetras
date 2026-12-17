@@ -199,8 +199,14 @@ SCHEMA["properties"]["finale"]["properties"]["component"] = obj(
     atlas=ART, frame=string("^[a-z0-9_]{1,48}$"), hp=number(1, 32), stun=number(12, 180)
 )
 COUNTERS = ("shell", "high", "low", "double", "double_drop")
+# Minimum periods include the last projectile's travel to the left edge.
+# Index in this order is the cartridge opcode in engine/sequence.h.
+ARENA_PERIOD = dict(ram=160, burst=120, shell=86, troops=324, push=104,
+                    stomp=132, pulse=146, vent=132)
 SCHEMA["properties"]["finale"]["properties"].update(
-    attack={"enum": ["dive", "surge", "charge"]},
+    attack={"enum": ["dive", "surge", "charge", "sequence"]},
+    cycles=array(obj(percent=number(1, 100), moves=array(obj(
+        action={"enum": list(ARENA_PERIOD)}, period=number(1, 360)), 1, 5)), 1, 3),
     pattern=array(obj(bell=number(36, 100), stall=number(30, 90),
                       reverse=number(72, 120), counter={"enum": list(COUNTERS)}), 3, 3),
 )
@@ -355,6 +361,7 @@ FIELDS += "part_hp part_stun part_hits part_player part_bonus".split()
 FIELDS += "attack_phase attack_clock attack_wind volley_x volley_next volley_count surge_ticks water_depth trooper_y trooper_hits arena_hits boss_height".split()
 FIELDS += "front_no front_kind front_wave front_goal front_time front_lives front_hits front_kills front_carry front_target front_partner front_remaining front_done front_faults front_shots front_owner".split()
 FIELDS += "tour_choice run_mode run_points arcade_best rush_best run_end score_saved".split()
+FIELDS += "gallery_entry gallery_ready gallery_pose gallery_open garage_mask gallery_cards gallery_dma".split()
 BUTTONS = dict(
     zip(
         "b y select start up down left right a x l r".split(),
@@ -837,7 +844,20 @@ def check_game(g):
             raise ValueError("$.finale.attack: equip a component and a low pose")
         if (attack == "charge") != ("pattern" in g["finale"]):
             raise ValueError("$.finale.pattern: supply three phases only for a charge attack")
-        if attack == "charge":
+        if (attack == "sequence") != ("cycles" in g["finale"]):
+            raise ValueError("$.finale.cycles: supply cycles only for a sequence attack")
+        if attack == "sequence":
+            previous = 101
+            for i, phase in enumerate(g["finale"]["cycles"]):
+                prefix = f"$.finale.cycles[{i}]"
+                if phase["percent"] >= previous or (not i and phase["percent"] != 100):
+                    raise ValueError(f"{prefix}.percent: start at 100 and decrease at each phase")
+                previous = phase["percent"]
+                for j, move in enumerate(phase["moves"]):
+                    minimum = ARENA_PERIOD[move["action"]]
+                    if move["period"] < minimum:
+                        raise ValueError(f"{prefix}.moves[{j}].period: allow at least {minimum} updates")
+        elif attack == "charge":
             if g["patrol"]["convoy"]["finale"] not in ("mill", "engine"):
                 raise ValueError("$.finale.attack: charge requires mill or engine")
             for i, row in enumerate(g["finale"]["pattern"]):

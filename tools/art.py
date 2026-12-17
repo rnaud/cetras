@@ -265,7 +265,7 @@ def checkpoint_menu(stages, tour=False):
     return menu
 
 
-def checkpoint_intro(intro, menu):
+def checkpoint_intro(intro, menu, gallery=False):
     """Keep the masthead and reuse the opaque results frame and font."""
     grid = np.frombuffer(intro, dtype="<u2").reshape(32, 32).copy()
     grid[7:] = 0
@@ -280,6 +280,8 @@ def checkpoint_intro(intro, menu):
     options = [(21, 11, "SELECT  DISTRICT", 0x2400)]
     if "scorecards" in menu:
         options = [(20, 12, "UP DOWN  MODE", 0x2400), (22, 12, "SELECT PRACTICE", 0x2400)]
+    if gallery:
+        options.append((21, 12, "A GALLERY", 0x2400))
     for row, start, text, attr in (
         *options,
         (24, 4, "B JUMP   Y FIRE   X BLAST", 0x2000),
@@ -1431,7 +1433,12 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False)
             lines.extend(["UP Y ARMOR", "ARMOR HIT", "STUN X2"])
         if f.get("attack") == "surge":
             lines[4] = "PUMP RESET"
-        if f.get("attack") == "charge":
+        if f.get("attack") == "sequence":
+            # Vulnerable damage depends on the hull, phase and ammunition.
+            # Each sequence action supplies its own windup, freeing GET READY.
+            lines[1], lines[3], lines[10] = "VENTING", "OPEN FIRE", "STUNNED"
+            lines.extend(["DUCK BURST", "JUMP WAVE", "BACK UP", "JUMP RAM", "MARKED DROP", "DROP TROOPER"])
+        elif f.get("attack") == "charge":
             lines.extend(["HOLD DOWN", "JUMP LOW", "2ND CHARGE", "BRAKE X2", "MARKED DROP", "JUMP BRUSH"])
             if convoy["finale"] == "engine":
                 lines[16] = "JUMP TRAIN"

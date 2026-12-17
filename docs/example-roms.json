@@ -118,5 +118,16 @@
       "games/liberation/patches/paris-tour.json"
     ],
     "sha256": "17e019c4912c2b9ba4297970164f0a3f258f3950079998123ff18520e8faad23"
+  },
+  "liberation-arcade": {
+    "args": [
+      "build",
+      "--project",
+      "games/liberation",
+      "--campaign",
+      "--patch",
+      "games/liberation/patches/paris-arcade.json"
+    ],
+    "sha256": "fdbd42235ab91fd02401d890c40abc70f2b85076732a2e8b271616a8a36c0676"
   }
 }

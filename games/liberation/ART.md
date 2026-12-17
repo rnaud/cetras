@@ -151,3 +151,17 @@ Paris 0.9 packs the existing setpieces.machines6 (fan) and machines7 (pressure g
 crops from that same atlas into alternate upper-left boss cells. The offline
 compiler scales each crop, maps it to the boss palette and packs it into the
 three active poses. The original sheet and its hash remain unchanged.
+
+The gallery border uses [plan.png](https://github.com/rnaud/liberation-1944/blob/776f0cd2b5bbc4290eb2ec95756ad4e992d2e59a/assets/plan.png)
+from the same web revision. The original 480×270 image has SHA-256
+`9b88fa149263e404fa790d98b663cb52dc0e32bdb9e0d45c79875c185fca202a`.
+The compiler resizes the map, removes the covered center tiles and reuses
+the cast, stride, traction, pageant and encore atlases for the exhibits.
+
+The optional arcade title uses a Nano Banana 3 illustration of Lucien and
+Josette drawn from this project's cast.png. The [request and SHA-256
+values](reference/masthead.json) identify both inputs. The original response
+is [masthead.png](art/masthead.png). The offline compiler samples the artwork
+at 256×112 and chooses one of seven 15-color palettes per 8×8 tile. The
+custom headline type in the illustration is separate from the [7×7 bitmap
+alphabet](../../tools/marquee.py) used for live text, meters and menus.

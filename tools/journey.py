@@ -7,7 +7,7 @@ def measure(trace, plan):
     duration = plan["load_frames"]
     phase = number = mode = 0
     tour = plan.get("tour")
-    prior_end = checkpoint = 0
+    prior_end = prior_gallery = checkpoint = 0
     album = cleared = saved = 0
     results, loads = [], []
     previous = None
@@ -35,7 +35,7 @@ def measure(trace, plan):
         if not phase and state["loading"]:
             request = state.get("route_request", 0)
             if request:
-                if request == 5 and tour and prior_end:
+                if request == 5 and tour and (prior_end or prior_gallery):
                     mode = 0
                 elif request == 4 and tour and title and state["run_mode"] in (1, 2):
                     mode = state["run_mode"]
@@ -62,7 +62,7 @@ def measure(trace, plan):
                               players=players if request else results[-1]["players"]))
             if request:
                 loads[-1]["selection"] = {1: "practice", 2: "resume", 3: "story",
-                                          4: "rush" if mode == 2 else "arcade", 5: "title"}[request]
+                                          4: "rush" if mode == 2 else "arcade", 5: "gallery" if prior_gallery else "title"}[request]
         expect("loading", phase)
         if phase:
             # A second pad can start directly from the title. Until the
@@ -143,6 +143,10 @@ def measure(trace, plan):
                             (state["hearts"] and not (state.get("front_kind") and not state["front_lives"]))):
                         raise ValueError(f"frame {frame}: unearned defeat")
             prior_end = state["run_end"]
+        if plan.get("gallery"):
+            prior_gallery = state["gallery_entry"]
+            if prior_gallery and (not state["title"] or mode or state["loading"] or prior_gallery > 17):
+                raise ValueError(f"frame {frame}: unexpected gallery entry")
         title = state.get("title", 0)
         expect("district_no", number + 1)
         expect("completed", cleared)

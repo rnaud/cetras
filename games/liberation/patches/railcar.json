@@ -1,0 +1,49 @@
+{
+  "finale": {
+    "attack": "sequence",
+    "cycles": [
+      {
+        "percent": 100,
+        "moves": [
+          {
+            "action": "ram",
+            "period": 185
+          },
+          {
+            "action": "burst",
+            "period": 135
+          },
+          {
+            "action": "shell",
+            "period": 135
+          }
+        ]
+      },
+      {
+        "percent": 40,
+        "moves": [
+          {
+            "action": "troops",
+            "period": 324
+          },
+          {
+            "action": "burst",
+            "period": 120
+          },
+          {
+            "action": "ram",
+            "period": 185
+          },
+          {
+            "action": "shell",
+            "period": 100
+          },
+          {
+            "action": "ram",
+            "period": 185
+          }
+        ]
+      }
+    ]
+  }
+}

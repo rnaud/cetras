@@ -1,5 +1,29 @@
 # Libération – Paris 1944
 
+## Arcade presentation · 0.17a
+
+![New Story](../../docs/screens/paris-title.png) ![Métro](../../docs/screens/paris-boss.png)
+
+This seven-district preview is available on `main`. The [v0.3.1 download](https://github.com/rnaud/cetras/releases/tag/v0.3.1) keeps its original 0.15 cartridge. Both builds use the same command-line tools. After [installation](../../docs/install.md), run these commands from the repository root.
+
+```sh
+./tools/build-examples liberation-arcade --check
+project=games/liberation
+plan=$project/patches/paris-arcade.json
+./cetras test --project "$project" --campaign --patch "$plan"
+./cetras preview "$project/campaign/marquee/replays/showdown.json" --project "$project" --campaign --patch "$plan" --stills 85 280 710 1054 1232
+```
+
+Press **Start** for Story or start on both pads for co-op. Press **Up** for Boss Rush or **Down** for Arcade. **Select** cycles practice districts. **X + Start** resumes a saved Story. **A** opens the gallery. Left and right browse the collection, up and down change categories, and Y returns to the title.
+
+- [Title, lettering and meters](../../tools/marquee.py) pack a 256×112 banner and a custom bitmap font into Mode 1. The [native runtime](../../engine/main.c) borrows street VRAM for the illustration. The [generation record](reference/masthead.json) preserves the reference and output hashes. No image service is required to compile the game.
+- [Gallery compiler](../../tools/gallery.py) and [native controls](../../engine/gallery.h) show four crew members, six vehicles and seven postcards. The latest checkpoint supplies the cards. The garage remembers Story rides independently. Marcel and Camille are gallery unlocks at two and four cards. They are not playable yet.
+- [Authored boss attacks](../../engine/sequence.h) include the Métro ram, Seine tank advance and Champ de Mars ground wave. Explore the [Métro schedule](patches/railcar.json) and [test a hit](campaign/arenas/replays/ram_hit.json).
+
+The 4 MiB preview passed six focused emulator cases with 57 checks. Full campaign verification on this build and physical console testing remain open.
+
+## Released cartridge · 0.15
+
 ![Pigalle](../../docs/screens/pigalle.png) ![Les Toits](../../docs/screens/liberation.png)
 
 The source for the seven-district SNES preview 0.15 lives here and in the [shared native engine](../../engine/). [Controls](../../docs/demos.md) · [Build guide](../../docs/examples.md) · [Artwork credits](ART.md)

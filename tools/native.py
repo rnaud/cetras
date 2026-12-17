@@ -114,6 +114,21 @@ def asset_layout(data, symbols, blobs, pv):
     return layout
 
 
+def sequence_table(finale):
+    """Three fixed-width rows reuse the mutually exclusive charge table binding."""
+    from contract import ARENA_PERIOD
+    actions = list(ARENA_PERIOD)
+    rows = []
+    phases = finale["cycles"]
+    for i, phase in enumerate(phases):
+        threshold = phases[i+1]["percent"] if i+1 < len(phases) else 0
+        row = [finale["hp"] * threshold // 100, len(phase["moves"])]
+        for move in phase["moves"]:
+            row.extend((actions.index(move["action"]), move["period"]))
+        rows.extend(row + [0] * (12 - len(row)))
+    return rows
+
+
 def route_data(game, blobs, stage=None):
     """Values shared by the single-stage and campaign code generators."""
     puzzle = "circuit" in game or "scene" in game
@@ -169,8 +184,10 @@ def route_data(game, blobs, stage=None):
                 component = game.get("finale", {}).get("component", {})
                 params.update(component_hp=component.get("hp", 0), component_stun=component.get("stun", 0))
                 attack = game.get("finale", {}).get("attack")
-                params.update(attack_kind={None: 0, "dive": 1, "surge": 2, "charge": 3}[attack])
-                if stage is not None or attack == "charge":
+                params.update(attack_kind={None: 0, "dive": 1, "surge": 2, "charge": 3, "sequence": 4}[attack])
+                if attack == "sequence":
+                    tables.append(("charge_plan", sequence_table(game["finale"])))
+                elif stage is not None or attack == "charge":
                     from contract import COUNTERS
                     pattern = game.get("finale", {}).get("pattern", [])
                     values = [v for p in pattern for v in (
@@ -319,6 +336,10 @@ def emit(d, game, blobs, pv, bundle=None):
                 if pv:
                     raise ValueError("tour modes require OpenSNES")
                 shutil.copyfile(ROOT / "engine/tour.h", d / "tour.h")
+                if "gpanel" in blobs:
+                    import gallery
+                    shutil.copyfile(ROOT / "engine/gallery.h", d / "gallery.h")
+                    header.extend(gallery.declarations())
             from itertools import accumulate
             totals = accumulate(len(stage["rescue"]) for stage, _ in bundle.stages)
             header.append("const u16 checkpoint_totals[]={" + ",".join(map(str, totals)) + "};")
@@ -378,6 +399,9 @@ def emit(d, game, blobs, pv, bundle=None):
         if any(stage.get("finale", {}).get("attack") == "charge" for stage, _ in stages):
             header.append("#define HAS_CHARGE 1")
             shutil.copyfile(ROOT / "engine/charge.h", d / "charge.h")
+        if any(stage.get("finale", {}).get("attack") == "sequence" for stage, _ in stages):
+            header.append("#define HAS_SEQUENCE 1")
+            shutil.copyfile(ROOT / "engine/sequence.h", d / "sequence.h")
         params.update(
             {"boss_" + k: f[k] for k in ("hp", "bell", "rush", "stall", "reverse")}
         )

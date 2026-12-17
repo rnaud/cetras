@@ -1,0 +1,62 @@
+{
+  "finale": {
+    "attack": "sequence",
+    "cycles": [
+      {
+        "percent": 100,
+        "moves": [
+          {
+            "action": "burst",
+            "period": 140
+          },
+          {
+            "action": "shell",
+            "period": 140
+          }
+        ]
+      },
+      {
+        "percent": 68,
+        "moves": [
+          {
+            "action": "push",
+            "period": 110
+          },
+          {
+            "action": "burst",
+            "period": 140
+          },
+          {
+            "action": "shell",
+            "period": 140
+          }
+        ]
+      },
+      {
+        "percent": 33,
+        "moves": [
+          {
+            "action": "push",
+            "period": 110
+          },
+          {
+            "action": "shell",
+            "period": 95
+          },
+          {
+            "action": "burst",
+            "period": 120
+          },
+          {
+            "action": "shell",
+            "period": 95
+          },
+          {
+            "action": "shell",
+            "period": 95
+          }
+        ]
+      }
+    ]
+  }
+}

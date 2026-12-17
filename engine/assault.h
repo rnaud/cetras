@@ -5,10 +5,19 @@
 #define SURGE 2
 u16 attack_phase, attack_clock, wind, volley_count, surge_ticks, depth;
 u16 trooper_y, trooper_hits, trooper_age, arena_hits;
-s16 volley[2], trooper_x, sentry_shot, sentry_speed;
+#ifdef HAS_SEQUENCE
+#define SEQUENCE 4
+s16 volley[6];
+#else
+s16 volley[2];
+#endif
+s16 trooper_x, sentry_shot, sentry_speed;
 
 static void clear_attack(void) {
     volley[0] = volley[1] = sentry_shot = trooper_y = trooper_age = 0;
+#ifdef HAS_SEQUENCE
+    volley[2] = volley[3] = volley[4] = volley[5] = 0;
+#endif
     depth = surge_ticks = drop = 0;
 }
 
@@ -181,6 +190,9 @@ static void check_volley(void) {
         x = players[i].x - ARENA;
         y = players[i].y20;
         if (ATTACK_KIND == DIVE
+#ifdef HAS_SEQUENCE
+            || ATTACK_KIND == SEQUENCE
+#endif
 #ifdef HAS_CHARGE
             || (ATTACK_KIND == CHARGE && follow == HIGH_PAIR)
 #endif

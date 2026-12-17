@@ -1,0 +1,157 @@
+"""Late-eighties Paris display type, status plates and Mode 1 title illustration."""
+import numpy as np
+from PIL import Image
+
+from art import PANEL_CHARS, tiles, words
+
+# Seven bit scanlines, left to right. One blank column and one row per cell.
+FACE = {
+    "A":"1c3663637f6363", "B":"7e63637e63637e", "C":"3e63606060633e",
+    "D":"7c66636363667c", "E":"7f60607c60607f", "F":"7f60607c606060",
+    "G":"3e63606763633e", "H":"6363637f636363", "I":"3c18181818183c",
+    "J":"0f03030303633e", "K":"63666c786c6663", "L":"6060606060607f",
+    "M":"63777f6b636363", "N":"63737b6f676363", "O":"3e63636363633e",
+    "P":"7e63637e606060", "Q":"3e6363636b663d", "R":"7e63637e6c6663",
+    "S":"3e63603e03633e", "T":"7e181818181818", "U":"6363636363633e",
+    "V":"63636363361c08", "W":"6363636b7f7763", "X":"6363361c366363",
+    "Y":"6666663c181818", "Z":"7f03060c18307f",
+    "0":"3e63676b73633e", "1":"1838181818187e", "2":"3e63031e30607f",
+    "3":"7e03031e03633e", "4":"0e1e36667f0606", "5":"7f60607e03633e",
+    "6":"1e30607e63633e", "7":"7f63060c181818", "8":"3e63633e63633e",
+    "9":"3e63633f03063c", "-":"0000003e000000", ".":"00000000001818",
+}
+
+
+def font():
+    glyph = np.zeros((128, 8, 8), dtype=np.uint8)
+    for ch, encoded in FACE.items():
+        rows = np.frombuffer(bytes.fromhex(encoded), dtype=np.uint8)
+        dots = (rows[:,None] & (64 >> np.arange(7))) != 0
+        cell = glyph[ord(ch)]
+        cell[1:,1:][dots] = 1
+        cell[1:,:7][dots] = 1
+        cell[:7,1:][dots] = 1
+        cell[:7,:7][dots] = 2
+    glyph[91:] = 1
+    for i, ch in enumerate(PANEL_CHARS[:-1],91):
+        glyph[i][glyph[ord(ch)] == 2] = 2
+    # Corners, rules and dots for the gallery, results and Story album.
+    glyph[41:45] = 1
+    glyph[41,4,4:] = glyph[41,4:,4] = 2
+    glyph[41,3:6,3:6] = 2
+    glyph[42,4] = glyph[43,:,4] = 2
+    glyph[44,3:5,3:5] = 2
+    # Flipped copies bookend each nameplate. Tiles 5 and 6 are gauge cells.
+    for y in range(8):
+        x = (7-y)//2
+        glyph[1,y,x:] = 1
+        glyph[1,y,x:x+2] = 2
+        glyph[3,y,:min(7,y+1,7-y)] = 2
+    glyph[5:7,0:7,:] = 1
+    glyph[5,1:6,:7] = 2
+    glyph[6,3:4,2:5] = 2
+    glyph[7,3:5] = 2
+    # Four horizontal offsets for the mirrored Start cursors.
+    for phase in range(4):
+        glyph[13+phase] = np.roll(glyph[3],phase,axis=1)
+    glyph[10,:2] = 1
+    glyph[12,1:7,3:5] = 2
+    for y in range(3):
+        glyph[12,y,3-y:5+y] = 2
+    sheet = glyph.reshape(8,16,8,8).transpose(0,2,1,3).reshape(64,128)
+    return tiles(sheet,2)
+
+
+def status(game, blobs):
+    grid = np.frombuffer(blobs["hudmap"], dtype="<u2").reshape(32,32).copy()
+    grid[1] = 0
+    def plate(start, label, ink, trim):
+        grid[1,start-1] = trim | 1
+        for n,c in enumerate(label,start):
+            grid[1,n] = ink | (91+PANEL_CHARS.index(c) if c not in "-." else 42 if c == "-" else 44)
+        grid[1,start+len(label)] = trim | 0x4001
+    plate(2, game["district"].replace(" - ", " "), 0x2000, 0x2800)
+    plate(23, "RESCUE", 0x2400, 0x2400)
+    grid[2,2:6] = 0x200a
+    grid[2,23:29] = 0x200a
+    grid[4,1] = 0x2403
+    blobs["hudmap"] = words(grid)
+    blobs["hud"] = font()
+    for name in ("hullbar", "heatbar", "life"):
+        cells = np.frombuffer(blobs[name], dtype="<u2").copy()
+        cells[(cells & 1023) == 42] = (0x2800 if name == "hullbar" else 0x2400) | 5
+        cells[(cells & 1023) == 46] = 0x2006
+        blobs[name] = words(cells)
+
+
+def strips(menu):
+    menu = menu.copy()
+    for key in ("choices","saves"):
+        rows = np.frombuffer(menu[key],dtype="<u2").reshape(-1,3,32).copy()
+        rows[:,:,2] = rows[:,:,29] = 0
+        if key == "choices":
+            rows[:,0,4] = 0x2403
+            rows[:,0,27] = 0x6403
+            rows[0,1] = 0x207f
+            rows[:,1] |= 0x0800
+        else:
+            rows[0] = 0x207f
+            for j, ch in enumerate("P2 START TO JOIN", 8):
+                rows[0,1,j] = 0x2000 | (91+PANEL_CHARS.index(ch))
+            rows[0,1,4:7] = 0x2807
+            rows[0,1,25:28] = 0x2c07
+        menu[key] = words(rows)
+    # Keep the gauge legible in Rush when it replaces the rescue markers.
+    menu["scorecards"] = menu["scorecards"][:-16] + words(
+        [0x2401] + [0x2400 | (91+PANEL_CHARS.index(ch)) for ch in "GUARD "] + [0x2435,0x247f,0x6401])
+    return menu
+
+
+def title(menu):
+    grid = np.zeros((32,32),dtype="<u2")
+    for y, key in ((15,"choices"),(19,"saves")):
+        grid[y:y+3] = np.frombuffer(menu[key],dtype="<u2",count=96).reshape(3,32)
+    grid[23,2:4] = [0x240c,0xa40c]
+    for y,x,key,action in ((23,4,"","MODE"), (23,11,"SEL","STAGE"), (23,22,"A","GALLERY"),
+                           (25,2,"B","JUMP"), (25,12,"Y","FIRE"), (25,22,"X","BLAST")):
+        for i,c in enumerate(key+" "+action,x):
+            if c != " ":
+                grid[y,i] = (0x2400 if i < x+len(key) else 0x2000) | ord(c)
+    return words(grid)
+
+
+def palette(pixels):
+    image = Image.fromarray(pixels.reshape(-1,8,3))
+    colors = image.quantize(colors=15, method=Image.Quantize.MEDIANCUT).getpalette()
+    return np.asarray(colors[:45]+[0]*(45-len(colors[:45])), dtype=np.int32).reshape(15,3)
+
+
+def banner(path):
+    # Assign a 15-color subpalette to each 8x8 region, refining the seven
+    # subpalettes with just the pixels that actually use them. Bank 0 is HUD.
+    with Image.open(path) as original:
+        image = original.convert("RGB").resize((256,112),Image.Resampling.LANCZOS)
+    rgb = np.asarray(image).reshape(14,8,32,8,3).transpose(0,2,1,3,4).reshape(448,64,3)
+    groups = np.repeat(np.arange(7),64)
+    best = None
+    for _ in range(4):
+        ramps = np.array([palette(rgb[groups == i]) if np.any(groups == i) else palette(rgb)
+                          for i in range(7)]) >> 3
+        costs, ids = [], []
+        for ramp in ramps:
+            delta = rgb[:,:,None,:].astype(np.int32) - (ramp*8+4)
+            d = (delta*delta).sum(axis=-1)
+            costs.append(d.min(axis=2).sum(axis=1))
+            ids.append(d.argmin(axis=2))
+        groups = np.argmin(costs,axis=0)
+        cost = np.min(costs,axis=0).sum()
+        if best is None or cost < best[0]:
+            best = cost, groups, np.asarray(ids)[groups,np.arange(448)], ramps
+    _, groups, ids, ramps = best
+    pal = np.zeros((8,16),dtype="<u2")
+    pal[1:,1:] = ramps @ np.array([1,32,1024])
+    pal[0] = [0x1841,0x1841,0x7fff,0,0,0x1841,0x275f,0,0,0x1841,0x7f6d,0,0,0x1841,0x2dbf,0]
+    grid = np.zeros((32,32),dtype="<u2")
+    grid[:14] = ((np.arange(448)+1) | ((groups+1)<<10)).reshape(14,32)
+    return dict(banner=bytes(32)+tiles((ids+1).astype("uint8").reshape(-1,8)),
+                bannermap=words(grid), bannerpal=words(pal))

@@ -1,0 +1,297 @@
+{
+  "frames": 1260,
+  "p1": [
+    {
+      "frame": 70,
+      "buttons": [
+        "up"
+      ]
+    },
+    {
+      "frame": 71,
+      "buttons": []
+    },
+    {
+      "frame": 100,
+      "buttons": [
+        "start"
+      ]
+    },
+    {
+      "frame": 101,
+      "buttons": [
+        "y",
+        "up"
+      ]
+    },
+    {
+      "frame": 273,
+      "buttons": [
+        "y",
+        "up",
+        "x"
+      ]
+    },
+    {
+      "frame": 274,
+      "buttons": [
+        "y",
+        "up"
+      ]
+    },
+    {
+      "frame": 381,
+      "buttons": [
+        "y",
+        "up",
+        "x"
+      ]
+    },
+    {
+      "frame": 382,
+      "buttons": [
+        "y",
+        "up"
+      ]
+    },
+    {
+      "frame": 489,
+      "buttons": [
+        "y",
+        "up",
+        "x"
+      ]
+    },
+    {
+      "frame": 490,
+      "buttons": [
+        "y",
+        "up"
+      ]
+    },
+    {
+      "frame": 908,
+      "buttons": [
+        "up",
+        "y"
+      ]
+    },
+    {
+      "frame": 936,
+      "buttons": [
+        "y"
+      ]
+    },
+    {
+      "frame": 1048,
+      "buttons": [
+        "y",
+        "b"
+      ]
+    },
+    {
+      "frame": 1049,
+      "buttons": [
+        "y"
+      ]
+    },
+    {
+      "frame": 1190,
+      "buttons": [
+        "y",
+        "down"
+      ]
+    }
+  ],
+  "p2": [
+    {
+      "frame": 100,
+      "buttons": [
+        "start"
+      ]
+    },
+    {
+      "frame": 101,
+      "buttons": [
+        "y",
+        "up"
+      ]
+    },
+    {
+      "frame": 908,
+      "buttons": [
+        "up",
+        "y"
+      ]
+    },
+    {
+      "frame": 936,
+      "buttons": [
+        "y"
+      ]
+    },
+    {
+      "frame": 1048,
+      "buttons": [
+        "y",
+        "b"
+      ]
+    },
+    {
+      "frame": 1049,
+      "buttons": [
+        "y"
+      ]
+    },
+    {
+      "frame": 1190,
+      "buttons": [
+        "y",
+        "down"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "frame": 60,
+      "state": {
+        "title": 1
+      }
+    },
+    {
+      "frame": 91,
+      "state": {
+        "tour_choice": 2
+      }
+    },
+    {
+      "frame": 135,
+      "state": {
+        "players": 2,
+        "run_mode": 2,
+        "remaining1": 180,
+        "remaining2": 180,
+        "blast_count": 5
+      }
+    },
+    {
+      "frame": 669,
+      "state": {
+        "district_no": 1,
+        "completed": 1,
+        "run_points": 315,
+        "hearts": 3,
+        "run_end": 0,
+        "clear": 1,
+        "rescued_total": 0,
+        "players": 2,
+        "run_mode": 2,
+        "camera": 4608
+      }
+    },
+    {
+      "frame": 909,
+      "state": {
+        "district_no": 2,
+        "attack_phase": 0,
+        "attack_clock": 0,
+        "arena_hits": 0,
+        "boss_hp": 190,
+        "part_hp": 8,
+        "part_stun": 0,
+        "volley_count": 0,
+        "trooper_hits": 0
+      }
+    },
+    {
+      "frame": 910,
+      "state": {
+        "district_no": 2,
+        "attack_phase": 0,
+        "attack_clock": 1,
+        "arena_hits": 0,
+        "boss_hp": 190,
+        "part_hp": 8,
+        "part_stun": 0,
+        "volley_count": 0,
+        "trooper_hits": 0
+      }
+    },
+    {
+      "frame": 936,
+      "state": {
+        "district_no": 2,
+        "attack_phase": 0,
+        "attack_clock": 27,
+        "arena_hits": 0,
+        "boss_hp": 190,
+        "part_hp": 0,
+        "part_stun": 55,
+        "volley_count": 0,
+        "trooper_hits": 0,
+        "part_bonus": 500,
+        "part_player": 2
+      }
+    },
+    {
+      "frame": 990,
+      "state": {
+        "district_no": 2,
+        "attack_phase": 0,
+        "attack_clock": 27,
+        "arena_hits": 0,
+        "boss_hp": 170,
+        "part_hp": 0,
+        "part_stun": 1,
+        "volley_count": 0,
+        "trooper_hits": 0,
+        "part_bonus": 500,
+        "part_player": 2
+      }
+    },
+    {
+      "frame": 992,
+      "state": {
+        "district_no": 2,
+        "attack_phase": 0,
+        "attack_clock": 1,
+        "arena_hits": 0,
+        "boss_hp": 170,
+        "part_hp": 0,
+        "part_stun": 0,
+        "volley_count": 0,
+        "trooper_hits": 0
+      }
+    },
+    {
+      "frame": 1177,
+      "state": {
+        "district_no": 2,
+        "attack_phase": 0,
+        "attack_clock": 1,
+        "arena_hits": 0,
+        "boss_hp": 114,
+        "part_hp": 0,
+        "part_stun": 0,
+        "volley_count": 0,
+        "trooper_hits": 0
+      }
+    },
+    {
+      "frame": 1054,
+      "state": {
+        "district_no": 2,
+        "run_mode": 2,
+        "hud_prompt": "JUMP RAM"
+      }
+    },
+    {
+      "frame": 1232,
+      "state": {
+        "district_no": 2,
+        "run_mode": 2,
+        "hud_prompt": "DUCK BURST"
+      }
+    }
+  ]
+}

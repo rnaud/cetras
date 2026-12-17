@@ -1,0 +1,39 @@
+{
+  "frames": 2544,
+  "p1": [
+    {"frame": 100, "buttons": ["select"]},
+    {"frame": 101, "buttons": []},
+    {"frame": 102, "buttons": ["select"]},
+    {"frame": 103, "buttons": []},
+    {"frame": 104, "buttons": ["select"]},
+    {"frame": 105, "buttons": []},
+    {"frame": 106, "buttons": ["start"]},
+    {"frame": 107, "buttons": []},
+    {"frame": 127, "buttons": ["y", "right"]},
+    {"frame": 478, "buttons": ["down"]},
+    {"frame": 479, "buttons": ["y", "right"]},
+    {"frame": 1090, "buttons": ["b", "y", "right"]},
+    {"frame": 1091, "buttons": ["y", "right"]},
+    {"frame": 1107, "buttons": ["l"]},
+    {"frame": 1108, "buttons": ["y", "right"]},
+    {"frame": 1111, "buttons": ["y"]},
+    {"frame": 1143, "buttons": ["b", "down"]},
+    {"frame": 1144, "buttons": ["y", "left"]},
+    {"frame": 1147, "buttons": ["y"]},
+    {"frame": 1182, "buttons": ["down"]},
+    {"frame": 1187, "buttons": ["y", "right"]},
+    {"frame": 2279, "buttons": ["l"]},
+    {"frame": 2280, "buttons": ["down"]},
+    {"frame": 2281, "buttons": ["y", "right"]},
+    {"frame": 2364, "buttons": ["right"]}
+  ],
+  "p2": [],
+  "checks": [
+    {"frame": 2364, "state": {"boss": 1, "practice": 1, "district_no": 3}},
+    {"frame": 2431, "state": {"boss": 2, "hud_prompt": "DUCK BURST", "hearts": 3, "arena_hits": 0}},
+    {"frame": 2444, "state": {"boss": 3, "hearts": 3, "attack_clock": 27, "arena_hits": 0, "hud_prompt": "DUCK BURST", "volley_x": 140}},
+    {"frame": 2445, "state": {"boss": 3, "hearts": 2, "attack_clock": 28, "arena_hits": 1, "hud_prompt": "DUCK BURST", "volley_x": 0}},
+    {"frame": 2450, "state": {"hearts": 2, "arena_hits": 1}},
+    {"frame": 2542, "state": {"boss": 4, "hearts": 2, "arena_hits": 1, "attack_clock": 125, "volley_count": 6, "hud_prompt": "OPEN FIRE"}}
+  ]
+}

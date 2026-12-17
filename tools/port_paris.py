@@ -197,6 +197,27 @@ def high_route(key, data, pages):
     return dict(sections=dict(pages=pages, upper_rescues=stops))
 
 
+def gallery():
+    def item(name, detail, atlas, key, length=1):
+        return dict(name=name, detail=detail, atlas=atlas,
+                    frames=[key] if length == 1 else [key+str(n) for n in range(length)])
+
+    crew = [
+        item("LUCIEN", "ALL ROUNDER", "cast", "lucienrun", 16),
+        item("JOSETTE", "ALL ROUNDER", "cast", "josetterun", 16),
+        item("MARCEL", "HIGH JUMP", "stride", "lucienextra", 16),
+        item("CAMILLE", "FAST RUN", "stride", "josetteextra", 16),
+    ]
+    rides = [item("TRACTION", "MONTMARTRE", "traction", "base")]
+    for label, key, district in (("SIDECAR", "moto", "LE METRO"), ("BLINDE", "blind", "LA GARE"),
+                                 ("TRAMWAY", "tram", "MONTMARTRE"), ("CANOT", "launch", "LA SEINE"),
+                                 ("AVION", "wing", "LES TOITS")):
+        rides.append(item(label, district, "pageant", key, 4))
+    names = ["MONTMARTRE", "LE METRO", "LA SEINE", "LES TOITS", "LA GARE", "LES VOUTES", "TOUR EIFFEL"]
+    cards = [item(names[i], data[3], "encore", f"postcards{i}") for i,data in enumerate(DISTRICTS.values())]
+    return dict(map="plan",crew=crew,vehicles=rides,cards=cards)
+
+
 def main():
     source = read("reference/missions.json")
     stages = []
@@ -272,7 +293,34 @@ def main():
     save("paris-charges", duels)
     journal = dict(duels, title_menu="checkpoint", extra_suites=[*duels["extra_suites"], "journal"])
     save("paris-journal", journal)
-    save("paris-tour", dict(journal, title_menu="tour", extra_suites=[*journal["extra_suites"], "tour"]))
+    tour = dict(journal, title_menu="tour", extra_suites=[*journal["extra_suites"], "tour"])
+    save("paris-tour", tour)
+
+    def phase(percent, *moves):
+        return dict(percent=percent, moves=[dict(action=key, period=n) for key, n in moves])
+
+    battles = list(charges)
+    for i, key, cycles in (
+        (1, "railcar", [
+            phase(100, ("ram", 185), ("burst", 135), ("shell", 135)),
+            phase(40, ("troops", 324), ("burst", 120), ("ram", 185), ("shell", 100), ("ram", 185))]),
+        (2, "siege", [
+            phase(100, ("burst", 140), ("shell", 140)),
+            phase(68, ("push", 110), ("burst", 140), ("shell", 140)),
+            phase(33, ("push", 110), ("shell", 95), ("burst", 120), ("shell", 95), ("shell", 95))]),
+        (6, "leviathan", [
+            phase(100, ("stomp", 196), ("pulse", 196), ("vent", 196)),
+            phase(67, ("pulse", 182), ("stomp", 182), ("vent", 182), ("stomp", 182)),
+            phase(32, ("vent", 168), ("pulse", 168), ("stomp", 168))]),
+    ):
+        save(key, dict(finale=dict(attack="sequence", cycles=cycles)))
+        battles[i] = dict(charges[i], patches=[*charges[i]["patches"], key])
+    arenas = dict(tour, stages=battles, suite="arenas", extra_suites=["charges", "music", "assault", "journal"])
+    save("paris-arenas", arenas)
+    collection = dict(arenas, gallery=gallery(), extra_suites=[*arenas["extra_suites"], "gallery"])
+    save("paris-gallery", collection)
+    save("paris-arcade", dict(collection, marquee="masthead", suite="marquee",
+                              extra_suites=["journal", "gallery"]))
 
 
 if __name__ == "__main__":

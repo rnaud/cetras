@@ -14,9 +14,20 @@ from cartridge import audit, require, sha
 from contract import BUTTONS, FIELDS, digest
 from native import LUNA, run
 from play import inputs, replay, symbols
-from savecheck import BLANK, move_address, record
+from savecheck import BLANK, garage_image, garage_writes, move_address, record
 
-ROUTES = GAME / "campaign/tour/replays"
+REPLAYS = ROOT / "docs/replays"
+
+
+def release_routes(plan):
+    """Select by recorded input hashes so an old ROM keeps its original routes."""
+    hashes = plan["campaign_replays"]
+    for suite in ("tour", "arenas"):
+        folder = GAME / "campaign" / suite / "replays"
+        if all(hashes.get(name) == digest(read(folder/(name+".json")))
+               for name in ("rush_team", "rush_solo", "rush_loss")):
+            return suite, folder
+    raise ValueError("no matching Boss Rush recordings for this cartridge")
 
 
 def read(path):
@@ -50,7 +61,8 @@ def sample(rom, image, pad, frames, dest=None, row=9):
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp)
         (folder / "in.srm").write_bytes(image)
-        address = VRAM["intro" if row == 9 else "clearmap"] + row * 32
+        from journal import menu_start
+        address = VRAM["intro"] + menu_start(rom)*32 if row == 9 else VRAM["clearmap"] + row*32
         run([LUNA, "state", rom, "--until-frame", str(frames),
              "--srm-in", folder / "in.srm", "--srm-out", folder / "out.srm",
              "--peek", table + f":{2*count:x}", "--peek", f"VRAM:{address:x}:1c0",
@@ -175,7 +187,7 @@ def timing_peak(result, trace):
                 state={field: sample[field] for field in fields})
 
 
-def chain(rom, plan, out):
+def chain(rom, plan, out, suite, folder):
     """Play both challenges on a previous Story battery, then finish that same Story."""
     import journal
 
@@ -183,12 +195,13 @@ def chain(rom, plan, out):
     before = sha(image)
     challenges = []
     scores = (0, 0)
-    for mode, source in ((2, ROUTES/"rush_team.json"), (1, ROOT/"docs/replays/tour-arcade-team.json")):
+    for mode, source in ((2, folder/"rush_team.json"), (1, REPLAYS/f"{suite}-arcade-team.json")):
         result, image, scores = challenge(rom, plan, source, out, mode, 2, (), image, scores)
         challenges.append(result)
         print(f"{source.stem} record verified", file=sys.stderr, flush=True)
-    require(scores == (7179, 2654), "unexpected pair of co-op records")
-    route = read(ROOT/"docs/replays/charges-team.json")
+    expected = {"tour": (7179, 2654), "arenas": (7179, 2734)}
+    require(scores == expected[suite], f"unexpected pair of co-op records {scores}")
+    route = read(REPLAYS/("arenas-team.json" if suite == "arenas" else "charges-team.json"))
     clears = [c["frame"] for c in route["checks"] if c["state"].get("clear") == 1]
     require(len(clears) == 7, "expected seven Story clears")
     battery = journal.Battery(image)
@@ -206,9 +219,13 @@ def chain(rom, plan, out):
         state = r["last"]
         mask = (1 << n) - 1
         goal = record(7, n, n, mask, journal.TOTALS[n], 0)
+        expected = prior
+        if "gallery" in plan:
+            initial = next(iter(r["trace"].values()))["garage_mask"]
+            expected = garage_image(prior, garage_writes(r["trace"], initial))
         require(state["saved_clear"] == mask and state["clear"] and not state["run_mode"] and
                 (state["arcade_best"], state["rush_best"]) == scores and
-                battery.image == replace_slot(prior, 16 * (n % 2), goal), f"bad checkpoint {n}")
+                battery.image == replace_slot(expected, 16 * (n % 2), goal), f"bad checkpoint {n}")
         if n == 7:
             require(state["ending_page"] == 3, "missing album ending")
         checkpoints.append(dict(district=n, input_sha256=digest(case), sram_in=sha(prior),
@@ -227,12 +244,12 @@ def chain(rom, plan, out):
                 checkpoints=checkpoints, menu=menu)
 
 
-def cuts(rom, out):
+def cuts(rom, out, routes):
     """Sample real WRAM to SRAM stores at each byte, then reset from each image."""
     prior = (12345, 17)
     goal = (12345, 129)
     image = replace_slot(story(), 32, score_record(254, 12345, 11) + score_record(255, *prior))
-    case = read(ROUTES/"rush_loss.json")
+    case = read(routes/"rush_loss.json")
     address = move_address(rom.read_bytes())
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp)
@@ -291,17 +308,22 @@ def main():
 
 def verify(rom, report, out, test):
     require(sha(rom.read_bytes()) == report["sha256"], "wrong build")
+    suite, routes = release_routes(report["campaign"])
     out.mkdir(exist_ok=False, parents=True)
     if test == "cuts":
-        data = cuts(rom, out)
+        data = cuts(rom, out, routes)
     elif test == "chain":
-        data = chain(rom, report["campaign"], out)
+        data = chain(rom, report["campaign"], out, suite, routes)
     else:
         mode = 2 if test.startswith("rush") else 1
         players = 2 if test.endswith("team") else 1
-        source = (ROUTES / (test+".json") if mode == 2 else
-                  ROOT / "docs/replays" / ("tour-"+test.replace("_","-")+".json"))
-        pictures = [280, 710, 1050, 2090, 3290, 4050, 5320, 6400, 7090] if test == "rush_team" else []
+        source = (routes / (test+".json") if mode == 2 else
+                  REPLAYS / (suite+"-"+test.replace("_","-")+".json"))
+        pictures = []
+        if test == "rush_team":
+            pictures = ([280, 949, 1054, 1232, 1348, 2092, 2208, 2362, 3290, 4050,
+                         5320, 6182, 6208, 6411, 6850] if suite == "arenas" else
+                        [280, 710, 1050, 2090, 3290, 4050, 5320, 6400, 7090])
         data = playthrough(rom, report["campaign"], source, out, mode, players, pictures)
     result = dict(ok=True, version=1, test=test, physical_console_tested=False, sha256=report["sha256"],
                   emulator=run([LUNA, "--version"]).strip(), **data)

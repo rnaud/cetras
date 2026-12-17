@@ -94,6 +94,9 @@ static void street_actor(u16 seat, Actor *p, u16 pad) {
         passenger = seat;
     else
         driver = seat;
+#ifdef GPANEL_SIZE
+    garage_add();
+#endif
     p->face = 0;
     note(5220, 84);
 }

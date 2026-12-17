@@ -3,6 +3,8 @@ import hashlib
 import json
 
 import convoy
+import gallery
+import marquee
 import fronts
 from art import album_rows, checkpoint_intro, checkpoint_menu, compile_art, ending_rows, VRAM
 from contract import ART, array, check_game, digest, merge, number, obj, string, validate
@@ -31,6 +33,8 @@ SCHEMA["properties"]["edge_hits"] = {"enum": ["recoil"]}
 SCHEMA["properties"]["traffic_layer"] = {"enum": ["bg2"]}
 SCHEMA["properties"]["rally"] = {"enum": ["regroup"]}
 SCHEMA["properties"]["title_menu"] = {"enum": ["checkpoint", "tour"]}
+SCHEMA["properties"]["gallery"] = gallery.SCHEMA
+SCHEMA["properties"]["marquee"] = ART
 SCHEMA["properties"]["meter"] = {"enum": ["vblank"]}
 
 
@@ -44,6 +48,12 @@ def config(project, patch=None):
 def check_spec(value):
     validate(value, SCHEMA)
     stages = value["stages"]
+    if "marquee" in value and "gallery" not in value:
+        raise ValueError("$.marquee: requires the gallery title menu")
+    if "gallery" in value:
+        if value.get("title_menu") != "tour" or len(stages) != 7:
+            raise ValueError("$.gallery: requires the seven-district tour menu")
+        gallery.check(value["gallery"])
     if "epilogue" in value and not 2 <= len(stages) <= 7:
         raise ValueError("$.epilogue: requires 2..7 districts")
     if "title_menu" in value and not 2 <= len(stages) <= 7:
@@ -150,6 +160,8 @@ def assemble(source, art, compiled, layout=False, restored=None):
         for stage in source["stages"]:
             check_game(stage["game"])
         menu = checkpoint_menu(source["stages"], spec["title_menu"] == "tour")
+        if "marquee" in spec:
+            menu = marquee.strips(menu)
     for i, entry in enumerate(spec["stages"]):
         name = entry["id"]
         try:
@@ -196,7 +208,27 @@ def assemble(source, art, compiled, layout=False, restored=None):
                         blobs.update(menu)
                     if any(blobs.get(k) != data for k, data in menu.items()):
                         raise ValueError("checkpoint strips disagree with the campaign")
-                intro = checkpoint_intro(blobs["intro"], menu)
+                if not i and "gallery" in spec:
+                    if restored is None:
+                        blobs.update(gallery.compile_gallery(art, spec["gallery"]))
+                    gallery.verify(blobs, spec["gallery"])
+                elif "gpanel" in blobs:
+                    raise ValueError("unexpected gallery assets")
+                if "marquee" in spec:
+                    if restored is None:
+                        marquee.status(game, blobs)
+                        if not i:
+                            blobs.update(marquee.banner(art/(spec["marquee"]+".png")))
+                    if blobs["hud"] != marquee.font():
+                        raise ValueError("unexpected arcade font")
+                    if not i and any(len(blobs.get(k,b"")) != n for k,n in
+                                     (("banner",14368),("bannermap",2048),("bannerpal",256))):
+                        raise ValueError("invalid title artwork size")
+                    intro = marquee.title(menu)
+                else:
+                    if "banner" in blobs:
+                        raise ValueError("unexpected title art")
+                    intro = checkpoint_intro(blobs["intro"], menu, "gallery" in spec)
                 if restored is None:
                     blobs["intro"] = intro
                 if blobs["intro"] != intro:
@@ -258,6 +290,10 @@ def assemble(source, art, compiled, layout=False, restored=None):
     if spec.get("title_menu") == "tour":
         result["tour"] = dict(rush_load_frames=8, columns_per_frame=4, score_sram=[32, 64],
                               arenas=[s["game"]["distance"] - 256 for s in source["stages"]])
+    if "gallery" in spec:
+        result["gallery"] = dict(entries=17, frame_bytes=gallery.FRAME, max_transfer_bytes=3072,
+                                 frame_vram_words=[0, 4096], paper_vram_word=12288,
+                                 fleet_sram=[64, 76], shared_vram=True)
     if layout:
         result.update(placements=placed, references=links)
     return result

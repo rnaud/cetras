@@ -1,0 +1,62 @@
+{
+  "finale": {
+    "attack": "sequence",
+    "cycles": [
+      {
+        "percent": 100,
+        "moves": [
+          {
+            "action": "stomp",
+            "period": 196
+          },
+          {
+            "action": "pulse",
+            "period": 196
+          },
+          {
+            "action": "vent",
+            "period": 196
+          }
+        ]
+      },
+      {
+        "percent": 67,
+        "moves": [
+          {
+            "action": "pulse",
+            "period": 182
+          },
+          {
+            "action": "stomp",
+            "period": 182
+          },
+          {
+            "action": "vent",
+            "period": 182
+          },
+          {
+            "action": "stomp",
+            "period": 182
+          }
+        ]
+      },
+      {
+        "percent": 32,
+        "moves": [
+          {
+            "action": "vent",
+            "period": 168
+          },
+          {
+            "action": "pulse",
+            "period": 168
+          },
+          {
+            "action": "stomp",
+            "period": 168
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -10,13 +10,19 @@ Build native Super Nintendo games from the command line. Describe a game to a co
 
 These are emulator captures. [Browse the cartridges and controls](docs/demos.md). The downloads contain standalone games. You can play them in an SNES emulator without installing the engine.
 
+## New on main
+
+![Libération arcade title](docs/screens/paris-title.png) ![Métro boss](docs/screens/paris-boss.png)
+
+[Build the Libération 0.17a preview](games/liberation/README.md) with an illustrated title, custom font, segmented gauges, new boss attacks and an unlockable gallery. After setup run `./tools/build-examples liberation-arcade --check`. The release downloads above still contain 0.15.
+
 ## Learn from a complete game
 
-**[Libération source](games/liberation/)** · **[Graphics demo source](tools/lab/)** · **[Rebuild all twelve ROMs](docs/examples.md)**
+**[Libération source](games/liberation/)** · **[Graphics demo source](tools/lab/)** · **[Rebuild the games](docs/examples.md)**
 
 Follow a rescue from a [district file](games/liberation/patches/paris-montmartre.json) into [native gameplay](engine/main.c). Inspect [Mode 7 flight](tools/lab/reef.py), [train reflections](tools/lab/terminal.py) or a [software triangle renderer](engine/facets.asm). The projects include accepted art inputs, music, controller routes and build recipes.
 
-After setup, try one example or compare all twelve cartridges with the published downloads.
+After setup, try one example or compare the twelve downloadable cartridges and the new preview with their recorded hashes.
 
 ```sh
 ./tools/build-examples liberation --check

@@ -14,6 +14,15 @@ static void campaign_state(void) {
     telemetry[187] = best[2];
     telemetry[188] = run_end;
     telemetry[189] = score_saved;
+#ifdef GPANEL_SIZE
+    telemetry[190] = gallery_entry;
+    telemetry[191] = gallery_ready;
+    telemetry[192] = gallery_pose;
+    telemetry[193] = gallery_open;
+    telemetry[194] = garage_mask;
+    telemetry[195] = gallery_cards;
+    telemetry[196] = gallery_dma;
+#endif
 #endif
     telemetry[138] = route_request;
     telemetry[139] = route_choice;
@@ -169,7 +178,11 @@ static void enter_district(void) {
 static void arena_columns(u16 batch) {
     u16 n = (ARENA >> 3) + (batch << 2), i, addr;
     if (!batch)
+#ifdef BANNER_SIZE
+        dmaCopyVram(ct_scorecards + 3072, HUDMAP_ADDR + 32 + 21, 20);
+#else
         dmaCopyVram(ct_scorecards + 3072, HUDMAP_ADDR + 32 + 22, 16);
+#endif
     for (i = 0; i < 4; i++, n++) {
         dmaCopyVram(column_data(n), STREET_ADDR + 16 + (n % SLOTS) * (COLUMN_BYTES / 2),
                     COLUMN_BYTES);
@@ -202,9 +215,21 @@ static void change_district(void) {
 #ifdef HAS_TRAFFIC_LAYER
     traffic_commit();
 #endif
-    if (load_phase == 1)
+    if (load_phase == 1) {
         setScreenOff();
+#ifdef BANNER_SIZE
+        banner_phase = 0;
+        setMainScreen(0x17);
+#endif
+    }
     else if (load_phase == 2) {
+#ifdef GPANEL_SIZE
+        if (gallery_restore) {
+            bgSetGfxPtr(0, STREET_ADDR);
+            setMainScreen(0x17);
+            gallery_restore = 0;
+        }
+#endif
         shown = hud;
         bgSetMapPtr(2, shown, SC_32x32);
 #ifdef PV

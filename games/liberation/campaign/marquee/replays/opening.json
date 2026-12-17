@@ -1,0 +1,419 @@
+{
+  "frames": 710,
+  "p1": [
+    {
+      "frame": 100,
+      "buttons": [
+        "start",
+        "right"
+      ]
+    },
+    {
+      "frame": 101,
+      "buttons": [
+        "right"
+      ]
+    },
+    {
+      "frame": 243,
+      "buttons": [
+        "y",
+        "right"
+      ]
+    },
+    {
+      "frame": 244,
+      "buttons": [
+        "y",
+        "left"
+      ]
+    },
+    {
+      "frame": 249,
+      "buttons": [
+        "y",
+        "right"
+      ]
+    },
+    {
+      "frame": 250,
+      "buttons": [
+        "y"
+      ]
+    },
+    {
+      "frame": 322,
+      "buttons": [
+        "y",
+        "right"
+      ]
+    },
+    {
+      "frame": 340,
+      "buttons": [
+        "y"
+      ]
+    },
+    {
+      "frame": 358,
+      "buttons": [
+        "y",
+        "left"
+      ]
+    },
+    {
+      "frame": 359,
+      "buttons": [
+        "y"
+      ]
+    },
+    {
+      "frame": 390,
+      "buttons": [
+        "y",
+        "right"
+      ]
+    },
+    {
+      "frame": 408,
+      "buttons": [
+        "y"
+      ]
+    },
+    {
+      "frame": 462,
+      "buttons": [
+        "y",
+        "right"
+      ]
+    },
+    {
+      "frame": 480,
+      "buttons": [
+        "y"
+      ]
+    },
+    {
+      "frame": 507,
+      "buttons": [
+        "y",
+        "left"
+      ]
+    },
+    {
+      "frame": 508,
+      "buttons": [
+        "y"
+      ]
+    },
+    {
+      "frame": 530,
+      "buttons": [
+        "y",
+        "right"
+      ]
+    },
+    {
+      "frame": 548,
+      "buttons": [
+        "y",
+        "left"
+      ]
+    },
+    {
+      "frame": 549,
+      "buttons": [
+        "y"
+      ]
+    },
+    {
+      "frame": 598,
+      "buttons": [
+        "y",
+        "right"
+      ]
+    },
+    {
+      "frame": 616,
+      "buttons": [
+        "y"
+      ]
+    },
+    {
+      "frame": 676,
+      "buttons": [
+        "y",
+        "left"
+      ]
+    },
+    {
+      "frame": 697,
+      "buttons": [
+        "y"
+      ]
+    }
+  ],
+  "p2": [
+    {
+      "frame": 100,
+      "buttons": [
+        "start",
+        "right"
+      ]
+    },
+    {
+      "frame": 101,
+      "buttons": [
+        "right"
+      ]
+    },
+    {
+      "frame": 243,
+      "buttons": [
+        "y",
+        "right"
+      ]
+    },
+    {
+      "frame": 244,
+      "buttons": [
+        "y",
+        "left"
+      ]
+    },
+    {
+      "frame": 266,
+      "buttons": [
+        "y",
+        "right"
+      ]
+    },
+    {
+      "frame": 267,
+      "buttons": [
+        "y",
+        "left"
+      ]
+    },
+    {
+      "frame": 268,
+      "buttons": [
+        "y",
+        "right"
+      ]
+    },
+    {
+      "frame": 269,
+      "buttons": [
+        "y",
+        "left"
+      ]
+    },
+    {
+      "frame": 270,
+      "buttons": [
+        "y",
+        "right"
+      ]
+    },
+    {
+      "frame": 271,
+      "buttons": [
+        "y"
+      ]
+    },
+    {
+      "frame": 342,
+      "buttons": [
+        "y",
+        "right"
+      ]
+    },
+    {
+      "frame": 360,
+      "buttons": [
+        "y",
+        "left"
+      ]
+    },
+    {
+      "frame": 361,
+      "buttons": [
+        "y"
+      ]
+    },
+    {
+      "frame": 410,
+      "buttons": [
+        "y",
+        "right"
+      ]
+    },
+    {
+      "frame": 428,
+      "buttons": [
+        "y"
+      ]
+    },
+    {
+      "frame": 482,
+      "buttons": [
+        "y",
+        "right"
+      ]
+    },
+    {
+      "frame": 500,
+      "buttons": [
+        "y"
+      ]
+    },
+    {
+      "frame": 507,
+      "buttons": [
+        "y",
+        "left"
+      ]
+    },
+    {
+      "frame": 508,
+      "buttons": [
+        "y"
+      ]
+    },
+    {
+      "frame": 550,
+      "buttons": [
+        "y",
+        "right"
+      ]
+    },
+    {
+      "frame": 568,
+      "buttons": [
+        "y",
+        "left"
+      ]
+    },
+    {
+      "frame": 569,
+      "buttons": [
+        "y"
+      ]
+    },
+    {
+      "frame": 618,
+      "buttons": [
+        "y",
+        "right"
+      ]
+    },
+    {
+      "frame": 636,
+      "buttons": [
+        "y"
+      ]
+    },
+    {
+      "frame": 676,
+      "buttons": [
+        "y",
+        "left"
+      ]
+    },
+    {
+      "frame": 677,
+      "buttons": [
+        "y"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "frame": 80,
+      "state": {
+        "title": 1
+      }
+    },
+    {
+      "frame": 125,
+      "state": {
+        "players": 2,
+        "hearts": 3,
+        "title": 0,
+        "district_no": 1,
+        "hud_prompt": "CAFE"
+      }
+    },
+    {
+      "frame": 244,
+      "state": {
+        "district_no": 1,
+        "front_no": 1,
+        "front_kind": 3,
+        "front_wave": 1,
+        "front_lives": 3,
+        "front_time": 0,
+        "front_kills": 0,
+        "front_hits": 0,
+        "front_done": 0,
+        "front_owner": 0,
+        "front_carry": 0,
+        "street_camera": 256,
+        "x1": 326,
+        "y1": 191,
+        "players": 2,
+        "bonus": 0,
+        "front_target": 230,
+        "front_partner": 26,
+        "hearts": 3,
+        "rescued": 0,
+        "front_goal": 4
+      }
+    },
+    {
+      "frame": 252,
+      "state": {
+        "district_no": 1,
+        "front_no": 1,
+        "front_kind": 3,
+        "front_wave": 1,
+        "front_lives": 3,
+        "front_time": 8,
+        "front_kills": 0,
+        "front_hits": 0,
+        "front_done": 0,
+        "front_owner": 1,
+        "front_carry": 0,
+        "front_remaining": 4,
+        "front_target": 230,
+        "front_partner": 29,
+        "front_shots": 0,
+        "front_faults": 0,
+        "hud_prompt": "ESCORT"
+      }
+    },
+    {
+      "frame": 684,
+      "state": {
+        "district_no": 1,
+        "front_no": 1,
+        "front_kind": 3,
+        "front_wave": 2,
+        "front_lives": 3,
+        "front_time": 440,
+        "front_kills": 4,
+        "front_hits": 0,
+        "front_done": 0,
+        "front_owner": 2,
+        "front_carry": 0,
+        "front_remaining": 4,
+        "front_target": 26,
+        "front_partner": 226,
+        "front_shots": 0,
+        "front_faults": 0,
+        "hud_prompt": "ESCORT"
+      }
+    }
+  ]
+}
