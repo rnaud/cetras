@@ -133,6 +133,8 @@ def check_campaign_probes(rom, bundle):
         end = "score_saved"
     if "gpanel" in bundle.payload:
         end = "gallery_dma"
+    if "crewpal" in bundle.payload:
+        end = "crew_count"
     require(symbols(rom)[-1] == FIELDS.index(end) + 1, "missing campaign telemetry")
 
 

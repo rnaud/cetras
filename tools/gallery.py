@@ -4,12 +4,14 @@ import json
 import numpy as np
 from PIL import Image
 
+import crew
 from art import indexed, tiles, words, PANEL_CHARS
 from contract import ART, array, obj, string
 
 ENTRY = obj(name=string("^[A-Z0-9 ]{1,20}$"), detail=string("^[A-Z0-9 ]{1,22}$"),
             atlas=ART, frames=array(string("^[a-z0-9_]{1,48}$"), 1, 16))
 SCHEMA = obj(map=ART, crew=array(ENTRY, 4, 4), vehicles=array(ENTRY, 6, 6), cards=array(ENTRY, 7, 7))
+SCHEMA["properties"]["roster"] = crew.SCHEMA
 SCHEMA["properties"]["postcards"] = {"enum": ["lifetime"]}
 FRAME = 20*12*32
 # Each clip segment holds up to four complete poses in a single LoROM bank.

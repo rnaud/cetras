@@ -12,9 +12,9 @@ These are emulator captures. [Browse the cartridges and controls](docs/demos.md)
 
 ## New on main
 
-![Libération arcade title](docs/screens/paris-title.png) ![Métro boss](docs/screens/paris-boss.png)
+![Select your crew](docs/screens/crew-title.png) ![Marcel and Camille in action](docs/screens/crew-boss.png)
 
-[Build Libération 0.18](games/liberation/ALBUM.md) to keep postcards and crew unlocks across Stories. The gallery tracks every postcard you have earned. The title shows the current Story. After setup run `./tools/build-examples liberation-album --check`. The release downloads above still contain 0.15.
+[Build Libération 0.19](games/liberation/CREW.md) and pick your character with Left or Right on each controller. Collect two postcards for Marcel’s higher jump and four for Camille’s faster run. After setup run `./tools/build-examples liberation-crew --check`. The release downloads above still contain 0.15.
 
 ## Learn from a complete game
 
@@ -22,7 +22,7 @@ These are emulator captures. [Browse the cartridges and controls](docs/demos.md)
 
 Follow a rescue from a [district file](games/liberation/patches/paris-montmartre.json) into [native gameplay](engine/main.c). Inspect [Mode 7 flight](tools/lab/reef.py), [train reflections](tools/lab/terminal.py) or a [software triangle renderer](engine/facets.asm). The projects include accepted art inputs, music, controller routes and build recipes.
 
-After setup, try one example or compare the twelve downloadable cartridges and the two source previews with their recorded hashes.
+After setup, try one example or compare the twelve downloadable cartridges and the three source previews with their recorded hashes.
 
 ```sh
 ./tools/build-examples liberation --check

@@ -218,6 +218,18 @@ def gallery():
     return dict(map="plan",crew=crew,vehicles=rides,cards=cards)
 
 
+def selectable(album):
+    roster = dict(atlas="stride", pin="08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981",
+                  extras=[
+                      dict(actor="marcel", strides="lucienextra", jump=75, bonus=0,
+                           colors="ffe7ad ffb667 e57839 70e8b0 bd4528 995537 1ab087 116f66 b2321c 622b22 434057 441827 144340 102839 100818".split()),
+                      dict(actor="camille", strides="josetteextra", jump=66, bonus=7,
+                           colors="fff0ac ffb954 f18a28 ffda27 bd5830 8e4231 6b68c9 413880 802e22 642736 532341 461329 24194d 251329 100818".split())
+                  ])
+    return dict(album, gallery=dict(album["gallery"], roster=roster),
+                extra_suites=[*album["extra_suites"], "crew"])
+
+
 def main():
     source = read("reference/missions.json")
     stages = []
@@ -324,8 +336,10 @@ def main():
     archived = dict(collection, marquee="masthead",
                     extra_suites=[*collection["extra_suites"], "marquee", "collection"])
     save("paris-collection", archived)
-    save("paris-album", dict(archived, gallery=dict(archived["gallery"], postcards="lifetime"),
-                             extra_suites=[*archived["extra_suites"], "album"]))
+    album = dict(archived, gallery=dict(archived["gallery"], postcards="lifetime"),
+                 extra_suites=[*archived["extra_suites"], "album"])
+    save("paris-album", album)
+    save("paris-crew", selectable(album))
 
 
 if __name__ == "__main__":

@@ -22,6 +22,11 @@ static void campaign_state(void) {
     telemetry[194] = garage_mask;
     telemetry[195] = gallery_cards;
     telemetry[196] = gallery_dma;
+#ifdef CREWPAL_SIZE
+    telemetry[197] = crew_pick[0] + 1;
+    telemetry[198] = crew_pick[1] + 1;
+    telemetry[199] = crew_count;
+#endif
 #endif
 #endif
     telemetry[138] = route_request;
@@ -129,6 +134,12 @@ static void enter_district(void) {
     motion_cache[0] = motion_cache[1] = 12;
 #endif
     top_cache[0] = top_cache[1] = 0;
+#ifdef CREWPAL_SIZE
+    crew_dirty = crew_pick[0] || crew_pick[1] != 1;
+    if (crew_dirty)
+        loaded[0] = loaded[1] = 0;
+    crew_names = 1;
+#endif
 #ifdef HAS_HOIST
     deck_visible = 0;
 #endif
@@ -200,6 +211,9 @@ static void arena_columns(u16 batch) {
  * Latch a fresh pair of actors before revealing the new district. */
 static void change_district(void) {
     last = pad_keys[0];
+#ifdef CREWPAL_SIZE
+    crew_last = pad_keys[1];
+#endif
     if (load_phase == 2)
         enter_district();
     if (load_phase == 3) {
@@ -249,6 +263,10 @@ static void change_district(void) {
 #ifdef SCORECARDS_SIZE
         bgSetScrollX(0, camera);
         bgSetScrollX(1, horizon);
+#endif
+#ifdef CREWPAL_SIZE
+        if (crew_dirty)
+            crew_install();
 #endif
         commit_poses();
         resume_screen();

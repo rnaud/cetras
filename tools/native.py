@@ -342,6 +342,11 @@ def emit(d, game, blobs, pv, bundle=None):
                     header.extend(gallery.declarations())
                     if bundle.report["gallery"].get("postcards") == "lifetime":
                         header.append("#define LIFETIME_POSTCARDS 1")
+                    if "crewpal" in blobs:
+                        shutil.copyfile(ROOT / "engine/crew.h", d / "crew.h")
+                        for n, entry in enumerate(bundle.report["gallery"]["roster"]["extras"], 2):
+                            header.append(f"#define CREW_JUMP{n} {entry['jump']}")
+                            header.append(f"#define CREW_BONUS{n} {entry['bonus']}")
             from itertools import accumulate
             totals = accumulate(len(stage["rescue"]) for stage, _ in bundle.stages)
             header.append("const u16 checkpoint_totals[]={" + ",".join(map(str, totals)) + "};")

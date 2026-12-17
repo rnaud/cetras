@@ -155,6 +155,8 @@ def symbols(rom):
                             words = FIELDS.index("score_saved") + 1
                         if re.search(r" ct_gpanel$", text, re.M):
                             words = FIELDS.index("gallery_dma") + 1
+                        if re.search(r" ct_crewpal$", text, re.M):
+                            words = FIELDS.index("crew_count") + 1
     return (
         probe_address(text, "ct_game_wait" if re.search(r" ct_game_wait$", text, re.M) else "WaitForVBlank"),
         probe_address(text, "telemetry"),

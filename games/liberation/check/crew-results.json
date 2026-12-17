@@ -1,0 +1,655 @@
+{
+  "version": 1,
+  "rom_sha256": "2eebedbe0e266b82d235ca23c73628214a5d634a9088caa81cb01213d832b110",
+  "emulator": "luna 1.44.0+c14ce34",
+  "bytes": 4194304,
+  "reproducible": true,
+  "physical_console_tested": false,
+  "peak_vram_bytes": 63968,
+  "linked_assets": 240,
+  "asset_banks": 81,
+  "remaining_banks": 39,
+  "cases": 51,
+  "checks": 1086,
+  "updates": 135019,
+  "skipped": 0,
+  "latest_wait_scanline": 222,
+  "story": {
+    "solo": {
+      "checks": 321,
+      "updates": 34532,
+      "skipped": 0,
+      "max_wait_scanline": 185,
+      "input_sha256": "2abe4559add92f71d114f0b822cd0cf7a4b12d3a07e6ec4019f9148491340269"
+    },
+    "coop": {
+      "checks": 334,
+      "updates": 34423,
+      "skipped": 0,
+      "max_wait_scanline": 222
+    },
+    "checkpoint_boots": 126,
+    "fixtures": [
+      "rollover",
+      "rollover-reversed",
+      "bad-checksum",
+      "impossible-total",
+      "invalid-album",
+      "v1-third-clear-cut-8",
+      "erased",
+      "zeroed"
+    ],
+    "resumes": [
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "ending": 3
+  },
+  "challenges": {
+    "rush_team": {
+      "checks": 38,
+      "updates": 6892,
+      "skipped": 0,
+      "max_wait_scanline": 147,
+      "input_sha256": "c37f7bdfc036e1f1fa5d44a7eb3d910a913d27684ffb846bfaf14625ccf4ee15",
+      "score": 27340
+    },
+    "arenas-arcade-team": {
+      "checks": 335,
+      "updates": 34030,
+      "skipped": 0,
+      "max_wait_scanline": 222,
+      "input_sha256": "b8228e70e3988835cca165d52af71ef238076abfcc8b99e848dd8ed454f72868",
+      "score": 71790
+    },
+    "arenas-arcade-solo": {
+      "checks": 322,
+      "updates": 34139,
+      "skipped": 0,
+      "max_wait_scanline": 186,
+      "input_sha256": "f0cb340f71ecb42b7488816c07d590c297c02c15d5d8ea23d80ba79a28d30be6",
+      "score": 57690
+    }
+  },
+  "roster": {
+    "swap": {
+      "checks": 8,
+      "updates": 220,
+      "skipped": 0,
+      "max_wait_scanline": 160,
+      "input_sha256": "5339c8ff414bbfc1473887ed2d57e9e1513f0dfce9876a000207b56366c7e147",
+      "pixels": 6310,
+      "mismatch": 0,
+      "sram_in": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f",
+      "sram_out": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f",
+      "labels": {
+        "60": [
+          "LUCIEN",
+          "JOSETTE"
+        ],
+        "94": [
+          "JOSETTE",
+          "LUCIEN"
+        ]
+      }
+    },
+    "one": {
+      "checks": 8,
+      "updates": 220,
+      "skipped": 0,
+      "max_wait_scanline": 160,
+      "input_sha256": "5944126139f6b39194be353dfd9fe8acc98174682e170d494f216e3fed50657b",
+      "pixels": 6310,
+      "mismatch": 0,
+      "sram_in": "519d66858cc6baddfd886437ed49381f239c97d3dca8ba99ece4448c4316fa3c",
+      "sram_out": "519d66858cc6baddfd886437ed49381f239c97d3dca8ba99ece4448c4316fa3c",
+      "labels": {
+        "60": [
+          "LUCIEN",
+          "JOSETTE"
+        ],
+        "94": [
+          "JOSETTE",
+          "LUCIEN"
+        ]
+      }
+    },
+    "two": {
+      "checks": 8,
+      "updates": 220,
+      "skipped": 0,
+      "max_wait_scanline": 160,
+      "input_sha256": "183d0e7422a8fcb3890c688e7156d422ee4963bcfd65531902f24388148d5610",
+      "pixels": 6002,
+      "mismatch": 0,
+      "sram_in": "cc27d8583cef26fbbfce9e0210fb7489a392a157599abe6bafd45e5bb6edf6ff",
+      "sram_out": "cc27d8583cef26fbbfce9e0210fb7489a392a157599abe6bafd45e5bb6edf6ff",
+      "labels": {
+        "60": [
+          "LUCIEN",
+          "JOSETTE"
+        ],
+        "94": [
+          "MARCEL",
+          "MARCEL"
+        ]
+      }
+    },
+    "three": {
+      "checks": 8,
+      "updates": 220,
+      "skipped": 0,
+      "max_wait_scanline": 160,
+      "input_sha256": "183d0e7422a8fcb3890c688e7156d422ee4963bcfd65531902f24388148d5610",
+      "pixels": 6002,
+      "mismatch": 0,
+      "sram_in": "9150b5f9438266060af669f12ed4d69b310a2908dbabcb78cf0e3d6299acb580",
+      "sram_out": "9150b5f9438266060af669f12ed4d69b310a2908dbabcb78cf0e3d6299acb580",
+      "labels": {
+        "60": [
+          "LUCIEN",
+          "JOSETTE"
+        ],
+        "94": [
+          "MARCEL",
+          "MARCEL"
+        ]
+      }
+    },
+    "four": {
+      "checks": 8,
+      "updates": 220,
+      "skipped": 0,
+      "max_wait_scanline": 161,
+      "input_sha256": "99278b4ae983be2607725e92a1e9dd50b73563e67af31f75817be123d9a7b80e",
+      "pixels": 6127,
+      "mismatch": 0,
+      "sram_in": "78c0ef0b60b6f32acaa3f23cff7da079f39af662fb3c74b42c32e85e679d72a9",
+      "sram_out": "78c0ef0b60b6f32acaa3f23cff7da079f39af662fb3c74b42c32e85e679d72a9",
+      "labels": {
+        "60": [
+          "LUCIEN",
+          "JOSETTE"
+        ],
+        "94": [
+          "CAMILLE",
+          "MARCEL"
+        ]
+      }
+    },
+    "resume": {
+      "checks": 3,
+      "updates": 220,
+      "skipped": 0,
+      "max_wait_scanline": 123,
+      "input_sha256": "ed7ed1211cb5a7d986f3253cd2c0b671ed4386471a9c93de21fcb91483dd44d6",
+      "pixels": 5251,
+      "mismatch": 0,
+      "sram_in": "78c0ef0b60b6f32acaa3f23cff7da079f39af662fb3c74b42c32e85e679d72a9",
+      "sram_out": "78c0ef0b60b6f32acaa3f23cff7da079f39af662fb3c74b42c32e85e679d72a9",
+      "labels": {
+        "60": [
+          "LUCIEN",
+          "JOSETTE"
+        ],
+        "94": [
+          "CAMILLE",
+          "MARCEL"
+        ]
+      }
+    },
+    "twins": {
+      "checks": 8,
+      "updates": 220,
+      "skipped": 0,
+      "max_wait_scanline": 161,
+      "input_sha256": "902e3639ce0555cbff3a30d155b722ba91523c019f8818d0006fa0217178a8e6",
+      "pixels": 6442,
+      "mismatch": 0,
+      "sram_in": "2625115c96831c7af0d8c3f6181d47b72af9b111a058a15d4987c898bdc8affb",
+      "sram_out": "2625115c96831c7af0d8c3f6181d47b72af9b111a058a15d4987c898bdc8affb",
+      "labels": {
+        "60": [
+          "LUCIEN",
+          "JOSETTE"
+        ],
+        "94": [
+          "CAMILLE",
+          "CAMILLE"
+        ]
+      }
+    },
+    "pair": {
+      "checks": 8,
+      "updates": 220,
+      "skipped": 0,
+      "max_wait_scanline": 160,
+      "input_sha256": "a56d6a085f1344a9ffced057ed816700f72bafbcbeee955dafce1f06967cc20e",
+      "pixels": 6222,
+      "mismatch": 0,
+      "sram_in": "6aa565d162290a0fbbf0f3df6eb50f2fcbfdb354ad1d50f9312842335f83adf7",
+      "sram_out": "6aa565d162290a0fbbf0f3df6eb50f2fcbfdb354ad1d50f9312842335f83adf7",
+      "labels": {
+        "60": [
+          "LUCIEN",
+          "JOSETTE"
+        ],
+        "94": [
+          "MARCEL",
+          "CAMILLE"
+        ]
+      }
+    },
+    "rollover": {
+      "checks": 8,
+      "updates": 220,
+      "skipped": 0,
+      "max_wait_scanline": 160,
+      "input_sha256": "183d0e7422a8fcb3890c688e7156d422ee4963bcfd65531902f24388148d5610",
+      "pixels": 6002,
+      "mismatch": 0,
+      "sram_in": "759af9060575710d4163cf1470264a64025cf7b6070d987f2c038d11037b2014",
+      "sram_out": "759af9060575710d4163cf1470264a64025cf7b6070d987f2c038d11037b2014",
+      "labels": {
+        "60": [
+          "LUCIEN",
+          "JOSETTE"
+        ],
+        "94": [
+          "MARCEL",
+          "MARCEL"
+        ]
+      }
+    },
+    "rush": {
+      "checks": 9,
+      "updates": 6917,
+      "skipped": 0,
+      "max_wait_scanline": 147,
+      "input_sha256": "f39ec4f3e186521848571a595c2e4a027dc00a3c6e79aaf39e3949164f8f5dc2",
+      "pixels": 13628,
+      "mismatch": 0,
+      "sram_in": "2625115c96831c7af0d8c3f6181d47b72af9b111a058a15d4987c898bdc8affb",
+      "sram_out": "84e31a16469490a5bab2b91fe3d93b64fc59e613f58ec7de031f70a7769da296",
+      "labels": {
+        "60": [
+          "MARCEL",
+          "CAMILLE"
+        ],
+        "94": [
+          "MARCEL",
+          "CAMILLE"
+        ],
+        "6918": [
+          "MARCEL",
+          "CAMILLE"
+        ]
+      }
+    }
+  },
+  "crew_pixels": 68296,
+  "crew_mismatches": 0,
+  "crew_score": 27140,
+  "recordings": {
+    "arcade": {
+      "checks": 2,
+      "updates": 184,
+      "skipped": 0,
+      "max_wait_scanline": 96,
+      "input_sha256": "61eecdc4c3d62bdb878cbea156a54749470b6b9615d47ad1cdf6abe8565eb4c2"
+    },
+    "arcade_loss": {
+      "checks": 14,
+      "updates": 728,
+      "skipped": 0,
+      "max_wait_scanline": 124,
+      "input_sha256": "5334b3f55211a094481acd1be61e0bfcff187c354c7a8536855f4d955b2b199c"
+    },
+    "burst_hit": {
+      "checks": 6,
+      "updates": 2533,
+      "skipped": 0,
+      "max_wait_scanline": 154,
+      "input_sha256": "04269fc87ec1b334a2d06c086e4696a7b67ebbd5383817e6144b3af92219d6e0"
+    },
+    "ram_hit": {
+      "checks": 6,
+      "updates": 2166,
+      "skipped": 0,
+      "max_wait_scanline": 153,
+      "input_sha256": "00ccf42dd45a61290fbf1ee277267da54db54eee144155ccf39a0b31dab10c00"
+    },
+    "rush_loss": {
+      "checks": 4,
+      "updates": 641,
+      "skipped": 0,
+      "max_wait_scanline": 107,
+      "input_sha256": "4b3a6e9dd248095209ee349158aaf4e298308da330ea44e551c93ef16bfc69d1"
+    },
+    "rush_solo": {
+      "checks": 41,
+      "updates": 7900,
+      "skipped": 0,
+      "max_wait_scanline": 119,
+      "input_sha256": "88158fb2044ba7f561cf6b28a14b69d57ec3dc77a1c48d6d8d6aceeedbd5da6f"
+    },
+    "rush_team": {
+      "checks": 38,
+      "updates": 6892,
+      "skipped": 0,
+      "max_wait_scanline": 147,
+      "input_sha256": "c37f7bdfc036e1f1fa5d44a7eb3d910a913d27684ffb846bfaf14625ccf4ee15"
+    },
+    "stomp_hit": {
+      "checks": 6,
+      "updates": 1775,
+      "skipped": 0,
+      "max_wait_scanline": 136,
+      "input_sha256": "0d6152d426421ab5cdbd087a0b4256281b3c47d3d592634a1a34dee07cf8ca5a"
+    },
+    "switch_modes": {
+      "checks": 8,
+      "updates": 192,
+      "skipped": 0,
+      "max_wait_scanline": 96,
+      "input_sha256": "f1460cecd9705b83ad887e1b49a80cb7bec1fdfc494a939136ad00ee684b715a"
+    },
+    "front_join": {
+      "checks": 12,
+      "updates": 2058,
+      "skipped": 0,
+      "max_wait_scanline": 165,
+      "input_sha256": "d2c8a5fb26c7a3bca095230f69c9913481a0f139fe7cc21b40f5e18172c1f80c"
+    },
+    "front_retry": {
+      "checks": 21,
+      "updates": 2591,
+      "skipped": 0,
+      "max_wait_scanline": 151,
+      "input_sha256": "46491390f7e8c11721a9c4ff16f1cb824011d952eeb203602f16bac03fa53862"
+    },
+    "high_hit": {
+      "checks": 81,
+      "updates": 10218,
+      "skipped": 0,
+      "max_wait_scanline": 185,
+      "input_sha256": "aca6480692229386bba88d0c9cef0d5e3f1acd53ef16356f26273bd52624b6bd"
+    },
+    "late": {
+      "checks": 94,
+      "updates": 10867,
+      "skipped": 0,
+      "max_wait_scanline": 185,
+      "input_sha256": "662e89148115fc68b9fa5a29981ce20bd6848109570481516b412f26e2e25588"
+    },
+    "low_hit": {
+      "checks": 87,
+      "updates": 10429,
+      "skipped": 0,
+      "max_wait_scanline": 185,
+      "input_sha256": "32c503c2d879864603c03a2fed427ddfcd4f03dc9f6caed2286245e7f4991f55"
+    },
+    "part_first": {
+      "checks": 91,
+      "updates": 10859,
+      "skipped": 0,
+      "max_wait_scanline": 222,
+      "input_sha256": "affe0eb45853958003f676bb9cce251f749ac249a986cf26af12887288cefc9e"
+    },
+    "part_resistance": {
+      "checks": 92,
+      "updates": 10922,
+      "skipped": 0,
+      "max_wait_scanline": 222,
+      "input_sha256": "e91d78c7ff16f8eca9ed5b6127883d2e8c959d4c919c6e8591e7d0a3fa8709d7"
+    },
+    "part_retry": {
+      "checks": 108,
+      "updates": 11115,
+      "skipped": 0,
+      "max_wait_scanline": 185,
+      "input_sha256": "151822be9bb54ffbf9d5b98fd72d9d20517e2c20afe0749aca510c9354bc104d"
+    },
+    "part_veteran": {
+      "checks": 93,
+      "updates": 11037,
+      "skipped": 0,
+      "max_wait_scanline": 222,
+      "input_sha256": "109e38aca2718eb826decbb830084ad1da1e50fa98ebd908527e8f42fab3bca4"
+    },
+    "rally_join": {
+      "checks": 5,
+      "updates": 2041,
+      "skipped": 0,
+      "max_wait_scanline": 151,
+      "input_sha256": "d3215437d5a48496459904b9a2134c546c0e65e3e50cd301b9347ca264f849bc"
+    },
+    "rally_pause": {
+      "checks": 14,
+      "updates": 2079,
+      "skipped": 0,
+      "max_wait_scanline": 165,
+      "input_sha256": "caa5384757b7c3a7fc953b2b80ba8dbbc9301ea852c1a554adb29a3d9d53e450"
+    },
+    "return_champ": {
+      "checks": 6,
+      "updates": 948,
+      "skipped": 0,
+      "max_wait_scanline": 171,
+      "input_sha256": "f95ae72980fc4018085550c301e01efa1f937b0d9027050ea14283e76f8d0649"
+    },
+    "return_metro": {
+      "checks": 6,
+      "updates": 1248,
+      "skipped": 0,
+      "max_wait_scanline": 174,
+      "input_sha256": "8c7c64645ce522a9f1ec379a030ea08ed31c371ab7e04cf58df216debf8f3f4e"
+    },
+    "return_montmartre": {
+      "checks": 41,
+      "updates": 6053,
+      "skipped": 0,
+      "max_wait_scanline": 183,
+      "input_sha256": "39ae1230bb62042b33d3d6865776f622558aa8b61a980cf51028401fe923c247"
+    },
+    "return_rail": {
+      "checks": 6,
+      "updates": 782,
+      "skipped": 0,
+      "max_wait_scanline": 136,
+      "input_sha256": "7f054ce59e3ebd296436dd3fcf7ddff0fa4bed5468edbbe755bac410bc0babeb"
+    },
+    "return_roofs": {
+      "checks": 6,
+      "updates": 1276,
+      "skipped": 0,
+      "max_wait_scanline": 175,
+      "input_sha256": "c44fd7ada270de1b83420eb7299f87cf35cd6e42bb527698fe09dfb6e1e79f9c"
+    },
+    "return_seine": {
+      "checks": 6,
+      "updates": 1464,
+      "skipped": 0,
+      "max_wait_scanline": 167,
+      "input_sha256": "283e079fb137c22d89264a512e231cd631451995d4cbc5ecc6182411c768c4ac"
+    },
+    "return_sewers": {
+      "checks": 7,
+      "updates": 788,
+      "skipped": 0,
+      "max_wait_scanline": 153,
+      "input_sha256": "0d524682961b29859922ff804b91c36e2e845c018fef6b3acb71bb3f8dd5b640"
+    },
+    "start": {
+      "checks": 2,
+      "updates": 189,
+      "skipped": 0,
+      "max_wait_scanline": 151,
+      "input_sha256": "c4f242ca7ef93661bce10eac256c954ab1df86b4a31153c5321ef010e557740b"
+    },
+    "train_hit": {
+      "checks": 48,
+      "updates": 3619,
+      "skipped": 0,
+      "max_wait_scanline": 166,
+      "input_sha256": "b462daf0db6f4a91f6e0a328bea65b465281ced2cb060360d4d441d4da320a35"
+    },
+    "theme_champ": {
+      "checks": 3,
+      "updates": 339,
+      "skipped": 0,
+      "max_wait_scanline": 82,
+      "input_sha256": "d47321e5f4f7413061c11a54d264289c50d73103dc4b9054dafe89c3bec7e09d"
+    },
+    "theme_metro": {
+      "checks": 3,
+      "updates": 339,
+      "skipped": 0,
+      "max_wait_scanline": 82,
+      "input_sha256": "b44c1125b9991e1624cfd79abf98c6b7920ec69e7f2194f49e7240bb8650f9d1"
+    },
+    "theme_montmartre": {
+      "checks": 3,
+      "updates": 339,
+      "skipped": 0,
+      "max_wait_scanline": 86,
+      "input_sha256": "d103aa9232d765d0e66d9be718ac88b81b02f5ae2e7e8782b088cc05d6419abf"
+    },
+    "theme_rail": {
+      "checks": 3,
+      "updates": 339,
+      "skipped": 0,
+      "max_wait_scanline": 82,
+      "input_sha256": "9264ddda11b4c32c90b96d29bca03b6e67650488acff60850293ed6be4704eaa"
+    },
+    "theme_roofs": {
+      "checks": 3,
+      "updates": 339,
+      "skipped": 0,
+      "max_wait_scanline": 82,
+      "input_sha256": "eab71598556253000d0b3526d555b8cdfbb5e9a5a1572616bfce72209d1622fb"
+    },
+    "theme_seine": {
+      "checks": 3,
+      "updates": 339,
+      "skipped": 0,
+      "max_wait_scanline": 82,
+      "input_sha256": "224701e4a7e6dad76fb9437b620807de85f3252b1bddb27ffb8d0c87131012a0"
+    },
+    "theme_sewers": {
+      "checks": 3,
+      "updates": 339,
+      "skipped": 0,
+      "max_wait_scanline": 82,
+      "input_sha256": "a7bc42f294d4ba092588e86b3b00c5f6a52e433c41ba63b62088e858d0c326a0"
+    },
+    "dive_hit": {
+      "checks": 7,
+      "updates": 2011,
+      "skipped": 0,
+      "max_wait_scanline": 190,
+      "input_sha256": "b0fc60128de1b6dceed0d8ada421aeb23aae9745062a0cf20a172444e99f7e22"
+    },
+    "surge_hit": {
+      "checks": 7,
+      "updates": 2154,
+      "skipped": 0,
+      "max_wait_scanline": 177,
+      "input_sha256": "8bdd1aca57eb385eb81ac76bfbd8397534fca591e6f6f30e4013acbbb66b7dc6"
+    },
+    "cycle": {
+      "checks": 10,
+      "updates": 144,
+      "skipped": 0,
+      "max_wait_scanline": 158,
+      "input_sha256": "2fd54e6051020baf30f9bfd4d2642ab30d8753aaa4c5883396e229daf943c4d8"
+    },
+    "new_story": {
+      "checks": 5,
+      "updates": 679,
+      "skipped": 0,
+      "max_wait_scanline": 137,
+      "input_sha256": "3f03b2e97dd1b4f8c73519c8bdf58a1ded55f05fc36c6e38febef8aa1b6c1a51"
+    },
+    "select_rail": {
+      "checks": 2,
+      "updates": 159,
+      "skipped": 0,
+      "max_wait_scanline": 82,
+      "input_sha256": "d7eee249151a82f7731deeefbfc49c7f58a097fb6621ef0fa3bea82db4c402e5"
+    },
+    "gallery": {
+      "checks": 23,
+      "updates": 471,
+      "skipped": 0,
+      "max_wait_scanline": 86,
+      "input_sha256": "b8f6718be9926790e1735eb3a6e22bda4ee38c3406a307a15dec13955c04a951"
+    },
+    "opening": {
+      "checks": 5,
+      "updates": 699,
+      "skipped": 0,
+      "max_wait_scanline": 178,
+      "input_sha256": "4bcba5606ce8fdc2bfc31772ad9593b06ed5072c6880d3ff614e27fe5f7a0199"
+    },
+    "showdown": {
+      "checks": 12,
+      "updates": 1249,
+      "skipped": 0,
+      "max_wait_scanline": 135,
+      "input_sha256": "57b2b1e6803e37316875feb0c4388340d42401bf231f70e7e0e2fd44fb9f2b90"
+    },
+    "gallery_to_arcade": {
+      "checks": 7,
+      "updates": 209,
+      "skipped": 0,
+      "max_wait_scanline": 95,
+      "input_sha256": "3b5b305533b2fc918e321cf60fa1a86544a76785b425abc494481e7535a23db5"
+    },
+    "gallery_to_practice": {
+      "checks": 5,
+      "updates": 209,
+      "skipped": 0,
+      "max_wait_scanline": 86,
+      "input_sha256": "ae87b8092d6ce4927591700e47fe091103fb5bb9087bb19e95f40bd44d0fe6e2"
+    },
+    "gallery_to_rush": {
+      "checks": 7,
+      "updates": 209,
+      "skipped": 0,
+      "max_wait_scanline": 96,
+      "input_sha256": "93f60104c815c37bee7006920408744f44f1ff51e056548e581abcd4b8e2912d"
+    },
+    "gallery_to_story": {
+      "checks": 7,
+      "updates": 209,
+      "skipped": 0,
+      "max_wait_scanline": 158,
+      "input_sha256": "8e86090fe36568e7c930f112d8f819544086e7f2a3dbcc8c0041625ee4f0700a"
+    },
+    "album_row": {
+      "checks": 6,
+      "updates": 184,
+      "skipped": 0,
+      "max_wait_scanline": 86,
+      "input_sha256": "e359ca9ebff7e4938543e395bb44e7147a5652c590c1fc9b2b95e9e4c8a86cba"
+    },
+    "matching": {
+      "checks": 6,
+      "updates": 246,
+      "skipped": 0,
+      "max_wait_scanline": 109,
+      "input_sha256": "b5787dcd5f21e95928847603a3c8741e1911db890b87f256f70c2e7253ce0aa6"
+    },
+    "swap": {
+      "checks": 5,
+      "updates": 220,
+      "skipped": 0,
+      "max_wait_scanline": 160,
+      "input_sha256": "46170f214f9e126fa732aad63133614514555359a28ad353ab56c9571d09cf0f"
+    }
+  }
+}

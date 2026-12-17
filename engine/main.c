@@ -8,6 +8,9 @@
 typedef struct {
     s16 x, y20, velocity, face, stride, pose;
     u16 held, grace, buffer, grounded;
+#ifdef CREWPAL_SIZE
+    u16 spring, bonus_step, fraction;
+#endif
 #ifdef HAS_MOTION
     u16 idle, landing;
 #ifdef HAS_ACTIONS
@@ -37,7 +40,9 @@ static void reset_wall(void);
 #ifdef SIGNALS_SIZE
 u16 front_kind;
 #endif
-#ifdef GPANEL_SIZE
+#ifdef CREWPAL_SIZE
+u16 telemetry[200];
+#elif defined(GPANEL_SIZE)
 u16 telemetry[197];
 #elif defined(SCORECARDS_SIZE)
 u16 telemetry[190];
@@ -342,7 +347,14 @@ static void note(u16 pitch, u16 volume) {
 #endif
 }
 
+#ifdef CREWPAL_SIZE
+#include "crew.h"
+#endif
+
 static void spawn(Actor *p, s16 x) {
+#ifdef CREWPAL_SIZE
+    crew_stats(p, p == &players[1] || p == &visitors[1]);
+#endif
     p->x = x;
     p->y20 = FLOOR * 20;
     p->velocity = p->face = p->stride = p->pose = 0;
@@ -483,6 +495,10 @@ static void reset_stage(void) {
 
 static void show_title(void) {
     reset_stage();
+#ifdef CREWPAL_SIZE
+    crew_unlocks();
+    crew_names = 1;
+#endif
     title = 1;
 #if defined(HAS_CAMPAIGN) && defined(HAS_CONVOY)
     route_choice = route_request = 0;
@@ -511,6 +527,23 @@ static void move_actor(Actor *p, u16 pad) {
 #ifdef LOW_START
     if (was && (pad & KEY_DOWN) && !(pad & KEY_B) && !room && dx)
         dx = dx < 0 ? -1 : 1;
+#endif
+#ifdef CREWPAL_SIZE
+    /* The bonus is measured in seventeenths of a pixel per moving tick.
+     * Crouch, stop and reversal never inherit a fractional step. */
+    if (p->bonus_step) {
+        if (!dx || (was && (pad & KEY_DOWN) && !(pad & KEY_B) && !room))
+            p->fraction = 0;
+        else {
+            if ((dx < 0) != p->face)
+                p->fraction = 0;
+            p->fraction += p->bonus_step;
+            if (p->fraction >= 17) {
+                p->fraction -= 17;
+                dx += dx < 0 ? -1 : 1;
+            }
+        }
+    }
 #endif
     p->x += dx;
 #ifdef HAS_WALLS
@@ -554,7 +587,11 @@ static void move_actor(Actor *p, u16 pad) {
     } else if (fresh & KEY_B)
         p->buffer = BUFFER;
     if (p->buffer && (was || p->grace)) {
+#ifdef CREWPAL_SIZE
+        p->velocity = -p->spring;
+#else
         p->velocity = -JUMP;
+#endif
         p->buffer = p->grace = was = 0;
         note(3000, 62);
     }
@@ -1024,6 +1061,10 @@ static void step(void) {
     s16 leader, previous;
 #endif
     u16 press;
+#ifdef CREWPAL_SIZE
+    u16 crew_press = pad_keys[1] & ~crew_last;
+    crew_last = pad_keys[1];
+#endif
     press = pad_keys[0] & ~last;
     last = pad_keys[0];
     if (transition)
@@ -1048,6 +1089,15 @@ static void step(void) {
         if (gallery_entry || ((press & KEY_A) && !(press & KEY_START))) {
             gallery_input(press);
             return;
+        }
+#endif
+#ifdef CREWPAL_SIZE
+        /* Start + direction is gameplay input. Never switch on that chord. */
+        if (!((pad_keys[0] | pad_keys[1]) & KEY_START)) {
+            if (press & (KEY_LEFT | KEY_RIGHT))
+                crew_input(0, press);
+            if (crew_press & (KEY_LEFT | KEY_RIGHT))
+                crew_input(1, crew_press);
         }
 #endif
         if ((press & (KEY_DOWN | KEY_UP)) && !(press & KEY_START)) {
@@ -2140,6 +2190,29 @@ static void swap_pose(u8 *src, u16 dest) {
     dmaCopyVram(src + 256, dest + 512, 128);
     dmaCopyVram(src + 384, dest + 768, 128);
 }
+#ifdef CREWPAL_SIZE
+/* Slot 0 and slot 13 stay resident for idle. Only replace them while the
+ * display is blank. The ordinary pose cache supplies the other 88 frames. */
+static void crew_install(void) {
+    u16 a = crew_pick[0], b = crew_pick[1];
+    swap_pose(ct_crewidle + (a << 9), ACTORS_ADDR);
+    swap_pose(ct_crewidle + (b << 9), ACTORS_ADDR + 196 * 16);
+    dmaCopyVram(crew_tops[0], ACTORS_ADDR + 484 * 16, 128);
+    dmaCopyVram(crew_tops[1], ACTORS_ADDR + 500 * 16, 128);
+    dmaCopyCGram(ct_crewpal + (a << 5), 128, 32);
+    if (a == b)
+        b += 4;
+    dmaCopyCGram(ct_crewpal + (b << 5), 144, 32);
+    top_cache[0] = top_cache[1] = loaded[0] = loaded[1] = 0;
+    crew_dirty = 0;
+}
+#define ct_tops0 crew_tops[0]
+#define ct_tops1 crew_tops[1]
+#define ct_motion0 crew_motion[0]
+#define ct_motion1 crew_motion[1]
+#define ct_motionext0 crew_ext[0]
+#define ct_motionext1 crew_ext[1]
+#endif
 static void commit_poses(void) {
 #ifdef TOPS0_SIZE
     if (top_cache[0] != telemetry[28]) {
@@ -2194,6 +2267,13 @@ static void commit_poses(void) {
 #define MENU_ADDR (INTRO_ADDR + 6 * 32)
 static u16 banner_phase, cursor_tick;
 static void commit_banner(void) {
+#ifdef CREWPAL_SIZE
+    if (crew_names && banner_phase >= 2) {
+        dmaCopyVram(ct_crewlabels + (crew_pick[0] << 5), INTRO_ADDR + 25 * 32, 32);
+        dmaCopyVram(ct_crewlabels + 128 + (crew_pick[1] << 5), INTRO_ADDR + 25 * 32 + 16, 32);
+        crew_names = 0;
+    }
+#endif
     if (!banner_phase) {
         setScreenOff();
         setMainScreen(0x05);
@@ -2297,6 +2377,10 @@ static void commit_scroll(void) {
         setScreenOff();
         setMainScreen(0x17);
         dmaCopyCGram(ct_colors, 0, BANNERPAL_SIZE);
+#ifdef CREWPAL_SIZE
+        if (crew_dirty)
+            crew_install();
+#endif
         reload = 1;
         banner_phase = 0;
     }
@@ -2483,6 +2567,11 @@ int main(void) {
 #endif
 #ifdef HAS_PROGRESS
     read_progress();
+#endif
+#ifdef CREWPAL_SIZE
+    crew_bind(0, 0);
+    crew_bind(1, 1);
+    crew_dirty = crew_last = 0;
 #endif
     sound = (audioInit() == AUDIO_OK && audioLoadSample(0, ct_tone, TONE_SIZE, 0) == AUDIO_OK);
 #ifdef HAS_SCORE

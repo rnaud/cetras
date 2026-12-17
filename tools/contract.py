@@ -362,6 +362,7 @@ FIELDS += "attack_phase attack_clock attack_wind volley_x volley_next volley_cou
 FIELDS += "front_no front_kind front_wave front_goal front_time front_lives front_hits front_kills front_carry front_target front_partner front_remaining front_done front_faults front_shots front_owner".split()
 FIELDS += "tour_choice run_mode run_points arcade_best rush_best run_end score_saved".split()
 FIELDS += "gallery_entry gallery_ready gallery_pose gallery_open garage_mask gallery_cards gallery_dma".split()
+FIELDS += "hero1 hero2 crew_count".split()
 BUTTONS = dict(
     zip(
         "b y select start up down left right a x l r".split(),

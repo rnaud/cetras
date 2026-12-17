@@ -1,0 +1,32 @@
+{
+  "frames": 257,
+  "p1": [
+    {"frame": 70, "buttons": ["a"]},
+    {"frame": 71, "buttons": []},
+    {"frame": 80, "buttons": ["right"]},
+    {"frame": 81, "buttons": []},
+    {"frame": 92, "buttons": ["y"]},
+    {"frame": 93, "buttons": []},
+    {"frame": 141, "buttons": ["select"]},
+    {"frame": 142, "buttons": []},
+    {"frame": 159, "buttons": ["start"]},
+    {"frame": 160, "buttons": []}
+  ],
+  "p2": [
+    {"frame": 55, "buttons": ["right"]},
+    {"frame": 57, "buttons": []},
+    {"frame": 80, "buttons": ["right"]},
+    {"frame": 81, "buttons": []},
+    {"frame": 210, "buttons": ["start"]},
+    {"frame": 211, "buttons": ["right"]},
+    {"frame": 231, "buttons": ["left","y"]}
+  ],
+  "checks": [
+    {"frame": 61, "state": {"hero1": 1,"hero2": 1,"crew_count": 2}},
+    {"frame": 89, "state": {"hero1": 1,"hero2": 1,"gallery_entry": 2}},
+    {"frame": 140, "state": {"hero1": 1,"hero2": 1,"gallery_entry": 0,"title": 1}},
+    {"frame": 200, "state": {"hero1": 1,"hero2": 1,"practice": 1,"players": 1}},
+    {"frame": 220, "state": {"hero1": 1,"hero2": 1,"practice": 1,"players": 2}},
+    {"frame": 251, "state": {"hero1": 1,"hero2": 1,"practice": 1,"players": 2,"saved_clear": 0}}
+  ]
+}

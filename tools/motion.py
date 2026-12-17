@@ -614,11 +614,23 @@ def reload_at(trace, frame):
     return False
 
 
-def pixel_checks(game, root, trace, folder, selected):
+def pixel_checks(game, root, trace, folder, selected, roster=None):
     """Compare clipped actor silhouettes against the emulator's actual BGR555 pixels.
     Apply P1 occlusion before comparing P2. Report nonstandard palettes separately.
     """
     frames = [runtime_frames(game, root, p) for p in ("p1", "p2")]
+    ramps = [colors(game["palettes"][p]) >> 3 for p in ("p1","p2")]
+    if roster:
+        import crew
+        from art import palette, words
+        for actor in roster["extras"]:
+            frames.append(crew.alternate(root,game,roster,actor)[0])
+            ramps.append(colors(actor["colors"]) >> 3)
+        clones = []
+        for ramp in ramps:
+            packed = words([0] + palette((ramp << 3).tolist()))
+            tint = np.frombuffer(crew.second_color(packed), dtype="<u2")[1:]
+            clones.append(np.stack([tint & 31, (tint >> 5) & 31, tint >> 10], axis=1))
     records = []
     skipped = []
     for n in sorted(selected):
@@ -642,7 +654,8 @@ def pixel_checks(game, root, trace, folder, selected):
         for i in range(tick["players"]):
             suffix = str(i + 1)
             pose = tick["frame" + suffix]
-            ids = frames[i][pose]
+            actor = tick["hero"+suffix]-1 if roster else i
+            ids = frames[actor][pose]
             if display["obj_flip" + suffix]:
                 ids = ids[:, ::-1]
             yy, xx = np.nonzero(ids)
@@ -658,7 +671,8 @@ def pixel_checks(game, root, trace, folder, selected):
                     dict(frame=n, player=i + 1, reason="alternate palette or hidden")
                 )
                 continue
-            expected = colors(game["palettes"]["p" + suffix])[pix[mask] - 1] >> 3
+            duplicate = roster and i and tick["hero1"] == tick["hero2"]
+            expected = (clones if duplicate else ramps)[actor][pix[mask]-1]
             actual = output[yy[mask], xx[mask]]
             mismatch = int(np.any(expected != actual, axis=1).sum())
             records.append(

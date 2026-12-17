@@ -165,3 +165,14 @@ is [masthead.png](art/masthead.png). The offline compiler samples the artwork
 at 256×112 and chooses one of seven 15-color palettes per 8×8 tile. The
 custom headline type in the illustration is separate from the [7×7 bitmap
 alphabet](../../tools/marquee.py) used for live text, meters and menus.
+
+## Playable crew · Paris 0.19
+
+Marcel and Camille use the original stride.png and stride.json in this
+project, from the same web revision above. The roster pins their combined
+digest to 08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981.
+The compiler crops the marcel and camille weapon frames, anchors them at
+the feet and pairs them with lucienextra and josetteextra movement frames.
+The 32 × 40 poses share the regular street pose layout. Each extra actor
+has a 15-color ramp in patches/paris-crew.json. A second player using the
+same character gets a cooler uniform. No new artwork was generated.

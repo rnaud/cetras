@@ -45,6 +45,11 @@ def checklist(report):
                     "Use a copy of an old save. Start a new Story and miss the first card. Reboot. "
                     "Check the old unlocks under A and the new run's cards on the title."
                 )
+            if "roster" in campaign["gallery"]:
+                checks["crew"] = (
+                    "On each pad use Left and Right to change heroes. Try matching heroes, a late join, "
+                    "Marcel's jump and Camille's speed. Check colors after the first district change."
+                )
             if "tour" in campaign:
                 checks.update(
                     high_scores="Set Arcade and Boss Rush records. Reboot and check both scores and Story progress.",

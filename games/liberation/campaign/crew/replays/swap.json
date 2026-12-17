@@ -1,0 +1,30 @@
+{
+  "frames": 231,
+  "p1": [
+    {"frame": 70, "buttons": ["right"]},
+    {"frame": 82, "buttons": []},
+    {"frame": 100, "buttons": ["start","right"]},
+    {"frame": 101, "buttons": []},
+    {"frame": 122, "buttons": ["right","b"]},
+    {"frame": 153, "buttons": []},
+    {"frame": 179, "buttons": ["y"]},
+    {"frame": 197, "buttons": ["down"]}
+  ],
+  "p2": [
+    {"frame": 70, "buttons": ["left"]},
+    {"frame": 82, "buttons": []},
+    {"frame": 100, "buttons": ["start"]},
+    {"frame": 101, "buttons": []},
+    {"frame": 122, "buttons": ["right","b"]},
+    {"frame": 154, "buttons": []},
+    {"frame": 179, "buttons": ["up","y"]},
+    {"frame": 197, "buttons": ["down"]}
+  ],
+  "checks": [
+    {"frame": 60, "state": {"title": 1,"hero1": 1,"hero2": 2,"crew_count": 2}},
+    {"frame": 80, "state": {"title": 1,"hero1": 2,"hero2": 1}},
+    {"frame": 119, "state": {"title": 0,"hero1": 2,"hero2": 1,"players": 2}},
+    {"frame": 144, "state": {"hero1": 2,"hero2": 1,"players": 2}},
+    {"frame": 221, "state": {"hero1": 2,"hero2": 1,"players": 2,"crew_count": 2}}
+  ]
+}

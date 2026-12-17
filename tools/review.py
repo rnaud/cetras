@@ -274,7 +274,8 @@ def review(product, case, root, assets, selected=None, game=None, art_root=None)
                 t["sprite_dma"] + t.get("boss_dma", 0) for t in trace.values()
             )
             if selected:
-                samples = pixel_checks(game, art_root, trace, out, selected)
+                roster = product.get("campaign",{}).get("gallery",{}).get("roster")
+                samples = pixel_checks(game, art_root, trace, out, selected, roster)
                 probe.details["pose_checks"] = samples
                 summary["pose_pixels"] = samples["pixels"]
                 summary["pose_mismatches"] = samples["mismatch"]

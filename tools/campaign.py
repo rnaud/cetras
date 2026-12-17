@@ -4,6 +4,7 @@ import json
 
 import convoy
 import gallery
+import crew
 import marquee
 import fronts
 from art import album_rows, checkpoint_intro, checkpoint_menu, compile_art, ending_rows, VRAM
@@ -26,7 +27,7 @@ SCHEMA = obj(
 )
 # Optional alternate recordings let longer proposals coexist with captured campaigns.
 SCHEMA["properties"]["suite"] = ART
-SCHEMA["properties"]["extra_suites"] = array(ART, 1, 8)
+SCHEMA["properties"]["extra_suites"] = array(ART, 1, 9)
 SCHEMA["properties"]["epilogue"] = array(string("^[A-Z0-9][A-Z0-9 ]{0,19}$"), 4, 4)
 SCHEMA["properties"]["effects"] = {"enum": ["sparks"]}
 SCHEMA["properties"]["edge_hits"] = {"enum": ["recoil"]}
@@ -54,6 +55,10 @@ def check_spec(value):
         if value.get("title_menu") != "tour" or len(stages) != 7:
             raise ValueError("$.gallery: requires the seven-district tour menu")
         gallery.check(value["gallery"])
+        if "roster" in value["gallery"]:
+            if value["gallery"].get("postcards") != "lifetime" or "marquee" not in value:
+                raise ValueError("$.gallery.roster: requires lifetime postcards and a marquee")
+            crew.labels(value["gallery"])
     if "epilogue" in value and not 2 <= len(stages) <= 7:
         raise ValueError("$.epilogue: requires 2..7 districts")
     if "title_menu" in value and not 2 <= len(stages) <= 7:
@@ -212,6 +217,12 @@ def assemble(source, art, compiled, layout=False, restored=None):
                     if restored is None:
                         blobs.update(gallery.compile_gallery(art, spec["gallery"]))
                     gallery.verify(blobs, spec["gallery"])
+                    if "roster" in spec["gallery"]:
+                        if restored is None:
+                            blobs.update(crew.compile_crew(art, game, spec["gallery"], blobs))
+                        crew.verify(game, spec["gallery"], blobs)
+                    elif "crewpal" in blobs:
+                        raise ValueError("unexpected playable crew")
                 elif "gpanel" in blobs:
                     raise ValueError("unexpected gallery assets")
                 if "marquee" in spec:
@@ -296,6 +307,8 @@ def assemble(source, art, compiled, layout=False, restored=None):
                                  fleet_sram=[64, 76], shared_vram=True)
         if spec["gallery"].get("postcards") == "lifetime":
             result["gallery"].update(postcards="lifetime", journal_version=2)
+        if "roster" in spec["gallery"]:
+            result["gallery"]["roster"] = spec["gallery"]["roster"]
     if layout:
         result.update(placements=placed, references=links)
     return result
