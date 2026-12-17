@@ -9,17 +9,17 @@ Run from the directory containing `cetras`. Read project instructions before edi
 
 ## Pick the ownership boundary
 
-Use `./cetras new DIR --template NAME --title "UPPERCASE TITLE"` in a fresh directory. Scene supports shared components, triggers and a scrolling action game. Circuit supplies a lamp puzzle. Street is available only in the full checkout and uses Libération content. Check provenance before reusing art.
+Use `./cetras new DIR --template NAME --title "UPPERCASE TITLE"` in a fresh directory. Available templates include `scene` (Relay co-op action), `circuit` (lamp puzzle), `native` (Volt Vault standalone C + 65816), and shared-system genre starters (`platformer`, `shmup`, `topdown`, `racing`, `rpg`, `fighter`). `street` is available only in the full checkout and uses Libération content. Check provenance before reusing art.
 
 For custom mechanics, inspect `src/hooks.h` or add it to a shared game. For direct PPU, DMA, audio or controller access, the native starter owns `src/main.c` and can link project C and 65816 assembly. Review code before building it. These paths use OpenSNES. Check the starter's telemetry and wait call before changing the loop. Keep a probe for every frame. Prefer the requested ownership level even when it requires writing code.
 
 ## Change and observe
 
-1. Run `./cetras capabilities --project DIR`. Read the schema named in `project.schema`, plus `./cetras schema replay`, game.json and the relevant replays. Add `--describe COMMAND` to capabilities to inspect flags, choices and mutually exclusive options.
-2. Use `./cetras show --project DIR` to get the base revision. JSON merge patches replace whole arrays and null deletes a field. Pipe a proposed patch into `./cetras validate --project DIR --patch -`, then into `./cetras test --project DIR --patch -`. Use a file if the replay also needs stdin.
+1. Run `./cetras capabilities --project DIR`. Read the schema named in `project.schema`, plus `./cetras schema replay`, game.json and the relevant replays. Add `--describe COMMAND` to capabilities to inspect flags, choices and mutually exclusive options. For MCP clients, `./cetras mcp` exposes a read-only / proposal-safe stdio JSON-RPC 2.0 adapter over the same CLI without paid flags.
+2. Use `./cetras show --project DIR` to get the base revision. JSON merge patches replace whole arrays and null deletes a field. Pipe a proposed patch into `./cetras validate --project DIR --patch -`, then into `./cetras test --project DIR --patch -`. Use `./cetras simulate --project DIR --out FILE` to synthesize and verify a winning controller route for a scene project.
 3. Check a targeted case with `./cetras replay CASE --project DIR --patch FILE --trace --capture`. Inspect the returned state and PNG together. Preserve a failing recording for a bug. Change expected values only for intended behavior. Run emulator jobs serially.
-4. Save verified JSON with `./cetras apply --project DIR --expect REVISION --patch FILE`. On revision drift, read show again and rebase. The guard covers the game configuration. Check source and asset changes separately. Edit trusted code and replay files directly. Keep campaign proposals as separate overlays and use `--campaign --patch FILE` for linked tests and releases.
-5. Use `preview CASE --project DIR --stills FRAME ...` for native audio and video. Use `compare --before REPORT --after REPORT` with identical controller recordings. Keep renders outside the repository when the project specifies external storage.
+4. Save verified JSON with `./cetras apply --project DIR --expect REVISION --patch FILE`. On revision drift, read show again and rebase. The guard covers the game configuration. Check source and asset changes separately. Use `./cetras art-bible --project DIR --init/--accept/--verify` for offline 4bpp palette/tile acceptance and SHA-256 provenance.
+5. Use `preview CASE --project DIR --stills FRAME ...` for native audio and video. Use `compare --before REPORT --after REPORT` with identical controller recordings to compare traces, video frames, scanline timings, and 50 ms RMS audio envelopes. Keep renders outside the repository when the project specifies external storage.
 
 ## Recover from a failure
 

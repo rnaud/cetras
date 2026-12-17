@@ -21,6 +21,8 @@ import console_check
 import budget
 import project_code
 import resources_snes
+import route_search
+import mcp_server
 from pixels import PIXELS
 import motion
 import score
@@ -180,6 +182,10 @@ def arguments():
     s.add_argument("--style", default="16-bit SNES pixel art, crisp silhouettes, high-contrast 4bpp palettes")
     s.add_argument("--reference", type=Path, help="optional reference sheet to record SHA-256 provenance")
     s = cmds.add_parser(
+        "mcp",
+        help="run optional stdio JSON-RPC 2.0 MCP adapter over the CETRAS CLI",
+    )
+    s = cmds.add_parser(
         "compare", help="compare two preview or diagnostic reports on the same replay"
     )
     s.add_argument("--before", type=Path, required=True)
@@ -197,6 +203,7 @@ def arguments():
         ("build", "compile native LoROM and symbols"),
         ("release", "verify twice-built ROM and export a local release directory"),
         ("test", "build and run all project replays and hardware checks"),
+        ("simulate", "synthesize and verify a winning controller route for a scene project"),
         ("replay", "build, run scripted inputs and inspect the result"),
         ("bench", "compare both SDKs with the same replays"),
         ("gestures", "check both sides of an argument against a saved preview"),
@@ -232,6 +239,8 @@ def arguments():
             s.add_argument(
                 "--expect", required=True, help="effective project revision from show"
             )
+        if command == "simulate":
+            s.add_argument("--out", type=Path, help="optional path to write the synthesized replay JSON")
         if command in ("build", "replay", "test", "preview", "diagnose"):
             s.add_argument("--sdk", choices=["open", "pv"], default="open")
         if command in ("replay", "preview", "diagnose"):
@@ -464,6 +473,9 @@ def main(a):
         return redraw.run(a.project, game, a.out, a.generate, recipes, a.stage_actor)
     if cmd == "extend":
         return sequence.extend(read(a.previous), read(a.next_case))
+    if cmd == "mcp":
+        mcp_server.serve()
+        return None
     if cmd == "art-bible":
         if a.init:
             return art_bible.init_bible(a.project, style=a.style)
@@ -764,6 +776,13 @@ def main(a):
             manifest=str(dest / "manifest.json"),
             manifest_sha256=summary["manifest_sha256"],
         )
+    if cmd == "simulate":
+        product = compile_rom(False)
+        found = route_search.synthesize(game, Path(product["rom"]))
+        if found["ok"] and a.out is not None:
+            save(a.out, found["replay"])
+            found["written"] = str(a.out)
+        return dict(sha256=product["sha256"], **found)
     if cmd != "build":
         case = read(a.case)
         inputs(case)

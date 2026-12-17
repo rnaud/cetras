@@ -195,6 +195,7 @@ class Review:
             self.details["arena_sprites"] = peak_sprites(arena)
         audio = folder / "sound.wav"
         self.details["audio_sha256"] = hashlib.sha256(audio.read_bytes()).hexdigest()
+        self.details["audio_rms"] = _rms_windows(audio)
         if not self.selected:
             return
         frames = folder / "frames"
@@ -354,9 +355,50 @@ def changes(old, new):
     return result
 
 
+def _rms_windows(path):
+    import wave
+    import numpy as np
+    with wave.open(str(path), "rb") as w:
+        rate = w.getframerate()
+        out = []
+        while True:
+            buf = w.readframes(max(1, rate // 20))
+            if not buf:
+                break
+            s = np.frombuffer(buf, dtype="<i2").astype(np.float64)
+            out.append(round(float(np.sqrt(np.mean(s * s))), 3))
+        return dict(window_ms=50, rate=rate, frames=w.getnframes(), rms=out)
+
+
+def _compare_rms(a, b):
+    if not (isinstance(a, dict) and isinstance(b, dict) and a.get("rms") and b.get("rms")):
+        return None
+    import numpy as np
+    x = np.array(a["rms"], dtype=np.float64)
+    y = np.array(b["rms"], dtype=np.float64)
+    n = min(len(x), len(y))
+    if n < 2 or x[:n].std() == 0 or y[:n].std() == 0:
+        return dict(window_ms=50, windows=int(n), rms_correlation=None, level_delta_db=None)
+    corr = float(np.corrcoef(x[:n], y[:n])[0, 1])
+    delta = float(10 * np.log10(max(1e-12, float(np.mean(y[:n] * y[:n]))) / max(1e-12, float(np.mean(x[:n] * x[:n])))))
+    return dict(
+        window_ms=50,
+        windows=int(n),
+        rate_before=a.get("rate"),
+        rate_after=b.get("rate"),
+        frames_before=a.get("frames"),
+        frames_after=b.get("frames"),
+        rms_correlation=round(corr, 6),
+        level_delta_db=round(delta, 5),
+    )
+
+
 def compare(before, after, root):
     old, new = [json.loads(p.read_text()) for p in (before, after)]
     result = changes(old, new)
+    env = _compare_rms(old.get("audio_rms"), new.get("audio_rms"))
+    if env is not None:
+        result["audio_envelope"] = env
     if "changed_frames" in result:
         root.mkdir(parents=True, exist_ok=True)
         dest = Path(tempfile.mkdtemp(prefix="compare-", dir=root)) / "side-by-side.mp4"
