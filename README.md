@@ -14,7 +14,7 @@ These are emulator captures. [Browse the cartridges and controls](docs/demos.md)
 
 ![Libération arcade title](docs/screens/paris-title.png) ![Métro boss](docs/screens/paris-boss.png)
 
-[Build the Libération 0.17a preview](games/liberation/README.md) with an illustrated title, custom font, segmented gauges, new boss attacks and an unlockable gallery. After setup run `./tools/build-examples liberation-arcade --check`. The release downloads above still contain 0.15.
+[Build the Libération 0.17 preview](games/liberation/README.md) with an illustrated title, custom font, segmented gauges, new boss attacks and an unlockable gallery. After setup run `./tools/build-examples liberation-arcade --check`. The release downloads above still contain 0.15. [Replay both endings and check the saves](games/liberation/VERIFICATION.md).
 
 ## Learn from a complete game
 

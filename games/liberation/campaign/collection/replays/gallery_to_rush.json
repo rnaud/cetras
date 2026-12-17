@@ -1,0 +1,132 @@
+{
+  "frames": 220,
+  "p1": [
+    {
+      "frame": 70,
+      "buttons": [
+        "a"
+      ]
+    },
+    {
+      "frame": 71,
+      "buttons": []
+    },
+    {
+      "frame": 90,
+      "buttons": [
+        "down"
+      ]
+    },
+    {
+      "frame": 91,
+      "buttons": []
+    },
+    {
+      "frame": 103,
+      "buttons": [
+        "y"
+      ]
+    },
+    {
+      "frame": 104,
+      "buttons": []
+    },
+    {
+      "frame": 150,
+      "buttons": [
+        "up"
+      ]
+    },
+    {
+      "frame": 151,
+      "buttons": []
+    },
+    {
+      "frame": 170,
+      "buttons": [
+        "start"
+      ]
+    },
+    {
+      "frame": 171,
+      "buttons": []
+    }
+  ],
+  "p2": [
+    {
+      "frame": 170,
+      "buttons": [
+        "start"
+      ]
+    },
+    {
+      "frame": 171,
+      "buttons": []
+    }
+  ],
+  "checks": [
+    {
+      "frame": 60,
+      "state": {
+        "title": 1,
+        "gallery_entry": 0
+      }
+    },
+    {
+      "frame": 73,
+      "state": {
+        "gallery_entry": 1,
+        "gallery_ready": 0
+      }
+    },
+    {
+      "frame": 86,
+      "state": {
+        "gallery_ready": 1,
+        "gallery_open": 1
+      }
+    },
+    {
+      "frame": 99,
+      "state": {
+        "gallery_entry": 5,
+        "gallery_ready": 1,
+        "gallery_open": 0
+      }
+    },
+    {
+      "frame": 142,
+      "state": {
+        "title": 1,
+        "loading": 0,
+        "route_choice": 0,
+        "run_mode": 0,
+        "gallery_entry": 0,
+        "garage_mask": 0,
+        "saved_clear": 0
+      }
+    },
+    {
+      "frame": 158,
+      "state": {
+        "title": 1,
+        "tour_choice": 2,
+        "route_choice": 0
+      }
+    },
+    {
+      "frame": 212,
+      "state": {
+        "title": 0,
+        "district_no": 1,
+        "loading": 0,
+        "gallery_entry": 0,
+        "players": 2,
+        "practice": 0,
+        "hearts": 3,
+        "run_mode": 2,
+        "garage_mask": 0
+      }
+    }
+  ]
+}

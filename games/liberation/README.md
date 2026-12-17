@@ -1,6 +1,6 @@
 # Libération – Paris 1944
 
-## Arcade presentation · 0.17a
+## Arcade presentation · 0.17
 
 ![New Story](../../docs/screens/paris-title.png) ![Métro](../../docs/screens/paris-boss.png)
 
@@ -20,7 +20,7 @@ Press **Start** for Story or start on both pads for co-op. Press **Up** for Boss
 - [Gallery compiler](../../tools/gallery.py) and [native controls](../../engine/gallery.h) show four crew members, six vehicles and seven postcards. The latest checkpoint supplies the cards. The garage remembers Story rides independently. Marcel and Camille are gallery unlocks at two and four cards. They are not playable yet.
 - [Authored boss attacks](../../engine/sequence.h) include the Métro ram, Seine tank advance and Champ de Mars ground wave. Explore the [Métro schedule](patches/railcar.json) and [test a hit](campaign/arenas/replays/ram_hit.json).
 
-The 4 MiB preview passed six focused emulator cases with 57 checks. Full campaign verification on this build and physical console testing remain open.
+The six quick cases above exercise the presentation. The [full 48-case suite and save tests](VERIFICATION.md) cover the same cartridge. Both Story endings passed in Luna. Physical console testing remains open.
 
 ## Released cartridge · 0.15
 

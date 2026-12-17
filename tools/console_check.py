@@ -31,6 +31,27 @@ def checklist(report):
             "Check scenery, prompts, audio and controls after each change. Watch for stale sprites."
         )
         checks["restart"] = "Finish the last district. Hold Start across the restart and check a fresh album."
+        campaign = report["campaign"]
+        if "gallery" in campaign:
+            checks.update(
+                gallery="Press A and cycle crew, garage and cards. Check for torn animation or wrong captions.",
+                gallery_exit="Return with Y, B, A and Start. Launch Story, practice, Arcade and Boss Rush.",
+                garage="Board a vehicle in Story. Reset and reopen the garage. Check that practice adds no ride.",
+                story_save="Use a spare save. Clear two districts with cards. Reboot and resume with X + Start.",
+                cards="Check the two-card and four-card crew unlocks. Verify all seven cards on the complete ending.",
+            )
+            if "tour" in campaign:
+                checks.update(
+                    high_scores="Set Arcade and Boss Rush records. Reboot and check both scores and Story progress.",
+                    boss_rush="Spend a guard with X. Check the count, the shield marker and the next fight.",
+                )
+            if "banner" in report.get("rom_assets", {}):
+                checks["marquee"] = (
+                    "Check faces, logo, both cursor arrows and bottom controls at 4:3. Look for leftover tiles on Start."
+                )
+                checks["misses"] = (
+                    "On pause or results read MISS. Record the count before and after co-op driving and boss attacks."
+                )
         for i, district in enumerate(report["districts"], 1):
             for key, prompt in checklist(district).items():
                 if key not in COMMON:

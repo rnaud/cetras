@@ -118,7 +118,7 @@ def playthrough(rom, plan, path, out, mode, team, pictures=()):
     return challenge(rom, plan, path, out, mode, team, pictures, image, prior)[0]
 
 
-def challenge(rom, plan, path, out, mode, team, pictures, image, prior):
+def challenge(rom, plan, path, out, mode, team, pictures, image, prior, checkpoint=None):
     name, case = path.stem, read(path)
     input_digest = digest(case)
     # Standalone replay cases assume a blank battery. Keep every assertion,
@@ -136,7 +136,9 @@ def challenge(rom, plan, path, out, mode, team, pictures, image, prior):
                 state[field] = expected
     # This test starts either with a blank score area or with one committed record.
     first = prior == (0, 0)
-    require(image == (story() if first else replace_slot(story(), 48, score_record(1, *prior))),
+    base = story() if checkpoint is None else checkpoint
+    require(base[:64] == story()[:64] and len(base) == len(BLANK), "wrong Story or score area")
+    require(image == (base if first else replace_slot(base, 48, score_record(1, *prior))),
             "unexpected incoming score records")
     battery = Battery(image, out/name, pictures)
     r = replay(rom, case, trace=True, campaign=plan, review=battery, sprite_gate=True)
@@ -187,16 +189,17 @@ def timing_peak(result, trace):
                 state={field: sample[field] for field in fields})
 
 
-def chain(rom, plan, out, suite, folder):
+def chain(rom, plan, out, suite, folder, batteries=None):
     """Play both challenges on a previous Story battery, then finish that same Story."""
     import journal
 
-    image = story()
+    initial_image = story() if batteries is None else batteries[2]
+    image = initial_image
     before = sha(image)
     challenges = []
     scores = (0, 0)
     for mode, source in ((2, folder/"rush_team.json"), (1, REPLAYS/f"{suite}-arcade-team.json")):
-        result, image, scores = challenge(rom, plan, source, out, mode, 2, (), image, scores)
+        result, image, scores = challenge(rom, plan, source, out, mode, 2, (), image, scores, initial_image)
         challenges.append(result)
         print(f"{source.stem} record verified", file=sys.stderr, flush=True)
     expected = {"tour": (7179, 2654), "arenas": (7179, 2734)}
@@ -226,6 +229,9 @@ def chain(rom, plan, out, suite, folder):
         require(state["saved_clear"] == mask and state["clear"] and not state["run_mode"] and
                 (state["arcade_best"], state["rush_best"]) == scores and
                 battery.image == replace_slot(expected, 16 * (n % 2), goal), f"bad checkpoint {n}")
+        if batteries is not None:
+            require(battery.image == replace_slot(batteries[n], 32, image[32:64]),
+                    f"Story and garage diverged from uninterrupted co-op after district {n}")
         if n == 7:
             require(state["ending_page"] == 3, "missing album ending")
         checkpoints.append(dict(district=n, input_sha256=digest(case), sram_in=sha(prior),
@@ -240,8 +246,13 @@ def chain(rom, plan, out, suite, folder):
         require(after == battery.image and state["saved_clear"] == 127 and
                 lines[2] == f"BEST {high*10:06d}" and lines[5:] == menu["screen"][-2:],
                 f"lost record after completing Story: {lines}")
-    return dict(sram_in=before, sram_out=sha(battery.image), challenges=challenges,
-                checkpoints=checkpoints, menu=menu)
+    result = dict(sram_in=before, sram_out=sha(battery.image), challenges=challenges,
+                  checkpoints=checkpoints, menu=menu)
+    if batteries is not None:
+        from collection import browse
+        result["gallery"] = browse(rom, plan, out, "earned", battery.image, 63, 127,
+                                   (126, 146, 166, 186, 206, 226, 246, 266, 406))
+    return result
 
 
 def cuts(rom, out, routes):

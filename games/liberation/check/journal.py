@@ -13,7 +13,7 @@ from cartridge import audit, require, sha
 from contract import BUTTONS, digest
 from native import LUNA, run
 from play import replay
-from savecheck import BLANK, record
+from savecheck import BLANK, garage_image, garage_writes, record
 
 NAMES = ["MONTMARTRE", "METRO LIGNE 4", "LA SEINE", "LES TOITS",
          "GARE DE LYON", "SOUS PARIS", "CHAMP DE MARS"]
@@ -112,9 +112,11 @@ def main():
     args = parser.parse_args()
     out = args.output
     out.mkdir(parents=True, exist_ok=False)
-    summary, rom, _, report = audit(args.package)
+    summary, rom, archive, report = audit(args.package)
     require("choices" in report["rom_assets"], "expected a checkpoint menu cartridge")
-    route = json.loads((ROOT / "docs/replays/charges-team.json").read_text())
+    attack = archive["campaign"]["stages"][1]["game"]["finale"].get("attack")
+    filename = "arenas-team.json" if attack == "sequence" else "charges-team.json"
+    route = json.loads((ROOT / "docs/replays" / filename).read_text())
     clears = [c["frame"] for c in route["checks"] if c["state"].get("clear") == 1]
     require(len(clears) == 7, "expected seven clears")
     battery = Battery(BLANK)
@@ -133,12 +135,17 @@ def main():
         case = leg(route, n, clears)
         (out / f"leg-{n}.json").write_text(json.dumps(case, indent=2) + "\n")
         before = battery.image
-        result = replay(rom, case, campaign=report["campaign"], review=battery, sprite_gate=True)
-        require(not result["failures"], f"district {n}: {result['failures'][:4]}")
+        result = replay(rom, case, trace=True, campaign=report["campaign"], review=battery, sprite_gate=True)
+        require(not result["failures"] and not result["skipped"], f"district {n}: {result['failures'][:4]}")
+        trace = result.pop("trace")
+        expected = before
+        if "gallery" in report["campaign"]:
+            initial = next(iter(trace.values()))["garage_mask"]
+            expected = garage_image(before, garage_writes(trace, initial))
         mask = (1 << n) - 1
         goal = record(7, n, n, mask, TOTALS[n], 0)
         i = (n % 2)*16
-        require(battery.image == before[:i] + goal + before[i+16:], f"checkpoint {n}")
+        require(battery.image == expected[:i] + goal + expected[i+16:], f"checkpoint {n}")
         require(result["last"]["clear"] and result["last"]["saved_clear"] == mask, "missing clear")
         if n == 7:
             require(result["last"]["ending_page"] == 3, "missing complete album ending")
