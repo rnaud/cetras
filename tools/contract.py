@@ -317,6 +317,7 @@ NATIVE["properties"]["native"]["properties"]["layout"] = LAYOUT
 
 PHASE = obj(ticks=number(1, 600), dx=number(-4, 4), dy=number(-4, 4),
             frame=string("^[a-z0-9_]{1,48}$"), effect={"enum": list(scene.EFFECTS)})
+PHASE["properties"]["palette"] = number(2, 5)
 COLLIDER = obj(layer={"enum": ["team", "p1", "p2"]},
                half_width=number(1, 16), half_height=number(1, 16))
 PROGRAM = array(PHASE, 1, 8)
@@ -329,15 +330,45 @@ ENTITY = obj(id=ART, x=number(16, 8176), y=number(48, 180),
              collider={"oneOf": [COLLIDER, ART]},
              phases={"oneOf": [PROGRAM, BEHAVIOR_REF]})
 ENTITY["properties"]["after"] = {"oneOf": [ART, array(ART, 1, scene.CAPACITY - 1)]}
+ENTITY["properties"]["until"] = {"oneOf": [ART, array(ART, 1, scene.CAPACITY - 1)]}
+ENTITY["properties"]["counts"] = {"type": "boolean"}
+OBJECTIVE = obj(collect=number(0, scene.CAPACITY), finish={"enum": ["instant", "exit"]})
+OBJECTIVE["properties"]["require"] = array(ART, 1, scene.CAPACITY)
+SCENE_RULES = {
+    "type": "object",
+    "required": [],
+    "properties": {
+        "immunity_ticks": number(1, 300),
+        "hazard_damage": number(1, 3),
+        "stomp_bounce": number(0, 90),
+    },
+    "additionalProperties": False,
+}
+SCENE_CAMERA = {
+    "type": "object",
+    "required": [],
+    "properties": {
+        "mode": {"enum": list(scene.CAMERAS)},
+        "lock_x": number(0, 8192),
+        "left_margin": number(16, 240),
+        "right_margin": number(16, 240),
+        "min_x": number(0, 8192),
+        "max_x": number(0, 8192),
+        "max_speed": number(1, 16),
+    },
+    "additionalProperties": False,
+}
 SCENE = obj(
     **{k: CIRCUIT["properties"][k] for k in CIRCUIT["required"] if k not in ("art", "circuit")},
     art=obj(sky=ART, street=ART, ground=ART, objects=ART),
     scene=obj(version={"const": 1}, camera_lead=number(48, 200), hearts=number(1, 3),
               instruction=string("^[A-Z0-9][A-Z0-9 .-]{0,27}$"),
-              objective=obj(collect=number(1, 6), finish={"enum": ["instant", "exit"]}),
+              objective=OBJECTIVE,
               entities=array(ENTITY, 1, scene.CAPACITY)),
 )
 SCENE["properties"]["scene"]["properties"]["components"] = COMPONENTS
+SCENE["properties"]["scene"]["properties"]["rules"] = SCENE_RULES
+SCENE["properties"]["scene"]["properties"]["camera"] = SCENE_CAMERA
 SCENE["properties"]["scene"]["properties"]["prompts"] = array(
     obj(after=array(ART, 0, scene.CAPACITY), text=string("^[A-Z][A-Z0-9 .-]{0,11}$")), 1, 16)
 SCENE["properties"]["score"] = common["score"]
@@ -457,6 +488,8 @@ def validate(value, spec, path="$"):
         for k, v in value.items():
             require(k in spec["properties"], f"unknown field {k}", k)
             validate(v, spec["properties"][k], path + "." + k)
+    elif spec["type"] == "boolean":
+        require(type(value) is bool, "expected boolean")
     elif spec["type"] == "integer":
         require(
             type(value) is int and spec["minimum"] <= value <= spec["maximum"],

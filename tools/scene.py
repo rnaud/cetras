@@ -1,9 +1,12 @@
 """Link named scene components into bounded 16-bit ROM tables."""
 
-CAPACITY = 6
+CAPACITY = 10
 # Slot 29 is reserved for streamed player heads and HUD icons.
 SLOTS = (26, 27, 28, 30, 31)
-EFFECTS = ("none", "hurt", "take", "use")
+EFFECTS = ("none", "hurt", "take", "use", "trigger", "use_trigger", "stomp", "heal")
+EVENT_EFFECTS = frozenset(("take", "use", "trigger", "use_trigger", "stomp", "heal"))
+COLLECT_EFFECTS = frozenset(("take", "use"))
+CAMERAS = ("follow", "midpoint", "locked", "deadzone")
 
 
 def catalog(library):
@@ -79,7 +82,9 @@ def describe(game):
         ids[name] = i
         x, y = entity["x"], entity["y"]
         period = 0
-        once = False
+        fires = False
+        collectible = False
+        has_stomp = False
         for j, phase in enumerate(entity["phases"]):
             at = f"{path}.phases[{j}]"
             frame = phase["frame"]
@@ -93,25 +98,36 @@ def describe(game):
             if not (16 <= x <= game["distance"] - 16 and 48 <= y <= 180):
                 raise ValueError(f"{at}: {name} leaves playfield at ({x},{y})")
             period += phase["ticks"]
-            once |= phase["effect"] in ("take", "use")
+            eff = phase["effect"]
+            fires |= eff in EVENT_EFFECTS
+            collectible |= eff in COLLECT_EFFECTS
+            has_stomp |= eff == "stomp"
         if (x, y) != (entity["x"], entity["y"]):
             raise ValueError(f"{path}.phases: loop must return to its origin")
-        rows.append(dict(id=name, slot=i + 1, bit=1 << i, period=period, collectible=once))
+        if entity.get("counts"):
+            if not has_stomp and not collectible:
+                raise ValueError(f"{path}.counts: only collectible or stomp entities can count toward goal")
+            collectible = True
+        rows.append(dict(id=name, slot=i + 1, bit=1 << i, period=period,
+                         event=fires, collectible=collectible))
 
-    def event_mask(needs, at):
+    def event_mask(needs, at, self_index=None):
         mask = 0
         for j, name in enumerate([needs] if isinstance(needs, str) else needs):
             path = at if isinstance(needs, str) else f"{at}[{j}]"
             parent = ids.get(name)
-            if parent is None or not rows[parent]["collectible"]:
-                raise ValueError(f"{path}: expected a collectible event, got {name}")
+            if parent is None or not rows[parent]["event"]:
+                raise ValueError(f"{path}: expected an event-producing entity, got {name}")
+            if self_index is not None and parent == self_index:
+                raise ValueError(f"{path}: entity cannot depend on itself ({name})")
             if mask & (1 << parent):
                 raise ValueError(f"{path}: duplicate dependency {name}")
             mask |= 1 << parent
         return mask
 
     for i, entity in enumerate(entities):
-        rows[i]["requires"] = event_mask(entity.get("after", []), f"$.scene.entities[{i}].after")
+        rows[i]["requires"] = event_mask(entity.get("after", []), f"$.scene.entities[{i}].after", i)
+        rows[i]["until"] = event_mask(entity.get("until", []), f"$.scene.entities[{i}].until", i)
 
     def dependencies(i, visiting):
         if i in visiting:
@@ -122,10 +138,39 @@ def describe(game):
 
     for i in range(len(rows)):
         dependencies(i, set())
-    if spec["objective"]["collect"] > sum(r["collectible"] for r in rows):
+
+    obj = spec["objective"]
+    require_mask = event_mask(obj.get("require", []), "$.scene.objective.require")
+    if obj["collect"] == 0 and not require_mask:
+        raise ValueError("$.scene.objective: require at least one collectible or required event")
+    if obj["collect"] > sum(r["collectible"] for r in rows):
         raise ValueError("$.scene.objective.collect: more events required than available")
-    result = dict(entities=rows, frames=frames, objective=spec["objective"],
+
+    cam = spec.get("camera")
+    if cam is not None:
+        limit = max(0, game["distance"] - 256)
+        min_x = cam.get("min_x", 0)
+        max_x = cam.get("max_x", limit)
+        if min_x > max_x or max_x > limit:
+            raise ValueError(f"$.scene.camera: bounds [{min_x},{max_x}] exceed playfield [0,{limit}]")
+        if cam.get("mode") == "locked":
+            lock_x = cam.get("lock_x", 0)
+            if not (min_x <= lock_x <= max_x):
+                raise ValueError(f"$.scene.camera.lock_x: {lock_x} outside [{min_x},{max_x}]")
+        if cam.get("mode") == "deadzone":
+            left_m = cam.get("left_margin", 64)
+            right_m = cam.get("right_margin", 160)
+            if left_m >= right_m:
+                raise ValueError("$.scene.camera: left_margin must be less than right_margin")
+
+    rules = spec.get("rules", {})
+    result = dict(entities=rows, frames=frames, objective=dict(obj, require_mask=require_mask),
+                  rules=dict(immunity_ticks=rules.get("immunity_ticks", 75),
+                             hazard_damage=rules.get("hazard_damage", 1),
+                             stomp_bounce=rules.get("stomp_bounce", 48)),
                   max_actor_tiles_per_line=8 + 4 * len(rows))
+    if cam is not None:
+        result["camera"] = dict(cam)
     if "prompts" in spec:
         # Later matching rules win. Zero selects the current page name.
         masks = []
@@ -171,6 +216,34 @@ def declarations(game):
     yield f"#define SCENE_HEARTS {spec['hearts']}"
     yield f"#define SCENE_GOAL {spec['objective']['collect']}"
     yield f"#define SCENE_EXIT {int(spec['objective']['finish'] == 'exit')}"
+    yield f"#define SCENE_REQUIRE {info['objective']['require_mask']}"
+    yield f"#define SCENE_IMMUNITY {info['rules']['immunity_ticks']}"
+    yield f"#define SCENE_DAMAGE {info['rules']['hazard_damage']}"
+    yield f"#define SCENE_BOUNCE {info['rules']['stomp_bounce']}"
+    cam = spec.get("camera")
+    if cam is not None:
+        yield f"#define SCENE_CAM_MODE {CAMERAS.index(cam.get('mode', 'follow'))}"
+        if "lock_x" in cam:
+            yield f"#define SCENE_CAM_LOCK {cam['lock_x']}"
+        if "left_margin" in cam:
+            yield f"#define SCENE_CAM_LEFT {cam['left_margin']}"
+        if "right_margin" in cam:
+            yield f"#define SCENE_CAM_RIGHT {cam['right_margin']}"
+        if "min_x" in cam:
+            yield f"#define SCENE_CAM_MIN {cam['min_x']}"
+        if "max_x" in cam:
+            yield f"#define SCENE_CAM_MAX {cam['max_x']}"
+        if "max_speed" in cam:
+            yield f"#define SCENE_CAM_SPEED {cam['max_speed']}"
+    if any(r["until"] for r in info["entities"]):
+        yield "#define SCENE_UNTIL 1"
+        yield "const s16 sc_until[]={" + ",".join(str(r["until"]) for r in info["entities"]) + "};"
+    if any(e.get("counts") for e in entities):
+        yield "#define SCENE_COUNTS 1"
+        yield "const s16 sc_counts[]={" + ",".join(str(int(bool(e.get("counts")))) for e in entities) + "};"
+    if any(p.get("palette", 2) != 2 for p in phases):
+        yield "#define SCENE_PALETTES 1"
+        yield "const s16 sc_pal[]={" + ",".join(str(p.get("palette", 2)) for p in phases) + "};"
     for key, data in (
         ("origin_x", [e["x"] for e in entities]),
         ("origin_y", [e["y"] for e in entities]),

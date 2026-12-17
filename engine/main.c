@@ -100,7 +100,7 @@ u16 telemetry[77];
 u16 hoist_phase, riders, deck_visible, deck_y, can_board;
 s16 deck20, old_deck20;
 #elif defined(HAS_SCENE)
-u16 telemetry[90];
+u16 telemetry[102];
 u16 scene_events, scene_live, scene_taken, scene_actor, scene_player, scene_use;
 s16 scene_x[SCENE_COUNT], scene_y[SCENE_COUNT];
 u16 scene_phase[SCENE_COUNT], scene_left[SCENE_COUNT];
@@ -126,7 +126,7 @@ u16 scroll_street, scroll_sky;
 #endif
 #ifdef HAS_SCENE
 #define FIRST_CACHED 12
-#define OBJECTS 25
+#define OBJECTS 33
 #elif defined(HAS_CIRCUIT)
 #define FIRST_CACHED 12
 #define OBJECTS 36
@@ -229,7 +229,7 @@ s16 guard, impact, facing;
 #define RESCUE_DOT(i) (112 + (i))
 #define LARGE(i) ((i) == 8 || (i) == 9 || ((i) >= 18 && (i) <= 21) || (i) == 27 || EXTRA_LARGE(i))
 #elif defined(HAS_SCENE)
-#define LARGE(i) ((i) == 4 || (i) == 5 || ((i) >= 10 && (i) < 16))
+#define LARGE(i) ((i) == 4 || (i) == 5 || ((i) >= 10 && (i) < 20))
 #elif defined(HAS_CIRCUIT)
 #define LARGE(i) ((i) == 4 || (i) == 5 || ((i) >= 10 && (i) < 14))
 #else
@@ -1410,11 +1410,38 @@ static void step(void) {
     }
 #endif
 #elif defined(HAS_SCENE)
+#if defined(SCENE_CAM_MODE) && SCENE_CAM_MODE == 1
+    camera = (active == 2 ? ((players[0].x + players[1].x) >> 1) : players[0].x) - SCENE_LEAD;
+#elif defined(SCENE_CAM_MODE) && SCENE_CAM_MODE == 2
+#ifdef SCENE_CAM_LOCK
+    camera = SCENE_CAM_LOCK;
+#else
+    camera = 0;
+#endif
+#elif defined(SCENE_CAM_MODE) && SCENE_CAM_MODE == 3
+#ifndef SCENE_CAM_LEFT
+#define SCENE_CAM_LEFT 64
+#endif
+#ifndef SCENE_CAM_RIGHT
+#define SCENE_CAM_RIGHT 160
+#endif
+    if (leader < previous + SCENE_CAM_LEFT)
+        camera = leader - SCENE_CAM_LEFT;
+    else if (leader > previous + SCENE_CAM_RIGHT)
+        camera = leader - SCENE_CAM_RIGHT;
+    else
+        camera = previous;
+#else
     camera = leader - SCENE_LEAD;
+#endif
 #else
     camera = leader - 112;
 #endif
+#if defined(HAS_SCENE) && defined(SCENE_CAM_MODE) && SCENE_CAM_MODE == 2
+    if (0) {
+#else
     if (active == 2) {
+#endif
         if (camera > players[0].x - 12)
             camera = players[0].x - 12;
         if (camera > players[1].x - 12)
@@ -1441,14 +1468,31 @@ static void step(void) {
     if (driver && camera > axle - 32)
         camera = axle - 32;
 #endif
+#ifdef SCENE_CAM_SPEED
+    if (camera > previous + SCENE_CAM_SPEED)
+        camera = previous + SCENE_CAM_SPEED;
+    if (camera < previous - SCENE_CAM_SPEED)
+        camera = previous - SCENE_CAM_SPEED;
+#else
     if (camera > previous + 8)
         camera = previous + 8;
     if (camera < previous - 8)
         camera = previous - 8;
+#endif
+#ifdef SCENE_CAM_MIN
+    if (camera < SCENE_CAM_MIN)
+        camera = SCENE_CAM_MIN;
+#else
     if (camera < 0)
         camera = 0;
+#endif
+#ifdef SCENE_CAM_MAX
+    if (camera > SCENE_CAM_MAX)
+        camera = SCENE_CAM_MAX;
+#else
     if (camera > DISTANCE - 256)
         camera = DISTANCE - 256;
+#endif
 #ifdef HAS_MOTION
     /* Two simultaneous cache misses require ten DMA calls including
      * the hats. Postpone the scroll column for one tick in that case. */
@@ -2515,7 +2559,7 @@ static void commit_scroll(void) {
 #endif
 #ifdef HAS_SCENE
     next_label = !hearts ? PAGE_COUNT + 1 : (paused ? PAGE_COUNT + 2 :
-        (scene_taken >= SCENE_GOAL ? PAGE_COUNT : area));
+        (scene_taken >= SCENE_GOAL && (scene_events & SCENE_REQUIRE) == SCENE_REQUIRE ? PAGE_COUNT : area));
 #ifdef SCENE_PROMPTS
     /* Compiled event lookup. Leave loss, pause and exit prompts in front. */
     if (next_label < PAGE_COUNT && sc_prompt[scene_events])
