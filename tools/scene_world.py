@@ -105,6 +105,10 @@ def declarations(game):
     if info["combat"]:
         yield "#define SCENE_COMBAT_ALWAYS 1"
     yield "#define SCENE_HAS_COMBAT 1"
+    if "weapon" in game.get("art", {}):
+        yield "#define HAS_SCENE_WEAPON 1"
+    if spec.get("hud_frame"):
+        yield "#define HAS_HUD_FRAME 1"
 
     all_entities = []
     lvl_base = []

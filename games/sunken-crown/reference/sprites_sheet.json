@@ -1,0 +1,10 @@
+{
+  "model": "gemini-nano-banana-3",
+  "ratio": "3:2",
+  "prompt": "Clean 16-bit SNES pixel art sprite sheet on a solid flat magenta #ff00ff background, arranged in a neat 3-column by 2-row grid with generous magenta spacing between every sprite and NO borders or labels. Top row left-to-right: (1) glowing crimson-pink bioluminescent deep-sea jellyfish with luminous eyes and trailing tentacles; (2) menacing horned crimson-and-gold abyssal sea-guardian creature with glowing cyan eyes and armored shell; (3) ornate weathered brass shipwreck pressure wheel valve. Bottom row left-to-right: (4) gleaming golden-white ocean pearl nestled in an open clam shell; (5) glowing cyan-and-gold underwater trident harpoon power-up emblem; (6) ornate jeweled golden royal Sunken Crown with ruby and sapphire gems. Crisp dark outlines, authentic 16-bit SNES pixel art shading from upper left.",
+  "sha256": "8e2d70a63c31e4b408722fb27cf5c22ea190fef392465fdbccabe3e5bcb709f7",
+  "size": [
+    1248,
+    832
+  ]
+}

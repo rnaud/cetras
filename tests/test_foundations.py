@@ -142,6 +142,7 @@ class FoundationsUnit(unittest.TestCase):
 
 class FoundationsROM(unittest.TestCase):
     def test_starters_data_driven_enemy_and_rule_and_native_hooks(self):
+        (ROOT / ".cache").mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(dir=ROOT / ".cache") as tmp:
             root = Path(tmp)
 

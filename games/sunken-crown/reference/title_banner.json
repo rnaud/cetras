@@ -1,0 +1,10 @@
+{
+  "model": "gemini-nano-banana-3",
+  "ratio": "16:9",
+  "prompt": "Authentic 1994 16-bit SNES pixel art title screen illustration for an underwater adventure game called 'SUNKEN CROWN'. Center-top bold ornate golden beveled pixel-art logo reading 'SUNKEN CROWN' with a gleaming jeweled royal crown resting on top of the letters, framed by sunken Greek marble columns, rising turquoise bubbles, glowing coral, and a heroic brass-helmeted deep-sea diver silhouette gazing at the crown below. Deep dark sapphire ocean background that fades cleanly to dark navy at the bottom edge for menu text below. Crisp SNES pixel art, high contrast, limited 16-bit color palette, no modern UI or copyright text.",
+  "sha256": "99709bc1171125e7175644fd110fb13801e20cdf25df44d0f8ea39f5e2cfd51b",
+  "size": [
+    1344,
+    756
+  ]
+}

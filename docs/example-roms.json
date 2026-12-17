@@ -169,6 +169,7 @@
       "--project",
       "games/sunken-crown"
     ],
-    "sha256": "57cd9144c210cfe337d3a82995615a713445dbac1b7656e0739977733e8d9b3d"
+    "sha256": "b2f5fd44593a8593f910086a52fae6795a9c9fc105fe9474c343c548267ba6ed",
+    "bytes": 262144
   }
 }

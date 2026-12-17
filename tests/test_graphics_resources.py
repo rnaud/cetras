@@ -118,6 +118,7 @@ class GraphicsAndResourcesUnit(unittest.TestCase):
         self.assertTrue(any(p["owner"] == "water_hdma" and p["channel"] == 1 for p in proposals))
 
     def test_art_bible_offline_acceptance_and_palette_gate(self):
+        (ROOT / ".cache").mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(dir=ROOT / ".cache") as tmp:
             p = Path(tmp) / "proj"
             (p / "art").mkdir(parents=True)
@@ -160,6 +161,7 @@ class GraphicsAndResourcesUnit(unittest.TestCase):
 
 class GraphicsAndResourcesROM(unittest.TestCase):
     def test_water_hdma_particles_fade_attachments_and_conflict_repair_cli(self):
+        (ROOT / ".cache").mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(dir=ROOT / ".cache") as tmp:
             root = Path(tmp)
             proj = root / "fxscene"

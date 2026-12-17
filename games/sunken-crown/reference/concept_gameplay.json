@@ -1,0 +1,10 @@
+{
+  "model": "gemini-nano-banana-3",
+  "ratio": "4:3",
+  "prompt": "Authentic 1994 16-bit SNES underwater action-platformer full-screen mockup for 'SUNKEN CROWN', matching the exact sunken Greek marble temple aesthetic and brass deep-sea diver from the reference backgrounds. Show: (1) a sleek dark-navy & gold-trimmed SNES HUD bar at the top with pixel font 'CORAL SHELF', ruby heart icons, and pearl counter; (2) carved weathered underwater marble stone ledge platforms draped with tiny green kelp and shells (NO wooden planks); (3) a glowing silver-and-cyan harpoon spear projectile flying horizontally; (4) a glowing translucent crimson-pink bioluminescent jellyfish and a horned abyssal sea guardian; (5) a golden jeweled crown and gleaming pearl. Crisp 16-bit pixel art, readable silhouettes, rich underwater palette.",
+  "sha256": "78a9bf5357c392cf84ea58951be184e03bfb6fded2740c18b18db93cbf898b61",
+  "size": [
+    1152,
+    864
+  ]
+}

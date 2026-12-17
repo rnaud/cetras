@@ -29,6 +29,13 @@ For `layout.overlap`, validate the native project to request proposals. Each pro
 
 For a linked patrol campaign use `replay CASE --campaign --require-sprite-budget` with your project and campaign patch. On `sprites.overflow`, run `./cetras repair-sprites CASE ... --project DIR --patch PLAN` with crowded and ordinary recordings. This OpenSNES check tests moving road vehicles to BG2. Inspect the reported palette, HDMA usage, pictures and gameplay evidence. Only `verified` emits a candidate campaign patch. A `within_budget` result covers the submitted inputs. Keep the original proposal and retest the candidate against the wider campaign before release. The kit omits Libération and its recordings.
 
+## Visual direction and presentation
+
+When designing or overhauling a game's visuals, run holistic exploration with Nano Banana 3 (`gemini-nano-banana-3`) **before** authoring individual tiles or sprites:
+1. Generate full-screen concept mockups first (gameplay scene with HUD, platforms, heroes, enemies, weapons, and an illustrated title screen) into `reference/` and inspect them visually.
+2. Always ship a proper illustrated Mode 1 title screen (`art.title_banner`) and a framed, opaque-backed HUD (`scene.hud_frame: true`) rather than bare floating text on gameplay backgrounds.
+3. Derive theme-matched platforms (`art.platform`), custom projectile weapons (`art.weapon`), backgrounds, heroes, creatures, and relics from the approved holistic concept sheets so palettes, lighting, and pixel density stay cohesive, then lock accepted 4bpp outputs with `./cetras art-bible --project DIR --accept` and verify every screen (Title, each Level, Victory) in Luna captures.
+
 ## Release locally
 
 Use `./cetras release NEW_DIRECTORY --project DIR`, then `audit NEW_DIRECTORY --project DIR` and `retest NEW_DIRECTORY --rebuild-from DIR`. Keep old releases. Record hashes, skipped updates and any missing evidence. Use `console NEW_DIRECTORY` for a physical test record. Emulator checks alone cannot establish operation on a stock console.

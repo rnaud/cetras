@@ -1,5 +1,8 @@
 import hashlib
-import fcntl
+try:
+    import fcntl
+except ImportError:
+    fcntl = None
 import os
 from pathlib import Path
 import re
@@ -31,9 +34,12 @@ def run(args, cwd=None, timeout=120, allowed=(0,)):
         # All CLI commands sharing this SDK queue here before starting the
         # timeout. Keep the lock in the child if its parent is interrupted.
         CACHE.mkdir(parents=True, exist_ok=True)
-        with (CACHE / "luna.lock").open("a") as slot:
-            fcntl.flock(slot, fcntl.LOCK_EX)
-            result = subprocess.run(args, pass_fds=(slot.fileno(),), **options)
+        if fcntl is not None:
+            with (CACHE / "luna.lock").open("a") as slot:
+                fcntl.flock(slot, fcntl.LOCK_EX)
+                result = subprocess.run(args, pass_fds=(slot.fileno(),), **options)
+        else:
+            result = subprocess.run(args, **options)
     else:
         result = subprocess.run(args, **options)
     if result.returncode not in allowed:

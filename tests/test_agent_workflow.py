@@ -60,6 +60,7 @@ class AgentWorkflowTests(unittest.TestCase):
         self.assertIn("levels", json.loads(sch["result"]["content"][0]["text"])["schema"]["properties"]["scene"]["properties"])
 
     def test_simulate_route_and_compare_video_timing_audio_end_to_end(self):
+        (ROOT / ".cache").mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(dir=ROOT / ".cache") as tmp:
             root = Path(tmp)
             proj = root / "trial"

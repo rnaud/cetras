@@ -65,6 +65,7 @@ class CompleteGamesUnit(unittest.TestCase):
 
 class CompleteGamesROM(unittest.TestCase):
     def test_genre_starters_and_interrupted_sram_saves_and_coop(self):
+        (ROOT / ".cache").mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(dir=ROOT / ".cache") as tmp:
             root = Path(tmp)
 

@@ -366,7 +366,45 @@ def overlay(game, proceed=None):
                 if c != " ":
                     grid[y, x + i] = ord(c) | 0x2000 | (pal << 10)
 
+        def panel_cell(c, pal=0):
+            attr = 0x2000 | (pal << 10)
+            if c in panel_chars:
+                return attr | (91 + panel_chars.index(c))
+            if c == "-":
+                return attr | 42
+            if c == ".":
+                return attr | 44
+            return attr | 127
+
+        def framed_line(y, text, x=None, pal=0):
+            if x is None:
+                x = (32 - len(text)) // 2
+            for i, c in enumerate(text):
+                grid[y, x + i] = panel_cell(c, pal)
+
+        hud_frame = bool(game.get("scene", {}).get("hud_frame"))
+        has_banner = "title_banner" in game.get("art", {})
+
         if mode == "title":
+            if has_banner:
+                # Top rows 0..13 stay transparent for the Mode 1 illustrated banner.
+                grid[15:27, 2:30] = 0x2000 | 127
+                grid[15, 3:29] = 0x2400 | 42
+                grid[26, 3:29] = 0xA400 | 42
+                grid[16:26, 2] = 0x2400 | 43
+                grid[16:26, 29] = 0x6400 | 43
+                grid[15, 2], grid[15, 29], grid[26, 2], grid[26, 29] = [
+                    x | 41 for x in (0x2400, 0x6400, 0xA400, 0xE400)
+                ]
+                framed_line(17, "START  SOLO     P2  CO-OP", pal=1)
+                if game.get("scene", {}).get("saves"):
+                    framed_line(19, "X START  RESUME SAVED GAME", pal=2)
+                else:
+                    framed_line(19, game["scene"]["instruction"], pal=0)
+                framed_line(21, "B JUMP  Y HARPOON  UP USE", pal=0)
+                framed_line(23, game["scene"]["instruction"], pal=0)
+                framed_line(25, "PRESS START TO BEGIN", pal=1)
+                return words(grid)
             for row in range(2):
                 for x in range(2 * len(title)):
                     grid[3 + row, 16 - len(title) + x] = (
@@ -392,16 +430,49 @@ def overlay(game, proceed=None):
             else:
                 line(26, "B JUMP   Y FIRE   SAVE ALL")
             return words(grid)
-        line(1, game["district"], 2)
-        if "scene" in game:
+        if hud_frame:
+            # Gold-trimmed dark-navy top HUD bar (rows 0..2).
+            grid[0:3, :] = 0x2000 | 127
+            grid[0, 1:31] = 0x2400 | 42
+            grid[2, 1:31] = 0xA400 | 42
+            grid[1, 0] = 0x2400 | 43
+            grid[1, 31] = 0x6400 | 43
+            grid[0, 0], grid[0, 31], grid[2, 0], grid[2, 31] = [
+                x | 41 for x in (0x2400, 0x6400, 0xA400, 0xE400)
+            ]
+            if mode in ("clear", "perfect"):
+                framed_line(1, game["title"][:12].ljust(12), 2, pal=0)
+                grid[1, 15] = 0x2400 | 43
+                framed_line(1, "VOYAGE CLEAR", 17, pal=1)
+            else:
+                framed_line(1, game["district"][:12].ljust(12), 2, pal=0)
+                grid[1, 15] = 0x2400 | 43
+                framed_line(1, "HP", 16, pal=1)
+                grid[1, 18:25] = 0
+                grid[1, 25] = 0x2400 | 43
+                grid[1, 26:31] = 0
             if mode == "play":
-                line(26, game["scene"]["instruction"], pal=1)
-        elif "circuit" in game:
-            line(1, "LIGHT 4", 23, 1)
-            if mode == "play":
-                line(26, "B JUMP  Y SWITCH  X RESET", pal=1)
+                # Gold-trimmed dark-navy bottom dialogue bar (rows 25..27).
+                grid[25:28, :] = 0x2000 | 127
+                grid[25, 1:31] = 0x2400 | 42
+                grid[27, 1:31] = 0xA400 | 42
+                grid[26, 0] = 0x2400 | 43
+                grid[26, 31] = 0x6400 | 43
+                grid[25, 0], grid[25, 31], grid[27, 0], grid[27, 31] = [
+                    x | 41 for x in (0x2400, 0x6400, 0xA400, 0xE400)
+                ]
+                framed_line(26, game["scene"]["instruction"].center(28)[:28], 2, pal=1)
         else:
-            line(1, "SAVE", 23, 1)
+            line(1, game["district"], 2)
+            if "scene" in game:
+                if mode == "play":
+                    line(26, game["scene"]["instruction"], pal=1)
+            elif "circuit" in game:
+                line(1, "LIGHT 4", 23, 1)
+                if mode == "play":
+                    line(26, "B JUMP  Y SWITCH  X RESET", pal=1)
+            else:
+                line(1, "SAVE", 23, 1)
         if mode in ("clear", "perfect"):
             grid[4:14, 4:28] = 0x2000 | 127
             grid[4, 5:27] = 0x2400 | 42
@@ -421,6 +492,20 @@ def overlay(game, proceed=None):
                     )
 
             if "scene" in game:
+                if hud_frame:
+                    panel(5, "VOYAGE COMPLETE", gold=True)
+                    panel(7, "PERFECT DIVE" if mode == "perfect" else "CROWN RECLAIMED")
+                    panel(9, "GRADE S" if mode == "perfect" else "GRADE A", gold=True)
+                    grid[25:28, :] = 0x2000 | 127
+                    grid[25, 1:31] = 0x2400 | 42
+                    grid[27, 1:31] = 0xA400 | 42
+                    grid[26, 0] = 0x2400 | 43
+                    grid[26, 31] = 0x6400 | 43
+                    grid[25, 0], grid[25, 31], grid[27, 0], grid[27, 31] = [
+                        x | 41 for x in (0x2400, 0x6400, 0xA400, 0xE400)
+                    ]
+                    framed_line(26, "PRESS START TO REPLAY", pal=1)
+                    return words(grid)
                 panel(5, "MISSION CLEAR", gold=True)
                 panel(7, "PERFECT" if mode == "perfect" else "COMPLETE")
                 panel(9, "GRADE S" if mode == "perfect" else "GRADE A", gold=True)
@@ -717,6 +802,8 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False)
     blobs = {}
     colors = [0] * 256
     colors[:8] = [0, 0x2085, 0x7FFF, 0, 0, 0x2085, 0x373F, 0]
+    if game.get("scene", {}).get("hud_frame"):
+        colors[:12] = [0x1841, 0x1841, 0x7FFF, 0, 0, 0x1841, 0x275F, 0, 0, 0x1841, 0x7F6D, 0]
     if "vehicle" in game:
         colors[9:11] = [0x2085, 0x3BEA]
 
@@ -774,9 +861,14 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False)
     def strip(im, a, b, bank):
         return group([im.crop((0, a, 256, b))], bank)[0]
 
-    blobs["sky"], blobs["skymap"] = layer(
-        [(strip(sky, 0, 56, 1), 0, 1), (strip(sky, 56, 96, 2), 56, 2)]
-    )
+    if game.get("scene", {}).get("hud_frame"):
+        blobs["sky"], blobs["skymap"] = layer(
+            [(strip(sky, 24, 56, 1), 24, 1), (strip(sky, 56, 96, 2), 56, 2)]
+        )
+    else:
+        blobs["sky"], blobs["skymap"] = layer(
+            [(strip(sky, 0, 56, 1), 0, 1), (strip(sky, 56, 96, 2), 56, 2)]
+        )
     skygrid = np.frombuffer(blobs["skymap"], dtype="<u2").reshape(32, 32)
     skygrid = skygrid.copy()
     # A fully opaque 32x12 sky can use all 384 patterns. Reclaim the
@@ -908,16 +1000,63 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False)
                 )
         return pixels
 
+    custom_plat = None
+    if "platform" in art:
+        plat_src = keyed_prop(image(art["platform"]))
+        bbox = plat_src.getbbox()
+        if not bbox:
+            raise ValueError("$.art.platform: empty platform image")
+        custom_plat = plat_src.crop(bbox)
+
     panels = []
-    for page, roof, facade, paving in zip(
+    plat_tiles = []
+    plat_slots = []
+    for p_idx, (page, roof, facade, paving) in enumerate(zip(
         route, band(0, 48, 3), band(48, 104, 4), band(104, 144, 5)
-    ):
+    )):
         banks = np.full((18, 32), 4, dtype="uint8")
         banks[:6] = 3
         banks[13:] = 5
-        for bounds in page["platforms"]:
-            canopy(facade, colors, bounds, page.get("material", "awning"), banks[6:13])
+        if custom_plat is not None and page["platforms"]:
+            comp = facades[p_idx].crop((0, 48, 256, 104)).copy()
+            pw, ph = custom_plat.size
+            cap = min(14, pw // 4)
+            for left, right, top in page["platforms"]:
+                w = max(8, right - left + 1)
+                h = min(14, 56 - (top - 128))
+                if h < 4:
+                    continue
+                if w > 2 * cap + 4 and pw > 2 * cap + 4:
+                    lc = custom_plat.crop((0, 0, cap, ph)).resize((cap, h), Image.Resampling.LANCZOS)
+                    rc = custom_plat.crop((pw - cap, 0, pw, ph)).resize((cap, h), Image.Resampling.LANCZOS)
+                    mid = custom_plat.crop((cap, 0, pw - cap, ph)).resize((w - 2 * cap, h), Image.Resampling.LANCZOS)
+                    slab = Image.new("RGBA", (w, h))
+                    slab.paste(lc, (0, 0))
+                    slab.paste(mid, (cap, 0))
+                    slab.paste(rc, (w - cap, 0))
+                else:
+                    slab = custom_plat.resize((w, h), Image.Resampling.LANCZOS)
+                ty = max(0, top - 128)
+                comp.alpha_composite(slab, (left, ty))
+                r0 = ty // 8
+                r1 = min(7, (ty + h + 7) // 8)
+                c0 = max(0, left // 8)
+                c1 = min(32, (right // 8) + 1)
+                banks[6 + r0 : 6 + r1, c0:c1] = 7
+                for rr in range(r0, r1):
+                    for cc in range(c0, c1):
+                        plat_tiles.append(comp.crop((cc * 8, rr * 8, cc * 8 + 8, rr * 8 + 8)))
+                        plat_slots.append((p_idx, rr, cc))
+        else:
+            for bounds in page["platforms"]:
+                canopy(facade, colors, bounds, page.get("material", "awning"), banks[6:13])
         panels.append((np.vstack((roof, facade, paving)), banks))
+    if plat_tiles:
+        q_tiles, pal7 = indexed(plat_tiles)
+        colors[112:128] = pal7
+        for (p_idx, rr, cc), q in zip(plat_slots, q_tiles):
+            px, _ = panels[p_idx]
+            px[48 + rr * 8 : 48 + rr * 8 + 8, cc * 8 : cc * 8 + 8] = q
     pack_street(blobs, panels)
     if game.get("sections", {}).get("tile_storage") == "shared":
         compact(blobs)
@@ -973,10 +1112,11 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False)
                     else "B JUMP LEFT", "L EXIT FIRST", "LIFT LEFT", "RIDE UP", "WAIT AT LIFT"]
         blobs["hoist"] = hoist_path(hoist)
         blobs["boardable"] = boarding_window(blobs["hoist"], game["movement"])
+    page_names = ["" for _ in route] if game.get("scene", {}).get("hud_frame") else [page["name"] for page in route]
     blobs["labels"] = words(
         [
             0 if c == " " else ord(c) | 0x2400
-            for name in [page["name"] for page in route] + prompts
+            for name in page_names + prompts
             for c in name.ljust(12)
         ]
     )
@@ -1096,15 +1236,27 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False)
             colors[177:192] = palette([bytes.fromhex(c) for c in game["palettes"]["enemy"]])
         if scene_world.has_world(game):
             levels = scene_world.resolve_levels(game)
+            hud_framed = bool(game.get("scene", {}).get("hud_frame"))
+            def _hud_word(c, pal=0):
+                attr = 0x2000 | (pal << 10)
+                if hud_framed:
+                    if c in PANEL_CHARS:
+                        return attr | (91 + PANEL_CHARS.index(c))
+                    if c == "-":
+                        return attr | 42
+                    if c == ".":
+                        return attr | 44
+                    return attr | 127
+                return 0 if c == " " else ord(c) | attr
             blobs["lvlhud"] = words([
-                0 if c == " " else ord(c) | 0x2000
+                _hud_word(c, 0)
                 for lv in levels
                 for c in lv["name"].ljust(12)[:12]
             ])
             blobs["lvldlg"] = words([
-                0 if c == " " else ord(c) | 0x2400
+                _hud_word(c, 1)
                 for lv in levels
-                for c in lv["dialogue"].ljust(28)[:28]
+                for c in (lv["dialogue"].center(28)[:28] if hud_framed else lv["dialogue"].ljust(28)[:28])
             ])
             pal_bytes = bytearray()
             for lv in levels:
@@ -1383,6 +1535,17 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False)
     ):
         for y, row in enumerate(rows):
             obj[232 + y, 32 + i * 8 : 40 + i * 8] = list(map(int, row))
+    if "scene" in game and "weapon" in art:
+        wpn = keyed_prop(image(art["weapon"]))
+        wb = wpn.getbbox()
+        if not wb:
+            raise ValueError("$.art.weapon: empty weapon image")
+        wpn = wpn.crop(wb).resize((24, 8), Image.Resampling.LANCZOS)
+        ramp2 = [
+            bytes(((v >> s & 31) * 255 // 31 for s in (0, 5, 10))).hex()
+            for v in colors[161:176]
+        ]
+        obj[232:240, 40:64] = map_pose(wpn, ramp2)
     if "spread" in road:
         # At unit spacing the last five copies overlap. Flatten in reverse
         # sprite order so lower OAM indices retain priority. Tile 255 is
@@ -1499,6 +1662,9 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False)
                 + [0, 0]
             ]
         )
+    if "title_banner" in art:
+        import marquee
+        blobs.update(marquee.banner(root / (art["title_banner"] + ".png")))
     blobs["actors"] = tiles(obj)
     blobs["colors"] = words(colors)
     blobs["tone"] = chime()

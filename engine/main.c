@@ -141,7 +141,11 @@ u16 scroll_street, scroll_sky;
 #ifdef HAS_SCENE
 #define FIRST_CACHED 12
 #if defined(HAS_SCENE_FX) || defined(HAS_SCENE_WORLD)
+#ifdef HAS_SCENE_WEAPON
+#define OBJECTS 44
+#else
 #define OBJECTS 42
+#endif
 #else
 #define OBJECTS 33
 #endif
@@ -2436,6 +2440,7 @@ static void commit_banner(void) {
         banner_phase = 3;
         cursor_tick = 0;
     } else {
+#ifdef CHOICES_SIZE
         /* Slide the cursors without blinking the letters or changing the
          * seven illustration palettes. The menu strip owns the gaps. */
         u16 offset = (cursor_tick++ >> 3) & 7;
@@ -2450,6 +2455,7 @@ static void commit_banner(void) {
         REG_VMADDH = (MENU_ADDR + 9*32 + 27) >> 8;
         REG_VMDATAL = 13 + offset;
         REG_VMDATAH = 0x64;
+#endif
     }
 }
 #else
@@ -2853,13 +2859,13 @@ int main(void) {
 #ifdef HAS_TRAFFIC_LAYER
         traffic_commit();
 #endif
+        commit_scroll();
 #ifdef HAS_SCENE_FX
         scene_fx_vblank();
 #endif
 #ifdef HAS_SCENE_WORLD
         sc_world_vblank();
 #endif
-        commit_scroll();
 #ifdef HAS_FRAME_METER
         meter_commit();
 #endif

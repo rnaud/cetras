@@ -24,7 +24,10 @@
     "sky": "sky_76b61516d141058f",
     "street": "street_2e78f801bcce4c1e",
     "ground": "ground_71a1726ba90f46ae",
-    "objects": "relics"
+    "objects": "relics",
+    "title_banner": "title_banner_nb3",
+    "platform": "platform_nb3",
+    "weapon": "harpoon_nb3"
   },
   "animation": {
     "version": 1,
@@ -263,21 +266,21 @@
       "28142c"
     ],
     "enemy": [
-      "180618",
-      "480e34",
-      "88184c",
-      "cc2858",
-      "ff5478",
-      "ffa8bc",
-      "541808",
-      "9c3010",
-      "e05c18",
-      "ff9c28",
-      "ffe868",
-      "2a1458",
-      "5c2c9c",
-      "a464ff",
-      "ffffff"
+      "200818",
+      "581028",
+      "901830",
+      "d02838",
+      "f84848",
+      "d83878",
+      "f86898",
+      "f898b8",
+      "ffd8e8",
+      "784828",
+      "c09058",
+      "f0d898",
+      "206878",
+      "48f0ff",
+      "f8f8ff"
     ]
   },
   "score": {
@@ -1152,6 +1155,7 @@
           }
         ]
       }
-    ]
+    ],
+    "hud_frame": true
   }
 }

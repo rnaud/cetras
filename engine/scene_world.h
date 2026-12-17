@@ -304,21 +304,48 @@ static void sc_world_draw(void) {
     }
     for (i = 0; i < 4; i++) {
         if (!hide && i < hearts && i < maxh)
+#ifdef HAS_HUD_FRAME
+            sprite(20 + i, 152 + i * 9, 8, ICON + 16, 4, 0);
+#else
             sprite(20 + i, 174 + i * 9, 9, ICON + 16, 4, 0);
+#endif
         else
             oamMemory[((20 + i) << 2) + 1] = 224;
     }
     for (i = 0; i < 9; i++) {
         if (!hide && i < goal)
+#ifdef HAS_HUD_FRAME
+            sprite(24 + i, 214 + i * (goal > 4 ? 6 : 10), 8, ICON + 1,
+                   i < scene_taken ? 4 : 5, 0);
+#else
             sprite(24 + i, 180 + i * (goal > 6 ? 7 : 10), 19, ICON + 1,
                    i < scene_taken ? 4 : 5, 0);
+#endif
         else
             oamMemory[((24 + i) << 2) + 1] = 224;
     }
+#ifdef HAS_SCENE_WEAPON
+    if (!hide && sc_shot_life) {
+        if (sc_shot_vx < 0) {
+            sprite(41, sc_shot_x - camera + 4, sc_shot_y - 4, ICON + 17, 2, 1);
+            sprite(42, sc_shot_x - camera - 4, sc_shot_y - 4, ICON + 18, 2, 1);
+            sprite(43, sc_shot_x - camera - 12, sc_shot_y - 4, ICON + 19, 2, 1);
+        } else {
+            sprite(41, sc_shot_x - camera - 12, sc_shot_y - 4, ICON + 17, 2, 0);
+            sprite(42, sc_shot_x - camera - 4, sc_shot_y - 4, ICON + 18, 2, 0);
+            sprite(43, sc_shot_x - camera + 4, sc_shot_y - 4, ICON + 19, 2, 0);
+        }
+    } else {
+        oamMemory[(41 << 2) + 1] = 224;
+        oamMemory[(42 << 2) + 1] = 224;
+        oamMemory[(43 << 2) + 1] = 224;
+    }
+#else
     if (!hide && sc_shot_life)
         sprite(41, sc_shot_x - camera - 4, sc_shot_y - 4, ICON + 1, 4, 0);
     else
         oamMemory[(41 << 2) + 1] = 224;
+#endif
     telemetry[66] = scene_events;
     telemetry[67] = scene_live;
     telemetry[68] = scene_taken;

@@ -368,9 +368,13 @@ SCENE = obj(
               objective=OBJECTIVE,
               entities=array(ENTITY, 1, scene.CAPACITY)),
 )
+SCENE["properties"]["art"]["properties"]["title_banner"] = ART
+SCENE["properties"]["art"]["properties"]["platform"] = ART
+SCENE["properties"]["art"]["properties"]["weapon"] = ART
 SCENE["properties"]["scene"]["properties"]["components"] = COMPONENTS
 SCENE["properties"]["scene"]["properties"]["rules"] = SCENE_RULES
 SCENE["properties"]["scene"]["properties"]["camera"] = SCENE_CAMERA
+SCENE["properties"]["scene"]["properties"]["hud_frame"] = {"type": "boolean"}
 SCENE_GRAPHICS = {
     "type": "object",
     "required": [],

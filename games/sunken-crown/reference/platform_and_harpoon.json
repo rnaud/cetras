@@ -1,0 +1,10 @@
+{
+  "model": "gemini-nano-banana-3",
+  "ratio": "16:9",
+  "prompt": "Clean 16-bit SNES pixel art sprite asset sheet on a solid flat magenta #ff00ff background, two items stacked vertically with generous magenta space between them and NO text or labels. Top item: a horizontal carved weathered underwater Greek marble stone platform ledge (wide rectangular slab with subtle carved Greek meander trim, tiny emerald moss/kelp tufts and small pink coral along the bottom underside, flat sunlit top edge for a character to stand on). Bottom item: a sleek horizontal glowing silver-and-cyan barbed harpoon spear projectile pointing right with a bright cyan energy trail behind the tail. Crisp dark pixel outlines, authentic 1994 SNES pixel art matching sunken marble temple ruins.",
+  "sha256": "a3499449dce845b33636fe43bad8542b0ec0b9541a77bff21ccc260ca8f15bbc",
+  "size": [
+    1344,
+    756
+  ]
+}

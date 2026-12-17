@@ -22,6 +22,41 @@
   ],
   "references": [
     {
+      "file": "reference/concept_gameplay.png",
+      "model": "gemini-nano-banana-3",
+      "sha256": "78a9bf5357c392cf84ea58951be184e03bfb6fded2740c18b18db93cbf898b61"
+    },
+    {
+      "file": "reference/title_banner.png",
+      "model": "gemini-nano-banana-3",
+      "sha256": "99709bc1171125e7175644fd110fb13801e20cdf25df44d0f8ea39f5e2cfd51b"
+    },
+    {
+      "file": "reference/sprites_sheet.png",
+      "model": "gemini-nano-banana-3",
+      "sha256": "8e2d70a63c31e4b408722fb27cf5c22ea190fef392465fdbccabe3e5bcb709f7"
+    },
+    {
+      "file": "reference/platform_and_harpoon.png",
+      "model": "gemini-nano-banana-3",
+      "sha256": "a3499449dce845b33636fe43bad8542b0ec0b9541a77bff21ccc260ca8f15bbc"
+    },
+    {
+      "file": "art/title_banner_nb3.png",
+      "model": "gemini-nano-banana-3",
+      "sha256": "06d522c7fc7c53f671f9a3d6867b7f2a332aedd146a24d4fb0aaf68da0cf3a20"
+    },
+    {
+      "file": "art/platform_nb3.png",
+      "model": "gemini-nano-banana-3",
+      "sha256": "6b3fd5912ab336d28d7e072ac6d222976e3cdf61972c6886576cad4a1aed2321"
+    },
+    {
+      "file": "art/harpoon_nb3.png",
+      "model": "gemini-nano-banana-3",
+      "sha256": "9a9bc0feac231db897d2e0ae9c42dd543aacceca149d6666490f0d49472e1f83"
+    },
+    {
       "file": "art/sky_76b61516d141058f.png",
       "model": "gemini-nano-banana-3",
       "sha256": "92f1131ecada47fee75e3df0bb900a433ef9106553cb20d711cd89631fdbb0bc"
@@ -71,7 +106,7 @@
       "height": 32,
       "max_colors": 15,
       "status": "accepted",
-      "accepted_sha256": "8855e809924674dd0854be5a41817a4695fd1e5822e3f436ecbfcdf764ceac2b",
+      "accepted_sha256": "83477e30700c7e90354ac537740e113993c4b37120ec4897679ef75736da2a9e",
       "opaque_colors": 15
     },
     "seabed": {
