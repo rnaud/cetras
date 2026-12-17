@@ -152,3 +152,83 @@ def compare(probes, hit):
                            expected_sha256=sha256(expected).hexdigest(),
                            observed_sha256=sha256(actual).hexdigest()))
     return checks
+
+
+def plan_scene(game, blobs, vram_map):
+    """Build a unified owner-attributed hardware plan for a shared scene cartridge."""
+    spec = game["scene"]
+    gfx = spec.get("graphics", {})
+    sizes = {k: len(v) for k, v in blobs.items() if isinstance(v, (bytes, bytearray))}
+    vram_items = []
+    for key, word in sorted(vram_map.items(), key=lambda kv: kv[1]):
+        if key in sizes:
+            vram_items.append(dict(owner=key, word=word, bytes=sizes[key]))
+    cgram_items = [
+        dict(owner="bg_palettes", color=0, bytes=256),
+        dict(owner="obj_palettes", color=128, bytes=256),
+    ]
+    n_entities = len(spec["entities"])
+    n_goal = spec["objective"]["collect"]
+    oam_items = [
+        dict(owner="players", slot=0, slots=10),
+        dict(owner="entities", slot=10, slots=max(1, n_entities)),
+        dict(owner="hud_hearts", slot=20, slots=3),
+    ]
+    if n_goal:
+        oam_items.append(dict(owner="hud_goal", slot=23, slots=n_goal))
+    if "particles" in gfx:
+        oam_items.append(dict(owner="particles", slot=33, slots=gfx["particles"]["count"]))
+    if gfx.get("attachments"):
+        oam_items.append(dict(owner="attachments", slot=39, slots=len(gfx["attachments"])))
+    channels = [dict(owner="opensnes", channel=0, mode="dma")]
+    if "water" in gfx:
+        channels.append(dict(owner="scene_water", channel=5, mode="hdma"))
+    layout = dict(
+        version=1,
+        vram=vram_items,
+        cgram=cgram_items,
+        oam=oam_items,
+        channels=channels,
+        vblank=dict(limit_bytes=2048, oam_bytes=544, uploads=[]),
+    )
+    return plan(layout, sizes)
+
+
+def repair_overlap(layout, sizes, error):
+    """Propose non-overlapping relocations across VRAM, CGRAM, OAM, or DMA/HDMA channels."""
+    from copy import deepcopy
+    issue = error.issue
+    pool = issue["pool"]
+    unit = issue["unit"]
+    proposals = []
+    for span in issue["spans"]:
+        owner = span["owner"]
+        rows = deepcopy(layout[pool])
+        row = next((r for r in rows if r["owner"] == owner), None)
+        if not row or unit not in row:
+            continue
+        del row[unit]
+        candidate = dict(layout, **{pool: rows})
+        try:
+            resolved = plan(candidate, sizes)
+        except ValueError:
+            continue
+        regions = resolved[pool]["regions"]
+        target = next(r for r in regions if r["owner"] == owner)
+        if target[unit] == span["start"]:
+            continue
+        entry = dict(
+            pool=pool,
+            owner=owner,
+            unit=unit,
+            **{unit: target[unit]},
+            placements={r["owner"]: r[unit] for r in regions},
+            macro="CT_HW_" + owner.upper() + "_" + unit.upper(),
+            rows=rows,
+        )
+        if "bytes" in target:
+            entry["bytes"] = target["bytes"]
+        if "slots" in target:
+            entry["slots"] = target["slots"]
+        proposals.append(entry)
+    return proposals

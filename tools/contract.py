@@ -6,6 +6,7 @@ import re
 
 import circuit
 import scene
+import scene_fx
 
 
 def obj(**fields):
@@ -369,6 +370,72 @@ SCENE = obj(
 SCENE["properties"]["scene"]["properties"]["components"] = COMPONENTS
 SCENE["properties"]["scene"]["properties"]["rules"] = SCENE_RULES
 SCENE["properties"]["scene"]["properties"]["camera"] = SCENE_CAMERA
+SCENE_GRAPHICS = {
+    "type": "object",
+    "required": [],
+    "properties": {
+        "parallax": obj(sky_shift=number(0, 3)),
+        "water": {
+            "type": "object",
+            "required": ["line"],
+            "properties": {
+                "line": number(32, 216),
+                "cyan": number(0, 31),
+                "mode": {"enum": ["add", "sub"]},
+                "shimmer": {"type": "boolean"},
+            },
+            "additionalProperties": False,
+        },
+        "lighting": {
+            "type": "object",
+            "required": ["mode"],
+            "properties": {
+                "mode": {"enum": list(scene_fx.LIGHT_MODES)},
+                "r": number(0, 31),
+                "g": number(0, 31),
+                "b": number(0, 31),
+            },
+            "additionalProperties": False,
+        },
+        "particles": {
+            "type": "object",
+            "required": ["kind", "count"],
+            "properties": {
+                "kind": {"enum": list(scene_fx.PARTICLE_KINDS)},
+                "count": number(1, 6),
+                "speed_x": number(-3, 3),
+                "speed_y": number(-3, 3),
+                "palette": number(2, 5),
+            },
+            "additionalProperties": False,
+        },
+        "transition": obj(fade_ticks=number(1, 30)),
+        "attachments": array(
+            {
+                "type": "object",
+                "required": ["id", "owner", "dx", "dy"],
+                "properties": {
+                    "id": ART,
+                    "owner": {"enum": ["p1", "p2"]},
+                    "dx": number(-24, 24),
+                    "dy": number(-24, 24),
+                    "tile_offset": number(0, 16),
+                    "palette": number(2, 5),
+                },
+                "additionalProperties": False,
+            },
+            1,
+            2,
+        ),
+        "clips": array(
+            obj(id=ART, frames=array(ART, 1, 16), ticks=number(1, 60)),
+            1,
+            16,
+        ),
+    },
+    "additionalProperties": False,
+}
+SCENE["properties"]["scene"]["properties"]["graphics"] = SCENE_GRAPHICS
 SCENE["properties"]["scene"]["properties"]["prompts"] = array(
     obj(after=array(ART, 0, scene.CAPACITY), text=string("^[A-Z][A-Z0-9 .-]{0,11}$")), 1, 16)
 SCENE["properties"]["score"] = common["score"]

@@ -105,6 +105,9 @@ u16 scene_events, scene_live, scene_taken, scene_actor, scene_player, scene_use;
 s16 scene_x[SCENE_COUNT], scene_y[SCENE_COUNT];
 u16 scene_phase[SCENE_COUNT], scene_left[SCENE_COUNT];
 static void scene_reset(void);
+#ifdef HAS_SCENE_FX
+static void scene_fx_reset(void);
+#endif
 #elif defined(HAS_CIRCUIT)
 u16 telemetry[72];
 u16 lights, presses, solved, standing1, standing2, resets;
@@ -126,7 +129,11 @@ u16 scroll_street, scroll_sky;
 #endif
 #ifdef HAS_SCENE
 #define FIRST_CACHED 12
+#ifdef HAS_SCENE_FX
+#define OBJECTS 41
+#else
 #define OBJECTS 33
+#endif
 #elif defined(HAS_CIRCUIT)
 #define FIRST_CACHED 12
 #define OBJECTS 36
@@ -501,6 +508,9 @@ static void reset_stage(void) {
     hearts = 3;
 #ifdef HAS_SCENE
     scene_reset();
+#ifdef HAS_SCENE_FX
+    scene_fx_reset();
+#endif
 #endif
     guard = -1;
     immunity = removed = defeated = windup = flash = 0;
@@ -690,6 +700,9 @@ static void move_actor(Actor *p, u16 pad) {
 
 #ifdef HAS_SCENE
 #include "scene.h"
+#ifdef HAS_SCENE_FX
+#include "scene_fx.h"
+#endif
 #elif defined(HAS_CIRCUIT)
 #include "circuit.h"
 #else
@@ -1502,6 +1515,9 @@ static void step(void) {
 #endif
 #ifdef HAS_SCENE
     scene_step(leader);
+#ifdef HAS_SCENE_FX
+    scene_fx_step();
+#endif
 #else
 #ifdef CHEER_TICKS
 #ifdef INDEXED_RESCUES
@@ -1911,6 +1927,9 @@ static void render(void) {
         goto record_state;
 #ifdef HAS_SCENE
     scene_draw();
+#ifdef HAS_SCENE_FX
+    scene_fx_draw();
+#endif
 #elif defined(HAS_CIRCUIT)
     board_draw();
 #else
@@ -2194,7 +2213,9 @@ record_state:
 static void prepare_scroll(void) {
     u16 left, n;
     left = camera >> 3;
-#ifdef SKY_TRAVEL
+#ifdef SCENE_SKY_SHIFT
+    horizon = room ? 0 : (camera >> SCENE_SKY_SHIFT);
+#elif defined(SKY_TRAVEL)
     horizon = room ? 0 : sky_offsets[left];
 #else
     horizon = room ? 0 : left;
@@ -2689,6 +2710,9 @@ int main(void) {
 #ifdef HAS_PATROL
     patrol_drawn = 0;
 #endif
+#ifdef HAS_SCENE_FX
+    scene_fx_init();
+#endif
     show_title();
 #ifdef BANNER_SIZE
     banner_phase = 0;
@@ -2778,6 +2802,9 @@ int main(void) {
 #endif
 #ifdef HAS_TRAFFIC_LAYER
         traffic_commit();
+#endif
+#ifdef HAS_SCENE_FX
+        scene_fx_vblank();
 #endif
         commit_scroll();
 #ifdef HAS_FRAME_METER

@@ -13,6 +13,7 @@ from contract import pages, rescue_heights
 from score import LANES, declarations
 import circuit
 import scene
+import scene_fx
 import project_code
 import convoy
 
@@ -319,6 +320,9 @@ def emit(d, game, blobs, pv, bundle=None):
     if "scene" in game:
         shutil.copyfile(ROOT / "engine/scene.h", d / "scene.h")
         header.extend(scene.declarations(game))
+        if "graphics" in game["scene"]:
+            shutil.copyfile(ROOT / "engine/scene_fx.h", d / "scene_fx.h")
+            header.extend(scene_fx.declarations(game))
     if "circuit" in game:
         shutil.copyfile(ROOT / "engine/circuit.h", d / "circuit.h")
         header.extend(circuit.declarations(game))
@@ -492,7 +496,7 @@ TARGET := game.sfc
 ROM_BANKS := {banks}
 ROM_NAME := {game["title"]}
 USE_LIB := 1
-LIB_MODULES := console dma sprite input background audio{" hdma" if "trafficflash" in blobs else ""}
+LIB_MODULES := console dma sprite input background audio{" hdma" if "trafficflash" in blobs or "water" in game.get("scene", {}).get("graphics", {}) else ""}
 CSRC := main.c
 ASMSRC := gfx.asm
 include $(OPENSNES)/make/common.mk

@@ -9,6 +9,7 @@ import sys
 import tempfile
 
 import agent_cli
+import art_bible
 import arrivals
 import campaign
 import redraw
@@ -166,6 +167,17 @@ def arguments():
             s.add_argument("--all-districts", action="store_true", help="require a clear in every district")
         if name in ("audit", "console"):
             s.add_argument("--copy", type=Path, help="verify a separate cartridge file")
+    s = cmds.add_parser(
+        "art-bible",
+        help="manage persistent art bible and offline SNES 4bpp asset acceptance",
+    )
+    s.add_argument("--project", type=Path, default=DEFAULT)
+    ab_mode = s.add_mutually_exclusive_group(required=True)
+    ab_mode.add_argument("--init", action="store_true", help="initialize art-bible.json from project art")
+    ab_mode.add_argument("--accept", metavar="ASSET", help="validate and accept one art asset offline")
+    ab_mode.add_argument("--verify", action="store_true", help="verify all accepted assets against art-bible.json")
+    s.add_argument("--style", default="16-bit SNES pixel art, crisp silhouettes, high-contrast 4bpp palettes")
+    s.add_argument("--reference", type=Path, help="optional reference sheet to record SHA-256 provenance")
     s = cmds.add_parser(
         "compare", help="compare two preview or diagnostic reports on the same replay"
     )
@@ -451,6 +463,12 @@ def main(a):
         return redraw.run(a.project, game, a.out, a.generate, recipes, a.stage_actor)
     if cmd == "extend":
         return sequence.extend(read(a.previous), read(a.next_case))
+    if cmd == "art-bible":
+        if a.init:
+            return art_bible.init_bible(a.project, style=a.style)
+        if a.accept:
+            return art_bible.accept_asset(a.project, a.accept, reference=a.reference)
+        return art_bible.verify_bible(a.project)
     if cmd == "compare":
         return compare(a.before, a.after, REVIEW)
     if cmd == "components":

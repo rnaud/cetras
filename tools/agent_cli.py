@@ -86,40 +86,42 @@ def discover(args, kit):
 
 
 def suggest(error, base, game, blobs, patch, project):
-    """Propose one unpinned VRAM owner at a time, retaining the entire caller patch."""
+    """Propose one unpinned owner at a time across VRAM, CGRAM, OAM, or channels."""
+    import resources_snes
     issue = error.issue
-    if issue["pool"] != "vram" or not isinstance(patch, dict):
+    pool = issue["pool"]
+    if pool not in resources_snes.POOLS or not isinstance(patch, dict):
         return
     issue.update(revision=digest(base), proposals=[])
-    # Never propose changing a channel assignment or emulator assertions.
-    for span in issue["spans"]:
-        owner = span["owner"]
-        rows = deepcopy(game["native"]["layout"]["vram"])
-        row = next(r for r in rows if r["owner"] == owner)
-        if "word" not in row:
-            continue
-        del row["word"]
-        # Merging into the patch as a document preserves its explicit nulls.
-        proposed = merge(patch, {"native": {"layout": {"vram": rows}}})
+    sizes = {key: len(data) for key, data in blobs.items()}
+    for item in resources_snes.repair_overlap(game["native"]["layout"], sizes, error):
+        proposed = merge(patch, {"native": {"layout": {pool: item["rows"]}}})
         candidate = merge(base, proposed)
         try:
             check_game(candidate)
-            resources = budget.describe(candidate, blobs, {})["resources"]
+            budget.describe(candidate, blobs, {})
             sources = project_code.sources(project, candidate)
         except (ValueError, OSError):
             continue
-        regions = resources["vram"]["regions"]
-        target = next(r for r in regions if r["owner"] == owner)
-        if target["word"] == span["start"]:
-            continue
-        issue["proposals"].append(dict(
-            owner=owner, word=target["word"], bytes=target["bytes"], patch=proposed,
-            placements={r["owner"]: r["word"] for r in regions},
-            macro="CT_HW_" + owner.upper() + "_WORD",
-            check_vram=[owner + "=" + asset for asset in row.get("assets", [])],
-            proposed_revision=digest(candidate), sources=project_code.hashes(sources),
-            verified="declarations_only", next_commands=["validate", "test", "replay"]))
-    issue["hint"] = ("Review all addresses and register writes. Check live uploads before apply."
+        row = next(r for r in item["rows"] if r["owner"] == item["owner"])
+        proposal = dict(
+            pool=pool,
+            owner=item["owner"],
+            **{item["unit"]: item[item["unit"]]},
+            patch=proposed,
+            placements=item["placements"],
+            macro=item["macro"],
+            proposed_revision=digest(candidate),
+            sources=project_code.hashes(sources),
+            verified="declarations_only",
+            next_commands=["validate", "test", "replay"],
+        )
+        if "bytes" in item:
+            proposal["bytes"] = item["bytes"]
+        if pool == "vram":
+            proposal["check_vram"] = [item["owner"] + "=" + asset for asset in row.get("assets", [])]
+        issue["proposals"].append(proposal)
+    issue["hint"] = ("Review all addresses, channel reservations and register writes before apply."
                      if issue["proposals"] else "No single conflicting owner could be relocated safely by the planner.")
 
 
