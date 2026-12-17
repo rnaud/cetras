@@ -354,6 +354,7 @@ FIELDS += "route_request route_choice practice difficulty encounter_kind truck_i
 FIELDS += "part_hp part_stun part_hits part_player part_bonus".split()
 FIELDS += "attack_phase attack_clock attack_wind volley_x volley_next volley_count surge_ticks water_depth trooper_y trooper_hits arena_hits boss_height".split()
 FIELDS += "front_no front_kind front_wave front_goal front_time front_lives front_hits front_kills front_carry front_target front_partner front_remaining front_done front_faults front_shots front_owner".split()
+FIELDS += "tour_choice run_mode run_points arcade_best rush_best run_end score_saved".split()
 BUTTONS = dict(
     zip(
         "b y select start up down left right a x l r".split(),

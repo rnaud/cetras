@@ -1,0 +1,97 @@
+{
+  "suite": "seven",
+  "stages": [
+    {
+      "id": "montmartre",
+      "district": "patrol",
+      "patches": [
+        "montmartre-score",
+        "paris-montmartre"
+      ],
+      "countdowns": [
+        {
+          "camera": 844,
+          "sources": [
+            10
+          ]
+        }
+      ]
+    },
+    {
+      "id": "metro",
+      "district": "patrol",
+      "patches": [
+        "montmartre-score",
+        "paris-metro"
+      ]
+    },
+    {
+      "id": "seine",
+      "district": "patrol",
+      "patches": [
+        "montmartre-score",
+        "paris-seine"
+      ],
+      "countdowns": [
+        {
+          "camera": 2750,
+          "sources": [
+            27
+          ]
+        }
+      ]
+    },
+    {
+      "id": "roofs",
+      "district": "patrol",
+      "patches": [
+        "montmartre-score",
+        "paris-roofs"
+      ],
+      "countdowns": [
+        {
+          "camera": 2353,
+          "sources": [
+            22,
+            23,
+            24
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rail",
+      "district": "patrol",
+      "patches": [
+        "montmartre-score",
+        "paris-rail"
+      ]
+    },
+    {
+      "id": "sewers",
+      "district": "patrol",
+      "patches": [
+        "montmartre-score",
+        "paris-sewers"
+      ]
+    },
+    {
+      "id": "champ",
+      "district": "patrol",
+      "patches": [
+        "montmartre-score",
+        "paris-champ"
+      ]
+    }
+  ],
+  "epilogue": [
+    "25 AOUT 1944",
+    "THE BELLS OF PARIS",
+    "RING OUT AGAIN",
+    "THE CITY IS FREE"
+  ],
+  "effects": "sparks",
+  "meter": "vblank",
+  "traffic_layer": "bg2",
+  "edge_hits": "recoil"
+}

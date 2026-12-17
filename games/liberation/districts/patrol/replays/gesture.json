@@ -1,0 +1,39 @@
+{
+  "frames": 1510,
+  "p1": [
+    {"frame":100,"buttons":["start","right"]},
+    {"frame":101,"buttons":["right"]},
+    {"frame":243,"buttons":["right","y"]},
+    {"frame":297,"buttons":["right"]},
+    {"frame":430,"buttons":[]},
+    {"frame":462,"buttons":["y"]},
+    {"frame":485,"buttons":[]},
+    {"frame":508,"buttons":["up","y"]},
+    {"frame":510,"buttons":[]},
+    {"frame":538,"buttons":["right"]},
+    {"frame":628,"buttons":["right","b"]},
+    {"frame":629,"buttons":["right"]},
+    {"frame":655,"buttons":[]},
+    {"frame":731,"buttons":["down","b"]},
+    {"frame":732,"buttons":[]},
+    {"frame":752,"buttons":["y"]},
+    {"frame":802,"buttons":["right","y"]},
+    {"frame":988,"buttons":[]},
+    {"frame":1080,"buttons":["right","y"]},
+    {"frame":1213,"buttons":["right"]},
+    {"frame":1318,"buttons":[]},
+    {"frame":1380,"buttons":["right"]},
+    {"frame":1395,"buttons":[]}
+  ],
+  "p2": [],
+  "checks": [
+    {"frame":1280,"state":{"camera":1644}},
+    {"frame":1318,"state":{"state_a":14,"state_b":12,"x1":1782,"camera":1734}},
+    {"frame":1350,"state":{"patrol_count":2,"state_a":14,"state_b":12,"patrol_x_a":1900,"patrol_x_b":1960}},
+    {"frame":1385,"state":{"state_a":3,"state_b":12}},
+    {"frame":1391,"state":{"state_a":3,"state_b":3}},
+    {"frame":1454,"state":{"state_b":11}},
+    {"frame":1476,"state":{"thrown":2,"arc_phase":1}},
+    {"frame":1503,"state":{"title":1,"hull":0}}
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "scenes": {
+    "orbit": {
+      "still": 160,
+      "keys": [
+        {"phase": 0,   "lift": 0,  "wash": 0,  "pan": -42, "span": 1},
+        {"phase": 30,  "lift": 0,  "wash": 2,  "pan": -28, "span": 8},
+        {"phase": 56,  "lift": 0,  "wash": 4,  "pan": -10, "span": 18},
+        {"phase": 86,  "lift": 0,  "wash": 0,  "pan": 0,   "span": 31},
+        {"phase": 87,  "lift": 0,  "wash": 0,  "pan": 0,   "span": 0},
+        {"phase": 99,  "lift": 1,  "wash": 2,  "pan": 0,   "span": 0},
+        {"phase": 170, "lift": 20, "wash": 22, "pan": 35,  "span": 0},
+        {"phase": 211, "lift": 31, "wash": 31, "pan": 58,  "span": 0},
+        {"phase": 250, "lift": 31, "wash": 31, "pan": 52,  "span": 0},
+        {"phase": 325, "lift": 10, "wash": 20, "pan": -12, "span": 0},
+        {"phase": 399, "lift": 3,  "wash": 5,  "pan": -58, "span": 0},
+        {"phase": 511, "lift": 0,  "wash": 0,  "pan": -42, "span": 0},
+        {"phase": 512, "lift": 0,  "wash": 0,  "pan": -42, "span": 1}
+      ]
+    },
+    "scope": {
+      "still": 190,
+      "keys": [
+        {"phase": 0,   "lift": 0,  "wash": 1,  "pan": 280, "span": 31},
+        {"phase": 58,  "lift": 8,  "wash": 28, "pan": 80,  "span": 31},
+        {"phase": 96,  "lift": 16, "wash": 0,  "pan": -48, "span": 31},
+        {"phase": 97,  "lift": 16, "wash": 0,  "pan": 284, "span": 31},
+        {"phase": 150, "lift": 1,  "wash": 31, "pan": 88,  "span": 31},
+        {"phase": 192, "lift": 4,  "wash": 2,  "pan": -46, "span": 31},
+        {"phase": 193, "lift": 4,  "wash": 2,  "pan": 286, "span": 31},
+        {"phase": 288, "lift": 18, "wash": 22, "pan": -48, "span": 31},
+        {"phase": 289, "lift": 18, "wash": 22, "pan": 284, "span": 31},
+        {"phase": 384, "lift": 3,  "wash": 4,  "pan": -48, "span": 31},
+        {"phase": 385, "lift": 3,  "wash": 4,  "pan": 280, "span": 31},
+        {"phase": 511, "lift": 0,  "wash": 1,  "pan": -48, "span": 31},
+        {"phase": 512, "lift": 0,  "wash": 1,  "pan": 280, "span": 31}
+      ]
+    }
+  }
+}

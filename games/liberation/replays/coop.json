@@ -1,0 +1,34 @@
+{
+  "frames": 160,
+  "p1": [
+    {"frame":40,"buttons":["start","right"]},
+    {"frame":41,"buttons":["right"]},
+    {"frame":60,"buttons":["right","b"]},
+    {"frame":61,"buttons":["right"]},
+    {"frame":110,"buttons":["start"]},
+    {"frame":111,"buttons":["right"]},
+    {"frame":120,"buttons":["start"]},
+    {"frame":121,"buttons":["left"]}
+  ],
+  "p2": [
+    {"frame":40,"buttons":["start","right"]},
+    {"frame":41,"buttons":["right"]},
+    {"frame":50,"buttons":["right","b"]},
+    {"frame":51,"buttons":["right"]},
+    {"frame":110,"buttons":[]}
+  ],
+  "checks": [
+    {"frame":82,"state":{"players":2,"grounded":0,"y1":156,"y2":164}},
+    {"frame":87,"state":{"cheering":0,"civilian_tile":448,"civilian_y":159}},
+    {"frame":88,"state":{"cheering":1,"rescued":1}},
+    {"frame":89,"state":{"civilian_tile":384,"civilian_y":159}},
+    {"frame":95,"state":{"civilian_tile":384,"civilian_y":147}},
+    {"frame":101,"state":{"civilian_y":159}},
+    {"frame":109,"state":{"players":2,"grounded":1,"rescued":1}},
+    {"frame":117,"state":{"paused":1,"x1":180,"x2":200}},
+    {"frame":140,"state":{"cheering":1,"civilian_y":159}},
+    {"frame":141,"state":{"cheering":0}},
+    {"frame":142,"state":{"civilian_y":224}},
+    {"frame":150,"state":{"paused":0,"players":2,"x1":122,"x2":200}}
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "frames": 1860,
+  "p1": [
+    {"frame":40,"buttons":["start","right","y"]},
+    {"frame":41,"buttons":["right","y"]},
+    {"frame":796,"buttons":["right","y","b"]},
+    {"frame":797,"buttons":["right","y"]},
+    {"frame":1432,"buttons":["right","y","b"]},
+    {"frame":1433,"buttons":["right","y"]},
+    {"frame":1470,"buttons":["right","y","b"]},
+    {"frame":1471,"buttons":["right","y"]}
+  ],
+  "p2": [],
+  "checks": [
+    {"frame":50,"state":{"players":1,"x1":60}},
+    {"frame":354,"state":{"x1":668,"rescued":1}},
+    {"frame":624,"state":{"x1":1208,"rescued":2}},
+    {"frame":796,"state":{"x1":1552,"upper_hint":3}},
+    {"frame":830,"state":{"x1":1620,"y1":159,"rescued":3}},
+    {"frame":945,"state":{"x1":1850,"rescue_mask":15}},
+    {"frame":1115,"state":{"x1":2190,"y1":191,"room":0}},
+    {"frame":1432,"state":{"x1":2824,"rescued":5}},
+    {"frame":1470,"state":{"x1":2900,"y1":161}},
+    {"frame":1512,"state":{"x1":2984,"y1":137,"rescue_mask":63}},
+    {"frame":1801,"state":{"clear":0}},
+    {"frame":1802,"state":{"clear":1,"x1":3564,"rescued":6,"card":0,"grade":2,"section":13,"camera":3328,"horizon":480}}
+  ]
+}

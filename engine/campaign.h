@@ -6,6 +6,15 @@ static void campaign_state(void) {
     telemetry[80] = album;
     telemetry[81] = rescued_total;
 #ifdef HAS_CONVOY
+#ifdef SCORECARDS_SIZE
+    telemetry[183] = tour_choice;
+    telemetry[184] = run_mode;
+    telemetry[185] = run_points;
+    telemetry[186] = best[1];
+    telemetry[187] = best[2];
+    telemetry[188] = run_end;
+    telemetry[189] = score_saved;
+#endif
     telemetry[138] = route_request;
     telemetry[139] = route_choice;
     telemetry[140] = practice;
@@ -77,7 +86,14 @@ static void enter_district(void) {
 #endif
 #ifdef HAS_CONVOY
 #ifdef CHOICES_SIZE
+#ifdef SCORECARDS_SIZE
+    ending_delay = shield_dirty = shield_active = 0;
+    if (route_request == 5)
+        run_mode = run_end = score_saved = run_points = tour_choice = 0;
+    if (route_request >= 3) {
+#else
     if (route_request == 3) {
+#endif
         stage_index = completed = album = rescued_total = practice = 0;
     } else
 #endif
@@ -116,6 +132,28 @@ static void enter_district(void) {
 #endif
     shown_heat = shown_hull = 0;
     first_column = reload = blanked = map_dest = 0;
+#ifdef SCORECARDS_SIZE
+    if (route_request == 5) {
+        active = 1;
+        title = 1;
+        route_dirty = 2;
+        car = 160;
+        hud = INTRO_ADDR;
+    } else if (route_request == 4 && run_mode == ARCADE_RUN) {
+        /* Same initial spacing as a fresh two-pad Story start. */
+        spawn(&players[1], 72);
+    } else if (run_mode == BOSS_RUN) {
+        camera = ARENA;
+        first_column = ARENA >> 3;
+        area = PAGE_COUNT - 1;
+        spawn(&players[0], ARENA + 54);
+        spawn(&players[1], ARENA + 90);
+        axle = hull = 0;
+        rockets[0] = rockets[1] = 180;
+        blasts = 5;
+        start_boss();
+    }
+#endif
     label = 0xffff;
     for (i = 0; i < OAM_COUNT; i++)
         oamMemory[(i << 2) + 1] = 224;
@@ -124,6 +162,26 @@ static void enter_district(void) {
     scroll_street = scroll_sky = 0;
 #endif
 }
+
+#ifdef SCORECARDS_SIZE
+/* Restore the resident tiles first, then stream the last page through the
+ * same 33-slot pattern ring and 64-column map used on a normal approach. */
+static void arena_columns(u16 batch) {
+    u16 n = (ARENA >> 3) + (batch << 2), i, addr;
+    if (!batch)
+        dmaCopyVram(ct_scorecards + 3072, HUDMAP_ADDR + 32 + 22, 16);
+    for (i = 0; i < 4; i++, n++) {
+        dmaCopyVram(column_data(n), STREET_ADDR + 16 + (n % SLOTS) * (COLUMN_BYTES / 2),
+                    COLUMN_BYTES);
+        addr = STREETMAP_ADDR + 320 + (n & 31) + ((n & 32) << 5);
+        REG_VMAIN = 0x81;
+        REG_VMADDL = addr;
+        REG_VMADDH = addr >> 8;
+        dmaTransfer(0, 1, column_map(n), 0x18, MAP_BYTES);
+        REG_VMAIN = 0x80;
+    }
+}
+#endif
 
 /* Keep one wait per update, including while the display is blanked.
  * Latch a fresh pair of actors before revealing the new district. */
@@ -158,7 +216,15 @@ static void change_district(void) {
 #endif
     } else if (load_phase <= LOAD_PARTS + 2)
         upload_part(stage_index, load_phase - 3);
+#ifdef SCORECARDS_SIZE
+    else if (run_mode == BOSS_RUN && load_phase < LOAD_PARTS + 11)
+        arena_columns(load_phase - LOAD_PARTS - 3);
+#endif
     else {
+#ifdef SCORECARDS_SIZE
+        bgSetScrollX(0, camera);
+        bgSetScrollX(1, horizon);
+#endif
         commit_poses();
         resume_screen();
         load_phase = 0;

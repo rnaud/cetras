@@ -74,7 +74,7 @@ def district_edit(base, overlay, changes):
 def arguments():
     p = agent_cli.Parser(prog="cetras", description=__doc__)
     cmds = p.add_subparsers(dest="command", required=True)
-    if not CREATOR_KIT:
+    if (ROOT / "tools/lab").is_dir():
         lab = cmds.add_parser("demos", help="offline native games for SNES modes 0 through 7")
         lab.add_argument("action", choices=("list", "build", "test", "timeout", "trials", "release", "reel", "art", "capture"))
         lab.add_argument("--scene", default="all", help="one scene ID, or all")
@@ -102,7 +102,7 @@ def arguments():
     mode.add_argument("--generate", metavar="JOB")
     mode.add_argument("--stage-actor", metavar="JOB", help="validate and stage a cached pose atlas offline")
     schemas = ["game", "replay", "details", "circuit", "scene", "native", "components", "pixels", "campaign"]
-    if not CREATOR_KIT:
+    if (ROOT / "tools/lab").is_dir():
         schemas.append("direction")
     s = cmds.add_parser("schema", help="emit JSON Schema")
     s.add_argument(

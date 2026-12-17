@@ -1,0 +1,270 @@
+{
+  "version": 1,
+  "height": 40,
+  "parts": [
+    {
+      "name": "beret",
+      "rows": [
+        "000000fffff00",
+        "0000ff99929f0",
+        "00ff99999999f",
+        "0f9b999999b9f",
+        "f9b999bbbbbff",
+        "fbbbbcfffccf0",
+        "0fcbf522322f0",
+        "0f8853211cf1f",
+        "0fc421211f11f",
+        "0fcd82111112f",
+        "f88d82b1223f0",
+        "fc8d832bb9f00",
+        "0ffbb3221f000",
+        "..ff9bf33f..."
+      ]
+    },
+    {
+      "name": "wink",
+      "rows": [
+        "11111",
+        "1fff1",
+        "21111"
+      ]
+    },
+    {
+      "name": "dash",
+      "rows": [
+        "b521",
+        "11ff",
+        "11f1"
+      ]
+    },
+    {
+      "name": "smile",
+      "rows": [
+        "bfbb3",
+        "191bf"
+      ]
+    },
+    {
+      "name": "hair",
+      "rows": [
+        "....fffff....",
+        "..ff44445f...",
+        ".f34454555f..",
+        ".f444855865f.",
+        "f54585c8cdcf.",
+        "f858c8453ccf.",
+        ".fc85422322f.",
+        ".f8853211cf1.",
+        ".fc421211f11f",
+        ".fcd82111112f",
+        "f88d8211223f.",
+        "fc8d8321b9f..",
+        ".ffbb3221f...",
+        "..ff9bf33f..."
+      ]
+    },
+    {
+      "name": "ribbon",
+      "rows": [
+        "...ff..",
+        "..f99ff",
+        ".f9bbff",
+        ".fbff..",
+        "ff....."
+      ]
+    },
+    {
+      "name": "wind",
+      "rows": [
+        "..fff.....",
+        ".f999ff...",
+        "f9bb999ff.",
+        "fbffbb99bf",
+        "ff..fffbbf"
+      ]
+    }
+  ],
+  "placements": [
+    {
+      "atlas": "josette",
+      "frame": "base",
+      "x": 9,
+      "y": 0,
+      "layers": [
+        {"part":"ribbon","dx":-3,"dy":10},
+        {"part":"beret","dx":0,"dy":0}
+      ]
+    },
+    {
+      "atlas": "cast",
+      "frame": "josetterun0",
+      "x": 11,
+      "y": 0,
+      "layers": [
+        {"part":"wind","dx":-6,"dy":9},
+        {"part":"beret","dx":0,"dy":0},
+        {"part":"dash","dx":7,"dy":6}
+      ]
+    },
+    {
+      "atlas": "cast",
+      "frame": "josetterun2",
+      "x": 11,
+      "y": 0,
+      "layers": [
+        {"part":"wind","dx":-6,"dy":9},
+        {"part":"beret","dx":0,"dy":0},
+        {"part":"dash","dx":7,"dy":6}
+      ]
+    },
+    {
+      "atlas": "cast",
+      "frame": "josetterun4",
+      "x": 9,
+      "y": 0,
+      "layers": [
+        {"part":"wind","dx":-6,"dy":10},
+        {"part":"beret","dx":0,"dy":0},
+        {"part":"dash","dx":7,"dy":6}
+      ]
+    },
+    {
+      "atlas": "cast",
+      "frame": "josetterun6",
+      "x": 8,
+      "y": 0,
+      "layers": [
+        {"part":"wind","dx":-6,"dy":9},
+        {"part":"beret","dx":0,"dy":0},
+        {"part":"dash","dx":7,"dy":6}
+      ]
+    },
+    {
+      "atlas": "cast",
+      "frame": "josetterun8",
+      "x": 8,
+      "y": 0,
+      "layers": [
+        {"part":"wind","dx":-6,"dy":9},
+        {"part":"beret","dx":0,"dy":0},
+        {"part":"dash","dx":7,"dy":6}
+      ]
+    },
+    {
+      "atlas": "cast",
+      "frame": "josetterun10",
+      "x": 10,
+      "y": 0,
+      "layers": [
+        {"part":"wind","dx":-6,"dy":10},
+        {"part":"beret","dx":0,"dy":0},
+        {"part":"dash","dx":7,"dy":6}
+      ]
+    },
+    {
+      "atlas": "cast",
+      "frame": "josetterun12",
+      "x": 9,
+      "y": 0,
+      "layers": [
+        {"part":"wind","dx":-6,"dy":9},
+        {"part":"beret","dx":0,"dy":0},
+        {"part":"dash","dx":7,"dy":6}
+      ]
+    },
+    {
+      "atlas": "cast",
+      "frame": "josetterun14",
+      "x": 9,
+      "y": 0,
+      "layers": [
+        {"part":"wind","dx":-6,"dy":9},
+        {"part":"beret","dx":0,"dy":0},
+        {"part":"dash","dx":7,"dy":6}
+      ]
+    },
+    {
+      "atlas": "josette",
+      "frame": "jump0",
+      "x": 9,
+      "y": 1,
+      "layers": [
+        {"part":"wind","dx":-6,"dy":10},
+        {"part":"beret","dx":0,"dy":0}
+      ]
+    },
+    {
+      "atlas": "josette",
+      "frame": "jump1",
+      "x": 10,
+      "y": 8,
+      "layers": [
+        {"part":"beret","dx":0,"dy":0}
+      ]
+    },
+    {
+      "atlas": "josette",
+      "frame": "jump2",
+      "x": 10,
+      "y": 0,
+      "layers": [
+        {"part":"wind","dx":-6,"dy":9},
+        {"part":"beret","dx":0,"dy":0}
+      ]
+    },
+    {
+      "atlas": "josette",
+      "frame": "win0",
+      "x": 13,
+      "y": 0,
+      "layers": [
+        {"part":"hair","dx":0,"dy":0},
+        {"part":"wink","dx":6,"dy":7},
+        {"part":"smile","dx":6,"dy":10}
+      ]
+    },
+    {
+      "atlas": "josette",
+      "frame": "idle1",
+      "x": 9,
+      "y": 0,
+      "layers": [
+        {"part":"ribbon","dx":-3,"dy":10},
+        {"part":"beret","dx":0,"dy":0}
+      ]
+    },
+    {
+      "atlas": "josette",
+      "frame": "idle2",
+      "x": 9,
+      "y": 0,
+      "layers": [
+        {"part":"ribbon","dx":-3,"dy":10},
+        {"part":"beret","dx":0,"dy":0},
+        {"part":"wink","dx":6,"dy":7}
+      ]
+    },
+    {
+      "atlas": "josette",
+      "frame": "land",
+      "x": 9,
+      "y": 0,
+      "layers": [
+        {"part":"ribbon","dx":-3,"dy":10},
+        {"part":"beret","dx":0,"dy":0},
+        {"part":"dash","dx":7,"dy":6}
+      ]
+    },
+    {
+      "atlas": "josette",
+      "frame": "win1",
+      "x": 9,
+      "y": 2,
+      "layers": [
+        {"part":"hair","dx":0,"dy":0},
+        {"part":"wink","dx":6,"dy":7},
+        {"part":"smile","dx":6,"dy":10}
+      ]
+    }
+  ]
+}

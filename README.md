@@ -2,13 +2,27 @@
 
 Build native Super Nintendo games from the command line. Describe a game to a coding agent, edit the project yourself, or combine both. CETRAS compiles a real `.sfc` cartridge and plays controller recordings against it so you can check what changed.
 
-[**Download the engine**](https://github.com/rnaud/cetras/releases/download/v0.3.0/cetras-0.3.0.zip) · [**Play Libération**](https://github.com/rnaud/cetras/releases/download/v0.3.0/liberation-paris-0.15.zip) · [**Get 11 playable demos**](https://github.com/rnaud/cetras/releases/download/v0.3.0/cetras-demos-0.3.0.zip) · [Installation](docs/install.md)
+[**Download the engine**](https://github.com/rnaud/cetras/releases/download/v0.3.1/cetras-0.3.1.zip) · [**Play Libération**](https://github.com/rnaud/cetras/releases/download/v0.3.1/liberation-paris-0.15.zip) · [**Get 11 playable demos**](https://github.com/rnaud/cetras/releases/download/v0.3.1/cetras-demos-0.3.1.zip) · [Installation](docs/install.md)
 
 | Libération – Paris 1944 | Aurora Run | Moon Tide |
 |:---:|:---:|:---:|
 | ![Two players face an airship over Paris](docs/screens/liberation.png) | ![Polygon ship over a planet](docs/screens/aurora-run.png) | ![Fishing under a full moon](docs/screens/moon-tide.png) |
 
 These are emulator captures. [Browse the cartridges and controls](docs/demos.md). The downloads contain standalone games. You can play them in an SNES emulator without installing the engine.
+
+## Learn from a complete game
+
+**[Libération source](games/liberation/)** · **[Graphics demo source](tools/lab/)** · **[Rebuild all twelve ROMs](docs/examples.md)**
+
+Follow a rescue from a [district file](games/liberation/patches/paris-montmartre.json) into [native gameplay](engine/main.c). Inspect [Mode 7 flight](tools/lab/reef.py), [train reflections](tools/lab/terminal.py) or a [software triangle renderer](engine/facets.asm). The projects include accepted art inputs, music, controller routes and build recipes.
+
+After setup, try one example or compare all twelve cartridges with the published downloads.
+
+```sh
+./tools/build-examples liberation --check
+./tools/build-examples aurora-run --check
+./tools/build-examples --check
+```
 
 ## Build your first cartridge
 
@@ -54,6 +68,6 @@ Commands return JSON. Failed checks exit nonzero. Replays can report game state,
 
 ## Scope and credits
 
-This release includes engine source and three editable starters. The separate game downloads showcase other CETRAS projects. Their production sources and the graphics lab are outside this kit. The target is a stock NTSC SNES. Checks so far use emulation. Physical cartridge timing and save retention remain unverified.
+This release includes the engine, three editable starters, the SNES port of Libération 0.15 and eleven playable graphics studies. The target is a stock NTSC SNES. Checks so far use emulation. Physical cartridge timing and save retention remain unverified.
 
-CETRAS engine and original starter code are available under the [MIT License](LICENSE). Demo games, artwork, soundtracks and screenshots are separate from the engine license. The ROM downloads include the OpenSNES and PVSnesLib notices. The installer fetches [OpenSNES](https://github.com/k0b3n4irb/opensnes), [PVSnesLib](https://github.com/alekmaul/pvsneslib), [Luna](https://github.com/k0b3n4irb/luna) and [other pinned dependencies](tools/dependencies.json) under their respective licenses.
+The CETRAS engine and original starter code use the [MIT License](LICENSE). The example game projects, art, soundtracks and screenshots are published for study and are separate from the engine license. See [example scope and credits](docs/examples.md#scope-and-credits). The ROM downloads include the OpenSNES and PVSnesLib notices. The installer fetches [OpenSNES](https://github.com/k0b3n4irb/opensnes), [PVSnesLib](https://github.com/alekmaul/pvsneslib), [Luna](https://github.com/k0b3n4irb/luna) and [other pinned dependencies](tools/dependencies.json) under their respective licenses.

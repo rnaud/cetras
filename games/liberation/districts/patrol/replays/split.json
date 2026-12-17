@@ -1,0 +1,53 @@
+{
+  "frames": 1130,
+  "p1": [
+    {"frame":100,"buttons":["start","right"]},
+    {"frame":101,"buttons":["right"]},
+    {"frame":243,"buttons":["right","y"]},
+    {"frame":297,"buttons":["right"]},
+    {"frame":430,"buttons":[]},
+    {"frame":462,"buttons":["y"]},
+    {"frame":485,"buttons":[]},
+    {"frame":502,"buttons":["right"]},
+    {"frame":593,"buttons":["right","b"]},
+    {"frame":594,"buttons":["right"]},
+    {"frame":640,"buttons":[]},
+    {"frame":795,"buttons":["down","b"]},
+    {"frame":796,"buttons":["right","y"]},
+    {"frame":959,"buttons":[]},
+    {"frame":1055,"buttons":["right","y"]},
+    {"frame":1105,"buttons":[]}
+  ],
+  "p2": [
+    {"frame":100,"buttons":["start","right"]},
+    {"frame":101,"buttons":["right"]},
+    {"frame":432,"buttons":[]},
+    {"frame":435,"buttons":["up","y"]},
+    {"frame":438,"buttons":[]},
+    {"frame":525,"buttons":["b"]},
+    {"frame":527,"buttons":[]},
+    {"frame":573,"buttons":["right"]},
+    {"frame":652,"buttons":["right","b"]},
+    {"frame":653,"buttons":["right"]},
+    {"frame":685,"buttons":[]},
+    {"frame":724,"buttons":["down","b"]},
+    {"frame":725,"buttons":[]},
+    {"frame":745,"buttons":["y"]},
+    {"frame":795,"buttons":["right","y"]},
+    {"frame":932,"buttons":[]},
+    {"frame":1055,"buttons":["right","y"]},
+    {"frame":1105,"buttons":[]}
+  ],
+  "checks": [
+    {"frame":786,"state":{"defeated":8}},
+    {"frame":866,"state":{"defeated":9}},
+    {"frame":933,"state":{"camera":1160,"frame1":1,"frame2":48,"sprite_dma":640}},
+    {"frame":934,"state":{"camera":1162,"frame1":1,"frame2":40,"sprite_dma":640}},
+    {"frame":947,"state":{"rescued":3}},
+    {"frame":1013,"state":{"ammo2":170,"spread1":30,"spread2":0,"frame1":57,"frame2":31}},
+    {"frame":1056,"state":{"spread1":29,"ammo2":169,"pellets":7,"frame1":74,"frame2":48}},
+    {"frame":1080,"state":{"spread1":28,"ammo2":166,"spread_fired":2,"pellets":7,"frame1":70,"frame2":44}},
+    {"frame":1104,"state":{"spread1":27,"ammo2":164,"spread_fired":3}},
+    {"frame":1120,"state":{"frame1":57,"frame2":31}}
+  ]
+}

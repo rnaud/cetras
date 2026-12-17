@@ -1,0 +1,285 @@
+{
+  "sections": {
+    "pages": [
+      {
+        "name": "GRENIERS",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [],
+        "exit": "open"
+      },
+      {
+        "name": "OUVERTURE",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [
+          [
+            219,
+            255,
+            161
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "4",
+            "width": 36,
+            "bottom": 190,
+            "left": 76
+          },
+          {
+            "atlas": "decks",
+            "frame": "bridge",
+            "width": 100,
+            "bottom": 190,
+            "left": 156
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "TUILES",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "3",
+            "width": 74,
+            "bottom": 190,
+            "left": 111
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "LE VIDE",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [
+          [
+            154,
+            236,
+            162
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "1",
+            "width": 19,
+            "bottom": 190,
+            "left": 17
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "VERRIERE",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [
+          [
+            0,
+            69,
+            134
+          ],
+          [
+            93,
+            163,
+            161
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "3",
+            "width": 39,
+            "bottom": 190,
+            "left": 0
+          },
+          {
+            "atlas": "outposts",
+            "frame": "3",
+            "left": 120,
+            "width": 56,
+            "bottom": 190
+          }
+        ],
+        "exit": "rescue"
+      },
+      {
+        "name": "PIERRE",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "setpieces",
+            "frame": "traffic6",
+            "width": 80,
+            "bottom": 190,
+            "left": 70
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "CORNICHE",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [
+          [
+            49,
+            119,
+            161
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "3",
+            "width": 74,
+            "bottom": 190,
+            "left": 47
+          },
+          {
+            "atlas": "decks",
+            "frame": "bridge",
+            "width": 100,
+            "bottom": 190,
+            "left": 156
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "PASSERELLE",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [
+          [
+            56,
+            126,
+            161
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "decks",
+            "frame": "bridge",
+            "width": 100,
+            "bottom": 190,
+            "left": 41
+          },
+          {
+            "atlas": "destr",
+            "frame": "4",
+            "width": 36,
+            "bottom": 190,
+            "left": 220
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "CLOCHERS",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "1",
+            "width": 19,
+            "bottom": 190,
+            "left": 123
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "LUCARNES",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "6",
+            "width": 90,
+            "bottom": 190,
+            "left": 111
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "CHEMINEES",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [
+          [
+            75,
+            145,
+            161
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "3",
+            "width": 74,
+            "bottom": 190,
+            "left": 73
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "LE FAITE",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "4",
+            "width": 36,
+            "bottom": 190,
+            "left": 56
+          },
+          {
+            "atlas": "decks",
+            "frame": "bridge",
+            "width": 100,
+            "bottom": 190,
+            "left": 144
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "LE CIEL",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [],
+        "exit": "rescue"
+      },
+      {
+        "name": "NACELLE",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [],
+        "exit": "rescue"
+      }
+    ],
+    "upper_rescues": [
+      1040
+    ]
+  }
+}

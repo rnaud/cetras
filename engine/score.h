@@ -39,6 +39,10 @@ static u16 scene_cue(void) {
 #endif
     if (title)
         return 0;
+#ifdef SCORECARDS_SIZE
+    if (run_end == 1)
+        return 0;
+#endif
     if (clear)
         return CUE_CLEAR;
 #ifdef HAS_FINALE

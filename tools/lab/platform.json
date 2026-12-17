@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "scenes": {
+    "scope": {
+      "still": 238,
+      "keys": [
+        {
+          "phase": 0,
+          "lift": 0,
+          "wash": 0,
+          "pan": 222,
+          "span": 31
+        },
+        {
+          "phase": 32,
+          "lift": 0,
+          "wash": 0,
+          "pan": 222,
+          "span": 31
+        },
+        {
+          "phase": 102,
+          "lift": 0,
+          "wash": 16,
+          "pan": 222,
+          "span": 31
+        },
+        {
+          "phase": 159,
+          "lift": 0,
+          "wash": 31,
+          "pan": 222,
+          "span": 31
+        },
+        {
+          "phase": 236,
+          "lift": 0,
+          "wash": 31,
+          "pan": 222,
+          "span": 31
+        },
+        {
+          "phase": 380,
+          "lift": 0,
+          "wash": 0,
+          "pan": 222,
+          "span": 31
+        },
+        {
+          "phase": 512,
+          "lift": 0,
+          "wash": 0,
+          "pan": 222,
+          "span": 31
+        }
+      ]
+    }
+  }
+}

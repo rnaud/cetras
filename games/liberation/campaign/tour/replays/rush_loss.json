@@ -1,0 +1,88 @@
+{
+  "frames": 652,
+  "p1": [
+    {
+      "frame": 70,
+      "buttons": [
+        "up"
+      ]
+    },
+    {
+      "frame": 71,
+      "buttons": []
+    },
+    {
+      "frame": 100,
+      "buttons": [
+        "start"
+      ]
+    },
+    {
+      "frame": 101,
+      "buttons": [
+        "up",
+        "y"
+      ]
+    },
+    {
+      "frame": 550,
+      "buttons": [
+        "start"
+      ]
+    },
+    {
+      "frame": 551,
+      "buttons": []
+    },
+    {
+      "frame": 605,
+      "buttons": [
+        "up"
+      ]
+    },
+    {
+      "frame": 606,
+      "buttons": []
+    }
+  ],
+  "p2": [],
+  "checks": [
+    {
+      "frame": 91,
+      "state": {
+        "tour_choice": 2
+      }
+    },
+    {
+      "frame": 134,
+      "state": {
+        "run_mode": 2,
+        "remaining1": 180,
+        "blast_count": 5,
+        "camera": 4608,
+        "boss": 1
+      }
+    },
+    {
+      "frame": 520,
+      "state": {
+        "run_end": 1,
+        "run_points": 129,
+        "rush_best": 129,
+        "score_saved": 1,
+        "hearts": 0
+      }
+    },
+    {
+      "frame": 610,
+      "state": {
+        "tour_choice": 2,
+        "title": 1,
+        "run_mode": 0,
+        "arcade_best": 0,
+        "rush_best": 129,
+        "saved_clear": 0
+      }
+    }
+  ]
+}

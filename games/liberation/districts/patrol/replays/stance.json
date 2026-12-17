@@ -1,0 +1,31 @@
+{
+  "frames": 240,
+  "p1": [
+    {"frame":100,"buttons":["start","down"]},
+    {"frame":101,"buttons":["down"]},
+    {"frame":118,"buttons":["down","y"]},
+    {"frame":119,"buttons":["down"]},
+    {"frame":145,"buttons":["down","right"]},
+    {"frame":163,"buttons":["down","b"]},
+    {"frame":164,"buttons":["down"]},
+    {"frame":215,"buttons":[]}
+  ],
+  "p2": [
+    {"frame":100,"buttons":["start","down"]},
+    {"frame":101,"buttons":["down"]},
+    {"frame":118,"buttons":["down","y"]},
+    {"frame":119,"buttons":["down"]},
+    {"frame":145,"buttons":["down","left"]},
+    {"frame":163,"buttons":[]},
+    {"frame":215,"buttons":[]}
+  ],
+  "checks": [
+    {"frame":113,"state":{"frame1":83,"frame2":83,"players":2}},
+    {"frame":119,"state":{"frame1":84,"frame2":84}},
+    {"frame":126,"state":{"frame1":83,"frame2":83}},
+    {"frame":155,"state":{"low1":1,"low2":1}},
+    {"frame":167,"state":{"low1":0,"low2":0,"grounded":0}},
+    {"frame":212,"state":{"low1":1,"low2":0}},
+    {"frame":220,"state":{"low1":0,"low2":0}}
+  ]
+}

@@ -1,0 +1,246 @@
+{
+  "version": 1,
+  "height": 40,
+  "parts": [
+    {
+      "name": "cap",
+      "rows": [
+        "00000ffffff00",
+        "000ff744478f0",
+        "00f47778872f0",
+        "0f778888881f0",
+        "0f8dddeeeefff",
+        "0fedff888877f",
+        "0ff9b3225b2f0",
+        "0fb329211f1f0",
+        "0fb219211f11f",
+        "0ffb32111112f",
+        "00ffb21225bf0",
+        "00.fb32b113f0",
+        "00.f932222f00",
+        "...fff933bf.."
+      ]
+    },
+    {
+      "name": "squint",
+      "rows": [
+        "221b5",
+        "211ff",
+        "211f1"
+      ]
+    },
+    {
+      "name": "blink",
+      "rows": [
+        "11111",
+        "1fff1",
+        "21111"
+      ]
+    },
+    {
+      "name": "laugh",
+      "rows": [
+        "bfffb",
+        "2f19f",
+        "2233f"
+      ]
+    },
+    {
+      "name": "grit",
+      "rows": [
+        "2ff3",
+        "2111"
+      ]
+    },
+    {
+      "name": "hair",
+      "rows": [
+        "....ffffff...",
+        "...f535335f..",
+        "..f33223355f.",
+        ".f553355559f.",
+        ".f99bb933bbf.",
+        ".fb9bfbbf32f.",
+        ".fb9b322222f.",
+        ".fb329111f1f.",
+        ".fb219211f11f",
+        ".ffb32111112f",
+        "..ffb211223f.",
+        "...fb322113f.",
+        "...f932222f..",
+        "....ff933bf.."
+      ]
+    }
+  ],
+  "placements": [
+    {
+      "atlas": "lucien",
+      "frame": "base",
+      "x": 10,
+      "y": 0,
+      "layers": [
+        {"part":"cap","dx":0,"dy":0}
+      ]
+    },
+    {
+      "atlas": "cast",
+      "frame": "lucienrun0",
+      "x": 11,
+      "y": 0,
+      "layers": [
+        {"part":"cap","dx":0,"dy":0},
+        {"part":"squint","dx":6,"dy":6}
+      ]
+    },
+    {
+      "atlas": "cast",
+      "frame": "lucienrun2",
+      "x": 11,
+      "y": 0,
+      "layers": [
+        {"part":"cap","dx":0,"dy":0},
+        {"part":"squint","dx":6,"dy":6}
+      ]
+    },
+    {
+      "atlas": "cast",
+      "frame": "lucienrun4",
+      "x": 10,
+      "y": 0,
+      "layers": [
+        {"part":"cap","dx":0,"dy":0},
+        {"part":"squint","dx":6,"dy":6}
+      ]
+    },
+    {
+      "atlas": "cast",
+      "frame": "lucienrun6",
+      "x": 8,
+      "y": 0,
+      "layers": [
+        {"part":"cap","dx":0,"dy":0},
+        {"part":"squint","dx":6,"dy":6}
+      ]
+    },
+    {
+      "atlas": "cast",
+      "frame": "lucienrun8",
+      "x": 9,
+      "y": 0,
+      "layers": [
+        {"part":"cap","dx":0,"dy":0},
+        {"part":"squint","dx":6,"dy":6}
+      ]
+    },
+    {
+      "atlas": "cast",
+      "frame": "lucienrun10",
+      "x": 10,
+      "y": 0,
+      "layers": [
+        {"part":"cap","dx":0,"dy":0},
+        {"part":"squint","dx":6,"dy":6}
+      ]
+    },
+    {
+      "atlas": "cast",
+      "frame": "lucienrun12",
+      "x": 10,
+      "y": 0,
+      "layers": [
+        {"part":"cap","dx":0,"dy":0},
+        {"part":"squint","dx":6,"dy":6}
+      ]
+    },
+    {
+      "atlas": "cast",
+      "frame": "lucienrun14",
+      "x": 9,
+      "y": 0,
+      "layers": [
+        {"part":"cap","dx":0,"dy":0},
+        {"part":"squint","dx":6,"dy":6}
+      ]
+    },
+    {
+      "atlas": "lucien",
+      "frame": "jump0",
+      "x": 9,
+      "y": 0,
+      "layers": [
+        {"part":"cap","dx":0,"dy":0}
+      ]
+    },
+    {
+      "atlas": "lucien",
+      "frame": "jump1",
+      "x": 9,
+      "y": 7,
+      "layers": [
+        {"part":"cap","dx":0,"dy":0},
+        {"part":"grit","dx":7,"dy":10}
+      ]
+    },
+    {
+      "atlas": "lucien",
+      "frame": "jump2",
+      "x": 10,
+      "y": 0,
+      "layers": [
+        {"part":"cap","dx":0,"dy":0},
+        {"part":"grit","dx":7,"dy":10}
+      ]
+    },
+    {
+      "atlas": "lucien",
+      "frame": "win0",
+      "x": 9,
+      "y": 0,
+      "layers": [
+        {"part":"hair","dx":0,"dy":0},
+        {"part":"blink","dx":6,"dy":7},
+        {"part":"laugh","dx":6,"dy":10}
+      ]
+    },
+    {
+      "atlas": "lucien",
+      "frame": "idle1",
+      "x": 9,
+      "y": 0,
+      "layers": [
+        {"part":"cap","dx":0,"dy":0}
+      ]
+    },
+    {
+      "atlas": "lucien",
+      "frame": "idle2",
+      "x": 9,
+      "y": 0,
+      "layers": [
+        {"part":"cap","dx":0,"dy":0},
+        {"part":"blink","dx":6,"dy":7}
+      ]
+    },
+    {
+      "atlas": "lucien",
+      "frame": "land",
+      "x": 9,
+      "y": 5,
+      "layers": [
+        {"part":"cap","dx":0,"dy":0},
+        {"part":"squint","dx":6,"dy":6}
+      ]
+    },
+    {
+      "atlas": "lucien",
+      "frame": "win1",
+      "x": 13,
+      "y": 1,
+      "layers": [
+        {"part":"hair","dx":0,"dy":0},
+        {"part":"blink","dx":6,"dy":7},
+        {"part":"laugh","dx":6,"dy":10}
+      ]
+    }
+  ]
+}

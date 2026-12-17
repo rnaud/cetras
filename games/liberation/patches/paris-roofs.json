@@ -1,0 +1,495 @@
+{
+  "district": "LES TOITS",
+  "distance": 3584,
+  "rescue": [
+    660,
+    1040,
+    1745,
+    2460,
+    2850
+  ],
+  "postcard": 1152,
+  "art": {
+    "sky": "roofs",
+    "sky_crop": [
+      0,
+      0,
+      624,
+      120
+    ],
+    "street": "roofs",
+    "street_crop": [
+      0,
+      109,
+      624,
+      121
+    ],
+    "street_repeat": "panorama",
+    "ground": "ground2",
+    "street_bands": null,
+    "passing_frame": null,
+    "passing_rise": null,
+    "car": "traction"
+  },
+  "facade_tint": {
+    "rgb": "66485a",
+    "percent": 24
+  },
+  "vehicle": {
+    "start": 880
+  },
+  "patrol": {
+    "convoy": {
+      "version": 1,
+      "atlas": "truck",
+      "trucks": [],
+      "outpost": {
+        "x": 1172,
+        "top": 143
+      },
+      "finale": "dirigible",
+      "rides": [
+        {
+          "source": 7,
+          "at": 421,
+          "x": 880,
+          "model": "wing"
+        }
+      ],
+      "rewards": [
+        "heavy",
+        "medal",
+        "bombs",
+        "rocket",
+        "heavy"
+      ]
+    },
+    "posts": [
+      {
+        "source": 1,
+        "x": 430,
+        "idle": "argue",
+        "partner": 1
+      },
+      {
+        "source": 2,
+        "x": 484,
+        "idle": "argue",
+        "partner": -1
+      },
+      {
+        "source": 3,
+        "x": 510,
+        "idle": "watch",
+        "perch": 161
+      },
+      {
+        "source": 5,
+        "x": 770,
+        "idle": "watch",
+        "entry": {
+          "camera": 524,
+          "start": 806,
+          "delay": 0
+        }
+      },
+      {
+        "source": 6,
+        "x": 890,
+        "idle": "smoke"
+      },
+      {
+        "source": 9,
+        "x": 1270,
+        "idle": "watch",
+        "role": "thrower"
+      },
+      {
+        "source": 10,
+        "x": 1410,
+        "idle": "watch",
+        "role": "officer"
+      },
+      {
+        "source": 11,
+        "x": 1510,
+        "idle": "watch"
+      },
+      {
+        "source": 12,
+        "x": 1620,
+        "idle": "watch",
+        "perch": 161
+      },
+      {
+        "source": 14,
+        "x": 1883,
+        "idle": "watch",
+        "perch": 161
+      },
+      {
+        "source": 15,
+        "x": 2100,
+        "idle": "watch",
+        "entry": {
+          "camera": 1854,
+          "start": 2136,
+          "delay": 0
+        }
+      },
+      {
+        "source": 16,
+        "x": 2210,
+        "idle": "argue",
+        "partner": 1
+      },
+      {
+        "source": 17,
+        "x": 2264,
+        "idle": "argue",
+        "partner": -1
+      },
+      {
+        "source": 24,
+        "x": 2580,
+        "idle": "watch",
+        "descent": {
+          "camera": 2516,
+          "delay": 66,
+          "drift": 4
+        }
+      },
+      {
+        "source": 19,
+        "x": 2670,
+        "idle": "watch",
+        "perch": 161
+      },
+      {
+        "source": 22,
+        "x": 2720,
+        "idle": "watch",
+        "descent": {
+          "camera": 2516,
+          "delay": 0,
+          "drift": 0
+        }
+      },
+      {
+        "source": 20,
+        "x": 2730,
+        "idle": "watch",
+        "role": "thrower"
+      },
+      {
+        "source": 23,
+        "x": 2800,
+        "idle": "watch",
+        "descent": {
+          "camera": 2516,
+          "delay": 33,
+          "drift": 2
+        }
+      }
+    ],
+    "ride": null,
+    "lookahead": null,
+    "barriers": null,
+    "sidecar": null,
+    "spread": null,
+    "specials": {
+      "heavy_at": 660
+    }
+  },
+  "sections": {
+    "room": {
+      "name": "LE GRENIER",
+      "background": "room3",
+      "card": {
+        "frame": "postcards3"
+      }
+    },
+    "pages": [
+      {
+        "name": "GRENIERS",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [],
+        "exit": "open"
+      },
+      {
+        "name": "OUVERTURE",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [
+          [
+            219,
+            255,
+            161
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "4",
+            "width": 36,
+            "bottom": 190,
+            "left": 76
+          },
+          {
+            "atlas": "decks",
+            "frame": "bridge",
+            "width": 100,
+            "bottom": 190,
+            "left": 156
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "TUILES",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "3",
+            "width": 74,
+            "bottom": 190,
+            "left": 111
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "LE VIDE",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "1",
+            "width": 19,
+            "bottom": 190,
+            "left": 17
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "VERRIERE",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [
+          [
+            93,
+            163,
+            161
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "3",
+            "width": 39,
+            "bottom": 190,
+            "left": 0
+          },
+          {
+            "atlas": "outposts",
+            "frame": "3",
+            "left": 120,
+            "width": 56,
+            "bottom": 190
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "PIERRE",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "setpieces",
+            "frame": "traffic6",
+            "width": 80,
+            "bottom": 190,
+            "left": 70
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "CORNICHE",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [
+          [
+            49,
+            119,
+            161
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "3",
+            "width": 74,
+            "bottom": 190,
+            "left": 47
+          },
+          {
+            "atlas": "decks",
+            "frame": "bridge",
+            "width": 100,
+            "bottom": 190,
+            "left": 156
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "PASSERELLE",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [
+          [
+            56,
+            126,
+            161
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "decks",
+            "frame": "bridge",
+            "width": 100,
+            "bottom": 190,
+            "left": 41
+          },
+          {
+            "atlas": "destr",
+            "frame": "4",
+            "width": 36,
+            "bottom": 190,
+            "left": 220
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "CLOCHERS",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "1",
+            "width": 19,
+            "bottom": 190,
+            "left": 123
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "LUCARNES",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "6",
+            "width": 90,
+            "bottom": 190,
+            "left": 111
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "CHEMINEES",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [
+          [
+            75,
+            145,
+            161
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "3",
+            "width": 74,
+            "bottom": 190,
+            "left": 73
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "LE FAITE",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "4",
+            "width": 36,
+            "bottom": 190,
+            "left": 56
+          },
+          {
+            "atlas": "decks",
+            "frame": "bridge",
+            "width": 100,
+            "bottom": 190,
+            "left": 144
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "LE CIEL",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [],
+        "exit": "rescue"
+      },
+      {
+        "name": "NACELLE",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [],
+        "exit": "rescue"
+      }
+    ],
+    "upper_rescues": []
+  },
+  "finale": {
+    "name": "DIRIGEABLE",
+    "atlas": "setpieces",
+    "poses": [
+      "machines0",
+      "machines0",
+      "machines1",
+      "machines4"
+    ],
+    "hp": 108,
+    "bell": 46,
+    "stall": 52,
+    "reverse": 79
+  }
+}

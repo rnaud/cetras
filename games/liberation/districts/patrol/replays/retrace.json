@@ -1,0 +1,39 @@
+{
+  "frames": 2100,
+  "p1": [
+    {"frame":100,"buttons":["start","right"]},
+    {"frame":101,"buttons":["right"]},
+    {"frame":243,"buttons":["right","y"]},
+    {"frame":297,"buttons":["right"]},
+    {"frame":430,"buttons":[]},
+    {"frame":462,"buttons":["y"]},
+    {"frame":485,"buttons":[]},
+    {"frame":508,"buttons":["up","y"]},
+    {"frame":510,"buttons":[]},
+    {"frame":538,"buttons":["right"]},
+    {"frame":628,"buttons":["right","b"]},
+    {"frame":629,"buttons":["right"]},
+    {"frame":655,"buttons":[]},
+    {"frame":731,"buttons":["down","b"]},
+    {"frame":732,"buttons":[]},
+    {"frame":752,"buttons":["y"]},
+    {"frame":802,"buttons":["right","y"]},
+    {"frame":988,"buttons":[]},
+    {"frame":1080,"buttons":["right","y"]},
+    {"frame":1213,"buttons":["right"]},
+    {"frame":1318,"buttons":[]},
+    {"frame":1380,"buttons":["left"]},
+    {"frame":1710,"buttons":["right"]},
+    {"frame":2040,"buttons":[]}
+  ],
+  "p2": [],
+  "checks": [
+    {"frame":1350,"state":{"patrol_count":2,"camera":1734}},
+    {"frame":1633,"state":{"wall_dma":256}},
+    {"frame":1649,"state":{"wall_ready":0,"wall_dma":0}},
+    {"frame":1710,"state":{"vehicle_x":1810,"camera":1032}},
+    {"frame":1788,"state":{"wall_dma":256}},
+    {"frame":1804,"state":{"wall_ready":1,"wall_dma":0}},
+    {"frame":2060,"state":{"patrol_count":2,"state_a":15,"state_b":13,"camera":1734,"vehicle_x":1810}}
+  ]
+}

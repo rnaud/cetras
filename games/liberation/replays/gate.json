@@ -1,0 +1,34 @@
+{
+  "frames": 1000,
+  "p1": [
+    {"frame":40,"buttons":["start","right","y"]},
+    {"frame":41,"buttons":["right","y"]},
+    {"frame":144,"buttons":["right"]},
+    {"frame":210,"buttons":["down","right"]},
+    {"frame":211,"buttons":["right"]},
+    {"frame":221,"buttons":["right","b"]},
+    {"frame":222,"buttons":["right"]},
+    {"frame":268,"buttons":["left"]},
+    {"frame":306,"buttons":["right"]},
+    {"frame":370,"buttons":[]},
+    {"frame":944,"buttons":["right","y"]}
+  ],
+  "p2": [
+    {"frame":210,"buttons":["start","down"]},
+    {"frame":211,"buttons":[]},
+    {"frame":944,"buttons":["right"]}
+  ],
+  "checks": [
+    {"frame":211,"state":{"players":2,"driver":1,"passenger":2}},
+    {"frame":239,"state":{"vehicle_y":166,"rescued":1}},
+    {"frame":255,"state":{"vehicle_x":500,"blocked":1,"speed16":0,"rescued":1}},
+    {"frame":270,"state":{"reverse":1,"speed16":6}},
+    {"frame":271,"state":{"vehicle_x":499,"blocked":0}},
+    {"frame":310,"state":{"rescued":2,"hull":7,"hearts":3}},
+    {"frame":389,"state":{"vehicle_x":524,"speed16":0,"blocked":0}},
+    {"frame":805,"state":{"hearts":3,"hull":1}},
+    {"frame":854,"state":{"driver":0,"passenger":0,"hull":0,"hearts":3,"frame1":9,"frame2":9}},
+    {"frame":944,"state":{"hearts":2}},
+    {"frame":999,"state":{"driver":0,"vehicle_x":524,"x1":634,"defeated":2}}
+  ]
+}

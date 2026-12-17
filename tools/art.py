@@ -212,7 +212,7 @@ def album_rows(count):
     ])
 
 
-def checkpoint_menu(stages):
+def checkpoint_menu(stages, tour=False):
     """Two independent three-row strips. Select changes only the top strip."""
     names = [" ".join(s["game"]["district"].replace("-", " ").replace(".", " ").split())
              for s in stages]
@@ -241,7 +241,28 @@ def checkpoint_menu(stages):
         action = "REPLAY" if complete else "RESUME"
         for mode in ("NORMAL", "RESISTANCE", "VETERAN"):
             saves.append(strip(f"X START {action}  {mode}", destination, f"{total:2} SAFE  CARDS", album=True))
-    return dict(choices=b"".join(choices), saves=b"".join(saves))
+    if tour:
+        choices.extend((strip("START  ARCADE", "FULL ROUTE  NO CONTINUE", "BEST  000000"),
+                        strip("START  BOSS RUSH", "HEAVY SHOTS  X GUARD", "BEST  000000")))
+    menu = dict(choices=b"".join(choices), saves=b"".join(saves))
+    if tour:
+        # Rows 5..12 replace the Story tally, including its album strip.
+        cards = []
+        for mode in ("ARCADE", "BOSS RUSH"):
+            for status in ("STAGE CLEAR", "RUN OVER", "PARIS LIBERE"):
+                grid = np.full((8, 32), 0x207f, dtype="<u2")
+                grid[:, :4] = grid[:, 28:] = 0
+                grid[:, 4] = 0x242b
+                grid[:, 27] = 0x642b
+                for row, line in ((0, mode), (1, status), (3, "SCORE  000000"),
+                                  (4, "BEST   000000"), (6, "START  NEXT" if status == "STAGE CLEAR"
+                                                         else "START  TITLE")):
+                    for col, char in enumerate(line, (32 - len(line)) // 2):
+                        grid[row, col] = (0x2400 if row in (0, 3, 6) else 0x2000) | (91 + PANEL_CHARS.index(char))
+                cards.append(words(grid))
+        menu["scorecards"] = b"".join(cards) + words([0x2400 | ord(c) if c != " " else 0
+                                                     for c in "GUARD 5 "])
+    return menu
 
 
 def checkpoint_intro(intro, menu):
@@ -256,8 +277,11 @@ def checkpoint_intro(intro, menu):
     grid[12, 3:29] = 0x207f
     for start, key in ((9, "choices"), (13, "saves")):
         grid[start:start + 3] = np.frombuffer(menu[key], dtype="<u2", count=96).reshape(3, 32)
+    options = [(21, 11, "SELECT  DISTRICT", 0x2400)]
+    if "scorecards" in menu:
+        options = [(20, 12, "UP DOWN  MODE", 0x2400), (22, 12, "SELECT PRACTICE", 0x2400)]
     for row, start, text, attr in (
-        (21, 11, "SELECT  DISTRICT", 0x2400),
+        *options,
         (24, 4, "B JUMP   Y FIRE   X BLAST", 0x2000),
         (25, 3, "DOWN BOARD  L EXIT  R DRIFT", 0x2000),
         (26, 3, "UP DOOR    P2 START CO-OP", 0x2400),

@@ -1,0 +1,40 @@
+{
+  "frames": 1440,
+  "p1": [
+    {"frame":40,"buttons":["start","right","y"]},
+    {"frame":41,"buttons":["right","y"]},
+    {"frame":290,"buttons":["right","b"]},
+    {"frame":291,"buttons":["right","y"]},
+    {"frame":823,"buttons":["right","b","y"]},
+    {"frame":824,"buttons":["right","y"]},
+    {"frame":1171,"buttons":["right","b","y"]},
+    {"frame":1172,"buttons":["right","y"]},
+    {"frame":1215,"buttons":["y"]},
+    {"frame":1244,"buttons":["down","b"]},
+    {"frame":1245,"buttons":["right","y"]}
+  ],
+  "p2": [
+    {"frame":1150,"buttons":["start","right","y"]},
+    {"frame":1151,"buttons":["right","y"]},
+    {"frame":1171,"buttons":["right","b","y"]},
+    {"frame":1172,"buttons":["right","y"]},
+    {"frame":1206,"buttons":["y"]},
+    {"frame":1296,"buttons":["right","b","y"]},
+    {"frame":1297,"buttons":["right","y"]}
+  ],
+  "checks": [
+    {"frame":1151,"state":{"players":2,"x1":2262,"x2":2282}},
+    {"frame":1204,"state":{"y1":166,"y2":166,"riders":3}},
+    {"frame":1215,"state":{"x1":2390,"x2":2392,"riders":3}},
+    {"frame":1244,"state":{"y1":156,"y2":156,"riders":3}},
+    {"frame":1245,"state":{"grounded":0,"riders":2}},
+    {"frame":1266,"state":{"y1":191,"y2":145,"riders":2}},
+    {"frame":1288,"state":{"x1":2476,"y1":191,"x2":2392,"y2":134,"camera":2344,"rescued":5}},
+    {"frame":1297,"state":{"riders":0}},
+    {"frame":1327,"state":{"x1":2548,"blocked":1,"rescued":5}},
+    {"frame":1337,"state":{"blocked":1,"rescued":5}},
+    {"frame":1338,"state":{"x2":2476,"y2":128,"rescue_mask":63}},
+    {"frame":1339,"state":{"x1":2550,"blocked":0}},
+    {"frame":1380,"state":{"section":10,"players":2,"rescued":6}}
+  ]
+}

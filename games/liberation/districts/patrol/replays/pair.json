@@ -1,0 +1,38 @@
+{
+  "frames": 575,
+  "p1": [
+    {"frame":100,"buttons":["start","right"]},
+    {"frame":101,"buttons":["right"]},
+    {"frame":226,"buttons":[]},
+    {"frame":265,"buttons":["right"]},
+    {"frame":290,"buttons":["start"]},
+    {"frame":291,"buttons":[]},
+    {"frame":304,"buttons":["start"]},
+    {"frame":305,"buttons":["y"]},
+    {"frame":340,"buttons":["right","y"]},
+    {"frame":495,"buttons":[]}
+  ],
+  "p2": [
+    {"frame":100,"buttons":["start","right"]},
+    {"frame":101,"buttons":["right"]},
+    {"frame":226,"buttons":[]},
+    {"frame":265,"buttons":["right"]},
+    {"frame":290,"buttons":[]},
+    {"frame":305,"buttons":["y"]},
+    {"frame":340,"buttons":["right","y"]},
+    {"frame":495,"buttons":[]}
+  ],
+  "checks": [
+    {"frame":215,"state":{"players":2,"patrol_count":2,"patrol_a":1,"patrol_b":2}},
+    {"frame":232,"state":{"state_a":1,"state_b":2,"patrol_tile_a":136,"patrol_tile_b":328,"patrol_y_a":159,"patrol_y_b":159}},
+    {"frame":247,"state":{"patrol_tile_a":132,"patrol_tile_b":328}},
+    {"frame":265,"state":{"patrol_tile_a":136,"patrol_tile_b":324}},
+    {"frame":278,"state":{"state_a":3,"state_b":2,"patrol_y_a":153}},
+    {"frame":293,"state":{"paused":1,"ticks":190,"state_a":3,"state_b":3}},
+    {"frame":303,"state":{"paused":1,"ticks":190,"state_a":3,"state_b":3}},
+    {"frame":317,"state":{"defeated":1,"patrol_count":1,"patrol_b":2}},
+    {"frame":319,"state":{"patrol_a":2,"patrol_y_b":224}},
+    {"frame":328,"state":{"defeated":2,"patrol_count":0,"patrol_y_a":224,"patrol_y_b":224}},
+    {"frame":495,"state":{"rescued":1,"hearts":3,"defeated":3}}
+  ]
+}

@@ -1,0 +1,110 @@
+{
+  "scene": "scope",
+  "version": 1,
+  "target": {
+    "mode": 5,
+    "raster": [
+      512,
+      224
+    ],
+    "display": [
+      4,
+      3
+    ],
+    "skyline": [
+      512,
+      160
+    ],
+    "cars": [
+      4,
+      32,
+      32
+    ],
+    "mast": [
+      32,
+      96
+    ],
+    "obj_raster": [
+      256,
+      224
+    ]
+  },
+  "sources": {
+    "terminus": {
+      "model": "gemini-nano-banana-3",
+      "request_sha256": "aac635eb7cc6e28d45055b01cbc235c8d12f6c0d4c21e54d4c98421997eaeedb",
+      "source_sha256": "75dc30bbf449a2b1b3b229768aa7ff94e0040a51d1df426f9485e195db0fa99e",
+      "format": "JPEG",
+      "size": [
+        1152,
+        864
+      ],
+      "request": {
+        "version": 1,
+        "model": "gemini-nano-banana-3",
+        "ratio": "4:3",
+        "prompt": "Illustrate an original 16-bit console game scene called Glass City. Full bleed 4:3, a gorgeously art-directed side view of the elevated coastal terminus of an imaginary Belle Epoque metropolis at blue hour. Render in intentional exquisite hand-placed pixel art for Super Nintendo's horizontal hi-res mode 512x224. Majestic jade and mint glass domes with gold finials and a slender ornate illuminated clock tower rising on the LEFT, a varied skyline of tiny spires, slate mansard roofs, rows of glowing apricot windows across distant cool lavender hills. On the RIGHT a great low golden sun setting through streaks of rose and honey clouds behind the skyline and violet layers of rooftops. Twilight indigo high in sky. Dreamy jewel colors, strong large silhouettes, quiet dark teal lower buildings. At 70 percent height a gleaming red and cream four-car electric express with warm lit windows, brass trim, and a rounded streamlined engine facing right goes across a perfectly horizontal thin dark iron girder railway bridge extending edge to edge. Train fills HALF of the screen width, hero of the scene held against dark buildings. A single close slender forest green wrought iron station lamppost on the right edge, with a glowing golden glass lantern and intricate filigree brackets. Below the tracks the last quarter of screen is a river with lovely rippled broken vertical amber and turquoise reflections of the lights, train, skyline and sun. Think of a cinematic travel poster made of crisp pixels. Camera exactly side on to the train. Flat colors with clean pixel clusters, no painterly blur, no smooth gradients. No text, no numbers except clock, no letters, no captions, no logos, no interface or frame. No borrowed characters."
+      }
+    },
+    "plate": {
+      "model": "gemini-nano-banana-3",
+      "request_sha256": "0951a3d566d69826ff5aea0632b83cd06ee919b53388e65fbd63c31273de158a",
+      "source_sha256": "ae1bbeef9b6790358f6977f1f5d292018d83e4c61511e7059ef7c12df27fbcd3",
+      "format": "JPEG",
+      "size": [
+        1152,
+        864
+      ],
+      "request": {
+        "version": 1,
+        "model": "gemini-nano-banana-3",
+        "reference": "terminus",
+        "ratio": "4:3",
+        "prompt": "Produce a clean BACKGROUND PLATE for the original 16 bit hi-res 512x224 side-scrolling game scene shown. Keep the clock tower, jade glass station, brass windows, skyline, sun, sky, wrought iron viaduct, river with reflections, and colors and pixel clusters as close to the reference as possible. Exactly the same composition and framing. Make only these edits: remove the entire train and all of its carriages. Remove the train reflection in the water. Erase the entire big close foreground lamppost on the right completely. No close poles or tall lampposts. Behind those removals restore the architecture of the city, the buildings and the perfectly straight empty horizontal track on the bridge. Keep the rails at 66 percent down the picture. The tracks must run edge to edge, perfectly straight across the whole width. No obstructions, foreground stations, trees or pillars above the rails that would cover a train. Only the sky, station, city, EMPTY viaduct and river. Calm dark colors immediately above the tracks, where the player will go. No moving vehicles. No letters, signs, labels, captions, titles, text, borders, meters or interface anywhere. Clean crisp intentional hand-pixelled 1990s console art, same palette and intricate sunset lighting as the reference.",
+        "reference_sha256": "48663c18e5c6028eb12e60432275f72bf3464b0f433b1903aaab05b60cef0db7"
+      }
+    },
+    "express": {
+      "model": "gemini-nano-banana-3",
+      "request_sha256": "0d19ce1f834685e71ea5fe69395cb52875fe65e1757ad54b70ca6ec693683374",
+      "source_sha256": "6736938b7b396e03a35f0301d3ecad4884f05f80870bf96288be23e28cc3e5c9",
+      "format": "JPEG",
+      "size": [
+        1024,
+        1024
+      ],
+      "request": {
+        "version": 1,
+        "model": "gemini-nano-banana-3",
+        "reference": "terminus",
+        "ratio": "1:1",
+        "prompt": "Draw an original matching SPRITE SHEET only. Take the red and cream locomotive and the lamppost from the reference. Exactly the same exquisite hand-pixelled 16-bit side-on design, steel, dark indigo outlines and warm honey windows. No scenery. Solid uniform bright pure magenta #ff00ff key background covering all empty space and all gaps. Completely opaque, no bloom or soft halos outside objects, NO shadows outside, no ground plane, no text. In the TOP TWO THIRDS of the square image, a 2 by 2 even grid of FOUR SEPARATE short red and cream railway vehicles, 1 vehicle per cell. Each vehicle occupies 44 percent of the full canvas width and around 20 percent height, all with the same wheel height and scale, with clear magenta gutters separating them. Top left is a beautiful streamlined 1930s red express locomotive with gold speed stripes, pantograph, streamlined nose facing RIGHT, a big pale gold headlight, detailed wheels. Top right a matching luxurious dining carriage with a silver curved roof, glowing evenly spaced windows and passengers silhouetted in it. Middle left a second red matching short observation coach with larger picture windows, copper roof and a black undercarriage. Middle right a matching short end carriage with rounded end facing LEFT and glowing red marker lights. Wheels visible, always perfectly side-on. In the BOTTOM THIRD centered is just ONE single separate free standing rich dark jade iron platform lamppost with twin glowing ornate brass lanterns on either side symmetrically, narrow filigree brackets, pillar and sturdy foot, very tall and slender (three times taller than wide), fully visible. Separate from all cars with magenta between. NO track or bridge. NO lines, labels, letters, figures outside the sprites, scenery or title. Clear clean pixel silhouettes, few colors as in classic SNES art.",
+        "reference_sha256": "48663c18e5c6028eb12e60432275f72bf3464b0f433b1903aaab05b60cef0db7"
+      }
+    },
+    "airship": {
+      "model": "gemini-nano-banana-3",
+      "request_sha256": "e60a5e6698a16be0c7796fdf8d841308ab2ca9c9db56848fd003e8610f29ba75",
+      "source_sha256": "607739aa4ca93dbaf92ba23b0b0b3cb3fa8451b6775b9f5714d31cde90b09c8e",
+      "format": "JPEG",
+      "size": [
+        1248,
+        832
+      ],
+      "request": {
+        "version": 1,
+        "model": "gemini-nano-banana-3",
+        "reference": "terminus",
+        "ratio": "3:2",
+        "prompt": "An original pixel art SPRITE for this 16-bit console game. One small Belle Epoque luxury airship to drift across the distant sky high above this city's train station. EXACTLY ONE isolated side-view detailed zeppelin floating horizontally facing right, streamlined champagne-gold hull glinting pale peach on its upper surface, deep warm amber and copper shadow below, small intricate burgundy tail fins on left, a narrow brass gondola suspended underneath with a glowing row of honey cabin windows, small propeller, indigo-purple edges. Classic envelope, two and a half times as long as the full height. Precise side view. Limited to 12 colors; legible at 32 pixels wide! Single object large and centered on an entirely flat vivid pure magenta #ff00ff chroma key canvas; no artwork from the reference itself, only use its palette and ornate period design sense. NO backdrop elements, smoke, glows, ground, shadow, letters, numbers, captions, panels or frame. Empty bright magenta gutters. No smoothing.",
+        "reference_sha256": "48663c18e5c6028eb12e60432275f72bf3464b0f433b1903aaab05b60cef0db7"
+      }
+    }
+  },
+  "files": {
+    "city.idx": "7843cdcadd8a8f06476477b302f5853d0691b3235ac31bfa994609bcc509e151",
+    "city.pal": "2a8fcf879970bc1cd1a1f93dfc733db8ceedde9174aa6d49f352f098b09ac409",
+    "train.idx": "7d93f0799d13c5723959b44e8f86f1634ba9c4af659b5f87c08d0e90a0a697b1",
+    "train.pal": "d68e66be85877c2b1fce8db097dc8010ddc548a1920201a1b8262079ee2dae69"
+  }
+}

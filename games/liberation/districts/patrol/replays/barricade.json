@@ -1,0 +1,31 @@
+{
+  "frames": 700,
+  "p1": [
+    {"frame":100,"buttons":["start","right"]},
+    {"frame":101,"buttons":["right"]},
+    {"frame":243,"buttons":["right","y"]},
+    {"frame":297,"buttons":["right"]},
+    {"frame":430,"buttons":[]},
+    {"frame":462,"buttons":["y"]},
+    {"frame":485,"buttons":[]},
+    {"frame":508,"buttons":["up","y"]},
+    {"frame":510,"buttons":[]},
+    {"frame":538,"buttons":["right"]},
+    {"frame":628,"buttons":["right","b"]},
+    {"frame":629,"buttons":["right"]},
+    {"frame":670,"buttons":[]}
+  ],
+  "p2": [],
+  "checks": [
+    {"frame":400,"state":{"camera":550,"x1":640,"rescued":1,"state_a":6}},
+    {"frame":427,"state":{"patrol_count":2}},
+    {"frame":428,"state":{"patrol_count":3,"patrol_x_b":871}},
+    {"frame":456,"state":{"patrol_count":3,"state_b":7,"state_c":5,"patrol_y_c":100}},
+    {"frame":475,"state":{"defeated":3,"patrol_b":5,"hostile":1}},
+    {"frame":491,"state":{"defeated":4,"patrol_a":5,"patrol_x_a":820}},
+    {"frame":500,"state":{"hearts":2}},
+    {"frame":526,"state":{"defeated":4,"patrol_y_a":100}},
+    {"frame":527,"state":{"defeated":5,"patrol_count":0}},
+    {"frame":660,"state":{"rescued":2,"hearts":2}}
+  ]
+}

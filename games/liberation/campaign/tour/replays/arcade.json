@@ -1,0 +1,56 @@
+{
+  "frames": 195,
+  "p1": [
+    {
+      "frame": 70,
+      "buttons": [
+        "down"
+      ]
+    },
+    {
+      "frame": 71,
+      "buttons": []
+    },
+    {
+      "frame": 100,
+      "buttons": [
+        "start"
+      ]
+    },
+    {
+      "frame": 101,
+      "buttons": []
+    }
+  ],
+  "p2": [
+    {
+      "frame": 100,
+      "buttons": [
+        "start"
+      ]
+    },
+    {
+      "frame": 101,
+      "buttons": []
+    }
+  ],
+  "checks": [
+    {
+      "frame": 91,
+      "state": {
+        "tour_choice": 1
+      }
+    },
+    {
+      "frame": 140,
+      "state": {
+        "run_mode": 1,
+        "practice": 0,
+        "players": 2,
+        "saved_clear": 0,
+        "x1": 40,
+        "x2": 72
+      }
+    }
+  ]
+}

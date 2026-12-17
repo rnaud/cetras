@@ -30,7 +30,7 @@ SCHEMA["properties"]["effects"] = {"enum": ["sparks"]}
 SCHEMA["properties"]["edge_hits"] = {"enum": ["recoil"]}
 SCHEMA["properties"]["traffic_layer"] = {"enum": ["bg2"]}
 SCHEMA["properties"]["rally"] = {"enum": ["regroup"]}
-SCHEMA["properties"]["title_menu"] = {"enum": ["checkpoint"]}
+SCHEMA["properties"]["title_menu"] = {"enum": ["checkpoint", "tour"]}
 SCHEMA["properties"]["meter"] = {"enum": ["vblank"]}
 
 
@@ -149,7 +149,7 @@ def assemble(source, art, compiled, layout=False, restored=None):
         # The first stage owns the menu, including later district names and totals.
         for stage in source["stages"]:
             check_game(stage["game"])
-        menu = checkpoint_menu(source["stages"])
+        menu = checkpoint_menu(source["stages"], spec["title_menu"] == "tour")
     for i, entry in enumerate(spec["stages"]):
         name = entry["id"]
         try:
@@ -185,6 +185,11 @@ def assemble(source, art, compiled, layout=False, restored=None):
                     raise ValueError("traffic layer disagrees with campaign")
                 if not i and ("epilogue" in spec) != ("endcards" in blobs):
                     raise ValueError("ending asset disagrees with campaign")
+            if spec.get("title_menu") == "tour":
+                if game["distance"] != 256 * len(blobs["sources"]):
+                    raise ValueError("tour requires a page-aligned arena")
+            elif "scorecards" in blobs:
+                raise ValueError("unexpected challenge cards")
             if "title_menu" in spec:
                 if not i:
                     if restored is None:
@@ -250,6 +255,9 @@ def assemble(source, art, compiled, layout=False, restored=None):
         assets=len(links), unique_assets=len(unique), asset_bytes=size,
         duplicate_bytes=total - size, peak_vram_bytes=max(s["peak_vram_bytes"] for s in stages),
     )
+    if spec.get("title_menu") == "tour":
+        result["tour"] = dict(rush_load_frames=8, columns_per_frame=4, score_sram=[32, 64],
+                              arenas=[s["game"]["distance"] - 256 for s in source["stages"]])
     if layout:
         result.update(placements=placed, references=links)
     return result

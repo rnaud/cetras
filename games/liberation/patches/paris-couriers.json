@@ -1,0 +1,179 @@
+{
+  "suite": "couriers",
+  "stages": [
+    {
+      "id": "montmartre",
+      "district": "patrol",
+      "patches": [
+        "montmartre-score",
+        "paris-montmartre",
+        "height-montmartre",
+        "part-fan"
+      ],
+      "countdowns": [
+        {
+          "camera": 844,
+          "sources": [
+            10
+          ]
+        },
+        {
+          "camera": 2752,
+          "sources": [
+            30
+          ]
+        }
+      ],
+      "fronts": [
+        {
+          "camera": 256,
+          "objective": "escort",
+          "waves": 4,
+          "attacks": [
+            "east",
+            "west",
+            "drop",
+            "pincer"
+          ]
+        },
+        {
+          "camera": 1090,
+          "objective": "defend",
+          "waves": 8,
+          "attacks": [
+            "east",
+            "west",
+            "drop",
+            "pincer",
+            "west",
+            "pincer",
+            "drop",
+            "pincer"
+          ]
+        },
+        {
+          "camera": 1490,
+          "objective": "relay",
+          "waves": 7,
+          "attacks": [
+            "west",
+            "east",
+            "pincer",
+            "drop",
+            "east",
+            "drop",
+            "pincer"
+          ],
+          "ledge": 1680
+        },
+        {
+          "camera": 4250,
+          "objective": "escort",
+          "waves": 6,
+          "attacks": [
+            "drop",
+            "pincer",
+            "west",
+            "pincer",
+            "drop",
+            "pincer"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "metro",
+      "district": "patrol",
+      "patches": [
+        "metro-score",
+        "paris-metro",
+        "height-metro",
+        "part-gauge"
+      ]
+    },
+    {
+      "id": "seine",
+      "district": "patrol",
+      "patches": [
+        "seine-score",
+        "paris-seine",
+        "height-seine",
+        "part-gauge"
+      ],
+      "countdowns": [
+        {
+          "camera": 2750,
+          "sources": [
+            27
+          ]
+        }
+      ]
+    },
+    {
+      "id": "roofs",
+      "district": "patrol",
+      "patches": [
+        "roofs-score",
+        "paris-roofs",
+        "height-roofs",
+        "part-fan",
+        "dive"
+      ],
+      "countdowns": [
+        {
+          "camera": 2353,
+          "sources": [
+            22,
+            23,
+            24
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rail",
+      "district": "patrol",
+      "patches": [
+        "rail-score",
+        "paris-rail",
+        "height-rail",
+        "part-gauge"
+      ]
+    },
+    {
+      "id": "sewers",
+      "district": "patrol",
+      "patches": [
+        "sewers-score",
+        "paris-sewers",
+        "height-sewers",
+        "part-gauge",
+        "surge"
+      ]
+    },
+    {
+      "id": "champ",
+      "district": "patrol",
+      "patches": [
+        "champ-score",
+        "paris-champ",
+        "height-champ",
+        "part-gauge"
+      ]
+    }
+  ],
+  "epilogue": [
+    "25 AOUT 1944",
+    "THE BELLS OF PARIS",
+    "RING OUT AGAIN",
+    "THE CITY IS FREE"
+  ],
+  "effects": "sparks",
+  "meter": "vblank",
+  "traffic_layer": "bg2",
+  "edge_hits": "recoil",
+  "extra_suites": [
+    "music",
+    "assault"
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "frames": 642,
+  "p1": [
+    {"frame":40,"buttons":["start","right","y"]},
+    {"frame":41,"buttons":["right","y"]},
+    {"frame":153,"buttons":["right"]},
+    {"frame":210,"buttons":["down"]},
+    {"frame":211,"buttons":["right","r"]},
+    {"frame":230,"buttons":["right"]},
+    {"frame":232,"buttons":["right","r"]},
+    {"frame":235,"buttons":["right"]},
+    {"frame":238,"buttons":["right","b"]},
+    {"frame":239,"buttons":["right"]},
+    {"frame":285,"buttons":["left"]},
+    {"frame":335,"buttons":["right","y"]},
+    {"frame":451,"buttons":["left","y"]},
+    {"frame":490,"buttons":["right","y"]},
+    {"frame":550,"buttons":["l"]},
+    {"frame":551,"buttons":["right","y"]}
+  ],
+  "p2": [],
+  "checks": [
+    {"frame":211,"state":{"driver":1,"passenger":0}},
+    {"frame":230,"state":{"speed16":48,"drift":0}},
+    {"frame":234,"state":{"drift":16,"crossed":0}},
+    {"frame":236,"state":{"drift":0,"boost":0}},
+    {"frame":263,"state":{"hull":7,"hearts":3}},
+    {"frame":301,"state":{"speed16":0}},
+    {"frame":302,"state":{"speed16":3,"reverse":1}},
+    {"frame":335,"state":{"reverse":1,"speed16":48}},
+    {"frame":436,"state":{"hot":1,"heat":64}},
+    {"frame":499,"state":{"hot":1,"heat":1}},
+    {"frame":500,"state":{"hot":0,"heat":20}},
+    {"frame":551,"state":{"driver":0,"vehicle_x":849,"speed16":0,"frame1":9}},
+    {"frame":635,"state":{"clear":0,"rescued":4,"hearts":3,"hull":7}}
+  ]
+}

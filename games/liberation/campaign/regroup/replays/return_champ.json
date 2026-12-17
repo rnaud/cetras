@@ -1,0 +1,42 @@
+{
+  "frames": 959,
+  "p1": [
+    {"frame": 100, "buttons": ["select"]},
+    {"frame": 101, "buttons": []},
+    {"frame": 102, "buttons": ["select"]},
+    {"frame": 103, "buttons": []},
+    {"frame": 104, "buttons": ["select"]},
+    {"frame": 105, "buttons": []},
+    {"frame": 106, "buttons": ["select"]},
+    {"frame": 107, "buttons": []},
+    {"frame": 108, "buttons": ["select"]},
+    {"frame": 109, "buttons": []},
+    {"frame": 110, "buttons": ["select"]},
+    {"frame": 111, "buttons": []},
+    {"frame": 112, "buttons": ["select"]},
+    {"frame": 113, "buttons": []},
+    {"frame": 114, "buttons": ["start"]},
+    {"frame": 115, "buttons": []},
+    {"frame": 136, "buttons": ["y", "right"]},
+    {"frame": 740, "buttons": ["y"]},
+    {"frame": 823, "buttons": ["y", "right"]}
+  ],
+  "p2": [
+    {"frame": 114, "buttons": ["start"]},
+    {"frame": 115, "buttons": []},
+    {"frame": 136, "buttons": ["y", "right"]},
+    {"frame": 740, "buttons": ["y"]},
+    {"frame": 748, "buttons": ["y", "left"]},
+    {"frame": 794, "buttons": ["b", "y", "left"]},
+    {"frame": 795, "buttons": ["y", "left"]},
+    {"frame": 823, "buttons": ["y", "right"]}
+  ],
+  "checks": [
+    {"frame": 664, "state": {"district_no": 7, "players": 2, "rescued": 1, "rescue_mask": 1, "x2": 1116, "y2": 191, "card": 0}},
+    {"frame": 740, "state": {"district_no": 7, "players": 2, "rescued": 1, "rescue_mask": 1, "x2": 1268, "y2": 191, "driver": 0, "blocked": 1}},
+    {"frame": 822, "state": {"district_no": 7, "players": 2, "rescued": 1, "rescue_mask": 1, "upper_hint": 2, "passenger": 0, "hud_prompt": "B CLIMB"}},
+    {"frame": 823, "state": {"district_no": 7, "players": 2, "rescued": 2, "rescue_mask": 3, "x1": 1248, "y1": 191, "x2": 1118, "y2": 160, "driver": 0, "passenger": 0}},
+    {"frame": 905, "state": {"district_no": 7, "players": 2, "rescued": 2, "rescue_mask": 3, "x2": 1282, "blocked": 0, "driver": 0, "passenger": 0}},
+    {"frame": 958, "state": {"district_no": 7, "players": 2, "rescued": 2, "rescue_mask": 3, "x1": 1518, "x2": 1388, "blocked": 0, "driver": 0, "passenger": 0, "card": 0}}
+  ]
+}

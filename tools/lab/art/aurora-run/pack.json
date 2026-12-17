@@ -1,0 +1,87 @@
+{
+  "scene": "vector",
+  "version": 1,
+  "target": {
+    "mode": 1,
+    "raster": [
+      256,
+      224
+    ],
+    "display": [
+      4,
+      3
+    ],
+    "mesh_viewports": [
+      [
+        64,
+        64
+      ],
+      [
+        64,
+        64
+      ]
+    ],
+    "depth": true
+  },
+  "sources": {
+    "sky": {
+      "model": "gemini-nano-banana-3",
+      "request_sha256": "6c61713b1a599a56787f7c20a3a741f5e35bf38b659bebf13048c806f0f8392a",
+      "source_sha256": "edb3a19784853a6fee3254a88277e17fe81e5bdbd00f2a0d2abd4bf2b1c378aa",
+      "format": "JPEG",
+      "size": [
+        1152,
+        864
+      ],
+      "request": {
+        "version": 1,
+        "model": "gemini-nano-banana-3",
+        "ratio": "4:3",
+        "prompt": "Create ONLY a full-bleed gameplay background for a new original 1994 SNES 3D space rail shooter 'Aurora Run'. Rich, exquisite 16-bit Japanese pixel art at 256x224, full 4:3, no borders, no text or UI. A spectacular star-filled midnight indigo space vista high above a blue alien atmosphere. ONE dramatic, huge crescent copper-red ringed planet almost touching the upper LEFT edge, top-left quadrant, its rings diagonally sweeping up, catches pale gold rim light and has a dark burgundy shadowed side. A diagonal wispy nebula of magenta and violet gas against near black and a few scattered pinprick white stars. A tiny luminous twin moon in upper right. The middle band is quiet, dark and empty. At 65% of the way down across the image the curved and brilliantly illuminated cyan and white rim of the world below. The lower third looks down toward an ocean of angular stylized deep teal, cobalt and dark violet storm clouds receding in perspective with warm pink backlit edges, large low-poly graphic shapes. Intentional chunky pixels, restrained color ramps and sharp edges. No spaceships, no vehicles, no characters, NO structures, no weapons, no symbols, no overlay, no lettering, no frame."
+      }
+    },
+    "hangar": {
+      "model": "gemini-nano-banana-3",
+      "request_sha256": "1176bd68a1328961d4127d82e599c712727bc0c16dce2724802126930484a6db",
+      "source_sha256": "a7295586d0cb01fc60a3065d1625cd631db654fddb89a6ec89da673cecf09bc7",
+      "format": "JPEG",
+      "size": [
+        1024,
+        1024
+      ],
+      "request": {
+        "version": 1,
+        "model": "gemini-nano-banana-3",
+        "ratio": "1:1",
+        "reference": "sky",
+        "prompt": "Create the original 3D model reference sheet to inhabit the attached world. Flat solid pure magenta #ff00ff background throughout. No text, no border or panels, no HUD. 1990s flat-shaded low-poly style with sharply defined triangular facets, no outlines. TOP HALF: a single perfectly symmetric, wide, angular, racing spacecraft, top view seen slightly from behind looking forward, pointed nose UP and rear DOWN. Very distinctive crescent swept wings, white ivory outer fins, dark cobalt triangular shadow side, orange racing stripes, raised faceted aquamarine cockpit, two glowy cyan thrusters facing the viewer, tiny golden wing tips. Fill width. THIRD QUARTER: just one enemy, a floating angular scarlet and orange, faceted octahedral crystal drone with a bright gold glowing core and flanking spikes. BOTTOM QUARTER: a row of four separate, evenly spaced, isolated tiny effect sprites: (1) a white and cyan luminous four point star spark, (2) an intense blue jet exhaust flame pointing DOWN, (3) a white hot gold-orange plasma explosion with pixel fragments, (4) a diamond shaped neon green targeting reticle with an empty magenta center. Magenta separation between everything including vertical space. This is a production asset sheet on flat magenta. Omit the planet and all scenery.",
+        "reference_sha256": "217f4e7a8e512ed5f93db33e247fe9b556d0fc88c9f2f71b337cb19a072ad698"
+      }
+    },
+    "belt": {
+      "model": "gemini-nano-banana-3",
+      "request_sha256": "af746ff4d5f1160020c5fcd26243c5eab4679c1104a3877e17a6e04fb4fe5571",
+      "source_sha256": "5c74bf33e444fa39fad175a72949c39e95fa247b73e38f8f481001b5d81bf32f",
+      "format": "JPEG",
+      "size": [
+        1024,
+        1024
+      ],
+      "request": {
+        "version": 1,
+        "model": "gemini-nano-banana-3",
+        "reference": "sky",
+        "ratio": "1:1",
+        "prompt": "An isolated game asset for the world in the attached picture. ONE single low-poly angular chunky asteroid of irregular craggy silhouette with luminous turquoise blue crystal veins protruding, silhouetted against a pure solid magenta #FF00FF key background edge to edge, taking up 85 percent of the whole square, generous empty fuchsia around on all sides. 1990s early polygonal space game. Distinct large 3D triangular facets. A few brilliant warm amber sunlit planes on upper left and deep shadows of dark blue indigo and slate purple and cyan blue rim light on the underside facing the blue planet below. Few colors, crisp silhouette. Will be used at 32x32 resolution. No backdrop elements, NO other rocks, no vehicle, stars, text, or interface.",
+        "reference_sha256": "217f4e7a8e512ed5f93db33e247fe9b556d0fc88c9f2f71b337cb19a072ad698"
+      }
+    }
+  },
+  "files": {
+    "rocks.idx": "cc8062875044daa9e41a165e2f6c127da7cc12778a2ff89d8078f1b7fab36c2f",
+    "orbit.idx": "b67b203e4af6858673c54706c86b53700975c3e3b47f97d2717c73e78d0f05d5",
+    "orbit.pal": "12d300a117015d669fcdc2101044e14317a28e8c175515378a8b83afb71d6320",
+    "flight.pal": "12d3d09ad9a7b74be1a56f0a2cc72a948ded5f5693de2503a373512b384a9935",
+    "effects.idx": "4288168245abade4bf522f6febfb486ff0e5d8b449bae69afa7d93eacc473ea1"
+  }
+}

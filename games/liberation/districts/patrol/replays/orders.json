@@ -1,0 +1,28 @@
+{
+  "frames": 920,
+  "p1": [
+    {"frame":100,"buttons":["start","right"]},
+    {"frame":101,"buttons":["right"]},
+    {"frame":243,"buttons":["right","y"]},
+    {"frame":297,"buttons":["right"]},
+    {"frame":430,"buttons":[]},
+    {"frame":462,"buttons":["y"]},
+    {"frame":485,"buttons":[]},
+    {"frame":508,"buttons":["up","y"]},
+    {"frame":510,"buttons":[]},
+    {"frame":538,"buttons":["right"]},
+    {"frame":610,"buttons":[]}
+  ],
+  "p2": [],
+  "checks": [
+    {"frame":598,"state":{"state_a":8,"officer_hp":3}},
+    {"frame":635,"state":{"state_a":9,"orders":0}},
+    {"frame":643,"state":{"orders":1}},
+    {"frame":686,"state":{"state_a":10}},
+    {"frame":704,"state":{"bursts":1,"burst_live":1}},
+    {"frame":722,"state":{"bursts":2,"burst_live":2}},
+    {"frame":740,"state":{"bursts":3,"burst_live":3}},
+    {"frame":754,"state":{"hearts":1,"burst_live":2}},
+    {"frame":909,"state":{"title":1,"officer_hp":0,"orders":0,"bursts":0,"burst_live":0}}
+  ]
+}

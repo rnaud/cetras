@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "target": {
+    "mode": 5,
+    "raster": [
+      512,
+      224
+    ],
+    "display": [
+      4,
+      3
+    ],
+    "skyline": [
+      512,
+      160
+    ],
+    "cars": [
+      4,
+      32,
+      32
+    ],
+    "mast": [
+      32,
+      96
+    ],
+    "obj_raster": [
+      256,
+      224
+    ]
+  },
+  "jobs": {
+    "terminus": {
+      "ratio": "4:3",
+      "prompt": "Illustrate an original 16-bit console game scene called Glass City. Full bleed 4:3, a gorgeously art-directed side view of the elevated coastal terminus of an imaginary Belle Epoque metropolis at blue hour. Render in intentional exquisite hand-placed pixel art for Super Nintendo's horizontal hi-res mode 512x224. Majestic jade and mint glass domes with gold finials and a slender ornate illuminated clock tower rising on the LEFT, a varied skyline of tiny spires, slate mansard roofs, rows of glowing apricot windows across distant cool lavender hills. On the RIGHT a great low golden sun setting through streaks of rose and honey clouds behind the skyline and violet layers of rooftops. Twilight indigo high in sky. Dreamy jewel colors, strong large silhouettes, quiet dark teal lower buildings. At 70 percent height a gleaming red and cream four-car electric express with warm lit windows, brass trim, and a rounded streamlined engine facing right goes across a perfectly horizontal thin dark iron girder railway bridge extending edge to edge. Train fills HALF of the screen width, hero of the scene held against dark buildings. A single close slender forest green wrought iron station lamppost on the right edge, with a glowing golden glass lantern and intricate filigree brackets. Below the tracks the last quarter of screen is a river with lovely rippled broken vertical amber and turquoise reflections of the lights, train, skyline and sun. Think of a cinematic travel poster made of crisp pixels. Camera exactly side on to the train. Flat colors with clean pixel clusters, no painterly blur, no smooth gradients. No text, no numbers except clock, no letters, no captions, no logos, no interface or frame. No borrowed characters."
+    },
+    "plate": {
+      "reference": "terminus",
+      "ratio": "4:3",
+      "prompt": "Produce a clean BACKGROUND PLATE for the original 16 bit hi-res 512x224 side-scrolling game scene shown. Keep the clock tower, jade glass station, brass windows, skyline, sun, sky, wrought iron viaduct, river with reflections, and colors and pixel clusters as close to the reference as possible. Exactly the same composition and framing. Make only these edits: remove the entire train and all of its carriages. Remove the train reflection in the water. Erase the entire big close foreground lamppost on the right completely. No close poles or tall lampposts. Behind those removals restore the architecture of the city, the buildings and the perfectly straight empty horizontal track on the bridge. Keep the rails at 66 percent down the picture. The tracks must run edge to edge, perfectly straight across the whole width. No obstructions, foreground stations, trees or pillars above the rails that would cover a train. Only the sky, station, city, EMPTY viaduct and river. Calm dark colors immediately above the tracks, where the player will go. No moving vehicles. No letters, signs, labels, captions, titles, text, borders, meters or interface anywhere. Clean crisp intentional hand-pixelled 1990s console art, same palette and intricate sunset lighting as the reference."
+    },
+    "express": {
+      "reference": "terminus",
+      "ratio": "1:1",
+      "prompt": "Draw an original matching SPRITE SHEET only. Take the red and cream locomotive and the lamppost from the reference. Exactly the same exquisite hand-pixelled 16-bit side-on design, steel, dark indigo outlines and warm honey windows. No scenery. Solid uniform bright pure magenta #ff00ff key background covering all empty space and all gaps. Completely opaque, no bloom or soft halos outside objects, NO shadows outside, no ground plane, no text. In the TOP TWO THIRDS of the square image, a 2 by 2 even grid of FOUR SEPARATE short red and cream railway vehicles, 1 vehicle per cell. Each vehicle occupies 44 percent of the full canvas width and around 20 percent height, all with the same wheel height and scale, with clear magenta gutters separating them. Top left is a beautiful streamlined 1930s red express locomotive with gold speed stripes, pantograph, streamlined nose facing RIGHT, a big pale gold headlight, detailed wheels. Top right a matching luxurious dining carriage with a silver curved roof, glowing evenly spaced windows and passengers silhouetted in it. Middle left a second red matching short observation coach with larger picture windows, copper roof and a black undercarriage. Middle right a matching short end carriage with rounded end facing LEFT and glowing red marker lights. Wheels visible, always perfectly side-on. In the BOTTOM THIRD centered is just ONE single separate free standing rich dark jade iron platform lamppost with twin glowing ornate brass lanterns on either side symmetrically, narrow filigree brackets, pillar and sturdy foot, very tall and slender (three times taller than wide), fully visible. Separate from all cars with magenta between. NO track or bridge. NO lines, labels, letters, figures outside the sprites, scenery or title. Clear clean pixel silhouettes, few colors as in classic SNES art."
+    },
+    "airship": {
+      "reference": "terminus",
+      "ratio": "3:2",
+      "prompt": "An original pixel art SPRITE for this 16-bit console game. One small Belle Epoque luxury airship to drift across the distant sky high above this city's train station. EXACTLY ONE isolated side-view detailed zeppelin floating horizontally facing right, streamlined champagne-gold hull glinting pale peach on its upper surface, deep warm amber and copper shadow below, small intricate burgundy tail fins on left, a narrow brass gondola suspended underneath with a glowing row of honey cabin windows, small propeller, indigo-purple edges. Classic envelope, two and a half times as long as the full height. Precise side view. Limited to 12 colors; legible at 32 pixels wide! Single object large and centered on an entirely flat vivid pure magenta #ff00ff chroma key canvas; no artwork from the reference itself, only use its palette and ornate period design sense. NO backdrop elements, smoke, glows, ground, shadow, letters, numbers, captions, panels or frame. Empty bright magenta gutters. No smoothing."
+    }
+  }
+}

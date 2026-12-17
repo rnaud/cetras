@@ -1,0 +1,48 @@
+{
+  "frames": 500,
+  "p1": [
+    {"frame":40,"buttons":["start","right","y"]},
+    {"frame":41,"buttons":["right","y"]},
+    {"frame":210,"buttons":["down","right"]},
+    {"frame":211,"buttons":["right"]},
+    {"frame":234,"buttons":["right","r"]},
+    {"frame":238,"buttons":["left","r"]},
+    {"frame":241,"buttons":["right","r"]},
+    {"frame":242,"buttons":["right"]},
+    {"frame":247,"buttons":["start"]},
+    {"frame":248,"buttons":["right"]},
+    {"frame":253,"buttons":["start"]},
+    {"frame":254,"buttons":["right"]},
+    {"frame":272,"buttons":["right","b"]},
+    {"frame":273,"buttons":["right"]},
+    {"frame":317,"buttons":["l"]},
+    {"frame":318,"buttons":["right","y"]}
+  ],
+  "p2": [
+    {"frame":40,"buttons":["start","right","y"]},
+    {"frame":41,"buttons":["right","y"]},
+    {"frame":210,"buttons":["down","y"]},
+    {"frame":211,"buttons":["y"]},
+    {"frame":320,"buttons":["right","y"]},
+    {"frame":360,"buttons":["down","b"]},
+    {"frame":361,"buttons":["right","y"]}
+  ],
+  "checks": [
+    {"frame":210,"state":{"driver":0,"x1":380,"x2":400,"vehicle_x":390}},
+    {"frame":211,"state":{"driver":1,"passenger":2,"draw1":391,"draw2":374,"frame1":17,"frame2":17,"sprite_dma":1280,"speed16":3,"heat":20}},
+    {"frame":214,"state":{"vehicle_x":391,"speed16":12}},
+    {"frame":234,"state":{"speed16":48,"rescued":2}},
+    {"frame":239,"state":{"drift":13,"crossed":1}},
+    {"frame":243,"state":{"boost":26,"crossed":0}},
+    {"frame":248,"state":{"paused":1,"ticks":207,"vehicle_x":477,"boost":22}},
+    {"frame":253,"state":{"paused":1,"ticks":207,"vehicle_x":477,"boost":22}},
+    {"frame":258,"state":{"paused":0,"speed16":64}},
+    {"frame":273,"state":{"vehicle_y":188,"grounded":0}},
+    {"frame":288,"state":{"vehicle_y":166,"y1":166,"y2":166,"driver":1,"passenger":2}},
+    {"frame":309,"state":{"vehicle_y":191,"grounded":1}},
+    {"frame":318,"state":{"driver":2,"passenger":0,"frame1":9,"frame2":17,"speed16":44}},
+    {"frame":345,"state":{"driver":2,"rescued":3,"defeated":3}},
+    {"frame":361,"state":{"driver":0,"passenger":0,"frame2":9,"vehicle_x":816,"speed16":0}},
+    {"frame":455,"state":{"driver":0,"hearts":3,"clear":0,"rescued":4,"grade":0}}
+  ]
+}

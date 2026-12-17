@@ -1,0 +1,16 @@
+{
+  "animation": {
+    "p1": {
+      "details": {
+        "asset": "lucien_stride",
+        "sha256": "6669d6c0d3801280087472ed41b9716993ad74607bfca14a9931f7702ad03bc3"
+      }
+    },
+    "p2": {
+      "details": {
+        "asset": "josette_stride",
+        "sha256": "e8355e34347c653f869ad2922f4db7c9deac3b72d7d8a8bafd828fe701d33cda"
+      }
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "frames": 470,
+  "p1": [
+    {"frame":100,"buttons":["start","right"]},
+    {"frame":101,"buttons":["right"]},
+    {"frame":255,"buttons":[]}
+  ],
+  "p2": [],
+  "checks": [
+    {"frame":200,"state":{"patrol_count":0}},
+    {"frame":239,"state":{"patrol_count":2,"state_a":1,"state_b":2}},
+    {"frame":246,"state":{"state_a":3,"state_b":2}},
+    {"frame":258,"state":{"state_a":3,"state_b":3}},
+    {"frame":281,"state":{"state_a":4,"state_b":3}},
+    {"frame":310,"state":{"state_a":5,"patrol_tile_a":460,"patrol_tile_b":456,"hostile":0}},
+    {"frame":337,"state":{"hostile":1,"hearts":3}},
+    {"frame":364,"state":{"hostile":0,"hearts":2}},
+    {"frame":366,"state":{"state_b":5,"patrol_tile_a":456,"patrol_tile_b":460}},
+    {"frame":393,"state":{"hostile":1}},
+    {"frame":463,"state":{"hostile":0,"hearts":2}}
+  ]
+}

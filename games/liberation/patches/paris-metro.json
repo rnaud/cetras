@@ -1,0 +1,720 @@
+{
+  "district": "METRO - LIGNE 4",
+  "distance": 3840,
+  "rescue": [
+    680,
+    1220,
+    1620,
+    1850,
+    2560,
+    2980
+  ],
+  "postcard": 2190,
+  "art": {
+    "sky": "metro_bg",
+    "sky_crop": [
+      92,
+      0,
+      288,
+      44
+    ],
+    "street": "metro_bg",
+    "ground": "metro_ground",
+    "car": "traction",
+    "passing_frame": null,
+    "briefs": {
+      "sky": "Fill the complete band with the dark brick vault over a Paris Metro platform. Narrow iron ribs, warm reflections from below, no horizon or people.",
+      "street": "An enclosed Paris Metro platform in 1944. Curved tiled arch, pools of amber light, muted blue shadows and a cream station wall. Opaque from top to bottom.",
+      "ground": "Dark sleepers, twin polished rails and a narrow gravel shoulder running horizontally below the platform. Keep the first rail thin and bright."
+    },
+    "street_bands": null,
+    "passing_rise": null
+  },
+  "facade_tint": {
+    "rgb": "162846",
+    "percent": 41
+  },
+  "vehicle": {
+    "start": 195
+  },
+  "patrol": {
+    "convoy": {
+      "version": 1,
+      "atlas": "truck",
+      "trucks": [],
+      "outpost": {
+        "x": 1765,
+        "top": 141
+      },
+      "finale": "draisine",
+      "rides": [
+        {
+          "source": 4,
+          "at": 0,
+          "x": 195,
+          "model": "moto"
+        }
+      ],
+      "rewards": [
+        "bombs",
+        "shotgun",
+        "medal",
+        "heavy",
+        "rocket",
+        "bombs"
+      ]
+    },
+    "posts": [
+      {
+        "source": 1,
+        "x": 420,
+        "idle": "nap"
+      },
+      {
+        "source": 2,
+        "x": 520,
+        "idle": "eat"
+      },
+      {
+        "source": 5,
+        "x": 700,
+        "idle": "watch",
+        "entry": {
+          "camera": 474,
+          "start": 736,
+          "delay": 0
+        }
+      },
+      {
+        "source": 6,
+        "x": 760,
+        "idle": "watch",
+        "role": "thrower",
+        "entry": {
+          "camera": 489,
+          "start": 796,
+          "delay": 40
+        }
+      },
+      {
+        "source": 7,
+        "x": 820,
+        "idle": "watch",
+        "perch": 161
+      },
+      {
+        "source": 9,
+        "x": 1180,
+        "idle": "eat"
+      },
+      {
+        "source": 11,
+        "x": 1400,
+        "idle": "watch",
+        "role": "officer"
+      },
+      {
+        "source": 13,
+        "x": 1460,
+        "idle": "watch",
+        "entry": {
+          "camera": 1189,
+          "start": 1496,
+          "delay": 30
+        }
+      },
+      {
+        "source": 12,
+        "x": 1500,
+        "idle": "watch",
+        "perch": 161
+      },
+      {
+        "source": 15,
+        "x": 1670,
+        "idle": "nap"
+      },
+      {
+        "source": 16,
+        "x": 1902,
+        "idle": "watch",
+        "role": "thrower",
+        "perch": 161
+      },
+      {
+        "source": 18,
+        "x": 1980,
+        "idle": "watch",
+        "entry": {
+          "camera": 1724,
+          "start": 2016,
+          "delay": 0
+        }
+      },
+      {
+        "source": 19,
+        "x": 2030,
+        "idle": "watch",
+        "entry": {
+          "camera": 1759,
+          "start": 2066,
+          "delay": 40
+        }
+      },
+      {
+        "source": 20,
+        "x": 2100,
+        "idle": "watch",
+        "role": "officer"
+      },
+      {
+        "source": 22,
+        "x": 2400,
+        "idle": "eat"
+      },
+      {
+        "source": 24,
+        "x": 2480,
+        "idle": "watch",
+        "perch": 161
+      },
+      {
+        "source": 25,
+        "x": 2600,
+        "idle": "watch",
+        "role": "thrower",
+        "entry": {
+          "camera": 2374,
+          "start": 2636,
+          "delay": 0
+        }
+      },
+      {
+        "source": 26,
+        "x": 2660,
+        "idle": "watch",
+        "entry": {
+          "camera": 2424,
+          "start": 2696,
+          "delay": 50
+        }
+      },
+      {
+        "source": 27,
+        "x": 2900,
+        "idle": "watch",
+        "perch": 161
+      }
+    ],
+    "ride": null,
+    "lookahead": null,
+    "barriers": {
+      "atlas": "props",
+      "posts": [
+        {
+          "source": 8,
+          "at": 600,
+          "x": 1092
+        },
+        {
+          "source": 21,
+          "at": 1750,
+          "x": 2252
+        }
+      ]
+    },
+    "sidecar": null,
+    "spread": {
+      "source": 10,
+      "at": 650,
+      "x": 1220,
+      "items": "items2"
+    },
+    "specials": {
+      "heavy_at": 1850
+    }
+  },
+  "sections": {
+    "room": {
+      "name": "POSTE CENTRAL",
+      "background": "room1",
+      "card": {
+        "frame": "postcards1"
+      }
+    },
+    "pages": [
+      {
+        "name": "ENTREE",
+        "shift": 0,
+        "material": "timber",
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "6",
+            "left": 2,
+            "bottom": 189,
+            "width": 108
+          },
+          {
+            "atlas": "props",
+            "frame": "3",
+            "left": 198,
+            "bottom": 187,
+            "width": 26
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "BAGAGES",
+        "shift": 0,
+        "material": "timber",
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "4",
+            "left": 98,
+            "bottom": 187,
+            "width": 42
+          },
+          {
+            "atlas": "destr",
+            "frame": "1",
+            "left": 141,
+            "bottom": 187,
+            "width": 18
+          },
+          {
+            "atlas": "destr",
+            "frame": "4",
+            "left": 172,
+            "bottom": 187,
+            "width": 33
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "QUAI NORD",
+        "shift": 0,
+        "material": "timber",
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "1",
+            "left": 78,
+            "bottom": 187,
+            "width": 18
+          },
+          {
+            "atlas": "props",
+            "frame": "7",
+            "left": 198,
+            "bottom": 187,
+            "width": 56
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "LE CONVOI",
+        "shift": 0,
+        "material": "timber",
+        "platforms": [
+          [
+            17,
+            87,
+            161
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "4",
+            "left": 28,
+            "bottom": 187,
+            "width": 42
+          },
+          {
+            "atlas": "destr",
+            "frame": "4",
+            "left": 63,
+            "bottom": 187,
+            "width": 42
+          },
+          {
+            "atlas": "pageant",
+            "frame": "tram0",
+            "left": 125,
+            "bottom": 187,
+            "width": 124
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "PASSAGE",
+        "shift": 0,
+        "material": "timber",
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "7",
+            "left": 27,
+            "bottom": 187,
+            "width": 56
+          },
+          {
+            "atlas": "destr",
+            "frame": "1",
+            "left": 80,
+            "bottom": 187,
+            "width": 18
+          },
+          {
+            "atlas": "destr",
+            "frame": "4",
+            "left": 108,
+            "bottom": 187,
+            "width": 29
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "TRAVAUX",
+        "shift": 0,
+        "material": "timber",
+        "platforms": [
+          [
+            185,
+            255,
+            161
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "4",
+            "left": 129,
+            "bottom": 187,
+            "width": 34
+          },
+          {
+            "atlas": "destr",
+            "frame": "1",
+            "left": 166,
+            "bottom": 187,
+            "width": 18
+          },
+          {
+            "atlas": "destr",
+            "frame": "4",
+            "left": 183,
+            "bottom": 187,
+            "width": 34
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "PASSERELLE",
+        "shift": 0,
+        "material": "timber",
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "4",
+            "left": 36,
+            "bottom": 187,
+            "width": 36
+          },
+          {
+            "atlas": "destr",
+            "frame": "4",
+            "left": 94,
+            "bottom": 187,
+            "width": 36
+          },
+          {
+            "atlas": "props",
+            "frame": "7",
+            "left": 191,
+            "bottom": 187,
+            "width": 56
+          },
+          {
+            "atlas": "outposts",
+            "frame": "1",
+            "left": 200,
+            "width": 56,
+            "bottom": 190
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "QUAI SUD",
+        "shift": 0,
+        "material": "timber",
+        "platforms": [
+          [
+            75,
+            145,
+            161
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "7",
+            "left": 96,
+            "bottom": 187,
+            "width": 56
+          },
+          {
+            "atlas": "destr",
+            "frame": "1",
+            "left": 192,
+            "bottom": 187,
+            "width": 18
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "AIGUILLAGE",
+        "shift": 0,
+        "material": "timber",
+        "platforms": [
+          [
+            107,
+            177,
+            161
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "4",
+            "left": 21,
+            "bottom": 187,
+            "width": 32
+          },
+          {
+            "atlas": "destr",
+            "frame": "1",
+            "left": 59,
+            "bottom": 187,
+            "width": 18
+          },
+          {
+            "atlas": "destr",
+            "frame": "3",
+            "left": 114,
+            "bottom": 188,
+            "width": 43
+          },
+          {
+            "atlas": "city",
+            "frame": "doors1",
+            "left": 129,
+            "bottom": 136,
+            "width": 26
+          },
+          {
+            "atlas": "destr",
+            "frame": "4",
+            "left": 164,
+            "bottom": 187,
+            "width": 29
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "DEPOT",
+        "shift": 0,
+        "material": "timber",
+        "platforms": [
+          [
+            141,
+            211,
+            161
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "pageant",
+            "frame": "tram1",
+            "left": 1,
+            "bottom": 187,
+            "width": 93
+          },
+          {
+            "atlas": "destr",
+            "frame": "4",
+            "left": 159,
+            "bottom": 187,
+            "width": 42
+          },
+          {
+            "atlas": "destr",
+            "frame": "4",
+            "left": 201,
+            "bottom": 187,
+            "width": 32
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "CORRIDOR",
+        "shift": 0,
+        "material": "timber",
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "7",
+            "left": 68,
+            "bottom": 187,
+            "width": 56
+          },
+          {
+            "atlas": "destr",
+            "frame": "1",
+            "left": 190,
+            "bottom": 187,
+            "width": 18
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "LA VOUTE",
+        "shift": 0,
+        "material": "timber",
+        "platforms": [
+          [
+            49,
+            119,
+            161
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "4",
+            "left": 27,
+            "bottom": 187,
+            "width": 37
+          },
+          {
+            "atlas": "destr",
+            "frame": "1",
+            "left": 68,
+            "bottom": 187,
+            "width": 18
+          },
+          {
+            "atlas": "destr",
+            "frame": "3",
+            "left": 124,
+            "bottom": 188,
+            "width": 43
+          },
+          {
+            "atlas": "destr",
+            "frame": "3",
+            "left": 169,
+            "bottom": 188,
+            "width": 43
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "TERMINUS",
+        "shift": 0,
+        "material": "timber",
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "4",
+            "left": 78,
+            "bottom": 187,
+            "width": 34
+          },
+          {
+            "atlas": "destr",
+            "frame": "4",
+            "left": 113,
+            "bottom": 187,
+            "width": 38
+          },
+          {
+            "atlas": "destr",
+            "frame": "1",
+            "left": 196,
+            "bottom": 187,
+            "width": 18
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "SORTIE",
+        "shift": 0,
+        "material": "timber",
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "7",
+            "left": 46,
+            "bottom": 187,
+            "width": 56
+          },
+          {
+            "atlas": "props",
+            "frame": "6",
+            "left": 145,
+            "bottom": 189,
+            "width": 106
+          }
+        ],
+        "exit": "rescue"
+      },
+      {
+        "name": "DRAISINE",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [],
+        "exit": "rescue"
+      }
+    ],
+    "upper_rescues": []
+  },
+  "finale": {
+    "name": "DRAISINE",
+    "atlas": "draisine",
+    "poses": [
+      "base",
+      "fire",
+      "hurt",
+      "wreck"
+    ],
+    "hp": 190,
+    "bell": 64,
+    "stall": 61,
+    "reverse": 86
+  }
+}

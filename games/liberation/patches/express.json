@@ -1,0 +1,25 @@
+{
+  "finale": {
+    "attack": "charge",
+    "pattern": [
+      {
+        "bell": 56,
+        "stall": 60,
+        "reverse": 80,
+        "counter": "shell"
+      },
+      {
+        "bell": 48,
+        "stall": 48,
+        "reverse": 76,
+        "counter": "double"
+      },
+      {
+        "bell": 38,
+        "stall": 38,
+        "reverse": 74,
+        "counter": "double_drop"
+      }
+    ]
+  }
+}

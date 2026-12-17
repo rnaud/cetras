@@ -1,0 +1,111 @@
+{
+  "frames": 820,
+  "p1": [
+    {
+      "frame": 136,
+      "buttons": [
+        "b",
+        "y"
+      ]
+    },
+    {
+      "frame": 150,
+      "buttons": [
+        "y",
+        "right",
+        "up"
+      ]
+    },
+    {
+      "frame": 159,
+      "buttons": [
+        "y",
+        "right"
+      ]
+    },
+    {
+      "frame": 177,
+      "buttons": [
+        "y"
+      ]
+    },
+    {
+      "frame": 257,
+      "buttons": [
+        "y",
+        "left",
+        "down"
+      ]
+    },
+    {
+      "frame": 272,
+      "buttons": [
+        "y",
+        "left"
+      ]
+    },
+    {
+      "frame": 308,
+      "buttons": [
+        "y"
+      ]
+    },
+    {
+      "frame": 384,
+      "buttons": [
+        "y",
+        "right"
+      ]
+    },
+    {
+      "frame": 431,
+      "buttons": [
+        "y"
+      ]
+    },
+    {
+      "frame": 475,
+      "buttons": [
+        "y",
+        "left",
+        "up"
+      ]
+    },
+    {
+      "frame": 486,
+      "buttons": [
+        "y",
+        "left"
+      ]
+    },
+    {
+      "frame": 513,
+      "buttons": [
+        "y"
+      ]
+    },
+    {
+      "frame": 600,
+      "buttons": [
+        "y",
+        "right",
+        "down"
+      ]
+    },
+    {
+      "frame": 612,
+      "buttons": [
+        "y",
+        "right"
+      ]
+    },
+    {
+      "frame": 625,
+      "buttons": [
+        "y"
+      ]
+    }
+  ],
+  "p2": [],
+  "checks": []
+}

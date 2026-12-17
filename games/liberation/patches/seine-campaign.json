@@ -1,0 +1,8 @@
+{
+  "suite": "seine",
+  "stages": [
+    {"id":"montmartre","district":"treuil","patches":["stride","montmartre-score"]},
+    {"id":"metro","district":"metro","patches":["stride"]},
+    {"id":"seine","district":"seine","patches":["stride"]}
+  ]
+}

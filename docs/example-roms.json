@@ -1,0 +1,122 @@
+{
+  "ember-pass": {
+    "args": [
+      "demos",
+      "build",
+      "--scene",
+      "drift"
+    ],
+    "sha256": "1fe0a72a74c9be918555e581300414b95497291792ad5efcb7ea9eb6c25cb397"
+  },
+  "neon-velocity": {
+    "args": [
+      "demos",
+      "build",
+      "--scene",
+      "night"
+    ],
+    "sha256": "d4b371e5a8559d771abe77725ca50e1491127353eab1bf92acfe6395bcc65741"
+  },
+  "moon-tide": {
+    "args": [
+      "demos",
+      "build",
+      "--scene",
+      "swell",
+      "--art-pack",
+      "tools/lab/art/moon-tide"
+    ],
+    "sha256": "888ae72e233e0de5cf1685f3df708a1a7ef807728ef98202eccde958d5dc9109"
+  },
+  "crown-of-io": {
+    "args": [
+      "demos",
+      "build",
+      "--scene",
+      "gold"
+    ],
+    "sha256": "7e739f808dba35965450f254f669e86ff6d06886f2403fc9fead1e20498ea951"
+  },
+  "magma-vault": {
+    "args": [
+      "demos",
+      "build",
+      "--scene",
+      "fault"
+    ],
+    "sha256": "8984792dfba0b63867be72c0c844bb1bcde5f6595c42a281e7868b938cd799e4"
+  },
+  "glass-city": {
+    "args": [
+      "demos",
+      "build",
+      "--scene",
+      "scope",
+      "--direction",
+      "tools/lab/platform.json",
+      "--art-pack",
+      "tools/lab/art/glass-city"
+    ],
+    "sha256": "cbf6b1268487538a9a39852841698bbb16834276fd3a026e6e3a403b0f9d7843"
+  },
+  "sonic-garden": {
+    "args": [
+      "demos",
+      "build",
+      "--scene",
+      "wave"
+    ],
+    "sha256": "048f61b2435e657f30dc6488165de75dc10d007788b08b4eec9941995daacd51"
+  },
+  "coral-flight": {
+    "args": [
+      "demos",
+      "build",
+      "--scene",
+      "orbit",
+      "--direction",
+      "tools/lab/islands.json",
+      "--art-pack",
+      "tools/lab/art/coral-flight"
+    ],
+    "sha256": "fd17d6d1d22b745e11cf0e4ea97c01513b718e1afcf7a440120882806051f404"
+  },
+  "eclipse": {
+    "args": [
+      "demos",
+      "build",
+      "--scene",
+      "iris"
+    ],
+    "sha256": "91974e157819da9a298486b9a9cdf839d474dde998eaff4eb777bdfec0f3b191"
+  },
+  "twin-comets": {
+    "args": [
+      "demos",
+      "build",
+      "--scene",
+      "spark"
+    ],
+    "sha256": "048b817ce429f45e13a08a9f05045ce5f5ae667a7d720884c47462f0b5181c7e"
+  },
+  "aurora-run": {
+    "args": [
+      "demos",
+      "build",
+      "--scene",
+      "vector"
+    ],
+    "sha256": "b33f1baae980b675746dfae514dad965cb0ff50a8a517e0f7d230061a1d7660e"
+  },
+  "liberation": {
+    "args": [
+      "build",
+      "--project",
+      "games/liberation",
+      "--campaign",
+      "--patch",
+      "games/liberation/patches/paris-tour.json"
+    ],
+    "sha256": "17e019c4912c2b9ba4297970164f0a3f258f3950079998123ff18520e8faad23"
+  }
+}

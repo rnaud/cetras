@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "target": {
+    "mode": 1,
+    "raster": [
+      256,
+      224
+    ],
+    "display": [
+      4,
+      3
+    ],
+    "mesh_viewports": [
+      [
+        64,
+        64
+      ],
+      [
+        64,
+        64
+      ]
+    ],
+    "depth": true
+  },
+  "jobs": {
+    "sky": {
+      "ratio": "4:3",
+      "prompt": "Create ONLY a full-bleed gameplay background for a new original 1994 SNES 3D space rail shooter 'Aurora Run'. Rich, exquisite 16-bit Japanese pixel art at 256x224, full 4:3, no borders, no text or UI. A spectacular star-filled midnight indigo space vista high above a blue alien atmosphere. ONE dramatic, huge crescent copper-red ringed planet almost touching the upper LEFT edge, top-left quadrant, its rings diagonally sweeping up, catches pale gold rim light and has a dark burgundy shadowed side. A diagonal wispy nebula of magenta and violet gas against near black and a few scattered pinprick white stars. A tiny luminous twin moon in upper right. The middle band is quiet, dark and empty. At 65% of the way down across the image the curved and brilliantly illuminated cyan and white rim of the world below. The lower third looks down toward an ocean of angular stylized deep teal, cobalt and dark violet storm clouds receding in perspective with warm pink backlit edges, large low-poly graphic shapes. Intentional chunky pixels, restrained color ramps and sharp edges. No spaceships, no vehicles, no characters, NO structures, no weapons, no symbols, no overlay, no lettering, no frame."
+    },
+    "hangar": {
+      "ratio": "1:1",
+      "reference": "sky",
+      "prompt": "Create the original 3D model reference sheet to inhabit the attached world. Flat solid pure magenta #ff00ff background throughout. No text, no border or panels, no HUD. 1990s flat-shaded low-poly style with sharply defined triangular facets, no outlines. TOP HALF: a single perfectly symmetric, wide, angular, racing spacecraft, top view seen slightly from behind looking forward, pointed nose UP and rear DOWN. Very distinctive crescent swept wings, white ivory outer fins, dark cobalt triangular shadow side, orange racing stripes, raised faceted aquamarine cockpit, two glowy cyan thrusters facing the viewer, tiny golden wing tips. Fill width. THIRD QUARTER: just one enemy, a floating angular scarlet and orange, faceted octahedral crystal drone with a bright gold glowing core and flanking spikes. BOTTOM QUARTER: a row of four separate, evenly spaced, isolated tiny effect sprites: (1) a white and cyan luminous four point star spark, (2) an intense blue jet exhaust flame pointing DOWN, (3) a white hot gold-orange plasma explosion with pixel fragments, (4) a diamond shaped neon green targeting reticle with an empty magenta center. Magenta separation between everything including vertical space. This is a production asset sheet on flat magenta. Omit the planet and all scenery."
+    },
+    "belt": {
+      "reference": "sky",
+      "ratio": "1:1",
+      "prompt": "An isolated game asset for the world in the attached picture. ONE single low-poly angular chunky asteroid of irregular craggy silhouette with luminous turquoise blue crystal veins protruding, silhouetted against a pure solid magenta #FF00FF key background edge to edge, taking up 85 percent of the whole square, generous empty fuchsia around on all sides. 1990s early polygonal space game. Distinct large 3D triangular facets. A few brilliant warm amber sunlit planes on upper left and deep shadows of dark blue indigo and slate purple and cyan blue rim light on the underside facing the blue planet below. Few colors, crisp silhouette. Will be used at 32x32 resolution. No backdrop elements, NO other rocks, no vehicle, stars, text, or interface."
+    }
+  }
+}

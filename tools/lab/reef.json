@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "target": {
+    "mode": 7,
+    "sky_mode": 1,
+    "raster": [
+      256,
+      224
+    ],
+    "display": [
+      4,
+      3
+    ],
+    "sky": [
+      256,
+      80
+    ],
+    "tiles": 256,
+    "map": [
+      1024,
+      1024
+    ],
+    "pilot": {
+      "poses": 3,
+      "cell": [
+        64,
+        32
+      ]
+    },
+    "truss": [
+      128,
+      64
+    ]
+  },
+  "jobs": {
+    "vista": {
+      "ratio": "4:3",
+      "prompt": "Design ONE breathtaking original hand-pixeled in-game screenshot of Coral Flight, a 1995 16-bit console aerial adventure. Full-bleed 4:3 color composition designed for just 256 pixels across and 224 down. Chunky hard-edged small clusters of flat pixels, dark indigo ink outlines on near objects, no blur. Cinematic low chase view directly behind a charming chunky vermilion racing floatplane with cream stripes, two little pontoons, spinning propeller and round blue glass cockpit, symmetrical broad wings. Plane centered at 75% down the screen with 25% screen width wingspan, rear view heading straight away from viewer. Tiny blue cast shadow a little to lower right on water. Sunlight from upper left. Warm late afternoon. Top third is a magical panoramic apricot and lavender sky with golden sun, towering billowing peach clouds and a far receding silhouette of layered lilac Andean cliffs with a green headland. Horizon exactly one third down. A weathered golden sandstone arched aqueduct spans edge to edge near the horizon, with ancient ivy-draped arches framing the path over island channels. Bottom two thirds is a thrilling wide rippling jade to cobalt tropical sea with turquoise atolls and tiny white wave caps. Huge irregular islands of mint forest and scalloped yellow sandbars framing a long sinuous deep blue quiet water channel straight down the center, approaching the camera in foreshortened perspective. Calm dark sea behind the hero to pop its silhouette. Deliciously bold, clear, atmospheric and nostalgic. Restricted 16-bit palette. No text, no numbers, no symbols, no interface or border. No characters or game assets from existing games."
+    },
+    "channel": {
+      "ratio": "1:1",
+      "reference": "vista",
+      "prompt": "Paint the actual tileable overhead terrain texture for the ocean and shoreline in the reference. Match exactly the reference's bright 16-bit hand-pixelled style and calm low contrast palette, but this is for an affine SNES terrain map. Orthographic satellite view looking PERFECTLY STRAIGHT DOWN from ABOVE, NO perspective. One seamless full-bleed square of a tropical archipelago. No horizon or sky or atmospheric haze, no airplane, no bridges, roads, symbols, boats, text or people. A continuous deep rich denim-blue open channel from the center top to center bottom. Central 20 percent of the frame must remain dark clean blue water from top edge to bottom edge, very quiet with a few darker streaks. Water with broad areas of flat blue, blending to turquoise in shallows. A sequence of three DIFFERENT large irregular islands on each side extending toward this central navigation path from far left and right. Curling tidal coves of bright turquoise, long pale dunes with thin wavy white surf lines around them, broad patches of mossy olive and green treetop canopies, warm ochre sea cliffs. A couple tiny isolated rocky islets. Make a beautiful flowing pattern of calm dark water and scalloped golden shorelines with large simple shapes, sparse wave glints. MANY different size headlands. Leave ALL FOUR edges free of land so they tile, water at the top matching bottom and left matching right. Crisp pixel clusters, very few colors. Design for strong legibility when downsampled and viewed in low perspective. No borders, vignette, inset maps or UI."
+    },
+    "fleet": {
+      "ratio": "1:1",
+      "reference": "vista",
+      "prompt": "Make a clean sprite sheet for the assets in this reference, retaining their exact sweet 16-bit pixel-art look, outlines, proportions and sunset colours. EVERY pixel of empty space including gaps, windows of arches and all gutters must be uniform flat solid bright MAGENTA #ff00ff for chroma key. No sky or sea, no cast shadows, no patterns, no text, no labels or panels. Square image, four equally high horizontal strips, no separator lines. Strips 1,2,3 EACH contain ONE big centered different frame of this same red floatplane with ivory racing stripes seen directly from BEHIND flying into the distance. Show both entire wings and both pontoons, exactly same plane in all three poses, 40% canvas width each. First strip at 12.5% image height flies perfectly level, second at 37.5% image height banks gently left with left wing lowered and right lifted (13 degree roll), third at 62.5% banks gently right with the right wing lowered and left lifted (13 degree roll). No propeller motion circles or lines. Last strip at 87.5% height contains one beautiful long horizontal section of the golden sandstone aqueduct bridge seen head on in the reference. Two matching large rounded arches side by side and three thick piers standing straight. Flat continuous deck with ochre blocks, hanging ivy and golden sun highlights. Only bridge in bottom strip. The bridge uses 85 percent image width, 20 percent image height. Strong clean shapes, deep blue-purple ink edges, deliberate square pixel clusters. Clear magenta space between all separate sprites. No shadows outside the objects."
+    }
+  }
+}

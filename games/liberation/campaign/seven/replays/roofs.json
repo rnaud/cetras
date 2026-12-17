@@ -1,0 +1,109 @@
+{
+  "frames": 380,
+  "p1": [
+    {
+      "frame": 90,
+      "buttons": [
+        "select"
+      ]
+    },
+    {
+      "frame": 92,
+      "buttons": []
+    },
+    {
+      "frame": 94,
+      "buttons": [
+        "select"
+      ]
+    },
+    {
+      "frame": 96,
+      "buttons": []
+    },
+    {
+      "frame": 98,
+      "buttons": [
+        "select"
+      ]
+    },
+    {
+      "frame": 100,
+      "buttons": []
+    },
+    {
+      "frame": 102,
+      "buttons": [
+        "select"
+      ]
+    },
+    {
+      "frame": 104,
+      "buttons": []
+    },
+    {
+      "frame": 125,
+      "buttons": [
+        "start",
+        "r"
+      ]
+    },
+    {
+      "frame": 126,
+      "buttons": [
+        "right"
+      ]
+    },
+    {
+      "frame": 222,
+      "buttons": [
+        "right",
+        "y"
+      ]
+    }
+  ],
+  "p2": [
+    {
+      "frame": 125,
+      "buttons": [
+        "start"
+      ]
+    },
+    {
+      "frame": 126,
+      "buttons": [
+        "right"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "frame": 120,
+      "state": {
+        "title": 1,
+        "route_choice": 4
+      }
+    },
+    {
+      "frame": 166,
+      "state": {
+        "district_no": 4,
+        "loading": 0,
+        "practice": 1,
+        "players": 2,
+        "difficulty": 2,
+        "encounter_kind": 3
+      }
+    },
+    {
+      "frame": 374,
+      "state": {
+        "district_no": 4,
+        "completed": 0,
+        "album": 0,
+        "players": 2,
+        "practice": 1
+      }
+    }
+  ]
+}

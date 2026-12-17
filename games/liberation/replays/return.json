@@ -1,0 +1,18 @@
+{
+  "frames": 710,
+  "p1": [
+    {"frame":40,"buttons":["start","right","y"]},
+    {"frame":41,"buttons":["right","y"]},
+    {"frame":82,"buttons":["right","y","b"]},
+    {"frame":83,"buttons":["right","y"]},
+    {"frame":285,"buttons":["left","y"]},
+    {"frame":480,"buttons":["right","y"]}
+  ],
+  "p2": [],
+  "checks": [
+    {"frame":145,"state":{"rescued":0,"hearts":3}},
+    {"frame":280,"state":{"section":1,"x1":500,"rescued":1,"blocked":1}},
+    {"frame":470,"state":{"section":0,"rescued":2,"blocked":0}},
+    {"frame":700,"state":{"section":2,"blocked":0,"rescued":2}}
+  ]
+}

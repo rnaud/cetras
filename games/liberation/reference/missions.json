@@ -1,0 +1,1902 @@
+{
+  "version": 1,
+  "revision": "776f0cd2b5bbc4290eb2ec95756ad4e992d2e59a",
+  "camera_width": 480,
+  "districts": {
+    "montmartre": {
+      "title": "MONTMARTRE - 19 AOUT 1944",
+      "end": 4700,
+      "boss": "mill",
+      "props": [
+        [
+          "lamp",
+          86
+        ],
+        [
+          "drum",
+          330
+        ],
+        [
+          "drum",
+          392
+        ],
+        [
+          "column",
+          300
+        ],
+        [
+          "car",
+          560
+        ],
+        [
+          "scaffold",
+          820
+        ],
+        [
+          "awning",
+          936
+        ],
+        [
+          "cart",
+          1105
+        ],
+        [
+          "barricade",
+          1230
+        ],
+        [
+          "lamp",
+          1380
+        ],
+        [
+          "sand",
+          1560
+        ],
+        [
+          "drum",
+          1720
+        ],
+        [
+          "cart",
+          1900
+        ],
+        [
+          "lamp",
+          2120
+        ],
+        [
+          "car",
+          2360
+        ],
+        [
+          "drum",
+          2440
+        ],
+        [
+          "scaffold",
+          2700
+        ],
+        [
+          "column",
+          2640
+        ],
+        [
+          "crates",
+          2980
+        ],
+        [
+          "sand",
+          3200
+        ],
+        [
+          "lamp",
+          3340
+        ],
+        [
+          "drum",
+          3480
+        ],
+        [
+          "car",
+          3640
+        ],
+        [
+          "scaffold",
+          3900
+        ],
+        [
+          "stall",
+          4080
+        ],
+        [
+          "cart",
+          4250
+        ],
+        [
+          "lamp",
+          4420
+        ]
+      ],
+      "events": [
+        {
+          "id": 1,
+          "at": 0,
+          "type": "soldier",
+          "x": 440,
+          "gag": "eat"
+        },
+        {
+          "id": 2,
+          "at": 0,
+          "type": "soldier",
+          "x": 470,
+          "gag": "nap"
+        },
+        {
+          "id": 3,
+          "at": 0,
+          "type": "hostage",
+          "x": 640,
+          "drop": "medal"
+        },
+        {
+          "id": 4,
+          "at": 200,
+          "type": "soldier",
+          "x": 780,
+          "gag": "smoke"
+        },
+        {
+          "id": 5,
+          "at": 200,
+          "type": "soldier",
+          "x": 820,
+          "onTop": true
+        },
+        {
+          "id": 6,
+          "at": 220,
+          "type": "soldier",
+          "x": 800,
+          "enter": true,
+          "delay": 30
+        },
+        {
+          "id": 7,
+          "at": 415,
+          "type": "hostage",
+          "x": 936,
+          "drop": "heavy",
+          "route": true
+        },
+        {
+          "id": 8,
+          "at": 450,
+          "type": "officer",
+          "x": 1000
+        },
+        {
+          "id": 9,
+          "at": 450,
+          "type": "soldier",
+          "x": 1060,
+          "nade": true
+        },
+        {
+          "id": 10,
+          "at": 480,
+          "type": "soldier",
+          "x": 1120,
+          "enter": true,
+          "delay": 40
+        },
+        {
+          "id": 11,
+          "at": 700,
+          "type": "sidecar",
+          "x": 1300
+        },
+        {
+          "id": 12,
+          "at": 760,
+          "type": "hostage",
+          "x": 1290,
+          "drop": "shotgun"
+        },
+        {
+          "id": 13,
+          "at": 1050,
+          "type": "mg",
+          "x": 1572
+        },
+        {
+          "id": 14,
+          "at": 1050,
+          "type": "soldier",
+          "x": 1640,
+          "gag": "nap"
+        },
+        {
+          "id": 15,
+          "at": 1100,
+          "type": "soldier",
+          "x": 1660,
+          "enter": true,
+          "delay": 60
+        },
+        {
+          "id": 16,
+          "at": 1400,
+          "type": "soldier",
+          "x": 1900,
+          "gag": "argue",
+          "partner": 1
+        },
+        {
+          "id": 17,
+          "at": 1400,
+          "type": "soldier",
+          "x": 1960,
+          "gag": "argue",
+          "partner": -1,
+          "nade": true
+        },
+        {
+          "id": 18,
+          "at": 1470,
+          "type": "traction",
+          "x": 1810
+        },
+        {
+          "id": 19,
+          "at": 1650,
+          "type": "truck",
+          "x": 0,
+          "troops": 3
+        },
+        {
+          "id": 20,
+          "at": 1700,
+          "type": "hostage",
+          "x": 2150,
+          "drop": "bombs"
+        },
+        {
+          "id": 21,
+          "at": 1950,
+          "type": "soldier",
+          "x": 2380,
+          "onTop": true
+        },
+        {
+          "id": 22,
+          "at": 1950,
+          "type": "soldier",
+          "x": 2500,
+          "gag": "nap"
+        },
+        {
+          "id": 23,
+          "at": 2000,
+          "type": "sidecar",
+          "x": 0
+        },
+        {
+          "id": 24,
+          "at": 2121,
+          "type": "traction",
+          "x": 2580,
+          "model": "tram"
+        },
+        {
+          "id": 25,
+          "at": 2250,
+          "type": "soldier",
+          "x": 2700,
+          "onTop": true,
+          "nade": true
+        },
+        {
+          "id": 26,
+          "at": 2250,
+          "type": "soldier",
+          "x": 2690,
+          "onTop": true,
+          "top": "low"
+        },
+        {
+          "id": 27,
+          "at": 2300,
+          "type": "officer",
+          "x": 2820
+        },
+        {
+          "id": 28,
+          "at": 2350,
+          "type": "hostage",
+          "x": 2880,
+          "drop": "rocket"
+        },
+        {
+          "id": 29,
+          "at": 2650,
+          "type": "mg",
+          "x": 3212
+        },
+        {
+          "id": 30,
+          "at": 2700,
+          "type": "soldier",
+          "x": 3000,
+          "enter": true
+        },
+        {
+          "id": 31,
+          "at": 2700,
+          "type": "soldier",
+          "x": 3060,
+          "enter": true,
+          "delay": 50
+        },
+        {
+          "id": 32,
+          "at": 2950,
+          "type": "truck",
+          "x": 0,
+          "troops": 3
+        },
+        {
+          "id": 33,
+          "at": 3100,
+          "type": "hostage",
+          "x": 3560,
+          "drop": "heavy"
+        },
+        {
+          "id": 34,
+          "at": 3300,
+          "type": "soldier",
+          "x": 3900,
+          "onTop": true
+        },
+        {
+          "id": 35,
+          "at": 3300,
+          "type": "soldier",
+          "x": 3910,
+          "onTop": true,
+          "top": "low",
+          "nade": true
+        },
+        {
+          "id": 36,
+          "at": 3350,
+          "type": "soldier",
+          "x": 3700,
+          "gag": "eat"
+        },
+        {
+          "id": 37,
+          "at": 3600,
+          "type": "officer",
+          "x": 4100
+        },
+        {
+          "id": 38,
+          "at": 3600,
+          "type": "soldier",
+          "x": 4150
+        },
+        {
+          "id": 39,
+          "at": 3650,
+          "type": "hostage",
+          "x": 4180,
+          "drop": "bombs"
+        },
+        {
+          "id": 40,
+          "at": 4220,
+          "type": "mill",
+          "x": 4820
+        }
+      ]
+    },
+    "metro": {
+      "title": "LE METRO - LIGNE 4",
+      "end": 3600,
+      "boss": "draisine",
+      "props": [
+        [
+          "crates",
+          380
+        ],
+        [
+          "drum",
+          600
+        ],
+        [
+          "cratesOld",
+          820
+        ],
+        [
+          "sand",
+          1080
+        ],
+        [
+          "drum",
+          1260
+        ],
+        [
+          "crates",
+          1500
+        ],
+        [
+          "walk",
+          1620
+        ],
+        [
+          "barricade",
+          1902
+        ],
+        [
+          "drum",
+          2000
+        ],
+        [
+          "sand",
+          2240
+        ],
+        [
+          "crates",
+          2480
+        ],
+        [
+          "drum",
+          2700
+        ],
+        [
+          "cratesOld",
+          2900
+        ]
+      ],
+      "events": [
+        {
+          "id": 1,
+          "at": 0,
+          "type": "soldier",
+          "x": 420,
+          "gag": "nap"
+        },
+        {
+          "id": 2,
+          "at": 0,
+          "type": "soldier",
+          "x": 520,
+          "gag": "eat"
+        },
+        {
+          "id": 3,
+          "at": 0,
+          "type": "hostage",
+          "x": 680,
+          "drop": "bombs"
+        },
+        {
+          "id": 4,
+          "at": 0,
+          "type": "traction",
+          "x": 195,
+          "model": "moto"
+        },
+        {
+          "id": 5,
+          "at": 250,
+          "type": "soldier",
+          "x": 700,
+          "enter": true
+        },
+        {
+          "id": 6,
+          "at": 250,
+          "type": "soldier",
+          "x": 760,
+          "enter": true,
+          "delay": 40,
+          "nade": true
+        },
+        {
+          "id": 7,
+          "at": 300,
+          "type": "soldier",
+          "x": 820,
+          "onTop": true
+        },
+        {
+          "id": 8,
+          "at": 600,
+          "type": "mg",
+          "x": 1092
+        },
+        {
+          "id": 9,
+          "at": 600,
+          "type": "soldier",
+          "x": 1180,
+          "gag": "eat"
+        },
+        {
+          "id": 10,
+          "at": 650,
+          "type": "hostage",
+          "x": 1220,
+          "drop": "shotgun"
+        },
+        {
+          "id": 11,
+          "at": 900,
+          "type": "officer",
+          "x": 1400
+        },
+        {
+          "id": 12,
+          "at": 900,
+          "type": "soldier",
+          "x": 1500,
+          "onTop": true
+        },
+        {
+          "id": 13,
+          "at": 950,
+          "type": "soldier",
+          "x": 1460,
+          "enter": true,
+          "delay": 30
+        },
+        {
+          "id": 14,
+          "at": 1120,
+          "type": "hostage",
+          "x": 1620,
+          "drop": "medal",
+          "route": true
+        },
+        {
+          "id": 15,
+          "at": 1200,
+          "type": "soldier",
+          "x": 1670,
+          "gag": "nap"
+        },
+        {
+          "id": 16,
+          "at": 1200,
+          "type": "soldier",
+          "x": 1902,
+          "onTop": true,
+          "nade": true
+        },
+        {
+          "id": 17,
+          "at": 1250,
+          "type": "hostage",
+          "x": 1850,
+          "drop": "heavy"
+        },
+        {
+          "id": 18,
+          "at": 1500,
+          "type": "soldier",
+          "x": 1980,
+          "enter": true
+        },
+        {
+          "id": 19,
+          "at": 1500,
+          "type": "soldier",
+          "x": 2030,
+          "enter": true,
+          "delay": 40
+        },
+        {
+          "id": 20,
+          "at": 1550,
+          "type": "officer",
+          "x": 2100
+        },
+        {
+          "id": 21,
+          "at": 1750,
+          "type": "mg",
+          "x": 2252
+        },
+        {
+          "id": 22,
+          "at": 1800,
+          "type": "soldier",
+          "x": 2400,
+          "gag": "eat"
+        },
+        {
+          "id": 23,
+          "at": 1850,
+          "type": "hostage",
+          "x": 2560,
+          "drop": "rocket"
+        },
+        {
+          "id": 24,
+          "at": 2100,
+          "type": "soldier",
+          "x": 2480,
+          "onTop": true
+        },
+        {
+          "id": 25,
+          "at": 2150,
+          "type": "soldier",
+          "x": 2600,
+          "enter": true,
+          "nade": true
+        },
+        {
+          "id": 26,
+          "at": 2200,
+          "type": "soldier",
+          "x": 2660,
+          "enter": true,
+          "delay": 50
+        },
+        {
+          "id": 27,
+          "at": 2450,
+          "type": "soldier",
+          "x": 2900,
+          "onTop": true
+        },
+        {
+          "id": 28,
+          "at": 2450,
+          "type": "hostage",
+          "x": 2980,
+          "drop": "bombs"
+        },
+        {
+          "id": 29,
+          "at": 3120,
+          "type": "draisine",
+          "x": 3720
+        }
+      ]
+    },
+    "seine": {
+      "title": "LA SEINE - 25 AOUT 1944",
+      "end": 4300,
+      "boss": "tank",
+      "props": [
+        [
+          "lamp",
+          160
+        ],
+        [
+          "car",
+          420
+        ],
+        [
+          "drum",
+          640
+        ],
+        [
+          "barricade",
+          900
+        ],
+        [
+          "lamp",
+          1100
+        ],
+        [
+          "sand",
+          1320
+        ],
+        [
+          "drum",
+          1480
+        ],
+        [
+          "scaffold",
+          1700
+        ],
+        [
+          "walk",
+          1820
+        ],
+        [
+          "crates",
+          2040
+        ],
+        [
+          "sand",
+          2700
+        ],
+        [
+          "crates",
+          2900
+        ],
+        [
+          "lamp",
+          3080
+        ],
+        [
+          "drum",
+          3260
+        ],
+        [
+          "barricade",
+          3420
+        ],
+        [
+          "lamp",
+          3700
+        ],
+        [
+          "pier",
+          3880
+        ],
+        [
+          "pier",
+          3988
+        ]
+      ],
+      "events": [
+        {
+          "id": 1,
+          "at": 0,
+          "type": "soldier",
+          "x": 460,
+          "gag": "eat"
+        },
+        {
+          "id": 2,
+          "at": 0,
+          "type": "soldier",
+          "x": 520,
+          "gag": "nap"
+        },
+        {
+          "id": 3,
+          "at": 50,
+          "type": "hostage",
+          "x": 700,
+          "drop": "heavy"
+        },
+        {
+          "id": 4,
+          "at": 300,
+          "type": "sidecar",
+          "x": 0
+        },
+        {
+          "id": 5,
+          "at": 350,
+          "type": "soldier",
+          "x": 900,
+          "onTop": true,
+          "nade": true
+        },
+        {
+          "id": 6,
+          "at": 550,
+          "type": "traction",
+          "x": 760
+        },
+        {
+          "id": 7,
+          "at": 600,
+          "type": "officer",
+          "x": 1050
+        },
+        {
+          "id": 8,
+          "at": 600,
+          "type": "soldier",
+          "x": 1120,
+          "enter": true,
+          "delay": 30
+        },
+        {
+          "id": 9,
+          "at": 850,
+          "type": "mg",
+          "x": 1332
+        },
+        {
+          "id": 10,
+          "at": 900,
+          "type": "hostage",
+          "x": 1420,
+          "drop": "bombs"
+        },
+        {
+          "id": 11,
+          "at": 950,
+          "type": "soldier",
+          "x": 1500,
+          "enter": true,
+          "delay": 60
+        },
+        {
+          "id": 12,
+          "at": 1150,
+          "type": "soldier",
+          "x": 1700,
+          "onTop": true
+        },
+        {
+          "id": 13,
+          "at": 1150,
+          "type": "soldier",
+          "x": 1690,
+          "onTop": true,
+          "top": "low",
+          "nade": true
+        },
+        {
+          "id": 14,
+          "at": 1200,
+          "type": "truck",
+          "x": 0,
+          "troops": 3
+        },
+        {
+          "id": 15,
+          "at": 1340,
+          "type": "hostage",
+          "x": 1820,
+          "drop": "medal",
+          "route": true
+        },
+        {
+          "id": 16,
+          "at": 1481,
+          "type": "traction",
+          "x": 1940,
+          "model": "launch"
+        },
+        {
+          "id": 17,
+          "at": 1500,
+          "type": "soldier",
+          "x": 2040,
+          "onTop": true
+        },
+        {
+          "id": 18,
+          "at": 1500,
+          "type": "soldier",
+          "x": 2090,
+          "gag": "eat"
+        },
+        {
+          "id": 19,
+          "at": 1550,
+          "type": "hostage",
+          "x": 2120,
+          "drop": "shotgun",
+          "bridge": true
+        },
+        {
+          "id": 20,
+          "at": 1850,
+          "type": "soldier",
+          "x": 2320,
+          "bridge": true
+        },
+        {
+          "id": 21,
+          "at": 1900,
+          "type": "officer",
+          "x": 2480
+        },
+        {
+          "id": 22,
+          "at": 2150,
+          "type": "mg",
+          "x": 2712
+        },
+        {
+          "id": 23,
+          "at": 2200,
+          "type": "soldier",
+          "x": 2800,
+          "enter": true,
+          "delay": 40,
+          "nade": true
+        },
+        {
+          "id": 24,
+          "at": 2250,
+          "type": "hostage",
+          "x": 2860,
+          "drop": "rocket"
+        },
+        {
+          "id": 25,
+          "at": 2500,
+          "type": "soldier",
+          "x": 2950,
+          "enter": true
+        },
+        {
+          "id": 26,
+          "at": 2700,
+          "type": "soldier",
+          "x": 3200,
+          "gag": "nap"
+        },
+        {
+          "id": 27,
+          "at": 2750,
+          "type": "soldier",
+          "x": 3210,
+          "delay": 120,
+          "enter": true
+        },
+        {
+          "id": 28,
+          "at": 3000,
+          "type": "soldier",
+          "x": 3420,
+          "onTop": true,
+          "nade": true
+        },
+        {
+          "id": 29,
+          "at": 3000,
+          "type": "officer",
+          "x": 3500
+        },
+        {
+          "id": 30,
+          "at": 3050,
+          "type": "hostage",
+          "x": 3560,
+          "drop": "medal"
+        },
+        {
+          "id": 31,
+          "at": 3820,
+          "type": "tank",
+          "x": 4440
+        }
+      ]
+    },
+    "roofs": {
+      "title": "LES TOITS - BELLEVILLE",
+      "end": 3330,
+      "boss": "dirigible",
+      "props": [
+        [
+          "crates",
+          350
+        ],
+        [
+          "walk",
+          490
+        ],
+        [
+          "scaffold",
+          660
+        ],
+        [
+          "drum",
+          794
+        ],
+        [
+          "awning",
+          1040
+        ],
+        [
+          "cart",
+          1390
+        ],
+        [
+          "scaffold",
+          1620
+        ],
+        [
+          "walk",
+          1745
+        ],
+        [
+          "walk",
+          1883
+        ],
+        [
+          "crates",
+          2040
+        ],
+        [
+          "drum",
+          2180
+        ],
+        [
+          "barricade",
+          2460
+        ],
+        [
+          "scaffold",
+          2670
+        ],
+        [
+          "crates",
+          2890
+        ],
+        [
+          "walk",
+          3010
+        ]
+      ],
+      "events": [
+        {
+          "id": 1,
+          "at": 0,
+          "type": "soldier",
+          "x": 430,
+          "gag": "argue",
+          "partner": 1
+        },
+        {
+          "id": 2,
+          "at": 14,
+          "type": "soldier",
+          "x": 484,
+          "gag": "argue",
+          "partner": -1
+        },
+        {
+          "id": 3,
+          "at": 40,
+          "type": "soldier",
+          "x": 510,
+          "onTop": true
+        },
+        {
+          "id": 4,
+          "at": 190,
+          "type": "hostage",
+          "x": 660,
+          "drop": "heavy",
+          "route": false
+        },
+        {
+          "id": 5,
+          "at": 300,
+          "type": "soldier",
+          "x": 770,
+          "enter": true
+        },
+        {
+          "id": 6,
+          "at": 420,
+          "type": "soldier",
+          "x": 890,
+          "gag": "smoke"
+        },
+        {
+          "id": 7,
+          "at": 421,
+          "type": "traction",
+          "x": 880,
+          "model": "wing"
+        },
+        {
+          "id": 8,
+          "at": 570,
+          "type": "hostage",
+          "x": 1040,
+          "drop": "medal",
+          "route": true
+        },
+        {
+          "id": 9,
+          "at": 800,
+          "type": "soldier",
+          "x": 1270,
+          "nade": true
+        },
+        {
+          "id": 10,
+          "at": 940,
+          "type": "officer",
+          "x": 1410
+        },
+        {
+          "id": 11,
+          "at": 1040,
+          "type": "soldier",
+          "x": 1510
+        },
+        {
+          "id": 12,
+          "at": 1150,
+          "type": "soldier",
+          "x": 1620,
+          "onTop": true
+        },
+        {
+          "id": 13,
+          "at": 1275,
+          "type": "hostage",
+          "x": 1745,
+          "drop": "bombs",
+          "route": false
+        },
+        {
+          "id": 14,
+          "at": 1413,
+          "type": "soldier",
+          "x": 1883,
+          "onTop": true
+        },
+        {
+          "id": 15,
+          "at": 1630,
+          "type": "soldier",
+          "x": 2100,
+          "enter": true
+        },
+        {
+          "id": 16,
+          "at": 1740,
+          "type": "soldier",
+          "x": 2210,
+          "gag": "argue",
+          "partner": 1
+        },
+        {
+          "id": 17,
+          "at": 1794,
+          "type": "soldier",
+          "x": 2264,
+          "gag": "argue",
+          "partner": -1
+        },
+        {
+          "id": 18,
+          "at": 1990,
+          "type": "hostage",
+          "x": 2460,
+          "drop": "rocket",
+          "route": false
+        },
+        {
+          "id": 19,
+          "at": 2200,
+          "type": "soldier",
+          "x": 2670,
+          "onTop": true
+        },
+        {
+          "id": 20,
+          "at": 2260,
+          "type": "soldier",
+          "x": 2730,
+          "nade": true
+        },
+        {
+          "id": 21,
+          "at": 2380,
+          "type": "hostage",
+          "x": 2850,
+          "drop": "heavy",
+          "route": false
+        },
+        {
+          "id": 22,
+          "at": 2420,
+          "type": "soldier",
+          "x": 2720,
+          "delay": 0,
+          "parachute": true,
+          "drift": 0
+        },
+        {
+          "id": 23,
+          "at": 2420,
+          "type": "soldier",
+          "x": 2800,
+          "delay": 33,
+          "parachute": true,
+          "drift": 2
+        },
+        {
+          "id": 24,
+          "at": 2420,
+          "type": "soldier",
+          "x": 2580,
+          "delay": 66,
+          "parachute": true,
+          "drift": 4
+        },
+        {
+          "id": 25,
+          "at": 2850,
+          "type": "dirigible",
+          "x": 3450
+        }
+      ]
+    },
+    "rail": {
+      "title": "LA GARE DE TRIAGE",
+      "end": 3690,
+      "boss": "draisine",
+      "props": [
+        [
+          "crates",
+          380
+        ],
+        [
+          "cratesOld",
+          740
+        ],
+        [
+          "drum",
+          900
+        ],
+        [
+          "walk",
+          1180
+        ],
+        [
+          "cart",
+          1570
+        ],
+        [
+          "drum",
+          1760
+        ],
+        [
+          "crates",
+          2070
+        ],
+        [
+          "sand",
+          2300
+        ],
+        [
+          "walk",
+          2480
+        ],
+        [
+          "crates",
+          2680
+        ],
+        [
+          "drum",
+          2860
+        ],
+        [
+          "barricade",
+          3070
+        ],
+        [
+          "crates",
+          3260
+        ]
+      ],
+      "events": [
+        {
+          "id": 1,
+          "at": 0,
+          "type": "soldier",
+          "x": 430,
+          "gag": "smoke"
+        },
+        {
+          "id": 2,
+          "at": 0,
+          "type": "traction",
+          "x": 210,
+          "model": "blind"
+        },
+        {
+          "id": 3,
+          "at": 35,
+          "type": "soldier",
+          "x": 505,
+          "gag": "eat"
+        },
+        {
+          "id": 4,
+          "at": 165,
+          "type": "hostage",
+          "x": 635,
+          "drop": "shotgun",
+          "route": false
+        },
+        {
+          "id": 5,
+          "at": 270,
+          "type": "soldier",
+          "x": 740,
+          "onTop": true
+        },
+        {
+          "id": 6,
+          "at": 380,
+          "type": "sidecar",
+          "x": 0
+        },
+        {
+          "id": 7,
+          "at": 710,
+          "type": "hostage",
+          "x": 1180,
+          "drop": "heavy",
+          "route": true
+        },
+        {
+          "id": 8,
+          "at": 920,
+          "type": "soldier",
+          "x": 1390,
+          "enter": true
+        },
+        {
+          "id": 9,
+          "at": 1000,
+          "type": "officer",
+          "x": 1470
+        },
+        {
+          "id": 10,
+          "at": 1120,
+          "type": "soldier",
+          "x": 1590,
+          "gag": "argue",
+          "partner": 1
+        },
+        {
+          "id": 11,
+          "at": 1174,
+          "type": "soldier",
+          "x": 1644,
+          "gag": "argue",
+          "partner": -1
+        },
+        {
+          "id": 12,
+          "at": 1370,
+          "type": "hostage",
+          "x": 1840,
+          "drop": "medal",
+          "route": false
+        },
+        {
+          "id": 13,
+          "at": 1420,
+          "type": "traction",
+          "x": 1890
+        },
+        {
+          "id": 14,
+          "at": 1600,
+          "type": "soldier",
+          "x": 2070,
+          "onTop": true
+        },
+        {
+          "id": 15,
+          "at": 1630,
+          "type": "truck",
+          "x": 0,
+          "troops": 3
+        },
+        {
+          "id": 16,
+          "at": 1830,
+          "type": "mg",
+          "x": 2300
+        },
+        {
+          "id": 17,
+          "at": 2010,
+          "type": "hostage",
+          "x": 2480,
+          "drop": "rocket",
+          "route": false
+        },
+        {
+          "id": 18,
+          "at": 2210,
+          "type": "soldier",
+          "x": 2680,
+          "onTop": true,
+          "nade": true
+        },
+        {
+          "id": 19,
+          "at": 2310,
+          "type": "sidecar",
+          "x": 0
+        },
+        {
+          "id": 20,
+          "at": 2460,
+          "type": "soldier",
+          "x": 2930
+        },
+        {
+          "id": 21,
+          "at": 2600,
+          "type": "hostage",
+          "x": 3070,
+          "drop": "bombs",
+          "route": false
+        },
+        {
+          "id": 22,
+          "at": 2770,
+          "type": "soldier",
+          "x": 3240,
+          "enter": true
+        },
+        {
+          "id": 23,
+          "at": 3210,
+          "type": "draisine",
+          "x": 3810
+        }
+      ]
+    },
+    "sewers": {
+      "title": "SOUS PARIS - LES VOUTES",
+      "end": 3210,
+      "boss": "pump",
+      "props": [
+        [
+          "lamp",
+          180
+        ],
+        [
+          "pier",
+          410
+        ],
+        [
+          "drum",
+          610
+        ],
+        [
+          "lamp",
+          800
+        ],
+        [
+          "pier",
+          960
+        ],
+        [
+          "lamp",
+          1260
+        ],
+        [
+          "crates",
+          1380
+        ],
+        [
+          "pier",
+          1490
+        ],
+        [
+          "drum",
+          1720
+        ],
+        [
+          "lamp",
+          1850
+        ],
+        [
+          "sand",
+          2040
+        ],
+        [
+          "pier",
+          2190
+        ],
+        [
+          "pier",
+          2298
+        ],
+        [
+          "lamp",
+          2440
+        ],
+        [
+          "barricade",
+          2580
+        ],
+        [
+          "crates",
+          2760
+        ],
+        [
+          "walk",
+          2910
+        ]
+      ],
+      "events": [
+        {
+          "id": 1,
+          "at": 0,
+          "type": "soldier",
+          "x": 410,
+          "onTop": true
+        },
+        {
+          "id": 2,
+          "at": 0,
+          "type": "traction",
+          "x": 280,
+          "model": "moto"
+        },
+        {
+          "id": 3,
+          "at": 95,
+          "type": "soldier",
+          "x": 565,
+          "enter": true
+        },
+        {
+          "id": 4,
+          "at": 240,
+          "type": "hostage",
+          "x": 710,
+          "drop": "heavy",
+          "route": false
+        },
+        {
+          "id": 5,
+          "at": 350,
+          "type": "soldier",
+          "x": 820,
+          "gag": "argue",
+          "partner": 1
+        },
+        {
+          "id": 6,
+          "at": 404,
+          "type": "soldier",
+          "x": 874,
+          "gag": "argue",
+          "partner": -1
+        },
+        {
+          "id": 7,
+          "at": 490,
+          "type": "hostage",
+          "x": 960,
+          "drop": "medal",
+          "route": true
+        },
+        {
+          "id": 8,
+          "at": 760,
+          "type": "soldier",
+          "x": 1230,
+          "nade": true
+        },
+        {
+          "id": 9,
+          "at": 910,
+          "type": "soldier",
+          "x": 1380,
+          "onTop": true
+        },
+        {
+          "id": 10,
+          "at": 1020,
+          "type": "hostage",
+          "x": 1490,
+          "drop": "shotgun",
+          "route": false
+        },
+        {
+          "id": 11,
+          "at": 1120,
+          "type": "officer",
+          "x": 1590
+        },
+        {
+          "id": 12,
+          "at": 1270,
+          "type": "soldier",
+          "x": 1740
+        },
+        {
+          "id": 13,
+          "at": 1330,
+          "type": "soldier",
+          "x": 1800,
+          "enter": true
+        },
+        {
+          "id": 14,
+          "at": 1570,
+          "type": "mg",
+          "x": 2040
+        },
+        {
+          "id": 15,
+          "at": 1720,
+          "type": "soldier",
+          "x": 2190,
+          "onTop": true
+        },
+        {
+          "id": 16,
+          "at": 1828,
+          "type": "hostage",
+          "x": 2298,
+          "drop": "bombs",
+          "route": false
+        },
+        {
+          "id": 17,
+          "at": 1970,
+          "type": "soldier",
+          "x": 2440,
+          "enter": true,
+          "nade": true
+        },
+        {
+          "id": 18,
+          "at": 2110,
+          "type": "soldier",
+          "x": 2580,
+          "onTop": true
+        },
+        {
+          "id": 19,
+          "at": 2220,
+          "type": "hostage",
+          "x": 2690,
+          "drop": "rocket",
+          "route": false
+        },
+        {
+          "id": 20,
+          "at": 2240,
+          "type": "officer",
+          "x": 2620
+        },
+        {
+          "id": 21,
+          "at": 2270,
+          "type": "soldier",
+          "x": 2640,
+          "nade": true
+        },
+        {
+          "id": 22,
+          "at": 2730,
+          "type": "pump",
+          "x": 3330
+        }
+      ]
+    },
+    "champ": {
+      "title": "CHAMP DE MARS - 25 AOUT 1944",
+      "end": 3540,
+      "boss": "walker",
+      "props": [
+        [
+          "lamp",
+          110
+        ],
+        [
+          "cart",
+          420
+        ],
+        [
+          "car",
+          680
+        ],
+        [
+          "drum",
+          780
+        ],
+        [
+          "lamp",
+          940
+        ],
+        [
+          "awning",
+          1120
+        ],
+        [
+          "lamp",
+          1520
+        ],
+        [
+          "barricade",
+          1610
+        ],
+        [
+          "car",
+          1840
+        ],
+        [
+          "drum",
+          1920
+        ],
+        [
+          "lamp",
+          2120
+        ],
+        [
+          "scaffold",
+          2270
+        ],
+        [
+          "walk",
+          2400
+        ],
+        [
+          "crates",
+          2630
+        ],
+        [
+          "drum",
+          2770
+        ],
+        [
+          "lamp",
+          2930
+        ]
+      ],
+      "events": [
+        {
+          "id": 1,
+          "at": 15,
+          "type": "soldier",
+          "x": 485,
+          "gag": "argue",
+          "partner": 1
+        },
+        {
+          "id": 2,
+          "at": 69,
+          "type": "soldier",
+          "x": 539,
+          "gag": "argue",
+          "partner": -1
+        },
+        {
+          "id": 3,
+          "at": 150,
+          "type": "hostage",
+          "x": 620,
+          "drop": "heavy",
+          "route": false
+        },
+        {
+          "id": 4,
+          "at": 255,
+          "type": "soldier",
+          "x": 725,
+          "enter": true
+        },
+        {
+          "id": 5,
+          "at": 490,
+          "type": "sidecar",
+          "x": 0
+        },
+        {
+          "id": 6,
+          "at": 650,
+          "type": "hostage",
+          "x": 1120,
+          "drop": "rocket",
+          "route": true
+        },
+        {
+          "id": 7,
+          "at": 910,
+          "type": "soldier",
+          "x": 1380,
+          "nade": true
+        },
+        {
+          "id": 8,
+          "at": 963,
+          "type": "traction",
+          "x": 1422,
+          "model": "wing"
+        },
+        {
+          "id": 9,
+          "at": 1010,
+          "type": "officer",
+          "x": 1480
+        },
+        {
+          "id": 10,
+          "at": 1140,
+          "type": "soldier",
+          "x": 1610,
+          "onTop": true
+        },
+        {
+          "id": 11,
+          "at": 1280,
+          "type": "hostage",
+          "x": 1750,
+          "drop": "bombs",
+          "route": false
+        },
+        {
+          "id": 12,
+          "at": 1540,
+          "type": "truck",
+          "x": 0,
+          "troops": 3
+        },
+        {
+          "id": 13,
+          "at": 1630,
+          "type": "soldier",
+          "x": 2100,
+          "enter": true
+        },
+        {
+          "id": 14,
+          "at": 1800,
+          "type": "soldier",
+          "x": 2270,
+          "onTop": true
+        },
+        {
+          "id": 15,
+          "at": 1930,
+          "type": "hostage",
+          "x": 2400,
+          "drop": "medal",
+          "route": false
+        },
+        {
+          "id": 16,
+          "at": 2160,
+          "type": "soldier",
+          "x": 2630,
+          "onTop": true
+        },
+        {
+          "id": 17,
+          "at": 2240,
+          "type": "soldier",
+          "x": 2710
+        },
+        {
+          "id": 18,
+          "at": 2340,
+          "type": "officer",
+          "x": 2810
+        },
+        {
+          "id": 19,
+          "at": 2480,
+          "type": "hostage",
+          "x": 2950,
+          "drop": "heavy",
+          "route": false
+        },
+        {
+          "id": 20,
+          "at": 3060,
+          "type": "walker",
+          "x": 3660
+        }
+      ]
+    }
+  }
+}

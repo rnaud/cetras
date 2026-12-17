@@ -1,0 +1,27 @@
+{
+  "frames": 825,
+  "p1": [
+    {"frame":100,"buttons":["start","right"]},
+    {"frame":101,"buttons":["right"]},
+    {"frame":243,"buttons":["right","y"]},
+    {"frame":297,"buttons":["right"]},
+    {"frame":430,"buttons":[]},
+    {"frame":462,"buttons":["y"]},
+    {"frame":485,"buttons":[]},
+    {"frame":508,"buttons":["up","y"]},
+    {"frame":510,"buttons":[]},
+    {"frame":538,"buttons":["right"]},
+    {"frame":640,"buttons":[]}
+  ],
+  "p2": [],
+  "checks": [
+    {"frame":643,"state":{"orders":1,"officer_hp":3}},
+    {"frame":652,"state":{"state_b":11,"thrown":0}},
+    {"frame":674,"state":{"arc_phase":1,"thrown":1,"arc_x":1054,"arc_y":155}},
+    {"frame":706,"state":{"arc_phase":2,"arc_x":976,"arc_y":159}},
+    {"frame":722,"state":{"arc_phase":3,"arc_x":957,"arc_y":159}},
+    {"frame":753,"state":{"arc_phase":4,"hearts":1}},
+    {"frame":762,"state":{"arc_phase":0}},
+    {"frame":799,"state":{"orders":2,"thrown":2}}
+  ]
+}

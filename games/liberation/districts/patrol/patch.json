@@ -1,0 +1,1799 @@
+{
+  "format": 1,
+  "guards": [],
+  "patrol": {
+    "version": 1,
+    "posts": [
+      {
+        "x": 440,
+        "idle": "eat",
+        "source": 1
+      },
+      {
+        "x": 470,
+        "idle": "nap",
+        "source": 2
+      },
+      {
+        "source": 4,
+        "x": 780,
+        "idle": "smoke"
+      },
+      {
+        "source": 6,
+        "x": 800,
+        "idle": "watch",
+        "entry": {
+          "camera": 545,
+          "delay": 30,
+          "start": 872
+        }
+      },
+      {
+        "source": 5,
+        "x": 820,
+        "idle": "watch",
+        "perch": 132
+      },
+      {
+        "x": 1000,
+        "idle": "watch",
+        "role": "officer",
+        "source": 8
+      },
+      {
+        "x": 1060,
+        "idle": "watch",
+        "role": "thrower",
+        "source": 9
+      },
+      {
+        "x": 1120,
+        "idle": "watch",
+        "entry": {
+          "camera": 872,
+          "delay": 40,
+          "start": 1184
+        },
+        "source": 10
+      },
+      {
+        "x": 1640,
+        "idle": "nap",
+        "source": 14
+      },
+      {
+        "x": 1660,
+        "idle": "watch",
+        "source": 15,
+        "entry": {
+          "start": 1616,
+          "direction": "right",
+          "camera": 1324,
+          "delay": 60
+        }
+      },
+      {
+        "x": 1900,
+        "source": 16,
+        "idle": "argue",
+        "partner": 1
+      },
+      {
+        "x": 1960,
+        "source": 17,
+        "idle": "argue",
+        "partner": -1,
+        "role": "thrower"
+      },
+      {
+        "source": 21,
+        "x": 2380,
+        "idle": "watch",
+        "perch": 164
+      },
+      {
+        "source": 22,
+        "x": 2500,
+        "idle": "nap"
+      },
+      {
+        "source": 26,
+        "x": 2690,
+        "idle": "watch",
+        "perch": 159
+      },
+      {
+        "source": 25,
+        "x": 2700,
+        "idle": "watch",
+        "role": "thrower",
+        "perch": 128
+      },
+      {
+        "source": 27,
+        "x": 2820,
+        "idle": "watch",
+        "role": "officer"
+      },
+      {
+        "source": 30,
+        "x": 3000,
+        "idle": "watch",
+        "entry": {
+          "camera": 2924,
+          "start": 3164,
+          "delay": 0
+        }
+      },
+      {
+        "source": 31,
+        "x": 3060,
+        "idle": "watch",
+        "entry": {
+          "camera": 2924,
+          "start": 3176,
+          "delay": 50
+        }
+      },
+      {
+        "source": 36,
+        "x": 3700,
+        "idle": "eat"
+      },
+      {
+        "source": 34,
+        "x": 3900,
+        "idle": "watch",
+        "perch": 132
+      },
+      {
+        "source": 35,
+        "x": 3910,
+        "idle": "watch",
+        "role": "thrower",
+        "perch": 165
+      },
+      {
+        "source": 37,
+        "x": 4100,
+        "idle": "watch",
+        "role": "officer"
+      },
+      {
+        "source": 38,
+        "x": 4150,
+        "idle": "watch"
+      }
+    ],
+    "animation": {
+      "idle": "city",
+      "march": "pedestrians"
+    },
+    "lead_x": 90,
+    "specials": {
+      "officer": "officer",
+      "thrower": "enemy_b",
+      "items": "items",
+      "heavy_at": 936
+    },
+    "sidecar": {
+      "source": 11,
+      "at": 700,
+      "x": 1300,
+      "camera": 924,
+      "atlas": "sidecar",
+      "followups": [
+        {
+          "source": 23,
+          "at": 2000,
+          "x": 0,
+          "camera": 2224
+        }
+      ]
+    },
+    "spread": {
+      "source": 12,
+      "at": 760,
+      "x": 1290,
+      "items": "items2"
+    },
+    "barriers": {
+      "atlas": "props",
+      "posts": [
+        {
+          "source": 13,
+          "x": 1572,
+          "at": 1050
+        },
+        {
+          "source": 29,
+          "x": 3212,
+          "at": 2650
+        }
+      ]
+    },
+    "ride": {
+      "source": 18,
+      "at": 1470
+    },
+    "lookahead": {
+      "start": 1760,
+      "end": 1820,
+      "lead_x": 48
+    }
+  },
+  "rescue": [
+    640,
+    936,
+    1290,
+    2150,
+    2880,
+    3560,
+    4180
+  ],
+  "vehicle": {
+    "start": 1810
+  },
+  "sections": {
+    "pages": [
+      {
+        "name": "CAFE",
+        "shift": 0,
+        "platforms": [
+          [
+            47,
+            95,
+            159
+          ]
+        ],
+        "exit": "open",
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "2",
+            "left": 7,
+            "bottom": 188,
+            "width": 22
+          },
+          {
+            "atlas": "props",
+            "frame": "3",
+            "left": 198,
+            "bottom": 188,
+            "width": 25
+          }
+        ],
+        "material": "awning"
+      },
+      {
+        "name": "MARCHE",
+        "shift": 92,
+        "platforms": [
+          [
+            22,
+            90,
+            157
+          ],
+          [
+            137,
+            193,
+            162
+          ]
+        ],
+        "exit": "rescue",
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "5",
+            "left": 24,
+            "bottom": 188,
+            "width": 58
+          },
+          {
+            "atlas": "destr",
+            "frame": "5",
+            "left": 85,
+            "bottom": 188,
+            "width": 51
+          },
+          {
+            "atlas": "props",
+            "frame": "4",
+            "left": 141,
+            "bottom": 189,
+            "width": 48
+          },
+          {
+            "atlas": "props",
+            "frame": "2",
+            "left": 222,
+            "bottom": 188,
+            "width": 24
+          }
+        ],
+        "material": "awning"
+      },
+      {
+        "name": "PASSAGE",
+        "shift": 136,
+        "platforms": [
+          [
+            32,
+            112,
+            159
+          ],
+          [
+            138,
+            201,
+            142
+          ]
+        ],
+        "exit": "open",
+        "scenery": [
+          {
+            "atlas": "city",
+            "frame": "facade0",
+            "left": 34,
+            "bottom": 186,
+            "width": 72
+          },
+          {
+            "atlas": "destr",
+            "frame": "3",
+            "left": 140,
+            "bottom": 190,
+            "width": 60
+          },
+          {
+            "atlas": "props",
+            "frame": "4",
+            "left": 193,
+            "bottom": 189,
+            "width": 38
+          },
+          {
+            "atlas": "city",
+            "frame": "doors1",
+            "left": 153,
+            "bottom": 142,
+            "width": 22
+          }
+        ],
+        "material": "timber"
+      },
+      {
+        "name": "BARRICADE",
+        "shift": 60,
+        "platforms": [
+          [
+            20,
+            84,
+            132
+          ],
+          [
+            146,
+            225,
+            159
+          ]
+        ],
+        "exit": "rescue",
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "3",
+            "left": 24,
+            "bottom": 190,
+            "width": 56
+          },
+          {
+            "atlas": "city",
+            "frame": "facade2",
+            "left": 92,
+            "bottom": 186,
+            "width": 95
+          },
+          {
+            "atlas": "props",
+            "frame": "1",
+            "left": 153,
+            "bottom": 190,
+            "width": 79
+          },
+          {
+            "atlas": "props",
+            "frame": "7",
+            "left": 82,
+            "bottom": 190,
+            "width": 60
+          }
+        ],
+        "material": "timber"
+      },
+      {
+        "name": "RUE LEPIC",
+        "shift": 60,
+        "setback": 0,
+        "material": "awning",
+        "platforms": [
+          [
+            36,
+            121,
+            158
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "2",
+            "left": 5,
+            "bottom": 189,
+            "width": 27
+          },
+          {
+            "atlas": "city",
+            "frame": "facade1",
+            "left": 33,
+            "bottom": 189,
+            "width": 90
+          },
+          {
+            "atlas": "props",
+            "frame": "4",
+            "left": 98,
+            "bottom": 189,
+            "width": 41
+          },
+          {
+            "atlas": "props",
+            "frame": "3",
+            "left": 208,
+            "bottom": 189,
+            "width": 30
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "LES HALLES",
+        "shift": 60,
+        "setback": 18,
+        "material": "awning",
+        "platforms": [
+          [
+            27,
+            104,
+            165
+          ],
+          [
+            139,
+            233,
+            158
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "5",
+            "left": 26,
+            "bottom": 189,
+            "width": 79
+          },
+          {
+            "atlas": "destr",
+            "frame": "5",
+            "left": 83,
+            "bottom": 189,
+            "width": 62
+          },
+          {
+            "atlas": "city",
+            "frame": "facade0",
+            "left": 138,
+            "bottom": 189,
+            "width": 95
+          },
+          {
+            "atlas": "props",
+            "frame": "2",
+            "left": 219,
+            "bottom": 189,
+            "width": 23
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "BALCON",
+        "shift": 22,
+        "setback": 0,
+        "material": "awning",
+        "platforms": [
+          [
+            100,
+            183,
+            159
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "5",
+            "left": 7,
+            "bottom": 189,
+            "width": 56
+          },
+          {
+            "atlas": "city",
+            "frame": "facade0",
+            "left": 95,
+            "bottom": 189,
+            "width": 92
+          },
+          {
+            "atlas": "destr",
+            "frame": "1",
+            "left": 172,
+            "bottom": 189,
+            "width": 24
+          },
+          {
+            "atlas": "props",
+            "frame": "2",
+            "left": 221,
+            "bottom": 189,
+            "width": 31
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "LE SQUARE",
+        "shift": 22,
+        "setback": 45,
+        "material": "timber",
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "5",
+            "left": 80,
+            "bottom": 189,
+            "width": 56
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "BOULEVARD",
+        "shift": 54,
+        "setback": 46,
+        "material": "timber",
+        "platforms": [
+          [
+            126,
+            211,
+            165
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "2",
+            "left": 12,
+            "bottom": 189,
+            "width": 21
+          },
+          {
+            "atlas": "destr",
+            "frame": "0",
+            "left": 27,
+            "bottom": 189,
+            "width": 75
+          },
+          {
+            "atlas": "props",
+            "frame": "7",
+            "left": 122,
+            "bottom": 189,
+            "width": 87
+          },
+          {
+            "atlas": "props",
+            "frame": "2",
+            "left": 228,
+            "bottom": 189,
+            "width": 21
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "BOULEVARD",
+        "shift": 54,
+        "setback": 46,
+        "material": "timber",
+        "platforms": [
+          [
+            32,
+            98,
+            164
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "0",
+            "left": 9,
+            "width": 106,
+            "bottom": 189
+          },
+          {
+            "atlas": "destr",
+            "frame": "1",
+            "left": 127,
+            "width": 19,
+            "bottom": 189
+          },
+          {
+            "atlas": "props",
+            "frame": "2",
+            "left": 225,
+            "width": 24,
+            "bottom": 189
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "LE CHANTIER",
+        "shift": 102,
+        "setback": 24,
+        "material": "timber",
+        "platforms": [
+          [
+            59,
+            133,
+            159
+          ],
+          [
+            134,
+            204,
+            128
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "3",
+            "left": 58,
+            "width": 39,
+            "bottom": 189
+          },
+          {
+            "atlas": "destr",
+            "frame": "3",
+            "left": 93,
+            "width": 74,
+            "bottom": 190
+          },
+          {
+            "atlas": "destr",
+            "frame": "1",
+            "left": 214,
+            "width": 18,
+            "bottom": 189
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "LES PUCES",
+        "shift": 102,
+        "setback": 0,
+        "material": "timber",
+        "platforms": [
+          [
+            126,
+            202,
+            158
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "5",
+            "left": 4,
+            "width": 55,
+            "bottom": 189
+          },
+          {
+            "atlas": "destr",
+            "frame": "4",
+            "left": 125,
+            "width": 77,
+            "bottom": 189
+          }
+        ],
+        "exit": "rescue"
+      },
+      {
+        "name": "LE GARAGE",
+        "shift": 102,
+        "setback": 0,
+        "material": "timber",
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "2",
+            "left": 229,
+            "width": 24,
+            "bottom": 189
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "LA PLACE",
+        "shift": 153,
+        "setback": 39,
+        "material": "timber",
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "2",
+            "left": 7,
+            "bottom": 189,
+            "width": 26
+          },
+          {
+            "atlas": "city",
+            "frame": "facade3",
+            "left": 35,
+            "bottom": 189,
+            "width": 78
+          },
+          {
+            "atlas": "props",
+            "frame": "3",
+            "left": 129,
+            "bottom": 189,
+            "width": 29
+          },
+          {
+            "atlas": "props",
+            "frame": "2",
+            "left": 218,
+            "bottom": 189,
+            "width": 26
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "LES ATELIERS",
+        "shift": 153,
+        "setback": 13,
+        "material": "timber",
+        "platforms": [
+          [
+            31,
+            86,
+            164
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "0",
+            "left": 4,
+            "width": 107,
+            "bottom": 189
+          },
+          {
+            "atlas": "city",
+            "frame": "facade2",
+            "left": 154,
+            "width": 88,
+            "bottom": 189
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "PIGALLE",
+        "shift": 153,
+        "setback": 0,
+        "material": "timber",
+        "platforms": [
+          [
+            12,
+            64,
+            132
+          ],
+          [
+            65,
+            122,
+            165
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "3",
+            "left": 13,
+            "width": 74,
+            "bottom": 190
+          },
+          {
+            "atlas": "props",
+            "frame": "5",
+            "left": 180,
+            "width": 74,
+            "bottom": 189
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "ECHAFAUDAGE",
+        "shift": 15,
+        "setback": 0,
+        "material": "timber",
+        "platforms": [
+          [
+            32,
+            114,
+            161
+          ],
+          [
+            138,
+            206,
+            137
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "city",
+            "frame": "facade1",
+            "left": 27,
+            "bottom": 189,
+            "width": 91
+          },
+          {
+            "atlas": "destr",
+            "frame": "3",
+            "left": 133,
+            "bottom": 189,
+            "width": 82
+          },
+          {
+            "atlas": "props",
+            "frame": "4",
+            "left": 202,
+            "bottom": 189,
+            "width": 43
+          }
+        ],
+        "exit": "rescue"
+      },
+      {
+        "name": "LA BUTTE",
+        "shift": 15,
+        "setback": 30,
+        "material": "timber",
+        "platforms": [
+          [
+            42,
+            107,
+            165
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "7",
+            "left": 38,
+            "bottom": 189,
+            "width": 78
+          },
+          {
+            "atlas": "props",
+            "frame": "1",
+            "left": 130,
+            "bottom": 189,
+            "width": 88
+          },
+          {
+            "atlas": "city",
+            "frame": "facade3",
+            "left": 197,
+            "bottom": 189,
+            "width": 53
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "LE MOULIN",
+        "shift": 15,
+        "setback": 48,
+        "material": "timber",
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "2",
+            "left": 8,
+            "bottom": 189,
+            "width": 28
+          },
+          {
+            "atlas": "props",
+            "frame": "0",
+            "left": 30,
+            "bottom": 189,
+            "width": 60
+          },
+          {
+            "atlas": "props",
+            "frame": "2",
+            "left": 210,
+            "bottom": 189,
+            "width": 29
+          }
+        ],
+        "exit": "rescue"
+      }
+    ],
+    "upper_rescues": [
+      936
+    ]
+  },
+  "animation": {
+    "actions": {
+      "version": 1,
+      "p1": {
+        "head_rows": 14,
+        "shoot": [
+          {
+            "atlas": "lucien",
+            "frame": "shoot0",
+            "pin": "07c7b1a7f023332a72c091815da9e1c50ce7fda161fbbe568da0ed7d8bf90d65"
+          },
+          {
+            "atlas": "lucien",
+            "frame": "shoot1",
+            "pin": "07c7b1a7f023332a72c091815da9e1c50ce7fda161fbbe568da0ed7d8bf90d65"
+          },
+          {
+            "atlas": "lucien",
+            "frame": "shoot2",
+            "pin": "07c7b1a7f023332a72c091815da9e1c50ce7fda161fbbe568da0ed7d8bf90d65"
+          }
+        ],
+        "fire": [
+          {
+            "atlas": "cast",
+            "frame": "lucienfire0",
+            "pin": "e2d1b42b91ddbdf3e9c0cb1ebd15082d4eee958fc32693ff19529415bc42761a"
+          },
+          {
+            "atlas": "cast",
+            "frame": "lucienfire2",
+            "pin": "e2d1b42b91ddbdf3e9c0cb1ebd15082d4eee958fc32693ff19529415bc42761a"
+          },
+          {
+            "atlas": "cast",
+            "frame": "lucienfire4",
+            "pin": "e2d1b42b91ddbdf3e9c0cb1ebd15082d4eee958fc32693ff19529415bc42761a"
+          },
+          {
+            "atlas": "cast",
+            "frame": "lucienfire6",
+            "pin": "e2d1b42b91ddbdf3e9c0cb1ebd15082d4eee958fc32693ff19529415bc42761a"
+          },
+          {
+            "atlas": "cast",
+            "frame": "lucienfire8",
+            "pin": "e2d1b42b91ddbdf3e9c0cb1ebd15082d4eee958fc32693ff19529415bc42761a"
+          },
+          {
+            "atlas": "cast",
+            "frame": "lucienfire10",
+            "pin": "e2d1b42b91ddbdf3e9c0cb1ebd15082d4eee958fc32693ff19529415bc42761a"
+          },
+          {
+            "atlas": "cast",
+            "frame": "lucienfire12",
+            "pin": "e2d1b42b91ddbdf3e9c0cb1ebd15082d4eee958fc32693ff19529415bc42761a"
+          },
+          {
+            "atlas": "cast",
+            "frame": "lucienfire14",
+            "pin": "e2d1b42b91ddbdf3e9c0cb1ebd15082d4eee958fc32693ff19529415bc42761a"
+          }
+        ],
+        "up": [
+          {
+            "atlas": "lucien",
+            "frame": "up0",
+            "pin": "07c7b1a7f023332a72c091815da9e1c50ce7fda161fbbe568da0ed7d8bf90d65"
+          },
+          {
+            "atlas": "lucien",
+            "frame": "up1",
+            "pin": "07c7b1a7f023332a72c091815da9e1c50ce7fda161fbbe568da0ed7d8bf90d65"
+          }
+        ]
+      },
+      "p2": {
+        "head_rows": 14,
+        "shoot": [
+          {
+            "atlas": "josette",
+            "frame": "shoot0",
+            "pin": "c7fdefa11792f7f30f6fb66e5a1affd4a8d0303fb4f655e4c2c159916a5c1c6a"
+          },
+          {
+            "atlas": "josette",
+            "frame": "shoot1",
+            "pin": "c7fdefa11792f7f30f6fb66e5a1affd4a8d0303fb4f655e4c2c159916a5c1c6a"
+          },
+          {
+            "atlas": "josette",
+            "frame": "shoot2",
+            "pin": "c7fdefa11792f7f30f6fb66e5a1affd4a8d0303fb4f655e4c2c159916a5c1c6a"
+          }
+        ],
+        "fire": [
+          {
+            "atlas": "cast",
+            "frame": "josettefire0",
+            "pin": "e2d1b42b91ddbdf3e9c0cb1ebd15082d4eee958fc32693ff19529415bc42761a"
+          },
+          {
+            "atlas": "cast",
+            "frame": "josettefire2",
+            "pin": "e2d1b42b91ddbdf3e9c0cb1ebd15082d4eee958fc32693ff19529415bc42761a"
+          },
+          {
+            "atlas": "cast",
+            "frame": "josettefire4",
+            "pin": "e2d1b42b91ddbdf3e9c0cb1ebd15082d4eee958fc32693ff19529415bc42761a"
+          },
+          {
+            "atlas": "cast",
+            "frame": "josettefire6",
+            "pin": "e2d1b42b91ddbdf3e9c0cb1ebd15082d4eee958fc32693ff19529415bc42761a"
+          },
+          {
+            "atlas": "cast",
+            "frame": "josettefire8",
+            "pin": "e2d1b42b91ddbdf3e9c0cb1ebd15082d4eee958fc32693ff19529415bc42761a"
+          },
+          {
+            "atlas": "cast",
+            "frame": "josettefire10",
+            "pin": "e2d1b42b91ddbdf3e9c0cb1ebd15082d4eee958fc32693ff19529415bc42761a"
+          },
+          {
+            "atlas": "cast",
+            "frame": "josettefire12",
+            "pin": "e2d1b42b91ddbdf3e9c0cb1ebd15082d4eee958fc32693ff19529415bc42761a"
+          },
+          {
+            "atlas": "cast",
+            "frame": "josettefire14",
+            "pin": "e2d1b42b91ddbdf3e9c0cb1ebd15082d4eee958fc32693ff19529415bc42761a"
+          }
+        ],
+        "up": [
+          {
+            "atlas": "josette",
+            "frame": "up0",
+            "pin": "c7fdefa11792f7f30f6fb66e5a1affd4a8d0303fb4f655e4c2c159916a5c1c6a"
+          },
+          {
+            "atlas": "josette",
+            "frame": "up1",
+            "pin": "c7fdefa11792f7f30f6fb66e5a1affd4a8d0303fb4f655e4c2c159916a5c1c6a"
+          }
+        ]
+      },
+      "heavy": {
+        "p1": {
+          "heavy_idle": [
+            {
+              "atlas": "lucien_heavy",
+              "frame": "base",
+              "pin": "a42abf6e47bf724b3fa6ac7d6a7732d7ed8bfe13f04845904a21e04cc731e8b9"
+            }
+          ],
+          "heavy_run": [
+            {
+              "atlas": "stride",
+              "frame": "lucienheavy0",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "lucienheavy2",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "lucienheavy4",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "lucienheavy6",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "lucienheavy8",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "lucienheavy10",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "lucienheavy12",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "lucienheavy14",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981",
+              "crop_below_anchor": 1
+            }
+          ],
+          "heavy_shoot": [
+            {
+              "atlas": "lucien_heavy",
+              "frame": "shoot0",
+              "pin": "a42abf6e47bf724b3fa6ac7d6a7732d7ed8bfe13f04845904a21e04cc731e8b9"
+            },
+            {
+              "atlas": "lucien_heavy",
+              "frame": "shoot1",
+              "pin": "a42abf6e47bf724b3fa6ac7d6a7732d7ed8bfe13f04845904a21e04cc731e8b9"
+            },
+            {
+              "atlas": "lucien_heavy",
+              "frame": "shoot2",
+              "pin": "a42abf6e47bf724b3fa6ac7d6a7732d7ed8bfe13f04845904a21e04cc731e8b9"
+            }
+          ],
+          "heavy_fire": [
+            {
+              "atlas": "stride",
+              "frame": "lucienheavy16",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "lucienheavy18",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "lucienheavy20",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "lucienheavy22",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "lucienheavy24",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "lucienheavy26",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "lucienheavy28",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "lucienheavy30",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            }
+          ],
+          "heavy_up": [
+            {
+              "atlas": "lucien_heavy",
+              "frame": "up0",
+              "pin": "a42abf6e47bf724b3fa6ac7d6a7732d7ed8bfe13f04845904a21e04cc731e8b9"
+            },
+            {
+              "atlas": "lucien_heavy",
+              "frame": "up1",
+              "pin": "a42abf6e47bf724b3fa6ac7d6a7732d7ed8bfe13f04845904a21e04cc731e8b9"
+            }
+          ],
+          "heavy_jump": [
+            {
+              "atlas": "lucien_heavy",
+              "frame": "jump0",
+              "pin": "a42abf6e47bf724b3fa6ac7d6a7732d7ed8bfe13f04845904a21e04cc731e8b9"
+            },
+            {
+              "atlas": "lucien_heavy",
+              "frame": "jump1",
+              "pin": "a42abf6e47bf724b3fa6ac7d6a7732d7ed8bfe13f04845904a21e04cc731e8b9"
+            },
+            {
+              "atlas": "lucien_heavy",
+              "frame": "jump2",
+              "pin": "a42abf6e47bf724b3fa6ac7d6a7732d7ed8bfe13f04845904a21e04cc731e8b9"
+            }
+          ],
+          "heavy_land": [
+            {
+              "atlas": "lucien_heavy",
+              "frame": "land",
+              "pin": "a42abf6e47bf724b3fa6ac7d6a7732d7ed8bfe13f04845904a21e04cc731e8b9"
+            }
+          ]
+        },
+        "p2": {
+          "heavy_idle": [
+            {
+              "atlas": "josette_heavy",
+              "frame": "base",
+              "pin": "b56a8f0629b0b4656169bb9de636dd2b0120cd0be50436dfb510ba59e982753a"
+            }
+          ],
+          "heavy_run": [
+            {
+              "atlas": "stride",
+              "frame": "josetteheavy0",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "josetteheavy2",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "josetteheavy4",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "josetteheavy6",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "josetteheavy8",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "josetteheavy10",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "josetteheavy12",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "josetteheavy14",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981",
+              "crop_below_anchor": 1
+            }
+          ],
+          "heavy_shoot": [
+            {
+              "atlas": "josette_heavy",
+              "frame": "shoot0",
+              "pin": "b56a8f0629b0b4656169bb9de636dd2b0120cd0be50436dfb510ba59e982753a"
+            },
+            {
+              "atlas": "josette_heavy",
+              "frame": "shoot1",
+              "pin": "b56a8f0629b0b4656169bb9de636dd2b0120cd0be50436dfb510ba59e982753a"
+            },
+            {
+              "atlas": "josette_heavy",
+              "frame": "shoot2",
+              "pin": "b56a8f0629b0b4656169bb9de636dd2b0120cd0be50436dfb510ba59e982753a"
+            }
+          ],
+          "heavy_fire": [
+            {
+              "atlas": "stride",
+              "frame": "josetteheavy16",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "josetteheavy18",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "josetteheavy20",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "josetteheavy22",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "josetteheavy24",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "josetteheavy26",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "josetteheavy28",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "josetteheavy30",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            }
+          ],
+          "heavy_up": [
+            {
+              "atlas": "josette_heavy",
+              "frame": "up0",
+              "pin": "b56a8f0629b0b4656169bb9de636dd2b0120cd0be50436dfb510ba59e982753a"
+            },
+            {
+              "atlas": "josette_heavy",
+              "frame": "up1",
+              "pin": "b56a8f0629b0b4656169bb9de636dd2b0120cd0be50436dfb510ba59e982753a"
+            }
+          ],
+          "heavy_jump": [
+            {
+              "atlas": "josette_heavy",
+              "frame": "jump0",
+              "pin": "b56a8f0629b0b4656169bb9de636dd2b0120cd0be50436dfb510ba59e982753a"
+            },
+            {
+              "atlas": "josette_heavy",
+              "frame": "jump1",
+              "pin": "b56a8f0629b0b4656169bb9de636dd2b0120cd0be50436dfb510ba59e982753a"
+            },
+            {
+              "atlas": "josette_heavy",
+              "frame": "jump2",
+              "pin": "b56a8f0629b0b4656169bb9de636dd2b0120cd0be50436dfb510ba59e982753a"
+            }
+          ],
+          "heavy_land": [
+            {
+              "atlas": "josette_heavy",
+              "frame": "land",
+              "pin": "b56a8f0629b0b4656169bb9de636dd2b0120cd0be50436dfb510ba59e982753a"
+            }
+          ]
+        }
+      },
+      "spread": {
+        "p1": {
+          "spread_idle": [
+            {
+              "atlas": "lucien_shotgun",
+              "frame": "base",
+              "pin": "9937852b8bdbb8c4e165034b7f161754bf967f5dc385173dc8d676510c53087e"
+            }
+          ],
+          "spread_run": [
+            {
+              "atlas": "stride",
+              "frame": "lucienshotgun0",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "lucienshotgun2",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "lucienshotgun4",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "lucienshotgun6",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "lucienshotgun8",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "lucienshotgun10",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "lucienshotgun12",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "lucienshotgun14",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            }
+          ],
+          "spread_shoot": [
+            {
+              "atlas": "lucien_shotgun",
+              "frame": "shoot0",
+              "pin": "9937852b8bdbb8c4e165034b7f161754bf967f5dc385173dc8d676510c53087e"
+            },
+            {
+              "atlas": "lucien_shotgun",
+              "frame": "shoot1",
+              "pin": "9937852b8bdbb8c4e165034b7f161754bf967f5dc385173dc8d676510c53087e"
+            },
+            {
+              "atlas": "lucien_shotgun",
+              "frame": "shoot2",
+              "pin": "9937852b8bdbb8c4e165034b7f161754bf967f5dc385173dc8d676510c53087e"
+            }
+          ],
+          "spread_fire": [
+            {
+              "atlas": "stride",
+              "frame": "lucienshotgun16",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "lucienshotgun18",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "lucienshotgun20",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "lucienshotgun22",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "lucienshotgun24",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "lucienshotgun26",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "lucienshotgun28",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "lucienshotgun30",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            }
+          ],
+          "spread_up": [
+            {
+              "atlas": "lucien_shotgun",
+              "frame": "up0",
+              "pin": "9937852b8bdbb8c4e165034b7f161754bf967f5dc385173dc8d676510c53087e"
+            },
+            {
+              "atlas": "lucien_shotgun",
+              "frame": "up1",
+              "pin": "9937852b8bdbb8c4e165034b7f161754bf967f5dc385173dc8d676510c53087e"
+            }
+          ],
+          "spread_jump": [
+            {
+              "atlas": "lucien_shotgun",
+              "frame": "jump0",
+              "pin": "9937852b8bdbb8c4e165034b7f161754bf967f5dc385173dc8d676510c53087e"
+            },
+            {
+              "atlas": "lucien_shotgun",
+              "frame": "jump1",
+              "pin": "9937852b8bdbb8c4e165034b7f161754bf967f5dc385173dc8d676510c53087e"
+            },
+            {
+              "atlas": "lucien_shotgun",
+              "frame": "jump2",
+              "pin": "9937852b8bdbb8c4e165034b7f161754bf967f5dc385173dc8d676510c53087e"
+            }
+          ],
+          "spread_land": [
+            {
+              "atlas": "lucien_shotgun",
+              "frame": "land",
+              "pin": "9937852b8bdbb8c4e165034b7f161754bf967f5dc385173dc8d676510c53087e"
+            }
+          ]
+        },
+        "p2": {
+          "spread_idle": [
+            {
+              "atlas": "josette_shotgun",
+              "frame": "base",
+              "pin": "05025581763712ba6ea5ecb9ac7098d7e41ead6b77fbe72c005fb4ed85cf3870"
+            }
+          ],
+          "spread_run": [
+            {
+              "atlas": "stride",
+              "frame": "josetteshotgun0",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "josetteshotgun2",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "josetteshotgun4",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "josetteshotgun6",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "josetteshotgun8",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "josetteshotgun10",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "josetteshotgun12",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "josetteshotgun14",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981",
+              "crop_below_anchor": 1
+            }
+          ],
+          "spread_shoot": [
+            {
+              "atlas": "josette_shotgun",
+              "frame": "shoot0",
+              "pin": "05025581763712ba6ea5ecb9ac7098d7e41ead6b77fbe72c005fb4ed85cf3870"
+            },
+            {
+              "atlas": "josette_shotgun",
+              "frame": "shoot1",
+              "pin": "05025581763712ba6ea5ecb9ac7098d7e41ead6b77fbe72c005fb4ed85cf3870"
+            },
+            {
+              "atlas": "josette_shotgun",
+              "frame": "shoot2",
+              "pin": "05025581763712ba6ea5ecb9ac7098d7e41ead6b77fbe72c005fb4ed85cf3870"
+            }
+          ],
+          "spread_fire": [
+            {
+              "atlas": "stride",
+              "frame": "josetteshotgun16",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "josetteshotgun18",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "josetteshotgun20",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "josetteshotgun22",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "josetteshotgun24",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "josetteshotgun26",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "josetteshotgun28",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            },
+            {
+              "atlas": "stride",
+              "frame": "josetteshotgun30",
+              "pin": "08a5e35ef51a20b6492d9e7d4ac161425c598e91eebf97ba5d19a10338b54981"
+            }
+          ],
+          "spread_up": [
+            {
+              "atlas": "josette_shotgun",
+              "frame": "up0",
+              "pin": "05025581763712ba6ea5ecb9ac7098d7e41ead6b77fbe72c005fb4ed85cf3870"
+            },
+            {
+              "atlas": "josette_shotgun",
+              "frame": "up1",
+              "pin": "05025581763712ba6ea5ecb9ac7098d7e41ead6b77fbe72c005fb4ed85cf3870"
+            }
+          ],
+          "spread_jump": [
+            {
+              "atlas": "josette_shotgun",
+              "frame": "jump0",
+              "pin": "05025581763712ba6ea5ecb9ac7098d7e41ead6b77fbe72c005fb4ed85cf3870"
+            },
+            {
+              "atlas": "josette_shotgun",
+              "frame": "jump1",
+              "pin": "05025581763712ba6ea5ecb9ac7098d7e41ead6b77fbe72c005fb4ed85cf3870"
+            },
+            {
+              "atlas": "josette_shotgun",
+              "frame": "jump2",
+              "pin": "05025581763712ba6ea5ecb9ac7098d7e41ead6b77fbe72c005fb4ed85cf3870"
+            }
+          ],
+          "spread_land": [
+            {
+              "atlas": "josette_shotgun",
+              "frame": "land",
+              "pin": "05025581763712ba6ea5ecb9ac7098d7e41ead6b77fbe72c005fb4ed85cf3870"
+            }
+          ]
+        }
+      },
+      "low": {
+        "p1": {
+          "low": [
+            {
+              "atlas": "lucien",
+              "frame": "crouch0",
+              "pin": "07c7b1a7f023332a72c091815da9e1c50ce7fda161fbbe568da0ed7d8bf90d65"
+            },
+            {
+              "atlas": "lucien",
+              "frame": "crouch1",
+              "pin": "07c7b1a7f023332a72c091815da9e1c50ce7fda161fbbe568da0ed7d8bf90d65"
+            }
+          ],
+          "low_heavy": [
+            {
+              "atlas": "lucien_heavy",
+              "frame": "crouch0",
+              "pin": "a42abf6e47bf724b3fa6ac7d6a7732d7ed8bfe13f04845904a21e04cc731e8b9"
+            },
+            {
+              "atlas": "lucien_heavy",
+              "frame": "crouch1",
+              "pin": "a42abf6e47bf724b3fa6ac7d6a7732d7ed8bfe13f04845904a21e04cc731e8b9"
+            }
+          ],
+          "low_spread": [
+            {
+              "atlas": "lucien_shotgun",
+              "frame": "crouch0",
+              "pin": "9937852b8bdbb8c4e165034b7f161754bf967f5dc385173dc8d676510c53087e"
+            },
+            {
+              "atlas": "lucien_shotgun",
+              "frame": "crouch1",
+              "pin": "9937852b8bdbb8c4e165034b7f161754bf967f5dc385173dc8d676510c53087e"
+            }
+          ]
+        },
+        "p2": {
+          "low": [
+            {
+              "atlas": "josette",
+              "frame": "crouch0",
+              "pin": "c7fdefa11792f7f30f6fb66e5a1affd4a8d0303fb4f655e4c2c159916a5c1c6a"
+            },
+            {
+              "atlas": "josette",
+              "frame": "crouch1",
+              "pin": "c7fdefa11792f7f30f6fb66e5a1affd4a8d0303fb4f655e4c2c159916a5c1c6a"
+            }
+          ],
+          "low_heavy": [
+            {
+              "atlas": "josette_heavy",
+              "frame": "crouch0",
+              "pin": "b56a8f0629b0b4656169bb9de636dd2b0120cd0be50436dfb510ba59e982753a"
+            },
+            {
+              "atlas": "josette_heavy",
+              "frame": "crouch1",
+              "pin": "b56a8f0629b0b4656169bb9de636dd2b0120cd0be50436dfb510ba59e982753a"
+            }
+          ],
+          "low_spread": [
+            {
+              "atlas": "josette_shotgun",
+              "frame": "crouch0",
+              "pin": "05025581763712ba6ea5ecb9ac7098d7e41ead6b77fbe72c005fb4ed85cf3870"
+            },
+            {
+              "atlas": "josette_shotgun",
+              "frame": "crouch1",
+              "pin": "05025581763712ba6ea5ecb9ac7098d7e41ead6b77fbe72c005fb4ed85cf3870"
+            }
+          ]
+        }
+      },
+      "reach": 5
+    }
+  },
+  "awning_tint": {
+    "rgb": "60445b",
+    "percent": 43
+  },
+  "art": {
+    "street_repeat": "panorama",
+    "street_bands": [
+      [
+        0,
+        53
+      ],
+      [
+        154,
+        205
+      ]
+    ]
+  },
+  "facade_tint": {
+    "rgb": "55476b",
+    "percent": 46
+  }
+}

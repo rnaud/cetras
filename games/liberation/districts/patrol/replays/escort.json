@@ -1,0 +1,49 @@
+{
+  "frames": 1125,
+  "p1": [
+    {"frame":100,"buttons":["start","right"]},
+    {"frame":101,"buttons":["right"]},
+    {"frame":243,"buttons":["right","y"]},
+    {"frame":297,"buttons":["right"]},
+    {"frame":430,"buttons":[]},
+    {"frame":462,"buttons":["y"]},
+    {"frame":485,"buttons":[]},
+    {"frame":502,"buttons":["right"]},
+    {"frame":593,"buttons":["right","b"]},
+    {"frame":594,"buttons":["right"]},
+    {"frame":640,"buttons":[]},
+    {"frame":795,"buttons":["down","b"]},
+    {"frame":796,"buttons":["right","y"]},
+    {"frame":920,"buttons":[]}
+  ],
+  "p2": [
+    {"frame":100,"buttons":["start","right"]},
+    {"frame":101,"buttons":["right"]},
+    {"frame":432,"buttons":[]},
+    {"frame":435,"buttons":["up","y"]},
+    {"frame":438,"buttons":[]},
+    {"frame":525,"buttons":["b"]},
+    {"frame":527,"buttons":[]},
+    {"frame":573,"buttons":["right"]},
+    {"frame":652,"buttons":["right","b"]},
+    {"frame":653,"buttons":["right"]},
+    {"frame":685,"buttons":[]},
+    {"frame":724,"buttons":["down","b"]},
+    {"frame":725,"buttons":[]},
+    {"frame":745,"buttons":["y"]},
+    {"frame":795,"buttons":["right","y"]},
+    {"frame":972,"buttons":[]},
+    {"frame":1055,"buttons":["right","y"]},
+    {"frame":1105,"buttons":[]}
+  ],
+  "checks": [
+    {"frame":786,"state":{"defeated":8}},
+    {"frame":815,"state":{"bike_phase":1,"bike_hp":12}},
+    {"frame":847,"state":{"bike_phase":2}},
+    {"frame":866,"state":{"defeated":9,"bike_phase":3}},
+    {"frame":960,"state":{"rescued":3}},
+    {"frame":1026,"state":{"spread1":0,"spread2":30,"ammo2":0,"frame2":57}},
+    {"frame":1056,"state":{"spread2":29,"pellets":7}},
+    {"frame":1104,"state":{"spread2":27,"spread_fired":3}}
+  ]
+}

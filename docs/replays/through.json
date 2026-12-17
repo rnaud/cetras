@@ -1,0 +1,31 @@
+{
+  "frames":744,
+  "p1":[
+    {"frame":117,"buttons":["right"]},
+    {"frame":133,"buttons":["right","y"]},
+    {"frame":134,"buttons":["right"]},
+    {"frame":205,"buttons":[]},
+    {"frame":231,"buttons":["right"]},
+    {"frame":253,"buttons":["right","b"]},
+    {"frame":254,"buttons":["right"]},
+    {"frame":319,"buttons":["right","y"]},
+    {"frame":320,"buttons":["right"]},
+    {"frame":420,"buttons":[]},
+    {"frame":462,"buttons":["right"]},
+    {"frame":523,"buttons":["right","y"]},
+    {"frame":524,"buttons":["right"]},
+    {"frame":592,"buttons":["right","b"]},
+    {"frame":593,"buttons":["right"]}
+  ],
+  "p2":[
+    {"frame":100,"buttons":["start","right"]},
+    {"frame":101,"buttons":["right"]},
+    {"frame":192,"buttons":[]},
+    {"frame":218,"buttons":["right"]},
+    {"frame":365,"buttons":["right","b"]},
+    {"frame":366,"buttons":["right"]},
+    {"frame":408,"buttons":[]},
+    {"frame":450,"buttons":["right"]}
+  ],
+  "checks":[{"frame":700,"state":{"players":2,"hearts":3,"rescued":4,"card":0,"grade":2,"clear":1,"defeated":3}}]
+}

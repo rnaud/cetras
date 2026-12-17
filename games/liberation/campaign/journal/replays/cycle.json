@@ -1,0 +1,39 @@
+{
+  "frames": 155,
+  "p1": [
+    {"frame": 72, "buttons": ["select"]},
+    {"frame": 73, "buttons": []},
+    {"frame": 76, "buttons": ["select"]},
+    {"frame": 77, "buttons": []},
+    {"frame": 80, "buttons": ["select"]},
+    {"frame": 81, "buttons": []},
+    {"frame": 84, "buttons": ["select"]},
+    {"frame": 85, "buttons": []},
+    {"frame": 88, "buttons": ["select"]},
+    {"frame": 89, "buttons": []},
+    {"frame": 92, "buttons": ["select"]},
+    {"frame": 93, "buttons": []},
+    {"frame": 96, "buttons": ["select"]},
+    {"frame": 97, "buttons": []},
+    {"frame": 100, "buttons": ["select"]},
+    {"frame": 101, "buttons": []},
+    {"frame": 110, "buttons": ["start", "r"]},
+    {"frame": 111, "buttons": []}
+  ],
+  "p2": [
+    {"frame": 110, "buttons": ["start"]},
+    {"frame": 111, "buttons": []}
+  ],
+  "checks": [
+    {"frame": 69, "state": {"title": 1, "route_choice": 0, "saved_clear": 0}},
+    {"frame": 74, "state": {"title": 1, "route_choice": 1}},
+    {"frame": 78, "state": {"title": 1, "route_choice": 2}},
+    {"frame": 82, "state": {"title": 1, "route_choice": 3}},
+    {"frame": 86, "state": {"title": 1, "route_choice": 4}},
+    {"frame": 90, "state": {"title": 1, "route_choice": 5}},
+    {"frame": 94, "state": {"title": 1, "route_choice": 6}},
+    {"frame": 98, "state": {"title": 1, "route_choice": 7}},
+    {"frame": 102, "state": {"title": 1, "route_choice": 0}},
+    {"frame": 150, "state": {"district_no": 1, "practice": 0, "players": 2, "difficulty": 2, "completed": 0, "album": 0}}
+  ]
+}

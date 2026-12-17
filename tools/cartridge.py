@@ -129,6 +129,8 @@ def check_campaign_probes(rom, bundle):
         end = "boss_height"
     if "signals" in bundle.payload:
         end = "front_owner"
+    if "scorecards" in bundle.payload:
+        end = "score_saved"
     require(symbols(rom)[-1] == FIELDS.index(end) + 1, "missing campaign telemetry")
 
 
@@ -221,16 +223,30 @@ def check_journey(progress, first, last, plan, stages):
     require(isinstance(clears, list) and isinstance(loads, list), "invalid campaign event counts")
     previous, total, album, players = first - 1, 0, 0, 1
     index = pos = 0
+    tour = plan.get("tour")
+    rush = challenge = False
+    duration = plan["load_frames"]
     # A defeat can send the player back to the title between districts.
     # Consume title choices separately from advances earned by a clear.
     for i in range(len(clears) + 1):
-        while pos < len(loads) and "selection" in loads[pos]:
+        # Selections and clears share one timeline. A terminal return to the
+        # title belongs *after* the last clear, even when it is the next load.
+        while (pos < len(loads) and "selection" in loads[pos] and
+               (i == len(clears) or loads[pos]["start"] < clears[i]["frame"])):
             selection = loads[pos]
-            end = selection["start"] + plan["load_frames"] - 1
             choice = selection["selection"]
+            rush = choice == "rush"
+            if choice in ("arcade", "rush", "title"):
+                require(tour and selection["destination"] == 1 and
+                        (choice == "title") == challenge, "invalid tour selection")
+                challenge = choice != "title"
+            else:
+                require(not challenge and choice in ("practice", "story"), "invalid title selection")
+            duration = plan["load_frames"] + (tour["rush_load_frames"] if rush else 0)
+            end = selection["start"] + duration - 1
             players = selection["players"]
             require("convoy" in stages[0]["game"].get("patrol", {}) and
-                    choice in ("practice", "story") and previous < selection["start"] and
+                    previous < selection["start"] and
                     selection.get("end") == end <= last and selection["district"] == index + 1 and
                     1 <= selection["destination"] <= len(stages) and players in (1, 2),
                     "invalid title selection")
@@ -245,19 +261,23 @@ def check_journey(progress, first, last, plan, stages):
         result = clears[i]
         if not index:
             total = album = 0
-        count = len(stages[index]["game"]["rescue"])
+        count = 0 if rush else len(stages[index]["game"]["rescue"])
         total += count
         require(previous < result["frame"] <= last and result["district"] == index + 1
                 and players <= result["players"] <= 2 and result["rescued"] == count
-                and result["total"] == total and result["album"] in (album, album | (1 << index)),
+                and result["total"] == total and result["album"] in ((0,) if rush else (album, album | (1 << index))),
                 "invalid campaign clear")
         players, album = result["players"], result["album"]
         if pos == len(loads):
             require(i == len(clears) - 1, "invalid campaign event counts")
             break
         load = loads[pos]
+        if challenge and index + 1 == len(stages):
+            require(load.get("selection") == "title", "challenge must return to title")
+            previous = result["frame"]
+            continue
         pos += 1
-        previous = load["start"] + plan["load_frames"] - 1
+        previous = load["start"] + duration - 1
         require("selection" not in load and result["frame"] < load["start"] <= last
                 and load["district"] == index + 1 and load["players"] == players,
                 "invalid campaign transition")
@@ -291,8 +311,11 @@ def emulator_summary(report, cases=None, stages=None):
         require(not state.get("audio_faults") and (silent or state["ticks"] < 16 or item["peak_pcm"] > 0),
                 f"{name}: missing or failed emulator audio")
         if report.get("package_version") == 2:
-            check_journey(mapping(item.get("journey"), f"{name}.journey"), first, last,
-                          report["campaign"], stages)
+            try:
+                check_journey(mapping(item.get("journey"), f"{name}.journey"), first, last,
+                              report["campaign"], stages)
+            except ValueError as exc:
+                raise ValueError(f"{name}: {exc}") from exc
         if "timing" in item:
             regions = mapping(item["timing"], f"{name}.timing").values()
             require(sum(region["updates"] for region in regions) == item["updates"]

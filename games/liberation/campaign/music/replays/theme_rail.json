@@ -1,0 +1,145 @@
+{
+  "frames": 350,
+  "p1": [
+    {
+      "frame": 90,
+      "buttons": [
+        "select"
+      ]
+    },
+    {
+      "frame": 92,
+      "buttons": []
+    },
+    {
+      "frame": 94,
+      "buttons": [
+        "select"
+      ]
+    },
+    {
+      "frame": 96,
+      "buttons": []
+    },
+    {
+      "frame": 98,
+      "buttons": [
+        "select"
+      ]
+    },
+    {
+      "frame": 100,
+      "buttons": []
+    },
+    {
+      "frame": 102,
+      "buttons": [
+        "select"
+      ]
+    },
+    {
+      "frame": 104,
+      "buttons": []
+    },
+    {
+      "frame": 106,
+      "buttons": [
+        "select"
+      ]
+    },
+    {
+      "frame": 108,
+      "buttons": []
+    },
+    {
+      "frame": 125,
+      "buttons": [
+        "start"
+      ]
+    },
+    {
+      "frame": 126,
+      "buttons": []
+    },
+    {
+      "frame": 218,
+      "buttons": [
+        "start"
+      ]
+    },
+    {
+      "frame": 219,
+      "buttons": []
+    },
+    {
+      "frame": 266,
+      "buttons": [
+        "start"
+      ]
+    },
+    {
+      "frame": 267,
+      "buttons": []
+    }
+  ],
+  "p2": [],
+  "checks": [
+    {
+      "frame": 173,
+      "state": {
+        "district_no": 5,
+        "score_cue": 1,
+        "paused": 0,
+        "audio_faults": 0,
+        "score_step": 2,
+        "score_phase": 4
+      }
+    },
+    {
+      "frame": 240,
+      "state": {
+        "district_no": 5,
+        "score_cue": 1,
+        "paused": 1,
+        "audio_faults": 0,
+        "score_step": 6,
+        "score_phase": 5
+      }
+    },
+    {
+      "frame": 341,
+      "state": {
+        "district_no": 5,
+        "score_cue": 1,
+        "paused": 0,
+        "audio_faults": 0,
+        "score_step": 13,
+        "score_phase": 3
+      }
+    }
+  ],
+  "pcm": [
+    {
+      "first": 151,
+      "last": 157,
+      "min_rms": 50,
+      "max_rms": 6000,
+      "tone": {
+        "midi": 71,
+        "min_rms": 400
+      }
+    },
+    {
+      "first": 232,
+      "last": 260,
+      "min_rms": 0,
+      "max_rms": 0
+    },
+    {
+      "first": 293,
+      "last": 344,
+      "min_rms": 40,
+      "max_rms": 6000
+    }
+  ]
+}

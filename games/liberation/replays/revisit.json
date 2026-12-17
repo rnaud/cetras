@@ -1,0 +1,42 @@
+{
+  "frames": 690,
+  "p1": [
+    {"frame":40,"buttons":["start","right","y"]},
+    {"frame":41,"buttons":["right","y"]},
+    {"frame":290,"buttons":["right","b"]},
+    {"frame":291,"buttons":["right","y"]},
+    {"frame":328,"buttons":["right","b"]},
+    {"frame":329,"buttons":["right"]},
+    {"frame":358,"buttons":[]},
+    {"frame":370,"buttons":["up","y"]},
+    {"frame":382,"buttons":["up"]},
+    {"frame":388,"buttons":[]},
+    {"frame":397,"buttons":["up"]},
+    {"frame":414,"buttons":["left"]},
+    {"frame":422,"buttons":["up"]},
+    {"frame":448,"buttons":[]},
+    {"frame":452,"buttons":["up"]},
+    {"frame":465,"buttons":[]},
+    {"frame":478,"buttons":["right"]},
+    {"frame":500,"buttons":["b","right"]},
+    {"frame":501,"buttons":["right"]},
+    {"frame":526,"buttons":[]},
+    {"frame":570,"buttons":["right"]},
+    {"frame":623,"buttons":[]}
+  ],
+  "p2": [
+    {"frame":470,"buttons":["start"]},
+    {"frame":471,"buttons":[]}
+  ],
+  "checks": [
+    {"frame":380,"state":{"door_hold":0}},
+    {"frame":387,"state":{"door_hold":5}},
+    {"frame":390,"state":{"door_hold":0}},
+    {"frame":413,"state":{"room":1,"players":1}},
+    {"frame":444,"state":{"room":0,"card":0,"x1":676,"door_hold":0}},
+    {"frame":468,"state":{"room":1,"players":1,"card":0}},
+    {"frame":475,"state":{"room":1,"players":2}},
+    {"frame":545,"state":{"card_player":1,"card":1,"room":1}},
+    {"frame":650,"state":{"room":0,"card":1,"players":2,"x1":676,"x2":696}}
+  ]
+}

@@ -1,6 +1,8 @@
 # Play the CETRAS cartridges
 
-[Download Libération](https://github.com/rnaud/cetras/releases/download/v0.3.0/liberation-paris-0.15.zip) · [Download the 11 demos](https://github.com/rnaud/cetras/releases/download/v0.3.0/cetras-demos-0.3.0.zip) · [Engine source](../README.md)
+[Explore the source and build the games](examples.md) · [Libération](../games/liberation/) · [Demo lab](../tools/lab/)
+
+[Download Libération](https://github.com/rnaud/cetras/releases/download/v0.3.1/liberation-paris-0.15.zip) · [Download the 11 demos](https://github.com/rnaud/cetras/releases/download/v0.3.1/cetras-demos-0.3.1.zip) · [Engine source](../README.md)
 
 Extract the ZIP and open any `.sfc` file in an SNES emulator. Use NTSC and a 4:3 display. The pictures below are emulator captures. Original-console verification is pending.
 

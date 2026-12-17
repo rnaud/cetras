@@ -315,6 +315,10 @@ def emit(d, game, blobs, pv, bundle=None):
         if "convoy" in game.get("patrol", {}):
             shutil.copyfile(ROOT / "engine/progress.h", d / "progress.h")
             header.append("#define HAS_PROGRESS 1")
+            if "scorecards" in blobs:
+                if pv:
+                    raise ValueError("tour modes require OpenSNES")
+                shutil.copyfile(ROOT / "engine/tour.h", d / "tour.h")
             from itertools import accumulate
             totals = accumulate(len(stage["rescue"]) for stage, _ in bundle.stages)
             header.append("const u16 checkpoint_totals[]={" + ",".join(map(str, totals)) + "};")

@@ -1,0 +1,32 @@
+{
+  "frames": 190,
+  "p1": [
+    {"frame":40,"buttons":["start"]},
+    {"frame":41,"buttons":[]},
+    {"frame":74,"buttons":["start"]},
+    {"frame":75,"buttons":[]},
+    {"frame":135,"buttons":["start"]},
+    {"frame":136,"buttons":[]},
+    {"frame":155,"buttons":["b"]},
+    {"frame":156,"buttons":[]}
+  ],
+  "p2": [],
+  "checks": [
+    {"frame":30,"state":{"audio":1,"score_cue":0,"audio_faults":0}},
+    {"frame":41,"state":{"score_cue":1,"score_step":0,"score_phase":1,"score_events":1,"score_mask":1,"sfx_pitch":0}},
+    {"frame":43,"state":{"score_events":3,"score_mask":3}},
+    {"frame":56,"state":{"score_step":1,"score_phase":1,"score_events":3,"score_mask":3}},
+    {"frame":57,"state":{"score_mask":1}},
+    {"frame":74,"state":{"score_step":2,"score_phase":4,"score_mask":3,"score_events":6}},
+    {"frame":75,"state":{"paused":1,"score_mask":0,"score_step":2,"score_phase":4}},
+    {"frame":135,"state":{"paused":1,"score_events":6,"score_phase":4}},
+    {"frame":136,"state":{"paused":0,"score_step":2,"score_phase":5}},
+    {"frame":147,"state":{"score_step":3,"score_phase":1,"score_events":7}},
+    {"frame":156,"state":{"sfx_pitch":3000,"grounded":0,"audio_faults":0}}
+  ],
+  "pcm": [
+    {"first":46,"last":70,"min_rms":1,"max_rms":32768},
+    {"first":90,"last":125,"min_rms":0,"max_rms":0},
+    {"first":149,"last":153,"min_rms":1,"max_rms":32768}
+  ]
+}

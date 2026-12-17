@@ -1,0 +1,17 @@
+{
+  "frames": 122,
+  "p1": [
+    {"frame":40,"buttons":["start","right"]},
+    {"frame":51,"buttons":["b"]},
+    {"frame":52,"buttons":[]},
+    {"frame":80,"buttons":["right"]},
+    {"frame":99,"buttons":["right","b"]},
+    {"frame":100,"buttons":["right"]}
+  ],
+  "p2": [],
+  "checks": [
+    {"frame":80,"state":{"x1":62,"y1":159,"grounded":1}},
+    {"frame":97,"state":{"x1":96,"grounded":0}},
+    {"frame":110,"state":{"y1":133,"grounded":0}}
+  ]
+}

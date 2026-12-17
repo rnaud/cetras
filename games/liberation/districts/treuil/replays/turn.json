@@ -1,0 +1,37 @@
+{
+  "frames": 2640,
+  "p1": [
+    {"frame":40,"buttons":["start","right","y"]},
+    {"frame":41,"buttons":["right","y"]},
+    {"frame":290,"buttons":["right","b"]},
+    {"frame":291,"buttons":["right","y"]},
+    {"frame":823,"buttons":["right","b","y"]},
+    {"frame":824,"buttons":["right","y"]},
+    {"frame":1171,"buttons":["right","b","y"]},
+    {"frame":1172,"buttons":["right","y"]},
+    {"frame":1215,"buttons":["y"]},
+    {"frame":1296,"buttons":["right","b","y"]},
+    {"frame":1297,"buttons":["right","y"]},
+    {"frame":2155,"buttons":["right","y","b"]},
+    {"frame":2156,"buttons":["right","y"]},
+    {"frame":2196,"buttons":["right","y","b"]},
+    {"frame":2197,"buttons":["right","y"]},
+    {"frame":2230,"buttons":["left","y"]},
+    {"frame":2399,"buttons":["right","y"]}
+  ],
+  "p2": [],
+  "checks": [
+    {"frame":1215,"state":{"x1":2390,"riders":1,"hoist_phase":23,"upper_hint":6}},
+    {"frame":2076,"state":{"x1":3950,"camera":3838,"horizon":160,"section":15}},
+    {"frame":2077,"state":{"x1":3952,"camera":3840,"horizon":160,"section":15}},
+    {"frame":2205,"state":{"x1":4208,"camera":4096,"horizon":171,"section":16}},
+    {"frame":2230,"state":{"x1":4258,"camera":4146,"horizon":173,"section":16,"rescue_mask":255}},
+    {"frame":2251,"state":{"x1":4216,"camera":4104,"horizon":171,"section":16,"rescue_mask":255}},
+    {"frame":2252,"state":{"x1":4214,"camera":4102,"horizon":171,"section":16,"rescue_mask":255}},
+    {"frame":2256,"state":{"x1":4206,"camera":4094,"horizon":170,"section":16,"rescue_mask":255}},
+    {"frame":2399,"state":{"x1":3920,"camera":3808,"horizon":159,"section":15,"rescue_mask":255}},
+    {"frame":2415,"state":{"x1":3952,"camera":3840,"horizon":160,"section":15,"rescue_mask":255}},
+    {"frame":2543,"state":{"x1":4208,"camera":4096,"horizon":171,"section":16,"rescue_mask":255}},
+    {"frame":2620,"state":{"x1":4362,"camera":4250,"horizon":177,"section":17,"rescue_mask":255}}
+  ]
+}

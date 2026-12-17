@@ -1,0 +1,293 @@
+{
+  "sections": {
+    "pages": [
+      {
+        "name": "EGOUTS",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "2",
+            "width": 22,
+            "bottom": 190,
+            "left": 169
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "CANAL",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [
+          [
+            119,
+            189,
+            161
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "decks",
+            "frame": "post",
+            "width": 9,
+            "bottom": 190,
+            "left": 150
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "LA FUITE",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "1",
+            "width": 19,
+            "bottom": 190,
+            "left": 89
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "LAMPES",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [
+          [
+            34,
+            112,
+            161
+          ],
+          [
+            139,
+            246,
+            132
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "2",
+            "width": 22,
+            "bottom": 190,
+            "left": 21
+          },
+          {
+            "atlas": "decks",
+            "frame": "post",
+            "width": 9,
+            "bottom": 190,
+            "left": 188
+          }
+        ],
+        "exit": "rescue"
+      },
+      {
+        "name": "SIPHON",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [
+          [
+            93,
+            163,
+            161
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "2",
+            "width": 22,
+            "bottom": 190,
+            "left": 225
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "ECLUSE",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [
+          [
+            65,
+            135,
+            161
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "4",
+            "width": 36,
+            "bottom": 190,
+            "left": 82
+          },
+          {
+            "atlas": "decks",
+            "frame": "post",
+            "width": 9,
+            "bottom": 190,
+            "left": 206
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "TUYAUX",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "1",
+            "width": 19,
+            "bottom": 190,
+            "left": 175
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "BASSIN",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "2",
+            "width": 22,
+            "bottom": 190,
+            "left": 47
+          },
+          {
+            "atlas": "outposts",
+            "frame": "5",
+            "left": 120,
+            "width": 56,
+            "bottom": 190
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "BRUME",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [
+          [
+            107,
+            177,
+            161
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "decks",
+            "frame": "post",
+            "width": 9,
+            "bottom": 190,
+            "left": 138
+          },
+          {
+            "atlas": "decks",
+            "frame": "post",
+            "width": 9,
+            "bottom": 190,
+            "left": 246
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "GALERIE",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "2",
+            "width": 22,
+            "bottom": 190,
+            "left": 125
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "LE PUITS",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [
+          [
+            0,
+            55,
+            161
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "6",
+            "width": 90,
+            "bottom": 190,
+            "left": 0
+          },
+          {
+            "atlas": "destr",
+            "frame": "4",
+            "width": 36,
+            "bottom": 190,
+            "left": 182
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "LES VANNES",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "decks",
+            "frame": "bridge",
+            "width": 100,
+            "bottom": 190,
+            "left": 44
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "LA CUVE",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [],
+        "exit": "rescue"
+      },
+      {
+        "name": "POMPERIE",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [],
+        "exit": "rescue"
+      }
+    ],
+    "upper_rescues": [
+      960
+    ]
+  }
+}

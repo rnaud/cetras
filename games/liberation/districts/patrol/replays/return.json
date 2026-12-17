@@ -1,0 +1,23 @@
+{
+  "frames": 530,
+  "p1": [
+    {"frame":100,"buttons":["start","right"]},
+    {"frame":101,"buttons":["right"]},
+    {"frame":229,"buttons":["y"]},
+    {"frame":230,"buttons":[]},
+    {"frame":259,"buttons":["left"]},
+    {"frame":314,"buttons":[]},
+    {"frame":399,"buttons":["right"]},
+    {"frame":459,"buttons":[]}
+  ],
+  "p2": [],
+  "checks": [
+    {"frame":229,"state":{"patrol_count":2,"state_a":1,"state_b":2}},
+    {"frame":230,"state":{"state_a":3}},
+    {"frame":253,"state":{"defeated":1,"patrol_y_a":224,"patrol_y_b":159}},
+    {"frame":315,"state":{"patrol_count":0,"patrol_y_a":224,"patrol_y_b":224}},
+    {"frame":399,"state":{"hearts":3,"hostile":0}},
+    {"frame":458,"state":{"patrol_count":1,"patrol_a":2,"state_a":2,"defeated":1}},
+    {"frame":479,"state":{"state_a":3,"hearts":3,"defeated":1}}
+  ]
+}

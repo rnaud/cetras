@@ -1,0 +1,32 @@
+{
+  "frames": 2240,
+  "p1": [
+    {"frame":40,"buttons":["start","right","y"]},
+    {"frame":41,"buttons":["right","y"]},
+    {"frame":898,"buttons":["right","y","b"]},
+    {"frame":899,"buttons":["right","y"]},
+    {"frame":964,"buttons":["right","y","b"]},
+    {"frame":965,"buttons":["right","y"]},
+    {"frame":1020,"buttons":["right","y","b"]},
+    {"frame":1021,"buttons":["right","y"]}
+  ],
+  "p2": [],
+  "checks": [
+    {"frame":50,"state":{"players":1,"x1":60}},
+    {"frame":364,"state":{"rescued":1,"x1":688}},
+    {"frame":724,"state":{"rescued":2,"x1":1408}},
+    {"frame":898,"state":{"x1":1756,"y1":191}},
+    {"frame":926,"state":{"x1":1812,"y1":159,"rescue_mask":7}},
+    {"frame":964,"state":{"x1":1888,"y1":159}},
+    {"frame":1000,"state":{"x1":1960,"y1":133}},
+    {"frame":1020,"state":{"x1":2000,"y1":133}},
+    {"frame":1063,"state":{"x1":2086,"y1":133}},
+    {"frame":1074,"state":{"x1":2108,"y1":133,"rescue_mask":15,"riders":0}},
+    {"frame":1130,"state":{"x1":2220,"y1":149,"hoist_y":149,"riders":1}},
+    {"frame":1245,"state":{"room":0,"card":0,"x1":2450}},
+    {"frame":1444,"state":{"rescued":5,"x1":2848}},
+    {"frame":1794,"state":{"rescue_mask":63,"x1":3548}},
+    {"frame":2185,"state":{"clear":0}},
+    {"frame":2186,"state":{"clear":1,"rescued":6,"card":0,"grade":2,"rescue_mask":63,"section":16,"camera":4096,"horizon":32,"x1":4332}}
+  ]
+}

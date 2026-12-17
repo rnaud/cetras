@@ -36,6 +36,10 @@ static void reset_wall(void);
 #if defined(HAS_CAMPAIGN) && defined(HAS_CONVOY)
 #ifdef SIGNALS_SIZE
 u16 front_kind;
+#endif
+#ifdef SCORECARDS_SIZE
+u16 telemetry[190];
+#elif defined(SIGNALS_SIZE)
 u16 telemetry[183];
 #elif defined(HAS_ASSAULT)
 u16 telemetry[167];
@@ -362,6 +366,9 @@ static void stage_actors(Actor *pair);
 
 #ifdef HAS_FINALE
 #include "finale.h"
+#ifdef SCORECARDS_SIZE
+#include "tour.h"
+#endif
 #endif
 
 #ifdef HAS_SCORE
@@ -879,6 +886,10 @@ static void encounter(void) {
             }
 #endif
             if (!--hearts) {
+#ifdef SCORECARDS_SIZE
+                if (run_mode)
+                    return;
+#endif
                 show_title();
                 return;
             }
@@ -978,13 +989,23 @@ static void results(void) {
         album |= 1u << stage_index;
     rescued_total += rescued;
 #ifdef HAS_PROGRESS
+#ifdef SCORECARDS_SIZE
+    if (run_mode)
+        tally_run(1);
+    else
+#endif
     if (!practice)
         checkpoint();
 #endif
 #endif
     grade = card ? 3 : 2;
     result_dirty = clear = 1;
-    hud = CLEARMAP_ADDR;
+#ifdef SCORECARDS_SIZE
+    if (run_mode)
+        result_dirty = 0;
+    else
+#endif
+        hud = CLEARMAP_ADDR;
     note(6144, 100);
 }
 
@@ -999,9 +1020,35 @@ static void step(void) {
     last = pad_keys[0];
     if (transition)
         return;
+#ifdef SCORECARDS_SIZE
+    if (score_dirty == 1) {
+        prepare_record();
+        return;
+    }
+    if (run_end) {
+        if (press & KEY_START) {
+            route_request = 5;
+            load_phase = 1;
+        }
+        return;
+    }
+#endif
     if (title) {
 #if defined(HAS_CAMPAIGN) && defined(HAS_CONVOY)
+#ifdef SCORECARDS_SIZE
+        if ((press & (KEY_DOWN | KEY_UP)) && !(press & KEY_START)) {
+            tour_choice = (tour_choice + ((press & KEY_DOWN) ? 1 : 2)) % 3;
+            route_choice = 0;
+            format_points(best[tour_choice], 10);
+            if (!route_dirty)
+                route_dirty = 1;
+            note(3700, 82);
+        }
+#endif
         if (press & KEY_SELECT) {
+#ifdef SCORECARDS_SIZE
+            tour_choice = 0;
+#endif
             if (++route_choice > TOTAL_DISTRICTS)
                 route_choice = 0;
             if (!route_dirty)
@@ -1019,6 +1066,9 @@ static void step(void) {
 #ifdef HAS_PROGRESS
             if ((pad_keys[0] & KEY_X) && saved_game) {
                 practice = 0;
+#ifdef SCORECARDS_SIZE
+                tour_choice = 0;
+#endif
                 route_request = 2;
                 resume_game = 1;
                 load_phase = 1;
@@ -1028,6 +1078,17 @@ static void step(void) {
             }
 #endif
 #ifdef HAS_CAMPAIGN
+#ifdef SCORECARDS_SIZE
+            if (tour_choice) {
+                run_mode = tour_choice;
+                tour_choice = run_end = score_saved = run_points = practice = 0;
+                route_request = 4;
+                load_phase = 1;
+                if (pad_keys[1] & KEY_START)
+                    active = 2;
+                return;
+            }
+#endif
             if (route_choice) {
                 practice = route_request = 1;
                 load_phase = 1;
@@ -1079,6 +1140,12 @@ static void step(void) {
         return;
     }
     if (clear) {
+#ifdef SCORECARDS_SIZE
+        if (run_mode && ++ending_delay == 156) {
+            load_phase = 1;
+            return;
+        }
+#endif
 #ifdef ENDCARDS_SIZE
         /* Keep Start responsive on every page, including the district tally. */
         if (!practice && completed == (1u << TOTAL_DISTRICTS) - 1 && ending_page < 2) {
@@ -1127,6 +1194,23 @@ static void step(void) {
 #endif
 #ifdef HAS_FINALE
     if (boss) {
+#ifdef SCORECARDS_SIZE
+        if (run_mode == BOSS_RUN) {
+            u16 key = (pad_keys[0] | (active == 2 ? pad_keys[1] : 0)) & KEY_X;
+            if (key && !blast_held && blasts && !immunity && boss >= BELL && boss <= BACK) {
+                blasts--;
+                shield_active = shield_dirty = 1;
+                immunity = 72;
+                struck = active == 2 && (pad_keys[1] & KEY_X) ? 1 : 0;
+                note(4400, 118);
+            }
+            if (shield_active && immunity <= 1) {
+                shield_active = 0;
+                shield_dirty = 1;
+            }
+            blast_held = key;
+        }
+#endif
         boss_step();
         if (boss == DONE)
             results();
@@ -1634,6 +1718,10 @@ static void render(void) {
         /* Health and cooldown belong to the team. The warm impact cue belongs
          * to one hero. Never blank either player's silhouette. */
         pal = !room && i == struck && immunity >= 69 ? 7 : i;
+#ifdef SCORECARDS_SIZE
+        if (shield_active)
+            pal = (immunity & 4) ? 7 : i;
+#endif
 #ifdef SIGNALS_SIZE
         if (front_kind)
             pal = i == front_hurt && front_invul > 80 ? 7 : i;
@@ -1683,6 +1771,10 @@ static void render(void) {
 #else
 #if defined(PV) || defined(HAS_WALLS)
     pose = room || title ? 0xffff : collected;
+#ifdef SCORECARDS_SIZE
+    if (run_mode == BOSS_RUN)
+        pose = dot_mask;
+#endif
     if (pose != dot_mask) {
         dot_mask = pose;
         for (i = 0; i < COUNT; i++)
@@ -2085,9 +2177,31 @@ static void commit_poses(void) {
 static void commit_scroll(void) {
     u16 next_label;
 #if defined(HAS_CAMPAIGN) && defined(HAS_CONVOY)
+#ifdef SCORECARDS_SIZE
+    if (score_dirty == 2) {
+        commit_record();
+        return;
+    }
+    if (shield_dirty) {
+        REG_VMAIN = 0x80;
+        REG_VMADDL = (HUDMAP_ADDR + 32 + 28) & 255;
+        REG_VMADDH = (HUDMAP_ADDR + 32 + 28) >> 8;
+        REG_VMDATAL = 48 + blasts;
+        REG_VMDATAH = 0x24;
+        REG_VMDATAL = shield_active ? 88 : 0;
+        REG_VMDATAH = 0x24;
+        shield_dirty = 0;
+    }
+#endif
     if (title && route_dirty) {
 #ifdef CHOICES_SIZE
-        dmaCopyVram(ct_choices + route_choice * 192, INTRO_ADDR + 9 * 32, 192);
+#ifdef SCORECARDS_SIZE
+        if (tour_choice) {
+            dmaCopyVram(ct_choices + (TOTAL_DISTRICTS + tour_choice) * 192, INTRO_ADDR + 9 * 32, 192);
+            display_points(INTRO_ADDR + 11*32 + 16, 5, 0x20);
+        } else
+#endif
+            dmaCopyVram(ct_choices + route_choice * 192, INTRO_ADDR + 9 * 32, 192);
         if (route_dirty == 2) {
             /* Only validated journal entries index the saved district,
              * difficulty and card masks. Album cells use the results font. */
@@ -2286,6 +2400,10 @@ int main(void) {
 #endif
 #else
     consoleInit();
+#ifdef SCORECARDS_SIZE
+    run_mode = tour_choice = run_end = score_dirty = shield_dirty = score_saved = run_points = 0;
+    read_records();
+#endif
 #ifdef HAS_PROGRESS
     read_progress();
 #endif
@@ -2351,8 +2469,20 @@ int main(void) {
 #endif
     while (1) {
 #ifdef HAS_CAMPAIGN
-        if (!load_phase)
+        if (!load_phase) {
             step();
+#ifdef SCORECARDS_SIZE
+            if (run_mode && !run_end && !clear && !load_phase &&
+                (!hearts || boss == RETRY
+#ifdef SIGNALS_SIZE
+                 || (front_kind && !front_lives)
+#endif
+                )) {
+                tally_run(0);
+                note(350, 118);
+            }
+#endif
+        }
         if (load_phase) {
             change_district();
             continue;

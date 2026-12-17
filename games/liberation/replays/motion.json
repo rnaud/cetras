@@ -1,0 +1,49 @@
+{
+  "frames": 250,
+  "p1": [
+    {"frame":40,"buttons":["start"]},
+    {"frame":41,"buttons":[]},
+    {"frame":105,"buttons":["right"]},
+    {"frame":125,"buttons":["left"]},
+    {"frame":143,"buttons":[]},
+    {"frame":151,"buttons":["b"]},
+    {"frame":152,"buttons":[]},
+    {"frame":206,"buttons":["right"]},
+    {"frame":226,"buttons":[]}
+  ],
+  "p2": [
+    {"frame":40,"buttons":["start","right"]},
+    {"frame":41,"buttons":["right"]},
+    {"frame":58,"buttons":[]},
+    {"frame":151,"buttons":["b"]},
+    {"frame":152,"buttons":[]}
+  ],
+  "checks": [
+    {"frame":44,"state":{"players":2,"x1":40}},
+    {"frame":58,"state":{"frame1":13,"sprite_dma":768}},
+    {"frame":76,"state":{"frame1":14,"frame2":13,"sprite_dma":1280}},
+    {"frame":79,"state":{"frame1":14}},
+    {"frame":80,"state":{"frame1":13,"sprite_dma":640}},
+    {"frame":94,"state":{"frame2":14}},
+    {"frame":99,"state":{"frame2":14}},
+    {"frame":100,"state":{"frame2":13}},
+    {"frame":106,"state":{"x1":42,"frame1":1}},
+    {"frame":107,"state":{"obj_tile1":4,"obj_flip1":0}},
+    {"frame":124,"state":{"x1":78}},
+    {"frame":127,"state":{"obj_flip1":1}},
+    {"frame":145,"state":{"x1":44,"y1":191}},
+    {"frame":145,"state":{"frame1":0}},
+    {"frame":152,"state":{"frame1":9,"frame2":9}},
+    {"frame":153,"state":{"obj_size1":32,"obj_size2":32,"obj_top1":147,"obj_top2":147}},
+    {"frame":174,"state":{"frame1":10,"frame2":10}},
+    {"frame":180,"state":{"frame1":11,"frame2":11,"sprite_dma":1280}},
+    {"frame":181,"state":{"obj_tile1":192,"obj_tile2":388}},
+    {"frame":190,"state":{"frame1":11,"frame2":11}},
+    {"frame":194,"state":{"y1":191,"y2":191,"frame1":15,"frame2":15,"sprite_dma":1280}},
+    {"frame":195,"state":{"obj_tile1":192,"obj_tile2":388,"obj_y1":159,"obj_y2":159,"obj_top1":151,"obj_top2":151,"sprite_dma":0}},
+    {"frame":197,"state":{"frame1":15,"frame2":15}},
+    {"frame":198,"state":{"frame1":0,"frame2":0}},
+    {"frame":199,"state":{"obj_tile1":0,"obj_tile2":196}},
+    {"frame":210,"state":{"players":2,"grounded":1,"y2":191}}
+  ]
+}

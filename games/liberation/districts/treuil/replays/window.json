@@ -1,0 +1,33 @@
+{
+  "frames": 1540,
+  "p1": [
+    {"frame":40,"buttons":["start","right","y"]},
+    {"frame":41,"buttons":["right","y"]},
+    {"frame":290,"buttons":["right","b"]},
+    {"frame":291,"buttons":["right","y"]},
+    {"frame":823,"buttons":["right","b","y"]},
+    {"frame":824,"buttons":["right","y"]},
+    {"frame":1210,"buttons":["y"]},
+    {"frame":1223,"buttons":["b","y"]},
+    {"frame":1224,"buttons":["y"]},
+    {"frame":1342,"buttons":["b","y"]},
+    {"frame":1343,"buttons":["y"]},
+    {"frame":1488,"buttons":["right","b","y"]},
+    {"frame":1489,"buttons":["right","y"]}
+  ],
+  "p2": [],
+  "checks": [
+    {"frame":1210,"state":{"x1":2380,"y1":191,"boardable":1}},
+    {"frame":1222,"state":{"hoist_phase":30,"boardable":1}},
+    {"frame":1223,"state":{"hoist_phase":31,"boardable":0}},
+    {"frame":1244,"state":{"grounded":0,"riders":0}},
+    {"frame":1266,"state":{"grounded":1,"y1":191,"riders":0}},
+    {"frame":1341,"state":{"hoist_phase":149,"boardable":0}},
+    {"frame":1342,"state":{"hoist_phase":150,"boardable":1}},
+    {"frame":1366,"state":{"y1":156,"riders":0}},
+    {"frame":1367,"state":{"grounded":1,"y1":157,"riders":1}},
+    {"frame":1384,"state":{"y1":166,"hoist_phase":0,"riders":1}},
+    {"frame":1488,"state":{"y1":134,"grounded":1}},
+    {"frame":1530,"state":{"x1":2464,"y1":128,"rescue_mask":63}}
+  ]
+}

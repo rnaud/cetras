@@ -1,12 +1,12 @@
-# CETRAS Creator Kit 0.3.0
+# CETRAS Creator Kit 0.3.1
 
-The public preview includes the engine and three editable starter projects. No API key or paid service is needed. Download games separately from the [release page](https://github.com/rnaud/cetras/releases/tag/v0.3.0).
+The public preview includes the engine and three editable starter projects. No API key or paid service is needed. Download games separately from the [release page](https://github.com/rnaud/cetras/releases/tag/v0.3.1).
 
 ## Install
 
 Use a directory without spaces, CPython 3.9–3.12 with pip, GNU Make and a host C preprocessor. The download step also needs curl. On Apple Silicon use the Xcode command line tools. The Linux target is x86-64 with glibc. Native Windows and Intel macOS are not installer targets.
 
-Extract the archive with unzip. Run commands inside the extracted cetras-0.3.0 directory. The default cache is .cache inside the kit. Set DEV_BUILD to an absolute writable path without spaces to change it. Set DEV_REVIEW for large captures.
+Extract the archive with unzip. Run commands inside the extracted cetras-0.3.1 directory. The default cache is .cache inside the kit. Set DEV_BUILD to an absolute writable path without spaces to change it. Set DEV_REVIEW for large captures.
 
 ```sh
 ./tools/setup --video
@@ -36,11 +36,11 @@ A failed download or install leaves the active profile in place. If a download i
 
 Point an agent at [the bundled CETRAS skill](../skills/cetras/SKILL.md). It works from the extracted folder. Nothing installs into a global skills directory. Run `./cetras capabilities` for the available commands, schemas and templates, or add `--describe replay --project games/first` for the argument contract and local replay names. Options require their full spelling. A failed command returns nonzero and includes an `issue.code` in its JSON response. Preserve the original response for the detailed evidence.
 
-For projects with a linked street patrol campaign, `repair-sprites CASE ... --project DIR --patch PLAN` measures the sprite budget on each frame and tests an alternate road vehicle layer if the sampled overloads can be resolved. The kit supplies this compiler feature. The production game and campaign recordings remain separate. No starter requires a campaign.
+For projects with a linked street patrol campaign, `repair-sprites CASE ... --project DIR --patch PLAN` measures the sprite budget on each frame and tests an alternate road vehicle layer if the sampled overloads can be resolved. The kit supplies this compiler feature. The [example guide](examples.md) covers Libération and the playable demos. No starter requires a campaign.
 
 ## Create and change a game
 
-Use --template scene for the two-player Relay action game, circuit for the lamp puzzle, or native for Volt Vault with a project-owned C loop and assembly. Always pass --project when editing. In the kit, new defaults to scene and the default inspection project is the bundled Circuit example. The full development repository also contains the street starter and graphics lab.
+Use --template scene for the two-player Relay action game, circuit for the lamp puzzle, or native for Volt Vault with a project-owned C loop and assembly. Always pass --project when editing. In the kit, new defaults to scene and the default inspection project is the bundled Circuit example. Use `./cetras demos list` to browse the graphics lab and `./tools/build-examples --list` to see all twelve release recipes.
 
 ```sh
 ./cetras schema scene

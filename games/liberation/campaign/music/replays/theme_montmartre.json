@@ -1,0 +1,105 @@
+{
+  "frames": 350,
+  "p1": [
+    {
+      "frame": 90,
+      "buttons": [
+        "select"
+      ]
+    },
+    {
+      "frame": 92,
+      "buttons": []
+    },
+    {
+      "frame": 125,
+      "buttons": [
+        "start"
+      ]
+    },
+    {
+      "frame": 126,
+      "buttons": []
+    },
+    {
+      "frame": 218,
+      "buttons": [
+        "start"
+      ]
+    },
+    {
+      "frame": 219,
+      "buttons": []
+    },
+    {
+      "frame": 266,
+      "buttons": [
+        "start"
+      ]
+    },
+    {
+      "frame": 267,
+      "buttons": []
+    }
+  ],
+  "p2": [],
+  "checks": [
+    {
+      "frame": 173,
+      "state": {
+        "district_no": 1,
+        "score_cue": 1,
+        "paused": 0,
+        "audio_faults": 0,
+        "score_step": 1,
+        "score_phase": 11
+      }
+    },
+    {
+      "frame": 240,
+      "state": {
+        "district_no": 1,
+        "score_cue": 1,
+        "paused": 1,
+        "audio_faults": 0,
+        "score_step": 4,
+        "score_phase": 11
+      }
+    },
+    {
+      "frame": 341,
+      "state": {
+        "district_no": 1,
+        "score_cue": 1,
+        "paused": 0,
+        "audio_faults": 0,
+        "score_step": 9,
+        "score_phase": 11
+      }
+    }
+  ],
+  "pcm": [
+    {
+      "first": 151,
+      "last": 157,
+      "min_rms": 50,
+      "max_rms": 6000,
+      "tone": {
+        "midi": 76,
+        "min_rms": 400
+      }
+    },
+    {
+      "first": 232,
+      "last": 260,
+      "min_rms": 0,
+      "max_rms": 0
+    },
+    {
+      "first": 293,
+      "last": 344,
+      "min_rms": 40,
+      "max_rms": 6000
+    }
+  ]
+}

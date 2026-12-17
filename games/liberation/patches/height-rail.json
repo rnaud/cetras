@@ -1,0 +1,260 @@
+{
+  "sections": {
+    "pages": [
+      {
+        "name": "ARRIVEE",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [],
+        "exit": "open"
+      },
+      {
+        "name": "FRET",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "4",
+            "width": 36,
+            "bottom": 190,
+            "left": 106
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "BAGAGES",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [
+          [
+            193,
+            255,
+            161
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "4",
+            "width": 48,
+            "bottom": 190,
+            "left": 204
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "LES VOIES",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "1",
+            "width": 19,
+            "bottom": 190,
+            "left": 123
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "SIGNAUX",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [
+          [
+            98,
+            218,
+            159
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "decks",
+            "frame": "bridge",
+            "width": 100,
+            "bottom": 190,
+            "left": 106
+          }
+        ],
+        "exit": "rescue"
+      },
+      {
+        "name": "VERROU",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [
+          [
+            121,
+            191,
+            161
+          ]
+        ],
+        "scenery": [],
+        "exit": "open"
+      },
+      {
+        "name": "LE DEPOT",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "setpieces",
+            "frame": "traffic6",
+            "width": 80,
+            "bottom": 190,
+            "left": 0
+          },
+          {
+            "atlas": "destr",
+            "frame": "1",
+            "width": 19,
+            "bottom": 190,
+            "left": 215
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "TRIAGE",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [],
+        "exit": "open"
+      },
+      {
+        "name": "HANGAR",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [
+          [
+            0,
+            57,
+            161
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "4",
+            "width": 36,
+            "bottom": 190,
+            "left": 4
+          },
+          {
+            "atlas": "outposts",
+            "frame": "4",
+            "left": 104,
+            "width": 56,
+            "bottom": 190
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "LA HALLE",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "decks",
+            "frame": "bridge",
+            "width": 100,
+            "bottom": 190,
+            "left": 126
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "QUAI EST",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [
+          [
+            85,
+            155,
+            161
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "4",
+            "width": 36,
+            "bottom": 190,
+            "left": 102
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "VAPEUR",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "1",
+            "width": 19,
+            "bottom": 190,
+            "left": 35
+          },
+          {
+            "atlas": "props",
+            "frame": "6",
+            "width": 90,
+            "bottom": 190,
+            "left": 166
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "AIGUILLAGE",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "4",
+            "width": 36,
+            "bottom": 190,
+            "left": 170
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "LES RAILS",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [],
+        "exit": "rescue"
+      },
+      {
+        "name": "EXPRESS",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [],
+        "exit": "rescue"
+      }
+    ],
+    "upper_rescues": [
+      1180
+    ]
+  }
+}

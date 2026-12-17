@@ -1,0 +1,487 @@
+{
+  "district": "SOUS PARIS",
+  "distance": 3584,
+  "rescue": [
+    710,
+    960,
+    1490,
+    2298,
+    2690
+  ],
+  "postcard": 1152,
+  "art": {
+    "sky": "vault",
+    "sky_crop": [
+      0,
+      0,
+      624,
+      120
+    ],
+    "street": "vault",
+    "street_crop": [
+      0,
+      109,
+      624,
+      121
+    ],
+    "street_repeat": "panorama",
+    "ground": "wharf",
+    "street_bands": null,
+    "passing_frame": null,
+    "passing_rise": null,
+    "car": "traction"
+  },
+  "facade_tint": {
+    "rgb": "13353e",
+    "percent": 24
+  },
+  "vehicle": {
+    "start": 280
+  },
+  "patrol": {
+    "convoy": {
+      "version": 1,
+      "atlas": "truck",
+      "trucks": [],
+      "outpost": {
+        "x": 1940,
+        "top": 143
+      },
+      "finale": "pump",
+      "rides": [
+        {
+          "source": 2,
+          "at": 0,
+          "x": 280,
+          "model": "moto"
+        }
+      ],
+      "rewards": [
+        "heavy",
+        "medal",
+        "shotgun",
+        "bombs",
+        "rocket"
+      ]
+    },
+    "posts": [
+      {
+        "source": 1,
+        "x": 410,
+        "idle": "watch",
+        "perch": 161
+      },
+      {
+        "source": 3,
+        "x": 565,
+        "idle": "watch",
+        "entry": {
+          "camera": 319,
+          "start": 601,
+          "delay": 0
+        }
+      },
+      {
+        "source": 5,
+        "x": 820,
+        "idle": "argue",
+        "partner": 1
+      },
+      {
+        "source": 6,
+        "x": 874,
+        "idle": "argue",
+        "partner": -1
+      },
+      {
+        "source": 8,
+        "x": 1230,
+        "idle": "watch",
+        "role": "thrower"
+      },
+      {
+        "source": 9,
+        "x": 1380,
+        "idle": "watch",
+        "perch": 161
+      },
+      {
+        "source": 11,
+        "x": 1590,
+        "idle": "watch",
+        "role": "officer"
+      },
+      {
+        "source": 12,
+        "x": 1740,
+        "idle": "watch"
+      },
+      {
+        "source": 13,
+        "x": 1800,
+        "idle": "watch",
+        "entry": {
+          "camera": 1554,
+          "start": 1836,
+          "delay": 0
+        }
+      },
+      {
+        "source": 15,
+        "x": 2190,
+        "idle": "watch",
+        "perch": 161
+      },
+      {
+        "source": 17,
+        "x": 2440,
+        "idle": "watch",
+        "role": "thrower",
+        "entry": {
+          "camera": 2194,
+          "start": 2476,
+          "delay": 0
+        }
+      },
+      {
+        "source": 18,
+        "x": 2580,
+        "idle": "watch",
+        "perch": 161
+      },
+      {
+        "source": 20,
+        "x": 2620,
+        "idle": "watch",
+        "role": "officer"
+      },
+      {
+        "source": 21,
+        "x": 2640,
+        "idle": "watch",
+        "role": "thrower"
+      }
+    ],
+    "ride": null,
+    "lookahead": null,
+    "barriers": {
+      "atlas": "props",
+      "posts": [
+        {
+          "source": 14,
+          "at": 1570,
+          "x": 2040
+        }
+      ]
+    },
+    "sidecar": null,
+    "spread": {
+      "source": 10,
+      "at": 1020,
+      "x": 1490,
+      "items": "items2"
+    },
+    "specials": {
+      "heavy_at": 710
+    }
+  },
+  "sections": {
+    "room": {
+      "name": "LA CITERNE",
+      "background": "room5",
+      "card": {
+        "frame": "postcards5"
+      }
+    },
+    "pages": [
+      {
+        "name": "EGOUTS",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "2",
+            "width": 22,
+            "bottom": 190,
+            "left": 169
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "CANAL",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [
+          [
+            119,
+            189,
+            161
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "decks",
+            "frame": "post",
+            "width": 9,
+            "bottom": 190,
+            "left": 150
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "LA FUITE",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "1",
+            "width": 19,
+            "bottom": 190,
+            "left": 89
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "LAMPES",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "2",
+            "width": 22,
+            "bottom": 190,
+            "left": 21
+          },
+          {
+            "atlas": "decks",
+            "frame": "post",
+            "width": 9,
+            "bottom": 190,
+            "left": 188
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "SIPHON",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [
+          [
+            93,
+            163,
+            161
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "2",
+            "width": 22,
+            "bottom": 190,
+            "left": 225
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "ECLUSE",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [
+          [
+            65,
+            135,
+            161
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "4",
+            "width": 36,
+            "bottom": 190,
+            "left": 82
+          },
+          {
+            "atlas": "decks",
+            "frame": "post",
+            "width": 9,
+            "bottom": 190,
+            "left": 206
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "TUYAUX",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "1",
+            "width": 19,
+            "bottom": 190,
+            "left": 175
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "BASSIN",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "2",
+            "width": 22,
+            "bottom": 190,
+            "left": 47
+          },
+          {
+            "atlas": "outposts",
+            "frame": "5",
+            "left": 120,
+            "width": 56,
+            "bottom": 190
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "BRUME",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [
+          [
+            107,
+            177,
+            161
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "decks",
+            "frame": "post",
+            "width": 9,
+            "bottom": 190,
+            "left": 138
+          },
+          {
+            "atlas": "decks",
+            "frame": "post",
+            "width": 9,
+            "bottom": 190,
+            "left": 246
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "GALERIE",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "2",
+            "width": 22,
+            "bottom": 190,
+            "left": 125
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "LE PUITS",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [
+          [
+            0,
+            55,
+            161
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "6",
+            "width": 90,
+            "bottom": 190,
+            "left": 0
+          },
+          {
+            "atlas": "destr",
+            "frame": "4",
+            "width": 36,
+            "bottom": 190,
+            "left": 182
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "LES VANNES",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "decks",
+            "frame": "bridge",
+            "width": 100,
+            "bottom": 190,
+            "left": 44
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "LA CUVE",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [],
+        "exit": "rescue"
+      },
+      {
+        "name": "POMPERIE",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [],
+        "exit": "rescue"
+      }
+    ],
+    "upper_rescues": []
+  },
+  "finale": {
+    "name": "POMPE NOIRE",
+    "atlas": "setpieces",
+    "poses": [
+      "machines2",
+      "machines2",
+      "machines3",
+      "machines5"
+    ],
+    "hp": 156,
+    "bell": 62,
+    "stall": 68,
+    "reverse": 110
+  }
+}

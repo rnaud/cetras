@@ -1,0 +1,465 @@
+{
+  "district": "CHAMP DE MARS",
+  "distance": 3840,
+  "rescue": [
+    620,
+    1120,
+    1750,
+    2400,
+    2950
+  ],
+  "postcard": 1912,
+  "art": {
+    "sky": "tour",
+    "sky_crop": [
+      0,
+      0,
+      624,
+      120
+    ],
+    "street": "tour",
+    "street_crop": [
+      0,
+      109,
+      624,
+      121
+    ],
+    "street_repeat": "panorama",
+    "ground": "ground2",
+    "street_bands": null,
+    "passing_frame": null,
+    "passing_rise": null,
+    "car": "traction"
+  },
+  "facade_tint": {
+    "rgb": "684334",
+    "percent": 24
+  },
+  "vehicle": {
+    "start": 1422
+  },
+  "patrol": {
+    "convoy": {
+      "version": 1,
+      "atlas": "truck",
+      "trucks": [
+        {
+          "source": 12,
+          "at": 1540,
+          "troops": 3
+        }
+      ],
+      "outpost": {
+        "x": 1370,
+        "top": 141
+      },
+      "finale": "walker",
+      "rides": [
+        {
+          "source": 8,
+          "at": 963,
+          "x": 1422,
+          "model": "wing"
+        }
+      ],
+      "rewards": [
+        "heavy",
+        "rocket",
+        "bombs",
+        "medal",
+        "heavy"
+      ]
+    },
+    "posts": [
+      {
+        "source": 1,
+        "x": 485,
+        "idle": "argue",
+        "partner": 1
+      },
+      {
+        "source": 2,
+        "x": 539,
+        "idle": "argue",
+        "partner": -1
+      },
+      {
+        "source": 4,
+        "x": 725,
+        "idle": "watch",
+        "entry": {
+          "camera": 479,
+          "start": 761,
+          "delay": 0
+        }
+      },
+      {
+        "source": 7,
+        "x": 1380,
+        "idle": "watch",
+        "role": "thrower"
+      },
+      {
+        "source": 9,
+        "x": 1480,
+        "idle": "watch",
+        "role": "officer"
+      },
+      {
+        "source": 10,
+        "x": 1610,
+        "idle": "watch",
+        "perch": 161
+      },
+      {
+        "source": 13,
+        "x": 2100,
+        "idle": "watch",
+        "entry": {
+          "camera": 1854,
+          "start": 2136,
+          "delay": 0
+        }
+      },
+      {
+        "source": 14,
+        "x": 2270,
+        "idle": "watch",
+        "perch": 161
+      },
+      {
+        "source": 16,
+        "x": 2630,
+        "idle": "watch",
+        "perch": 161
+      },
+      {
+        "source": 17,
+        "x": 2710,
+        "idle": "watch"
+      },
+      {
+        "source": 18,
+        "x": 2810,
+        "idle": "watch",
+        "role": "officer"
+      }
+    ],
+    "ride": null,
+    "lookahead": null,
+    "barriers": null,
+    "sidecar": {
+      "source": 5,
+      "at": 490,
+      "x": 0,
+      "camera": 714,
+      "atlas": "sidecar",
+      "followups": null
+    },
+    "spread": null,
+    "specials": {
+      "heavy_at": 620
+    }
+  },
+  "sections": {
+    "room": {
+      "name": "LA RADIO",
+      "background": "room6",
+      "card": {
+        "frame": "postcards6"
+      }
+    },
+    "pages": [
+      {
+        "name": "LE PARC",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "2",
+            "width": 22,
+            "bottom": 190,
+            "left": 99
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "ALLEE",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "setpieces",
+            "frame": "traffic6",
+            "width": 80,
+            "bottom": 190,
+            "left": 124
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "GRILLES",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "0",
+            "width": 106,
+            "bottom": 190,
+            "left": 115
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "MARRONNIERS",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "1",
+            "width": 19,
+            "bottom": 190,
+            "left": 3
+          },
+          {
+            "atlas": "props",
+            "frame": "2",
+            "width": 22,
+            "bottom": 190,
+            "left": 161
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "TOUR EIFFEL",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "3",
+            "width": 39,
+            "bottom": 190,
+            "left": 77
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "PARVIS",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "2",
+            "width": 22,
+            "bottom": 190,
+            "left": 229
+          },
+          {
+            "atlas": "outposts",
+            "frame": "6",
+            "left": 62,
+            "width": 56,
+            "bottom": 190
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "PELOUSE",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [
+          [
+            39,
+            109,
+            161
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "6",
+            "width": 90,
+            "bottom": 190,
+            "left": 29
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "LE POSTE",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [
+          [
+            85,
+            155,
+            161
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "0",
+            "width": 106,
+            "bottom": 190,
+            "left": 0
+          },
+          {
+            "atlas": "destr",
+            "frame": "1",
+            "width": 19,
+            "bottom": 190,
+            "left": 119
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "PILIERS",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [
+          [
+            187,
+            255,
+            161
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "2",
+            "width": 22,
+            "bottom": 190,
+            "left": 61
+          },
+          {
+            "atlas": "destr",
+            "frame": "3",
+            "width": 74,
+            "bottom": 190,
+            "left": 182
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "ESPLANADE",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "decks",
+            "frame": "bridge",
+            "width": 100,
+            "bottom": 190,
+            "left": 46
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "LES ARCS",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [
+          [
+            35,
+            105,
+            161
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "4",
+            "width": 36,
+            "bottom": 190,
+            "left": 52
+          },
+          {
+            "atlas": "destr",
+            "frame": "1",
+            "width": 19,
+            "bottom": 190,
+            "left": 201
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "LES FERS",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "2",
+            "width": 22,
+            "bottom": 190,
+            "left": 103
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "LE PIED",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [],
+        "exit": "open"
+      },
+      {
+        "name": "SOMMET",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [],
+        "exit": "rescue"
+      },
+      {
+        "name": "LIBERATION",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [],
+        "exit": "rescue"
+      }
+    ],
+    "upper_rescues": []
+  },
+  "finale": {
+    "name": "LE LEVIATHAN",
+    "atlas": "city",
+    "poses": [
+      "leviathan0",
+      "leviathan1",
+      "leviathan2",
+      "leviathan3"
+    ],
+    "hp": 235,
+    "bell": 47,
+    "stall": 53,
+    "reverse": 74
+  }
+}

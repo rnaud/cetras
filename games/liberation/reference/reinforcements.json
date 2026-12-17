@@ -1,0 +1,517 @@
+{
+  "version": 1,
+  "revision": "776f0cd2b5bbc4290eb2ec95756ad4e992d2e59a",
+  "districts": {
+    "montmartre": {
+      "trucks": [
+        {
+          "event": 19,
+          "at": 1650,
+          "start": 2230,
+          "stop": 2020,
+          "stopUpdate": 132,
+          "arrivals": [
+            {
+              "update": 152,
+              "age": 20,
+              "offset": 80,
+              "targetOffset": -138,
+              "nade": false
+            },
+            {
+              "update": 192,
+              "age": 60,
+              "offset": 80,
+              "targetOffset": -164,
+              "nade": true
+            },
+            {
+              "update": 232,
+              "age": 100,
+              "offset": 80,
+              "targetOffset": -190,
+              "nade": false
+            }
+          ]
+        },
+        {
+          "event": 32,
+          "at": 2950,
+          "start": 3530,
+          "stop": 3320,
+          "stopUpdate": 132,
+          "arrivals": [
+            {
+              "update": 152,
+              "age": 20,
+              "offset": 80,
+              "targetOffset": -138,
+              "nade": false
+            },
+            {
+              "update": 192,
+              "age": 60,
+              "offset": 80,
+              "targetOffset": -164,
+              "nade": true
+            },
+            {
+              "update": 232,
+              "age": 100,
+              "offset": 80,
+              "targetOffset": -190,
+              "nade": false
+            }
+          ]
+        }
+      ],
+      "outpost": {
+        "x": 2225,
+        "top": 140,
+        "triggers": {
+          "STORY": [
+            {
+              "age": 46,
+              "perch": false,
+              "targetOffset": -58,
+              "nade": true
+            }
+          ],
+          "RESISTANCE": [
+            {
+              "age": 18,
+              "perch": true,
+              "targetOffset": 0,
+              "nade": false
+            },
+            {
+              "age": 46,
+              "perch": false,
+              "targetOffset": -58,
+              "nade": true
+            }
+          ],
+          "VETERAN": [
+            {
+              "age": 18,
+              "perch": true,
+              "targetOffset": 0,
+              "nade": false
+            },
+            {
+              "age": 46,
+              "perch": false,
+              "targetOffset": -58,
+              "nade": true
+            },
+            {
+              "age": 104,
+              "perch": false,
+              "targetOffset": -58,
+              "nade": true
+            }
+          ]
+        }
+      }
+    },
+    "metro": {
+      "trucks": [],
+      "outpost": {
+        "x": 1765,
+        "top": 141,
+        "triggers": {
+          "STORY": [
+            {
+              "age": 46,
+              "perch": false,
+              "targetOffset": -58,
+              "nade": true
+            }
+          ],
+          "RESISTANCE": [
+            {
+              "age": 18,
+              "perch": true,
+              "targetOffset": 0,
+              "nade": false
+            },
+            {
+              "age": 46,
+              "perch": false,
+              "targetOffset": -58,
+              "nade": true
+            }
+          ],
+          "VETERAN": [
+            {
+              "age": 18,
+              "perch": true,
+              "targetOffset": 0,
+              "nade": false
+            },
+            {
+              "age": 46,
+              "perch": false,
+              "targetOffset": -58,
+              "nade": true
+            },
+            {
+              "age": 104,
+              "perch": false,
+              "targetOffset": -58,
+              "nade": true
+            }
+          ]
+        }
+      }
+    },
+    "seine": {
+      "trucks": [
+        {
+          "event": 14,
+          "at": 1200,
+          "start": 1780,
+          "stop": 1570,
+          "stopUpdate": 132,
+          "arrivals": [
+            {
+              "update": 152,
+              "age": 20,
+              "offset": 80,
+              "targetOffset": -138,
+              "nade": false
+            },
+            {
+              "update": 192,
+              "age": 60,
+              "offset": 80,
+              "targetOffset": -164,
+              "nade": true
+            },
+            {
+              "update": 232,
+              "age": 100,
+              "offset": 80,
+              "targetOffset": -190,
+              "nade": false
+            }
+          ]
+        }
+      ],
+      "outpost": {
+        "x": 3550,
+        "top": 146,
+        "triggers": {
+          "STORY": [
+            {
+              "age": 46,
+              "perch": false,
+              "targetOffset": -58,
+              "nade": true
+            }
+          ],
+          "RESISTANCE": [
+            {
+              "age": 18,
+              "perch": true,
+              "targetOffset": 0,
+              "nade": false
+            },
+            {
+              "age": 46,
+              "perch": false,
+              "targetOffset": -58,
+              "nade": true
+            }
+          ],
+          "VETERAN": [
+            {
+              "age": 18,
+              "perch": true,
+              "targetOffset": 0,
+              "nade": false
+            },
+            {
+              "age": 46,
+              "perch": false,
+              "targetOffset": -58,
+              "nade": true
+            },
+            {
+              "age": 104,
+              "perch": false,
+              "targetOffset": -58,
+              "nade": true
+            }
+          ]
+        }
+      }
+    },
+    "roofs": {
+      "trucks": [],
+      "outpost": {
+        "x": 1172,
+        "top": 143,
+        "triggers": {
+          "STORY": [
+            {
+              "age": 46,
+              "perch": false,
+              "targetOffset": -58,
+              "nade": true
+            }
+          ],
+          "RESISTANCE": [
+            {
+              "age": 18,
+              "perch": true,
+              "targetOffset": 0,
+              "nade": false
+            },
+            {
+              "age": 46,
+              "perch": false,
+              "targetOffset": -58,
+              "nade": true
+            }
+          ],
+          "VETERAN": [
+            {
+              "age": 18,
+              "perch": true,
+              "targetOffset": 0,
+              "nade": false
+            },
+            {
+              "age": 46,
+              "perch": false,
+              "targetOffset": -58,
+              "nade": true
+            },
+            {
+              "age": 104,
+              "perch": false,
+              "targetOffset": -58,
+              "nade": true
+            }
+          ]
+        }
+      }
+    },
+    "rail": {
+      "trucks": [
+        {
+          "event": 15,
+          "at": 1630,
+          "start": 2210,
+          "stop": 2000,
+          "stopUpdate": 132,
+          "arrivals": [
+            {
+              "update": 152,
+              "age": 20,
+              "offset": 80,
+              "targetOffset": -138,
+              "nade": false
+            },
+            {
+              "update": 192,
+              "age": 60,
+              "offset": 80,
+              "targetOffset": -164,
+              "nade": true
+            },
+            {
+              "update": 232,
+              "age": 100,
+              "offset": 80,
+              "targetOffset": -190,
+              "nade": false
+            }
+          ]
+        }
+      ],
+      "outpost": {
+        "x": 2180,
+        "top": 142,
+        "triggers": {
+          "STORY": [
+            {
+              "age": 46,
+              "perch": false,
+              "targetOffset": -58,
+              "nade": true
+            }
+          ],
+          "RESISTANCE": [
+            {
+              "age": 18,
+              "perch": true,
+              "targetOffset": 0,
+              "nade": false
+            },
+            {
+              "age": 46,
+              "perch": false,
+              "targetOffset": -58,
+              "nade": true
+            }
+          ],
+          "VETERAN": [
+            {
+              "age": 18,
+              "perch": true,
+              "targetOffset": 0,
+              "nade": false
+            },
+            {
+              "age": 46,
+              "perch": false,
+              "targetOffset": -58,
+              "nade": true
+            },
+            {
+              "age": 104,
+              "perch": false,
+              "targetOffset": -58,
+              "nade": true
+            }
+          ]
+        }
+      }
+    },
+    "sewers": {
+      "trucks": [],
+      "outpost": {
+        "x": 1940,
+        "top": 143,
+        "triggers": {
+          "STORY": [
+            {
+              "age": 46,
+              "perch": false,
+              "targetOffset": -58,
+              "nade": true
+            }
+          ],
+          "RESISTANCE": [
+            {
+              "age": 18,
+              "perch": true,
+              "targetOffset": 0,
+              "nade": false
+            },
+            {
+              "age": 46,
+              "perch": false,
+              "targetOffset": -58,
+              "nade": true
+            }
+          ],
+          "VETERAN": [
+            {
+              "age": 18,
+              "perch": true,
+              "targetOffset": 0,
+              "nade": false
+            },
+            {
+              "age": 46,
+              "perch": false,
+              "targetOffset": -58,
+              "nade": true
+            },
+            {
+              "age": 104,
+              "perch": false,
+              "targetOffset": -58,
+              "nade": true
+            }
+          ]
+        }
+      }
+    },
+    "champ": {
+      "trucks": [
+        {
+          "event": 12,
+          "at": 1540,
+          "start": 2120,
+          "stop": 1910,
+          "stopUpdate": 132,
+          "arrivals": [
+            {
+              "update": 152,
+              "age": 20,
+              "offset": 80,
+              "targetOffset": -138,
+              "nade": false
+            },
+            {
+              "update": 192,
+              "age": 60,
+              "offset": 80,
+              "targetOffset": -164,
+              "nade": true
+            },
+            {
+              "update": 232,
+              "age": 100,
+              "offset": 80,
+              "targetOffset": -190,
+              "nade": false
+            }
+          ]
+        }
+      ],
+      "outpost": {
+        "x": 1370,
+        "top": 141,
+        "triggers": {
+          "STORY": [
+            {
+              "age": 46,
+              "perch": false,
+              "targetOffset": -58,
+              "nade": true
+            }
+          ],
+          "RESISTANCE": [
+            {
+              "age": 18,
+              "perch": true,
+              "targetOffset": 0,
+              "nade": false
+            },
+            {
+              "age": 46,
+              "perch": false,
+              "targetOffset": -58,
+              "nade": true
+            }
+          ],
+          "VETERAN": [
+            {
+              "age": 18,
+              "perch": true,
+              "targetOffset": 0,
+              "nade": false
+            },
+            {
+              "age": 46,
+              "perch": false,
+              "targetOffset": -58,
+              "nade": true
+            },
+            {
+              "age": 104,
+              "perch": false,
+              "targetOffset": -58,
+              "nade": true
+            }
+          ]
+        }
+      }
+    }
+  }
+}

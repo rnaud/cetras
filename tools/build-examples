@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+"""Build the exact cartridge recipes from the CETRAS example gallery."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def main():
+    examples = json.loads((ROOT / "docs/example-roms.json").read_text())
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("example", choices=["all", *examples], nargs="?", default="all")
+    parser.add_argument("--check", action="store_true", help="require the published ROM hashes")
+    parser.add_argument("--list", action="store_true", help="show recipes without compiling")
+    args = parser.parse_args()
+    items = examples if args.example == "all" else {args.example: examples[args.example]}
+    if args.list:
+        return dict(ok=True, examples=items)
+    results = {}
+    for key, spec in items.items():
+        print(f"Building {key}", file=sys.stderr, flush=True)
+        proc = subprocess.run([ROOT / "cetras", *spec["args"]], cwd=ROOT, stdout=subprocess.PIPE)
+        reply = json.loads(proc.stdout)
+        if proc.returncode or not reply["ok"]:
+            return dict(ok=False, example=key, result=reply, completed=results)
+        if spec["args"][0] == "demos":
+            row, = reply["scenes"]
+            path = ROOT / row["rom"]
+            reported = row["cartridge"]["sha256"]
+        else:
+            path = ROOT / reply["rom"]
+            reported = reply["sha256"]
+        actual = hashlib.sha256(path.read_bytes()).hexdigest()
+        if actual != reported:
+            raise ValueError(f"{key} changed after compilation")
+        results[key] = dict(rom=str(path), sha256=actual, matches_release=actual == spec["sha256"])
+    return dict(ok=not args.check or all(x["matches_release"] for x in results.values()),
+                examples=results, physical_console_tested=False)
+
+
+if __name__ == "__main__":
+    try:
+        result = main()
+    except (OSError, KeyError, ValueError) as exc:
+        result = dict(ok=False, error=str(exc))
+    print(json.dumps(result))
+    sys.exit(0 if result["ok"] else 1)

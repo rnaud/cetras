@@ -1,0 +1,1174 @@
+{
+  "format": 1,
+  "title": "LIBERATION PARIS 1944",
+  "district": "MONTMARTRE",
+  "distance": 4864,
+  "movement": {
+    "speed": 2,
+    "jump": 66,
+    "gravity": 3,
+    "grace": 3,
+    "buffer": 5
+  },
+  "rescue": [
+    167,
+    443,
+    752,
+    967,
+    1680,
+    2880,
+    4260
+  ],
+  "guards": [
+    226,
+    530,
+    844,
+    1282,
+    1920,
+    2320,
+    2700,
+    3090,
+    3410,
+    3750,
+    4050,
+    4460
+  ],
+  "postcard": 676,
+  "art": {
+    "sky": "bg_far",
+    "street": "bg_street",
+    "ground": "ground2",
+    "players": [
+      "lucien",
+      "josette"
+    ],
+    "runs": "cast",
+    "car": "traction",
+    "civilian": "hostage",
+    "guard": "soldier"
+  },
+  "melody": [
+    69,
+    72,
+    76,
+    79,
+    77,
+    76,
+    72,
+    0,
+    67,
+    71,
+    74,
+    77,
+    76,
+    74,
+    71,
+    0,
+    65,
+    69,
+    72,
+    76,
+    74,
+    72,
+    69,
+    0,
+    64,
+    68,
+    71,
+    74,
+    72,
+    71,
+    69,
+    0
+  ],
+  "palettes": {
+    "p1": [
+      "ffe7ac",
+      "ffaf61",
+      "c57039",
+      "65c4ff",
+      "98452a",
+      "793c24",
+      "2389e3",
+      "255ac0",
+      "662919",
+      "40304c",
+      "401d1a",
+      "5a151a",
+      "1e316f",
+      "171438",
+      "10081c"
+    ],
+    "p2": [
+      "ffecb7",
+      "ffb06e",
+      "e98641",
+      "c5532b",
+      "984125",
+      "843429",
+      "844654",
+      "773638",
+      "f53a45",
+      "5b2031",
+      "ba1739",
+      "661638",
+      "41152e",
+      "28102c",
+      "150c21"
+    ]
+  },
+  "sections": {
+    "version": 1,
+    "pages": [
+      {
+        "name": "CAFE",
+        "shift": 0,
+        "platforms": [
+          [
+            47,
+            95,
+            159
+          ]
+        ],
+        "exit": "open",
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "2",
+            "left": 7,
+            "bottom": 188,
+            "width": 22
+          },
+          {
+            "atlas": "props",
+            "frame": "3",
+            "left": 198,
+            "bottom": 188,
+            "width": 25
+          }
+        ],
+        "material": "awning"
+      },
+      {
+        "name": "MARCHE",
+        "shift": 92,
+        "platforms": [
+          [
+            22,
+            90,
+            157
+          ],
+          [
+            137,
+            193,
+            162
+          ]
+        ],
+        "exit": "rescue",
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "5",
+            "left": 24,
+            "bottom": 188,
+            "width": 58
+          },
+          {
+            "atlas": "destr",
+            "frame": "5",
+            "left": 85,
+            "bottom": 188,
+            "width": 51
+          },
+          {
+            "atlas": "props",
+            "frame": "4",
+            "left": 141,
+            "bottom": 189,
+            "width": 48
+          },
+          {
+            "atlas": "props",
+            "frame": "2",
+            "left": 222,
+            "bottom": 188,
+            "width": 24
+          }
+        ],
+        "material": "awning"
+      },
+      {
+        "name": "PASSAGE",
+        "shift": 136,
+        "platforms": [
+          [
+            32,
+            112,
+            159
+          ],
+          [
+            138,
+            201,
+            142
+          ]
+        ],
+        "exit": "open",
+        "scenery": [
+          {
+            "atlas": "city",
+            "frame": "facade0",
+            "left": 34,
+            "bottom": 186,
+            "width": 72
+          },
+          {
+            "atlas": "destr",
+            "frame": "3",
+            "left": 140,
+            "bottom": 190,
+            "width": 60
+          },
+          {
+            "atlas": "props",
+            "frame": "4",
+            "left": 193,
+            "bottom": 189,
+            "width": 38
+          },
+          {
+            "atlas": "city",
+            "frame": "doors1",
+            "left": 153,
+            "bottom": 142,
+            "width": 22
+          }
+        ],
+        "material": "timber"
+      },
+      {
+        "name": "BARRICADE",
+        "shift": 60,
+        "platforms": [
+          [
+            7,
+            75,
+            167
+          ],
+          [
+            162,
+            225,
+            157
+          ]
+        ],
+        "exit": "rescue",
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "0",
+            "left": 0,
+            "bottom": 190,
+            "width": 81
+          },
+          {
+            "atlas": "city",
+            "frame": "facade2",
+            "left": 92,
+            "bottom": 186,
+            "width": 95
+          },
+          {
+            "atlas": "props",
+            "frame": "1",
+            "left": 153,
+            "bottom": 190,
+            "width": 79
+          },
+          {
+            "atlas": "props",
+            "frame": "7",
+            "left": 82,
+            "bottom": 190,
+            "width": 60
+          }
+        ],
+        "material": "timber"
+      },
+      {
+        "name": "RUE LEPIC",
+        "shift": 60,
+        "setback": 0,
+        "material": "awning",
+        "platforms": [
+          [
+            36,
+            121,
+            158
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "2",
+            "left": 5,
+            "bottom": 189,
+            "width": 27
+          },
+          {
+            "atlas": "city",
+            "frame": "facade1",
+            "left": 33,
+            "bottom": 189,
+            "width": 90
+          },
+          {
+            "atlas": "props",
+            "frame": "4",
+            "left": 98,
+            "bottom": 189,
+            "width": 41
+          },
+          {
+            "atlas": "props",
+            "frame": "3",
+            "left": 208,
+            "bottom": 189,
+            "width": 30
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "LES HALLES",
+        "shift": 60,
+        "setback": 18,
+        "material": "awning",
+        "platforms": [
+          [
+            27,
+            104,
+            165
+          ],
+          [
+            139,
+            233,
+            158
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "5",
+            "left": 26,
+            "bottom": 189,
+            "width": 79
+          },
+          {
+            "atlas": "destr",
+            "frame": "5",
+            "left": 83,
+            "bottom": 189,
+            "width": 62
+          },
+          {
+            "atlas": "city",
+            "frame": "facade0",
+            "left": 138,
+            "bottom": 189,
+            "width": 95
+          },
+          {
+            "atlas": "props",
+            "frame": "2",
+            "left": 219,
+            "bottom": 189,
+            "width": 23
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "BALCON",
+        "shift": 22,
+        "setback": 0,
+        "material": "awning",
+        "platforms": [
+          [
+            100,
+            183,
+            159
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "5",
+            "left": 7,
+            "bottom": 189,
+            "width": 56
+          },
+          {
+            "atlas": "city",
+            "frame": "facade0",
+            "left": 95,
+            "bottom": 189,
+            "width": 92
+          },
+          {
+            "atlas": "props",
+            "frame": "5",
+            "left": 165,
+            "bottom": 189,
+            "width": 51
+          },
+          {
+            "atlas": "props",
+            "frame": "2",
+            "left": 221,
+            "bottom": 189,
+            "width": 31
+          }
+        ],
+        "exit": "rescue"
+      },
+      {
+        "name": "LE SQUARE",
+        "shift": 22,
+        "setback": 45,
+        "material": "timber",
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "3",
+            "left": 12,
+            "bottom": 189,
+            "width": 27
+          },
+          {
+            "atlas": "props",
+            "frame": "6",
+            "left": 48,
+            "bottom": 189,
+            "width": 108
+          },
+          {
+            "atlas": "props",
+            "frame": "2",
+            "left": 201,
+            "bottom": 189,
+            "width": 27
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "BOULEVARD",
+        "shift": 54,
+        "setback": 46,
+        "material": "timber",
+        "platforms": [
+          [
+            126,
+            211,
+            165
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "2",
+            "left": 12,
+            "bottom": 189,
+            "width": 21
+          },
+          {
+            "atlas": "destr",
+            "frame": "0",
+            "left": 27,
+            "bottom": 189,
+            "width": 75
+          },
+          {
+            "atlas": "props",
+            "frame": "7",
+            "left": 122,
+            "bottom": 189,
+            "width": 87
+          },
+          {
+            "atlas": "props",
+            "frame": "2",
+            "left": 228,
+            "bottom": 189,
+            "width": 21
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "BOULEVARD",
+        "shift": 54,
+        "setback": 46,
+        "material": "timber",
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "2",
+            "left": 12,
+            "bottom": 189,
+            "width": 21
+          },
+          {
+            "atlas": "props",
+            "frame": "3",
+            "left": 60,
+            "bottom": 189,
+            "width": 31
+          },
+          {
+            "atlas": "props",
+            "frame": "2",
+            "left": 228,
+            "bottom": 189,
+            "width": 21
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "LE CHANTIER",
+        "shift": 102,
+        "setback": 24,
+        "material": "timber",
+        "platforms": [
+          [
+            45,
+            100,
+            162
+          ],
+          [
+            124,
+            209,
+            134
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "4",
+            "left": 46,
+            "bottom": 189,
+            "width": 55
+          },
+          {
+            "atlas": "destr",
+            "frame": "3",
+            "left": 124,
+            "bottom": 189,
+            "width": 85
+          },
+          {
+            "atlas": "destr",
+            "frame": "1",
+            "left": 201,
+            "bottom": 189,
+            "width": 19
+          },
+          {
+            "atlas": "destr",
+            "frame": "2",
+            "left": 221,
+            "bottom": 189,
+            "width": 21
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "LES PUCES",
+        "shift": 102,
+        "setback": 0,
+        "material": "awning",
+        "platforms": [
+          [
+            122,
+            209,
+            158
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "5",
+            "left": 3,
+            "bottom": 189,
+            "width": 55
+          },
+          {
+            "atlas": "city",
+            "frame": "facade1",
+            "left": 118,
+            "bottom": 189,
+            "width": 96
+          },
+          {
+            "atlas": "destr",
+            "frame": "5",
+            "left": 181,
+            "bottom": 189,
+            "width": 59
+          }
+        ],
+        "exit": "rescue"
+      },
+      {
+        "name": "LE GARAGE",
+        "shift": 102,
+        "setback": 0,
+        "material": "timber",
+        "platforms": [
+          [
+            25,
+            83,
+            166
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "4",
+            "left": 24,
+            "bottom": 189,
+            "width": 55
+          },
+          {
+            "atlas": "destr",
+            "frame": "0",
+            "left": 117,
+            "bottom": 189,
+            "width": 92
+          },
+          {
+            "atlas": "destr",
+            "frame": "2",
+            "left": 210,
+            "bottom": 189,
+            "width": 17
+          },
+          {
+            "atlas": "destr",
+            "frame": "1",
+            "left": 226,
+            "bottom": 189,
+            "width": 17
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "LA PLACE",
+        "shift": 153,
+        "setback": 39,
+        "material": "timber",
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "2",
+            "left": 7,
+            "bottom": 189,
+            "width": 26
+          },
+          {
+            "atlas": "city",
+            "frame": "facade3",
+            "left": 35,
+            "bottom": 189,
+            "width": 78
+          },
+          {
+            "atlas": "props",
+            "frame": "3",
+            "left": 129,
+            "bottom": 189,
+            "width": 29
+          },
+          {
+            "atlas": "props",
+            "frame": "2",
+            "left": 218,
+            "bottom": 189,
+            "width": 26
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "LES ATELIERS",
+        "shift": 153,
+        "setback": 13,
+        "material": "timber",
+        "platforms": [
+          [
+            13,
+            94,
+            159
+          ],
+          [
+            140,
+            209,
+            141
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "city",
+            "frame": "facade2",
+            "left": 8,
+            "bottom": 189,
+            "width": 93
+          },
+          {
+            "atlas": "destr",
+            "frame": "3",
+            "left": 139,
+            "bottom": 189,
+            "width": 71
+          },
+          {
+            "atlas": "destr",
+            "frame": "4",
+            "left": 190,
+            "bottom": 189,
+            "width": 55
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "PIGALLE",
+        "shift": 153,
+        "setback": 0,
+        "material": "awning",
+        "platforms": [
+          [
+            30,
+            105,
+            163
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "5",
+            "left": 26,
+            "bottom": 189,
+            "width": 80
+          },
+          {
+            "atlas": "destr",
+            "frame": "5",
+            "left": 90,
+            "bottom": 189,
+            "width": 58
+          },
+          {
+            "atlas": "props",
+            "frame": "3",
+            "left": 170,
+            "bottom": 189,
+            "width": 26
+          },
+          {
+            "atlas": "props",
+            "frame": "2",
+            "left": 217,
+            "bottom": 189,
+            "width": 31
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "ECHAFAUDAGE",
+        "shift": 15,
+        "setback": 0,
+        "material": "timber",
+        "platforms": [
+          [
+            32,
+            114,
+            161
+          ],
+          [
+            138,
+            206,
+            137
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "city",
+            "frame": "facade1",
+            "left": 27,
+            "bottom": 189,
+            "width": 91
+          },
+          {
+            "atlas": "destr",
+            "frame": "3",
+            "left": 133,
+            "bottom": 189,
+            "width": 82
+          },
+          {
+            "atlas": "props",
+            "frame": "4",
+            "left": 202,
+            "bottom": 189,
+            "width": 43
+          }
+        ],
+        "exit": "rescue"
+      },
+      {
+        "name": "LA BUTTE",
+        "shift": 15,
+        "setback": 30,
+        "material": "timber",
+        "platforms": [
+          [
+            42,
+            107,
+            165
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "7",
+            "left": 38,
+            "bottom": 189,
+            "width": 78
+          },
+          {
+            "atlas": "props",
+            "frame": "1",
+            "left": 130,
+            "bottom": 189,
+            "width": 88
+          },
+          {
+            "atlas": "city",
+            "frame": "facade3",
+            "left": 197,
+            "bottom": 189,
+            "width": 53
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "LE MOULIN",
+        "shift": 15,
+        "setback": 48,
+        "material": "timber",
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "2",
+            "left": 8,
+            "bottom": 189,
+            "width": 28
+          },
+          {
+            "atlas": "props",
+            "frame": "0",
+            "left": 30,
+            "bottom": 189,
+            "width": 60
+          },
+          {
+            "atlas": "props",
+            "frame": "2",
+            "left": 210,
+            "bottom": 189,
+            "width": 29
+          }
+        ],
+        "exit": "rescue"
+      }
+    ],
+    "room": {
+      "name": "LA CUISINE",
+      "background": "room0",
+      "ledge": [
+        88,
+        148,
+        161
+      ],
+      "hold": 10,
+      "card": {
+        "atlas": "encore",
+        "frame": "postcards0"
+      },
+      "exit": {
+        "atlas": "city",
+        "frame": "doors2"
+      }
+    },
+    "sky_travel": 192,
+    "upper_rescues": [
+      1680,
+      4260
+    ]
+  },
+  "animation": {
+    "version": 1,
+    "idle_ticks": 18,
+    "land_ticks": 4,
+    "win_ticks": 18,
+    "p1": {
+      "idle": [
+        {
+          "atlas": "lucien",
+          "frame": "base"
+        },
+        {
+          "atlas": "lucien",
+          "frame": "idle1"
+        },
+        {
+          "atlas": "lucien",
+          "frame": "idle2"
+        }
+      ],
+      "run": [
+        {
+          "atlas": "cast",
+          "frame": "lucienrun0"
+        },
+        {
+          "atlas": "cast",
+          "frame": "lucienrun2"
+        },
+        {
+          "atlas": "cast",
+          "frame": "lucienrun4"
+        },
+        {
+          "atlas": "cast",
+          "frame": "lucienrun6"
+        },
+        {
+          "atlas": "cast",
+          "frame": "lucienrun8"
+        },
+        {
+          "atlas": "cast",
+          "frame": "lucienrun10"
+        },
+        {
+          "atlas": "cast",
+          "frame": "lucienrun12"
+        },
+        {
+          "atlas": "cast",
+          "frame": "lucienrun14"
+        }
+      ],
+      "jump": [
+        {
+          "atlas": "lucien",
+          "frame": "jump0"
+        },
+        {
+          "atlas": "lucien",
+          "frame": "jump1"
+        },
+        {
+          "atlas": "lucien",
+          "frame": "jump2"
+        }
+      ],
+      "land": [
+        {
+          "atlas": "lucien",
+          "frame": "land"
+        }
+      ],
+      "win": [
+        {
+          "atlas": "lucien",
+          "frame": "win0"
+        },
+        {
+          "atlas": "lucien",
+          "frame": "win1"
+        }
+      ],
+      "source_palette": [
+        "d6ab78",
+        "9a7454",
+        "7f5537",
+        "4f5161",
+        "713f24",
+        "5b3a2a",
+        "3e424f",
+        "363641",
+        "552b1b",
+        "3b2a29",
+        "422018",
+        "39150f",
+        "282a38",
+        "221e28",
+        "1e0d10"
+      ],
+      "details": {
+        "asset": "lucien_features",
+        "sha256": "1d635511076fc8327036920e53ae967449418f66ec8102773463b1ad7eaa4417"
+      },
+      "expression_ticks": 4
+    },
+    "p2": {
+      "idle": [
+        {
+          "atlas": "josette",
+          "frame": "base"
+        },
+        {
+          "atlas": "josette",
+          "frame": "idle1"
+        },
+        {
+          "atlas": "josette",
+          "frame": "idle2"
+        }
+      ],
+      "run": [
+        {
+          "atlas": "cast",
+          "frame": "josetterun0"
+        },
+        {
+          "atlas": "cast",
+          "frame": "josetterun2"
+        },
+        {
+          "atlas": "cast",
+          "frame": "josetterun4"
+        },
+        {
+          "atlas": "cast",
+          "frame": "josetterun6"
+        },
+        {
+          "atlas": "cast",
+          "frame": "josetterun8"
+        },
+        {
+          "atlas": "cast",
+          "frame": "josetterun10"
+        },
+        {
+          "atlas": "cast",
+          "frame": "josetterun12"
+        },
+        {
+          "atlas": "cast",
+          "frame": "josetterun14"
+        }
+      ],
+      "jump": [
+        {
+          "atlas": "josette",
+          "frame": "jump0"
+        },
+        {
+          "atlas": "josette",
+          "frame": "jump1"
+        },
+        {
+          "atlas": "josette",
+          "frame": "jump2"
+        }
+      ],
+      "land": [
+        {
+          "atlas": "josette",
+          "frame": "land"
+        }
+      ],
+      "win": [
+        {
+          "atlas": "josette",
+          "frame": "win0"
+        },
+        {
+          "atlas": "josette",
+          "frame": "win1"
+        }
+      ],
+      "source_palette": [
+        "e2b37b",
+        "ba8d5e",
+        "9f734b",
+        "82644e",
+        "755038",
+        "6b412d",
+        "504847",
+        "513a30",
+        "562f25",
+        "442c28",
+        "451b1d",
+        "2f2627",
+        "2c1a1d",
+        "2b1017",
+        "190e14"
+      ],
+      "details": {
+        "asset": "josette_features",
+        "sha256": "a87d87bca29b45e55c86b538bc975638a3bc998fe8fd8c9328c7990282aa61d2"
+      },
+      "expression_ticks": 6
+    },
+    "height": 40,
+    "cast": {
+      "version": 1,
+      "cheer_frame": 1,
+      "cheer_ticks": 42
+    }
+  },
+  "facade_tint": {
+    "rgb": "504365",
+    "percent": 31
+  },
+  "vehicle": {
+    "version": 1,
+    "start": 390,
+    "speed16": 48,
+    "boost16": 64,
+    "accel16": 3,
+    "brake16": 4,
+    "jump": 56
+  },
+  "finale": {
+    "version": 1,
+    "kind": "sweeper",
+    "name": "MOULIN FOU",
+    "atlas": "pageant",
+    "poses": [
+      "mill0",
+      "mill1",
+      "mill2",
+      "mill3"
+    ],
+    "hp": 105,
+    "bell": 52,
+    "rush": 29,
+    "stall": 49,
+    "reverse": 76
+  }
+}

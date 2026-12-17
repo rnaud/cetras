@@ -1,0 +1,461 @@
+{
+  "district": "GARE DE LYON",
+  "distance": 3840,
+  "rescue": [
+    635,
+    1180,
+    1840,
+    2480,
+    3070
+  ],
+  "postcard": 1436,
+  "art": {
+    "sky": "yard",
+    "sky_crop": [
+      0,
+      0,
+      624,
+      120
+    ],
+    "street": "yard",
+    "street_crop": [
+      0,
+      109,
+      624,
+      121
+    ],
+    "street_repeat": "panorama",
+    "ground": "metro_ground",
+    "street_bands": null,
+    "passing_frame": null,
+    "passing_rise": null,
+    "car": "traction"
+  },
+  "facade_tint": {
+    "rgb": "433449",
+    "percent": 24
+  },
+  "vehicle": {
+    "start": 210
+  },
+  "patrol": {
+    "convoy": {
+      "version": 1,
+      "atlas": "truck",
+      "trucks": [
+        {
+          "source": 15,
+          "at": 1630,
+          "troops": 3
+        }
+      ],
+      "outpost": {
+        "x": 2180,
+        "top": 142
+      },
+      "finale": "engine",
+      "rides": [
+        {
+          "source": 2,
+          "at": 0,
+          "x": 210,
+          "model": "blind"
+        },
+        {
+          "source": 13,
+          "at": 1420,
+          "x": 1890,
+          "model": "traction"
+        }
+      ],
+      "rewards": [
+        "shotgun",
+        "heavy",
+        "medal",
+        "rocket",
+        "bombs"
+      ]
+    },
+    "posts": [
+      {
+        "source": 1,
+        "x": 430,
+        "idle": "smoke"
+      },
+      {
+        "source": 3,
+        "x": 505,
+        "idle": "eat"
+      },
+      {
+        "source": 5,
+        "x": 740,
+        "idle": "watch",
+        "perch": 161
+      },
+      {
+        "source": 8,
+        "x": 1390,
+        "idle": "watch",
+        "entry": {
+          "camera": 1144,
+          "start": 1426,
+          "delay": 0
+        }
+      },
+      {
+        "source": 9,
+        "x": 1470,
+        "idle": "watch",
+        "role": "officer"
+      },
+      {
+        "source": 10,
+        "x": 1590,
+        "idle": "argue",
+        "partner": 1
+      },
+      {
+        "source": 11,
+        "x": 1644,
+        "idle": "argue",
+        "partner": -1
+      },
+      {
+        "source": 14,
+        "x": 2070,
+        "idle": "watch",
+        "perch": 161
+      },
+      {
+        "source": 18,
+        "x": 2680,
+        "idle": "watch",
+        "role": "thrower",
+        "perch": 161
+      },
+      {
+        "source": 20,
+        "x": 2930,
+        "idle": "watch"
+      },
+      {
+        "source": 22,
+        "x": 3240,
+        "idle": "watch",
+        "entry": {
+          "camera": 2994,
+          "start": 3276,
+          "delay": 0
+        }
+      }
+    ],
+    "ride": null,
+    "lookahead": null,
+    "barriers": {
+      "atlas": "props",
+      "posts": [
+        {
+          "source": 16,
+          "at": 1830,
+          "x": 2300
+        }
+      ]
+    },
+    "sidecar": {
+      "source": 6,
+      "at": 380,
+      "x": 0,
+      "camera": 604,
+      "atlas": "sidecar",
+      "followups": [
+        {
+          "source": 19,
+          "at": 2310,
+          "x": 0,
+          "camera": 2534
+        }
+      ]
+    },
+    "spread": {
+      "source": 4,
+      "at": 165,
+      "x": 635,
+      "items": "items2"
+    },
+    "specials": {
+      "heavy_at": 1180
+    }
+  },
+  "sections": {
+    "room": {
+      "name": "LA CONSIGNE",
+      "background": "room4",
+      "card": {
+        "frame": "postcards4"
+      }
+    },
+    "pages": [
+      {
+        "name": "ARRIVEE",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [],
+        "exit": "open"
+      },
+      {
+        "name": "FRET",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "4",
+            "width": 36,
+            "bottom": 190,
+            "left": 106
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "BAGAGES",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [
+          [
+            193,
+            255,
+            161
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "4",
+            "width": 48,
+            "bottom": 190,
+            "left": 204
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "LES VOIES",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "1",
+            "width": 19,
+            "bottom": 190,
+            "left": 123
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "SIGNAUX",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "decks",
+            "frame": "bridge",
+            "width": 100,
+            "bottom": 190,
+            "left": 106
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "VERROU",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [
+          [
+            121,
+            191,
+            161
+          ]
+        ],
+        "scenery": [],
+        "exit": "open"
+      },
+      {
+        "name": "LE DEPOT",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "setpieces",
+            "frame": "traffic6",
+            "width": 80,
+            "bottom": 190,
+            "left": 0
+          },
+          {
+            "atlas": "destr",
+            "frame": "1",
+            "width": 19,
+            "bottom": 190,
+            "left": 215
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "TRIAGE",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [],
+        "exit": "open"
+      },
+      {
+        "name": "HANGAR",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [
+          [
+            0,
+            57,
+            161
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "4",
+            "width": 36,
+            "bottom": 190,
+            "left": 4
+          },
+          {
+            "atlas": "outposts",
+            "frame": "4",
+            "left": 104,
+            "width": 56,
+            "bottom": 190
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "LA HALLE",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "decks",
+            "frame": "bridge",
+            "width": 100,
+            "bottom": 190,
+            "left": 126
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "QUAI EST",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [
+          [
+            85,
+            155,
+            161
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "4",
+            "width": 36,
+            "bottom": 190,
+            "left": 102
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "VAPEUR",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "1",
+            "width": 19,
+            "bottom": 190,
+            "left": 35
+          },
+          {
+            "atlas": "props",
+            "frame": "6",
+            "width": 90,
+            "bottom": 190,
+            "left": 166
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "AIGUILLAGE",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "4",
+            "width": 36,
+            "bottom": 190,
+            "left": 170
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "LES RAILS",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [],
+        "exit": "rescue"
+      },
+      {
+        "name": "EXPRESS",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [],
+        "exit": "rescue"
+      }
+    ],
+    "upper_rescues": []
+  },
+  "finale": {
+    "name": "LOCOMOTIVE",
+    "atlas": "encore",
+    "poses": [
+      "engine0",
+      "engine1",
+      "engine2",
+      "engine3"
+    ],
+    "hp": 230,
+    "bell": 56,
+    "stall": 60,
+    "reverse": 80
+  }
+}

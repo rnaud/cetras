@@ -1,0 +1,12 @@
+[
+  {"id":"drift","title":"EMBER PASS","mode":0,"features":["four independent 2bpp planes","parallax","sunset light bands","windowed sun shafts"],"prompt":"B TAP OR HOLD"},
+  {"id":"night","title":"NEON VELOCITY","mode":1,"features":["two 4bpp layers","2bpp streetlights","priority","bending grid and speed bands","skyline pitch"],"prompt":"STEER B DRIFT"},
+  {"id":"swell","title":"MOON TIDE","mode":2,"features":["4bpp layers","per-column vertical offsets","searchlight and surface ripples","broken beam reflection"],"prompt":"HOLD B CAST"},
+  {"id":"gold","title":"CROWN OF IO","mode":3,"features":["8bpp shaded planet","4bpp overlay","mosaic","orbital illumination","moving limb light"],"prompt":"HOLD B FOCUS"},
+  {"id":"fault","title":"MAGMA VAULT","mode":4,"features":["8bpp terrain","2bpp overlay","vertical offset flags","horizontal heat shimmer","vertical convection"],"prompt":"STEER B HOVER"},
+  {"id":"scope","title":"GLASS CITY","mode":5,"features":["512-wide main and sub screens","4bpp plus 2bpp","fine lines","mirrored skyline","rolling stock with mirrored cars"],"prompt":"HOLD B BRAKE"},
+  {"id":"wave","title":"SONIC GARDEN","mode":6,"features":["512-wide 4bpp","column offsets","BRR playback","raster equalizer","outward light waves"],"prompt":"LEFT B RIGHT"},
+  {"id":"orbit","title":"CORAL FLIGHT","mode":7,"features":["1024-square affine map","per-line M7A and M7D","banking flyover","sky split","steerable plane and expanding gates"],"prompt":"STEER TO GATE"},
+  {"id":"iris","title":"ECLIPSE","mode":1,"features":["HDMA circular window","fixed color addition","layer masks","moving terminator","dual-window corona"],"prompt":"STEER B CATCH"},
+  {"id":"spark","title":"TWIN COMETS","mode":1,"features":["two controllers","OAM","stereo sample triggers","SRAM read-back","aurora","independent nebula drift"],"prompt":"UP DOWN HOLD B"}
+]

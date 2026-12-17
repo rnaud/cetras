@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "scene": "swell",
+  "sources": {
+    "harbor": {
+      "model": "gemini-nano-banana-3",
+      "request_sha256": "6badd8cef642437007c6885e30410c32d1856d9c1b9252e865e5f84723449574",
+      "source_sha256": "62d96fbd284a2734838a2ae87ba68b340d73be631577916552628dd0538cb64f",
+      "format": "JPEG",
+      "size": [
+        1152,
+        864
+      ],
+      "request": {
+        "version": 1,
+        "model": "gemini-nano-banana-3",
+        "ratio": "4:3",
+        "prompt": "Paint a gorgeous ORIGINAL game background for Moon Tide, a side-view 16-bit fishing adventure set in a Breton harbor on a magical late summer night. A full bleed 4:3 SNES pixel art screen. Like an exceptionally art-directed 1995 console adventure, lovely artisan hand-placed clusters of low-resolution square pixels. Design for 256 pixels across. Bold value shapes, hard edges and rhythmic glints. Absolutely no text, letters, UI, border, players, boats, fish, birds, falling stars or logo. The bottom 46 percent is ONLY open rippling water right to the corners. Keep the bottom corners free of rocks, plants and frames. A clear horizontal waterline across the whole canvas at 54 percent from the top. Above it, in the left third, one enormous warm ivory full moon behind curling indigo clouds. Subtle crater clusters, broken soft peach halo, midnight ultramarine stars fading into a turquoise and lavender dusk at the waterline. A few distant headlands stepping back in cool blue layers. To the RIGHT on a dark jagged headland a charming tall red and cream striped lighthouse with a golden lantern, small railing and cobalt roof. Lamp center at 74 percent across and 17 percent down. No beam, we animate the light later. A fishing hamlet clusters below the lighthouse, crooked steep slate roofs, a stone seawall, little points of amber light in windows and a hidden winding path. One cohesive silhouette. The center of the sea is a quiet dark stage for gameplay. Broad broken strokes of bright silver and mint moonlight under the moon, a few delicious copper reflections under the village, long dark navy waves in the foreground. Elegant and atmospheric. Deep ink blue shadows. Strictly pixel art, large deliberate clusters of flat color, no smooth gradients, no realism, no 3D, no blur. Limit to 15 colors in the upper half and 15 in the water. Single image, no panels or mockup."
+      }
+    },
+    "skiff": {
+      "model": "gemini-nano-banana-3",
+      "request_sha256": "54949141ba48a150218c2e7b4f16d21e5d9e3e3cecea88f3b582f6c5dccc0258",
+      "source_sha256": "0379757bad7be55496224b9facb365db54697786b6feda741a99b7d90ffffe31",
+      "format": "JPEG",
+      "size": [
+        1248,
+        832
+      ],
+      "request": {
+        "version": 1,
+        "model": "gemini-nano-banana-3",
+        "ratio": "3:2",
+        "reference": "harbor",
+        "prompt": "Produce one original SNES pixel art SPRITE SHEET for a delightful maritime fantasy fishing game. The reference is ONLY for the lighting and warm nighttime colors. Omit the scene entirely. Flat uniform pure bright magenta #ff00ff background. Six equally sized square cells, THREE columns by TWO rows, no grid lines, no letters or text, no glow beyond sprites, no water or loose specks, clean empty gutters at every boundary. Crisp deliberate low-res pixel clusters and dark ink outlines, few colors like hand-drawn 16-bit console sprites, no antialias. TOP ROW is 3 matching frames of the same lovely small fishing skiff seen fully SIDE ON facing right. All three show a chunky round white-and-orange cat sailor with a bright golden yellow rain hat, two pointy ears, a teal scarf, pink inner ears, cute dark eyes and a large expressive face, in a charming red wooden rowboat with navy hull shadow and a glowing warm lantern hanging from the back at left. Big readable head and small paws. No sail. The entire rowboat and cat together occupy 84 percent of each cell width and match size between poses. Top left idle alert smiling, holding a short wooden fishing rod facing right. Top center leans to the right to cast the same rod forward. Top right pulls back on the rod joyfully, concentrating hard. Keep rod tips within each cell. No fishing line or fish in top row. Maintain identical boat and character proportions and consistent center waterline. BOTTOM ROW contains three frames of a single plump, luminous coral-red and gold fantasy fish swimming to the RIGHT, pearl white belly, flowing translucent orange fins, large glinting eyes. A separate fish centered in each cell, about 70 percent of cell width, matching size, first pose tail up, center level, last tail down. No other characters. Everything isolated on solid magenta. Carefully balanced legibility for a tiny pixel grid, no extra decoration.",
+        "reference_sha256": "8042c7cbe8f7d6507f372aa9334094afe57855ceffacaa611550afd6b82c2e50"
+      }
+    }
+  },
+  "files": {
+    "harbor.pal": "552d50093609cf8babc10e7c45c763a2416738af9b3b6942aea4bfe14fb90138",
+    "harbor.idx": "344f293953a79177872eac8e1ab5bb5eef5235412bc09184cbbed9c9d5ff876a",
+    "skiff.pal": "a67b783471bb6dc0e8c880da6e38354d35c0e2a805d37a3078be992cb8b659f5",
+    "skiff.idx": "e727d766d49ccc3429ae6b4d414dd96d71612d28bb54080270a997f05c29be62"
+  },
+  "target": {
+    "mode": 2,
+    "raster": [
+      256,
+      224
+    ],
+    "display": [
+      4,
+      3
+    ],
+    "bg_tile": [
+      8,
+      8
+    ],
+    "colors_per_tile": 15,
+    "skiff": {
+      "frames": 3,
+      "cell": [
+        96,
+        64
+      ],
+      "fit": [
+        78,
+        64
+      ],
+      "objects": 6
+    },
+    "fish": {
+      "frames": 3,
+      "cell": [
+        32,
+        32
+      ],
+      "fit": [
+        32,
+        24
+      ],
+      "objects": 1
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "jobs": {
+    "lucien": {
+      "kind": "actor",
+      "player": "p1",
+      "ratio": "3:2",
+      "direction": "Lucien, determined Paris courier. Keep the blue cap, lively eyebrows, warm face, blue work clothes and brown boots. Give his glances and smile personality even at 40 pixels."
+    },
+    "josette": {
+      "kind": "actor",
+      "player": "p2",
+      "ratio": "3:2",
+      "direction": "Josette, spirited Paris courier with red beret, auburn hair and scarlet scarf. Animate the scarf through each stride. Give her clear expressive eyes and a confident smile."
+    },
+    "traction": {
+      "kind": "vehicle",
+      "ratio": "16:9",
+      "direction": "One open-top vintage black Parisian automobile, side profile facing RIGHT. Retain the chrome running board, sweeping fenders, tan seatbacks, identical wheel positions and low front windscreen. No roof, passengers, drivers, or scenery. Leave both seats completely open above the chrome sill."
+    },
+    "platforms": {
+      "kind": "platforms",
+      "ratio": "1:1",
+      "direction": "Three equal horizontal strips with large magenta gaps. Top: repeatable striped Paris café awning. Middle: repeatable timber girder with brass bolts. Bottom: symmetric brass-edged construction lift with diagonal hazard stripes. Level straight full-width gold top contact lines. Extremely simple four color ramps; each strip reduces to 48 by 8 pixels."
+    },
+    "icons": {
+      "kind": "icons",
+      "ratio": "2:1",
+      "direction": "Exactly 4 columns by 2 rows. One small bright icon in the center of each cell. Top row: sealed letter, round gold coin, up arrow, right arrow. Bottom row: red heart, short gold dash, concentric rings, impact flash. Simple graphic shapes, cream, red, gold, dark plum, readable at 8 pixels."
+    }
+  }
+}

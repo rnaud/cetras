@@ -1,0 +1,49 @@
+{
+  "frames": 2040,
+  "p1": [
+    {"frame":40,"buttons":["start","right","y"]},
+    {"frame":41,"buttons":["right","y"]},
+    {"frame":1105,"buttons":[]},
+    {"frame":1300,"buttons":["right","y"]},
+    {"frame":1627,"buttons":["right","y","b"]},
+    {"frame":1628,"buttons":["right","y"]},
+    {"frame":1665,"buttons":["right","y","b"]},
+    {"frame":1666,"buttons":["right","y"]}
+  ],
+  "p2": [
+    {"frame":40,"buttons":["start","right","y"]},
+    {"frame":41,"buttons":["right","y"]},
+    {"frame":786,"buttons":["right","y","b"]},
+    {"frame":787,"buttons":["right","y"]},
+    {"frame":1028,"buttons":["right","y","b"]},
+    {"frame":1029,"buttons":["right","y"]},
+    {"frame":1068,"buttons":["right","y","b"]},
+    {"frame":1069,"buttons":["right","y"]},
+    {"frame":1105,"buttons":["up"]},
+    {"frame":1118,"buttons":[]},
+    {"frame":1130,"buttons":["right"]},
+    {"frame":1143,"buttons":["right","b"]},
+    {"frame":1144,"buttons":["right"]},
+    {"frame":1180,"buttons":[]},
+    {"frame":1240,"buttons":["right"]},
+    {"frame":1280,"buttons":[]},
+    {"frame":1300,"buttons":["right","y"]}
+  ],
+  "checks": [
+    {"frame":50,"state":{"players":2,"x1":60,"x2":80}},
+    {"frame":820,"state":{"x1":1600,"x2":1620,"y1":191,"y2":159,"rescued":3}},
+    {"frame":1068,"state":{"x1":2096,"x2":2116,"y2":164}},
+    {"frame":1105,"state":{"x1":2170,"x2":2190,"y2":136,"room":0,"rescued":4}},
+    {"frame":1114,"state":{"door_hold":9}},
+    {"frame":1115,"state":{"room":1,"transition":3}},
+    {"frame":1129,"state":{"x1":30,"x2":50,"street_x1":2170,"street_x2":2190,"camera":0}},
+    {"frame":1180,"state":{"room":1,"x2":150,"card":1,"card_player":2,"bonus":2000}},
+    {"frame":1279,"state":{"x2":228,"room":1}},
+    {"frame":1280,"state":{"room":0,"transition":3}},
+    {"frame":1299,"state":{"room":0,"x1":2170,"x2":2190,"card":1}},
+    {"frame":1665,"state":{"x1":2900,"y1":161,"rescued":5}},
+    {"frame":1707,"state":{"x1":2984,"y1":137,"x2":3004,"y2":191,"rescued":6}},
+    {"frame":1986,"state":{"clear":0}},
+    {"frame":1987,"state":{"clear":1,"x2":3564,"camera":3328,"grade":3,"rescue_mask":63,"card_player":2,"bonus":2000}}
+  ]
+}

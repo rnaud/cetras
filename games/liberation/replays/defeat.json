@@ -1,0 +1,13 @@
+{
+  "frames": 450,
+  "p1": [
+    {"frame":40,"buttons":["start","right"]},
+    {"frame":41,"buttons":["right"]}
+  ],
+  "p2": [],
+  "checks": [
+    {"frame":120,"state":{"hearts":2}},
+    {"frame":260,"state":{"hearts":1}},
+    {"frame":430,"state":{"hearts":3,"title":1,"x1":40}}
+  ]
+}

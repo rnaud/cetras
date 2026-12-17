@@ -1,0 +1,51 @@
+{
+  "frames": 793,
+  "p1": [
+    {"frame": 100, "buttons": ["select"]},
+    {"frame": 101, "buttons": []},
+    {"frame": 102, "buttons": ["select"]},
+    {"frame": 103, "buttons": []},
+    {"frame": 104, "buttons": ["select"]},
+    {"frame": 105, "buttons": []},
+    {"frame": 106, "buttons": ["select"]},
+    {"frame": 107, "buttons": []},
+    {"frame": 108, "buttons": ["select"]},
+    {"frame": 109, "buttons": []},
+    {"frame": 110, "buttons": ["start"]},
+    {"frame": 111, "buttons": []},
+    {"frame": 132, "buttons": ["y", "right"]},
+    {"frame": 209, "buttons": ["down"]},
+    {"frame": 210, "buttons": ["y", "right"]},
+    {"frame": 571, "buttons": ["y"]},
+    {"frame": 579, "buttons": ["y", "left"]},
+    {"frame": 624, "buttons": ["y"]},
+    {"frame": 657, "buttons": ["y", "x"]},
+    {"frame": 658, "buttons": ["y"]},
+    {"frame": 701, "buttons": ["y", "right"]}
+  ],
+  "p2": [
+    {"frame": 110, "buttons": ["start"]},
+    {"frame": 111, "buttons": []},
+    {"frame": 132, "buttons": ["y", "right"]},
+    {"frame": 209, "buttons": ["down"]},
+    {"frame": 210, "buttons": ["y", "right"]},
+    {"frame": 571, "buttons": ["y"]},
+    {"frame": 579, "buttons": ["y", "left"]},
+    {"frame": 624, "buttons": ["l"]},
+    {"frame": 625, "buttons": ["y", "right"]},
+    {"frame": 637, "buttons": ["y"]},
+    {"frame": 657, "buttons": ["b", "down"]},
+    {"frame": 658, "buttons": ["y", "left"]},
+    {"frame": 678, "buttons": ["y"]},
+    {"frame": 696, "buttons": ["down"]},
+    {"frame": 701, "buttons": ["y", "right"]}
+  ],
+  "checks": [
+    {"frame": 540, "state": {"district_no": 5, "players": 2, "rescued": 1, "rescue_mask": 1, "x2": 1177, "y2": 191, "card": 0}},
+    {"frame": 571, "state": {"district_no": 5, "players": 2, "rescued": 1, "rescue_mask": 1, "x2": 1268, "y2": 191, "driver": 1, "blocked": 1}},
+    {"frame": 652, "state": {"district_no": 5, "players": 2, "rescued": 1, "rescue_mask": 1, "upper_hint": 2, "passenger": 0, "hud_prompt": "B CLIMB"}},
+    {"frame": 653, "state": {"district_no": 5, "players": 2, "rescued": 2, "rescue_mask": 3, "x1": 1139, "y1": 191, "x2": 1180, "y2": 159, "driver": 1, "passenger": 0}},
+    {"frame": 757, "state": {"district_no": 5, "players": 2, "rescued": 2, "rescue_mask": 3, "x2": 1284, "blocked": 0, "driver": 1, "passenger": 2}},
+    {"frame": 792, "state": {"district_no": 5, "players": 2, "rescued": 2, "rescue_mask": 3, "x1": 1389, "x2": 1389, "blocked": 0, "driver": 1, "passenger": 2, "card": 0}}
+  ]
+}

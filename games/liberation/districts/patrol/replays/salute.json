@@ -1,0 +1,37 @@
+{
+  "frames": 950,
+  "p1": [
+    {"frame":100,"buttons":["start","right"]},
+    {"frame":101,"buttons":["right"]},
+    {"frame":243,"buttons":["right","y"]},
+    {"frame":297,"buttons":["right"]},
+    {"frame":430,"buttons":[]},
+    {"frame":462,"buttons":["y"]},
+    {"frame":485,"buttons":[]},
+    {"frame":508,"buttons":["up","y"]},
+    {"frame":510,"buttons":[]},
+    {"frame":538,"buttons":["right"]},
+    {"frame":628,"buttons":["right","b"]},
+    {"frame":629,"buttons":["right"]},
+    {"frame":655,"buttons":[]},
+    {"frame":731,"buttons":["down","b"]},
+    {"frame":732,"buttons":[]},
+    {"frame":752,"buttons":["y"]},
+    {"frame":802,"buttons":["right","y"]},
+    {"frame":930,"buttons":[]}
+  ],
+  "p2": [],
+  "checks": [
+    {"frame":660,"state":{"rescued":2,"y1":159,"pickup":6}},
+    {"frame":706,"state":{"pickup":52,"ammo1":0,"arc_phase":2}},
+    {"frame":722,"state":{"ammo1":200,"ammo2":0,"pickup":0}},
+    {"frame":753,"state":{"y1":191,"arc_phase":4,"heavy_fired":1,"ammo1":199}},
+    {"frame":760,"state":{"officer_hp":2}},
+    {"frame":765,"state":{"officer_hp":1}},
+    {"frame":770,"state":{"officer_hp":0,"defeated":6}},
+    {"frame":782,"state":{"defeated":7}},
+    {"frame":856,"state":{"state_a":7}},
+    {"frame":859,"state":{"defeated":8,"hearts":1}},
+    {"frame":940,"state":{"ammo1":169,"heavy_fired":31,"defeated":9}}
+  ]
+}

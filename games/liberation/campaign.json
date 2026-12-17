@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "capacity_kib": 4096,
+  "reserve_banks": 8,
+  "target_stages": 7,
+  "tile_storage": "shared",
+  "stages": [
+    {
+      "id": "montmartre",
+      "district": "treuil",
+      "patches": ["stride", "montmartre-score"]
+    },
+    {
+      "id": "metro",
+      "district": "metro",
+      "patches": ["stride"]
+    }
+  ]
+}

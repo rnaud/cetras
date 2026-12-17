@@ -1,0 +1,69 @@
+{
+  "suite": "seven",
+  "stages": [
+    {
+      "id": "montmartre",
+      "district": "patrol",
+      "patches": [
+        "montmartre-score",
+        "paris-montmartre"
+      ]
+    },
+    {
+      "id": "metro",
+      "district": "patrol",
+      "patches": [
+        "montmartre-score",
+        "paris-metro"
+      ]
+    },
+    {
+      "id": "seine",
+      "district": "patrol",
+      "patches": [
+        "montmartre-score",
+        "paris-seine"
+      ]
+    },
+    {
+      "id": "roofs",
+      "district": "patrol",
+      "patches": [
+        "montmartre-score",
+        "paris-roofs"
+      ]
+    },
+    {
+      "id": "rail",
+      "district": "patrol",
+      "patches": [
+        "montmartre-score",
+        "paris-rail"
+      ]
+    },
+    {
+      "id": "sewers",
+      "district": "patrol",
+      "patches": [
+        "montmartre-score",
+        "paris-sewers"
+      ]
+    },
+    {
+      "id": "champ",
+      "district": "patrol",
+      "patches": [
+        "montmartre-score",
+        "paris-champ"
+      ]
+    }
+  ],
+  "epilogue": [
+    "25 AOUT 1944",
+    "THE BELLS OF PARIS",
+    "RING OUT AGAIN",
+    "THE CITY IS FREE"
+  ],
+  "effects": "sparks",
+  "meter": "vblank"
+}

@@ -1,0 +1,10 @@
+{
+  "finale": {
+    "component": {
+      "atlas": "setpieces",
+      "frame": "machines6",
+      "hp": 8,
+      "stun": 55
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "frames": 200,
+  "p1": [
+    {"frame": 100, "buttons": ["start", "right"]},
+    {"frame": 101, "buttons": ["right"]}
+  ],
+  "p2": [],
+  "checks": [
+    {"frame": 150, "state": {"district_no": 1, "players": 1, "loading": 0, "completed": 0, "album": 0}},
+    {"frame": 190, "state": {"rescued": 0, "boss": 0, "hearts": 3}}
+  ]
+}

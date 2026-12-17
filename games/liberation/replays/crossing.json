@@ -1,0 +1,16 @@
+{
+  "frames": 260,
+  "p1": [
+    {"frame":40,"buttons":["start","right","y"]},
+    {"frame":41,"buttons":["right","y"]}
+  ],
+  "p2": [
+    {"frame":40,"buttons":["start","right","y"]},
+    {"frame":41,"buttons":["right","y"]},
+    {"frame":240,"buttons":[]}
+  ],
+  "checks": [
+    {"frame":250,"state":{"x1":460,"x2":460,"draw1":452,"draw2":468}},
+    {"frame":252,"state":{"x1":464,"x2":460,"draw1":470,"draw2":454}}
+  ]
+}

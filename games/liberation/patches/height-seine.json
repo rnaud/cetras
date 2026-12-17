@@ -1,0 +1,651 @@
+{
+  "sections": {
+    "pages": [
+      {
+        "name": "LA SEINE",
+        "shift": 0,
+        "material": "timber",
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "pageant",
+            "frame": "crossing5",
+            "left": 15,
+            "bottom": 187,
+            "width": 26
+          },
+          {
+            "atlas": "pageant",
+            "frame": "launch0",
+            "left": 52,
+            "bottom": 158,
+            "width": 92
+          },
+          {
+            "atlas": "props",
+            "frame": "2",
+            "left": 152,
+            "bottom": 189,
+            "width": 22
+          },
+          {
+            "atlas": "destr",
+            "frame": "4",
+            "left": 204,
+            "bottom": 187,
+            "width": 36
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "AMARRES",
+        "shift": 0,
+        "material": "timber",
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "2",
+            "left": 19,
+            "bottom": 189,
+            "width": 26
+          },
+          {
+            "atlas": "props",
+            "frame": "0",
+            "left": 102,
+            "bottom": 188,
+            "width": 106
+          },
+          {
+            "atlas": "destr",
+            "frame": "1",
+            "left": 222,
+            "bottom": 187,
+            "width": 18
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "DEBARCADERE",
+        "shift": 0,
+        "material": "timber",
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "pageant",
+            "frame": "crossing2",
+            "left": 8,
+            "bottom": 156,
+            "width": 110
+          },
+          {
+            "atlas": "destr",
+            "frame": "1",
+            "left": 123,
+            "bottom": 187,
+            "width": 18
+          },
+          {
+            "atlas": "pageant",
+            "frame": "crossing5",
+            "left": 215,
+            "bottom": 187,
+            "width": 21
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "LE BARRAGE",
+        "shift": 0,
+        "material": "timber",
+        "platforms": [
+          [
+            97,
+            167,
+            161
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "pageant",
+            "frame": "crossing5",
+            "left": 21,
+            "bottom": 187,
+            "width": 21
+          },
+          {
+            "atlas": "destr",
+            "frame": "4",
+            "left": 91,
+            "bottom": 187,
+            "width": 34
+          },
+          {
+            "atlas": "destr",
+            "frame": "4",
+            "left": 132,
+            "bottom": 187,
+            "width": 36
+          },
+          {
+            "atlas": "props",
+            "frame": "7",
+            "left": 173,
+            "bottom": 187,
+            "width": 74
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "QUAI OUEST",
+        "shift": 0,
+        "material": "timber",
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "2",
+            "left": 64,
+            "bottom": 189,
+            "width": 22
+          },
+          {
+            "atlas": "pageant",
+            "frame": "launch0",
+            "left": 121,
+            "bottom": 163,
+            "width": 123
+          },
+          {
+            "atlas": "destr",
+            "frame": "1",
+            "left": 212,
+            "bottom": 187,
+            "width": 18
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "LES FUTS",
+        "shift": 0,
+        "material": "timber",
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "7",
+            "left": 5,
+            "bottom": 187,
+            "width": 68
+          },
+          {
+            "atlas": "destr",
+            "frame": "1",
+            "left": 83,
+            "bottom": 187,
+            "width": 18
+          },
+          {
+            "atlas": "destr",
+            "frame": "1",
+            "left": 191,
+            "bottom": 187,
+            "width": 18
+          },
+          {
+            "atlas": "pageant",
+            "frame": "crossing5",
+            "left": 221,
+            "bottom": 187,
+            "width": 26
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "ECHAFAUD",
+        "shift": 0,
+        "material": "timber",
+        "platforms": [
+          [
+            119,
+            159,
+            159
+          ],
+          [
+            160,
+            199,
+            128
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "pageant",
+            "frame": "crossing2",
+            "left": 9,
+            "bottom": 184,
+            "width": 95
+          },
+          {
+            "atlas": "destr",
+            "frame": "3",
+            "left": 124,
+            "bottom": 189,
+            "width": 43
+          },
+          {
+            "atlas": "destr",
+            "frame": "4",
+            "left": 172,
+            "bottom": 187,
+            "width": 34
+          },
+          {
+            "atlas": "destr",
+            "frame": "1",
+            "left": 219,
+            "bottom": 187,
+            "width": 18
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "PASSERELLE",
+        "shift": 0,
+        "material": "timber",
+        "platforms": [
+          [
+            0,
+            79,
+            135
+          ],
+          [
+            139,
+            255,
+            161
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "pageant",
+            "frame": "crossing2",
+            "left": 2,
+            "bottom": 188,
+            "width": 115
+          },
+          {
+            "atlas": "destr",
+            "frame": "3",
+            "left": 147,
+            "bottom": 189,
+            "width": 49
+          },
+          {
+            "atlas": "destr",
+            "frame": "3",
+            "left": 197,
+            "bottom": 189,
+            "width": 49
+          }
+        ],
+        "exit": "rescue"
+      },
+      {
+        "name": "LE PONT",
+        "shift": 0,
+        "material": "timber",
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "3",
+            "left": 1,
+            "bottom": 189,
+            "width": 50
+          },
+          {
+            "atlas": "destr",
+            "frame": "3",
+            "left": 71,
+            "bottom": 189,
+            "width": 50
+          },
+          {
+            "atlas": "pageant",
+            "frame": "crossing5",
+            "left": 210,
+            "bottom": 187,
+            "width": 23
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "LA CABINE",
+        "shift": 0,
+        "material": "timber",
+        "platforms": [
+          [
+            111,
+            181,
+            161
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "pageant",
+            "frame": "crossing2",
+            "left": 1,
+            "bottom": 184,
+            "width": 96
+          },
+          {
+            "atlas": "destr",
+            "frame": "3",
+            "left": 112,
+            "bottom": 189,
+            "width": 43
+          },
+          {
+            "atlas": "destr",
+            "frame": "3",
+            "left": 145,
+            "bottom": 189,
+            "width": 43
+          },
+          {
+            "atlas": "city",
+            "frame": "doors1",
+            "left": 133,
+            "bottom": 136,
+            "width": 26
+          },
+          {
+            "atlas": "props",
+            "frame": "2",
+            "left": 216,
+            "bottom": 189,
+            "width": 22
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "LE BAC",
+        "shift": 0,
+        "material": "timber",
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "pageant",
+            "frame": "crossing2",
+            "left": 2,
+            "bottom": 184,
+            "width": 111
+          },
+          {
+            "atlas": "pageant",
+            "frame": "launch0",
+            "left": 125,
+            "bottom": 162,
+            "width": 125
+          },
+          {
+            "atlas": "props",
+            "frame": "7",
+            "left": 128,
+            "bottom": 187,
+            "width": 68
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "RIVE GAUCHE",
+        "shift": 0,
+        "material": "timber",
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "pageant",
+            "frame": "crossing5",
+            "left": 1,
+            "bottom": 187,
+            "width": 21
+          },
+          {
+            "atlas": "destr",
+            "frame": "4",
+            "left": 79,
+            "bottom": 187,
+            "width": 36
+          },
+          {
+            "atlas": "destr",
+            "frame": "4",
+            "left": 115,
+            "bottom": 187,
+            "width": 28
+          },
+          {
+            "atlas": "props",
+            "frame": "2",
+            "left": 225,
+            "bottom": 189,
+            "width": 22
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "LES DOCKS",
+        "shift": 0,
+        "material": "timber",
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "2",
+            "left": 5,
+            "bottom": 189,
+            "width": 22
+          },
+          {
+            "atlas": "pageant",
+            "frame": "launch0",
+            "left": 39,
+            "bottom": 150,
+            "width": 79
+          },
+          {
+            "atlas": "destr",
+            "frame": "4",
+            "left": 116,
+            "bottom": 187,
+            "width": 36
+          },
+          {
+            "atlas": "destr",
+            "frame": "4",
+            "left": 152,
+            "bottom": 187,
+            "width": 36
+          },
+          {
+            "atlas": "destr",
+            "frame": "1",
+            "left": 197,
+            "bottom": 187,
+            "width": 18
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "BARRICADE",
+        "shift": 0,
+        "material": "timber",
+        "platforms": [
+          [
+            57,
+            127,
+            161
+          ]
+        ],
+        "scenery": [
+          {
+            "atlas": "pageant",
+            "frame": "crossing5",
+            "left": 10,
+            "bottom": 187,
+            "width": 29
+          },
+          {
+            "atlas": "props",
+            "frame": "7",
+            "left": 58,
+            "bottom": 187,
+            "width": 72
+          },
+          {
+            "atlas": "destr",
+            "frame": "1",
+            "left": 149,
+            "bottom": 187,
+            "width": 18
+          },
+          {
+            "atlas": "outposts",
+            "frame": "2",
+            "left": 194,
+            "width": 56,
+            "bottom": 190
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "PONTON",
+        "shift": 0,
+        "material": "timber",
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "pageant",
+            "frame": "launch0",
+            "left": 2,
+            "bottom": 158,
+            "width": 90
+          },
+          {
+            "atlas": "pageant",
+            "frame": "crossing2",
+            "left": 97,
+            "bottom": 186,
+            "width": 100
+          },
+          {
+            "atlas": "props",
+            "frame": "2",
+            "left": 207,
+            "bottom": 189,
+            "width": 22
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "LES PILIERS",
+        "shift": 0,
+        "material": "timber",
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "destr",
+            "frame": "4",
+            "left": 12,
+            "bottom": 187,
+            "width": 36
+          },
+          {
+            "atlas": "destr",
+            "frame": "4",
+            "left": 56,
+            "bottom": 187,
+            "width": 36
+          },
+          {
+            "atlas": "destr",
+            "frame": "4",
+            "left": 125,
+            "bottom": 187,
+            "width": 36
+          },
+          {
+            "atlas": "destr",
+            "frame": "4",
+            "left": 161,
+            "bottom": 187,
+            "width": 36
+          },
+          {
+            "atlas": "pageant",
+            "frame": "crossing5",
+            "left": 219,
+            "bottom": 187,
+            "width": 21
+          }
+        ],
+        "exit": "open"
+      },
+      {
+        "name": "AU LARGE",
+        "shift": 0,
+        "material": "timber",
+        "platforms": [],
+        "scenery": [
+          {
+            "atlas": "props",
+            "frame": "2",
+            "left": 9,
+            "bottom": 189,
+            "width": 25
+          },
+          {
+            "atlas": "pageant",
+            "frame": "launch0",
+            "left": 64,
+            "bottom": 161,
+            "width": 123
+          },
+          {
+            "atlas": "pageant",
+            "frame": "crossing5",
+            "left": 203,
+            "bottom": 187,
+            "width": 30
+          }
+        ],
+        "exit": "rescue"
+      },
+      {
+        "name": "CHAR LOURD",
+        "material": "timber",
+        "shift": 0,
+        "platforms": [],
+        "scenery": [],
+        "exit": "rescue"
+      }
+    ],
+    "upper_rescues": [
+      1820
+    ]
+  }
+}

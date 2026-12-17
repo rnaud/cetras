@@ -1,0 +1,21 @@
+{
+  "frames": 665,
+  "p1": [
+    {"frame":100,"buttons":["start","right"]},
+    {"frame":101,"buttons":["right"]},
+    {"frame":580,"buttons":[]}
+  ],
+  "p2": [
+    {"frame":100,"buttons":["start","right"]},
+    {"frame":101,"buttons":["right"]},
+    {"frame":577,"buttons":[]}
+  ],
+  "checks": [
+    {"frame":481,"state":{"players":2,"patrol_count":4,"officer_hp":3}},
+    {"frame":511,"state":{"patrol_count":5,"patrol_d":6,"patrol_e":7,"state_d":8,"state_e":4}},
+    {"frame":512,"state":{"patrol_tile_d":4,"patrol_tile_e":456}},
+    {"frame":513,"state":{"patrol_count":4,"patrol_e":0}},
+    {"frame":546,"state":{"state_b":11,"orders":1}},
+    {"frame":565,"state":{"title":1,"orders":0,"patrol_count":0}}
+  ]
+}
