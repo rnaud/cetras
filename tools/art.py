@@ -313,48 +313,323 @@ def ending_rows(clear, story, count, total):
     return b"".join(pages)
 
 
-def overlay(game, proceed=None):
-    sheet = np.zeros((64, 128), dtype="uint8")
-    for char, hexrows in FONT.items():
-        x, y = ord(char) % 16 * 8 + 1, ord(char) // 16 * 8
-        for j, row in enumerate(bytes.fromhex(hexrows)):
-            for i in range(5):
-                if row & (16 >> i):
-                    sheet[y + j + 1, x + i + 1] = 1
-                    sheet[y + j, x + i] = 2
-    # Pack a separate double-size masthead into the free glyphs below ASCII 45.
-    title = game["title"].split()[0][:10]
-    mast = np.zeros((16, 16 * len(title)), dtype="uint8")
-    for i, c in enumerate(title):
-        glyph = sheet[
-            ord(c) // 16 * 8 : ord(c) // 16 * 8 + 8,
-            ord(c) % 16 * 8 : ord(c) % 16 * 8 + 8,
-        ]
-        mast[:, 16 * i : 16 * i + 16] = glyph.repeat(2, 0).repeat(2, 1)
-    for n in range(4 * len(title)):
-        row, col = divmod(n, 2 * len(title))
-        y, x = divmod(n + 1, 16)
-        sheet[y * 8 : y * 8 + 8, x * 8 : x * 8 + 8] = mast[
-            row * 8 : row * 8 + 8, col * 8 : col * 8 + 8
-        ]
+def _bgr555(r, g, b):
+    return ((b >> 3) << 10) | ((g >> 3) << 5) | (r >> 3)
 
-    # Reuse free font slots for opaque result lettering and a gold frame.
-    panel_chars = PANEL_CHARS
+
+def _ornate_hud_sheet():
+    """Authentic 1993-1994 SNES 2bpp 3-tone beveled brass & Atlantean HUD tileset."""
+    import marquee
+
+    sheet = np.zeros((64, 128), dtype="uint8")
 
     def glyph(n):
         y, x = divmod(n, 16)
         return sheet[y * 8 : y * 8 + 8, x * 8 : x * 8 + 8]
 
-    for n, c in enumerate(panel_chars, 91):
-        glyph(n)[:] = np.where(glyph(ord(c)) == 2, 2, 1) if c != " " else 1
-    for n in (41, 42, 43, 44):
-        glyph(n)[:] = 1
-    glyph(41)[3:5, 3:5] = 2
-    glyph(41)[4, 4:] = 2
-    glyph(41)[4:, 4] = 2
-    glyph(42)[4, :] = 2
-    glyph(43)[:, 4] = 2
-    glyph(44)[3:5, 3:5] = 2
+    def draw_art(n, rows):
+        g = glyph(n)
+        for y, row in enumerate(rows):
+            for x, ch in enumerate(row):
+                g[y, x] = int(ch)
+
+    # Bold 7x7 3-tone metallic-shaded SNES font (top bright=3, lower bevel=2, drop-shadow=1)
+    for ch, encoded in marquee.FACE.items():
+        rows = np.frombuffer(bytes.fromhex(encoded), dtype=np.uint8)
+        dots = (rows[:, None] & (64 >> np.arange(7))) != 0
+        cell = glyph(ord(ch))
+        cell[1:, 1:][dots] = 1
+        cell[1:, :7][dots] = 1
+        cell[:7, 1:][dots] = 1
+        for y in range(7):
+            tone = 3 if y < 3 else 2
+            cell[y, :7][dots[y]] = tone
+
+    # Opaque slate-backed panel lettering (91..127), space=127 is solid slate fill (1).
+    for n, c in enumerate(PANEL_CHARS, 91):
+        g = glyph(n)
+        g[:] = 1
+        if c != " ":
+            src = glyph(ord(c))
+            g[src == 2] = 2
+            g[src == 3] = 3
+
+    # Tile 1: Riveted brass top-left outer corner bracket (flippable H/V for all 4 corners!)
+    draw_art(1, [
+        "13333333",
+        "33222222",
+        "32132222",
+        "32321211",
+        "32211111",
+        "32221111",
+        "32211111",
+        "32111111",
+    ])
+    # Tile 2: Heavy 3-tone beveled horizontal brass beam with rivet (top molding; V-flip for bottom!)
+    draw_art(2, [
+        "11111111",
+        "33333333",
+        "22232222",
+        "22321222",
+        "22212222",
+        "11111111",
+        "11111111",
+        "11111111",
+    ])
+    # Tile 3: Heavy 3-tone beveled vertical brass pillar / divider
+    draw_art(3, [
+        "11322111",
+        "11322111",
+        "11332111",
+        "11321111",
+        "11322111",
+        "11322111",
+        "11322111",
+        "11322111",
+    ])
+    # Tile 4: Brass T-joint divider junction on top molding (V-flip for bottom!)
+    draw_art(4, [
+        "11111111",
+        "33333333",
+        "22322222",
+        "22332222",
+        "22321222",
+        "11322111",
+        "11322111",
+        "11322111",
+    ])
+    # Tile 5: Chiseled Atlantean stone beveled molding (for dialogue ribbon)
+    draw_art(5, [
+        "11111111",
+        "33331333",
+        "22221222",
+        "22222222",
+        "11111111",
+        "11111111",
+        "11111111",
+        "11111111",
+    ])
+    # Tiles 6..9: 16x16 Brass Diving Helmet Portrait inside recessed porthole plaque!
+    draw_art(6, [
+        "11111133",
+        "11113332",
+        "11133222",
+        "11332211",
+        "11322133",
+        "11321321",
+        "11221232",
+        "11221321",
+    ])
+    draw_art(7, [
+        "33111111",
+        "22311111",
+        "22221111",
+        "11222111",
+        "21122111",
+        "12122111",
+        "21122111",
+        "12122111",
+    ])
+    draw_art(8, [
+        "11221212",
+        "11222111",
+        "11122222",
+        "11332222",
+        "13232122",
+        "12222222",
+        "11111111",
+        "11111111",
+    ])
+    draw_art(9, [
+        "21122111",
+        "11222111",
+        "22221111",
+        "22223111",
+        "21232211",
+        "22222111",
+        "11111111",
+        "11111111",
+    ])
+    # Tile 10: Recessed empty heart container socket (renders behind OAM red hearts!)
+    draw_art(10, [
+        "11221221",
+        "12322222",
+        "12211122",
+        "12211122",
+        "11211121",
+        "11121211",
+        "11112111",
+        "11111111",
+    ])
+    # Tile 11: Mini Flippers icon (GEAR slot 1: speed upgrade)
+    draw_art(11, [
+        "11111111",
+        "11331111",
+        "13223111",
+        "12222311",
+        "11222231",
+        "11123221",
+        "11113321",
+        "11111111",
+    ])
+    # Tile 12: Mini Harpoon spearhead icon (GEAR slot 2: ranged weapon upgrade)
+    draw_art(12, [
+        "11111131",
+        "11111331",
+        "11113231",
+        "11132111",
+        "11321111",
+        "13211111",
+        "12111111",
+        "11111111",
+    ])
+    # Tile 13: Mini Winged Jump-Fin icon (GEAR slot 3: high jump upgrade)
+    draw_art(13, [
+        "11133111",
+        "11323111",
+        "13223311",
+        "12222231",
+        "11322221",
+        "11133321",
+        "11111111",
+        "11111111",
+    ])
+    # Tile 14: Recessed pearl socket (renders behind OAM gold pearl goal pips!)
+    draw_art(14, [
+        "11222211",
+        "12322221",
+        "22111122",
+        "22111122",
+        "22111122",
+        "22111122",
+        "12222221",
+        "11222211",
+    ])
+    # Tile 15: Embedded glowing Atlantean corner jewel (used with pal 2 cyan!)
+    draw_art(15, [
+        "11111111",
+        "11233211",
+        "12333221",
+        "13322221",
+        "12222221",
+        "11222211",
+        "11111111",
+        "11111111",
+    ])
+    # Tile 16: Mini 8x8 brass diver helmet badge (for bottom dialogue ribbon)
+    draw_art(16, [
+        "11333311",
+        "13222231",
+        "13213221",
+        "12232121",
+        "12212221",
+        "11222211",
+        "13233231",
+        "11111111",
+    ])
+    # Tile 17: Crisp bold opaque hyphen '-' for DEPTH 1-3 and CO-OP
+    draw_art(17, [
+        "11111111",
+        "11111111",
+        "13333311",
+        "12222211",
+        "11111111",
+        "11111111",
+        "11111111",
+        "11111111",
+    ])
+    # Tiles 41..44: Ornate beveled brass frame pieces for Victory & Title plaques
+    draw_art(41, [
+        "11111111",
+        "13333333",
+        "13222222",
+        "13213222",
+        "13232111",
+        "13221111",
+        "13221111",
+        "13221111",
+    ])
+    draw_art(42, [
+        "11111111",
+        "33333333",
+        "22232222",
+        "22321222",
+        "11111111",
+        "11111111",
+        "11111111",
+        "11111111",
+    ])
+    draw_art(43, [
+        "13221111",
+        "13221111",
+        "13231111",
+        "13221111",
+        "13221111",
+        "13221111",
+        "13221111",
+        "13221111",
+    ])
+    draw_art(44, [
+        "11111111",
+        "11111111",
+        "11133111",
+        "11322311",
+        "11222211",
+        "11122111",
+        "11111111",
+        "11111111",
+    ])
+    return sheet
+
+
+def overlay(game, proceed=None):
+    hud_frame = bool(game.get("scene", {}).get("hud_frame"))
+    if hud_frame:
+        sheet = _ornate_hud_sheet()
+        title = game["title"].split()[0][:10]
+        panel_chars = PANEL_CHARS
+    else:
+        sheet = np.zeros((64, 128), dtype="uint8")
+        for char, hexrows in FONT.items():
+            x, y = ord(char) % 16 * 8 + 1, ord(char) // 16 * 8
+            for j, row in enumerate(bytes.fromhex(hexrows)):
+                for i in range(5):
+                    if row & (16 >> i):
+                        sheet[y + j + 1, x + i + 1] = 1
+                        sheet[y + j, x + i] = 2
+        # Pack a separate double-size masthead into the free glyphs below ASCII 45.
+        title = game["title"].split()[0][:10]
+        mast = np.zeros((16, 16 * len(title)), dtype="uint8")
+        for i, c in enumerate(title):
+            glyph = sheet[
+                ord(c) // 16 * 8 : ord(c) // 16 * 8 + 8,
+                ord(c) % 16 * 8 : ord(c) % 16 * 8 + 8,
+            ]
+            mast[:, 16 * i : 16 * i + 16] = glyph.repeat(2, 0).repeat(2, 1)
+        for n in range(4 * len(title)):
+            row, col = divmod(n, 2 * len(title))
+            y, x = divmod(n + 1, 16)
+            sheet[y * 8 : y * 8 + 8, x * 8 : x * 8 + 8] = mast[
+                row * 8 : row * 8 + 8, col * 8 : col * 8 + 8
+            ]
+
+        # Reuse free font slots for opaque result lettering and a gold frame.
+        panel_chars = PANEL_CHARS
+
+        def glyph(n):
+            y, x = divmod(n, 16)
+            return sheet[y * 8 : y * 8 + 8, x * 8 : x * 8 + 8]
+
+        for n, c in enumerate(panel_chars, 91):
+            glyph(n)[:] = np.where(glyph(ord(c)) == 2, 2, 1) if c != " " else 1
+        for n in (41, 42, 43, 44):
+            glyph(n)[:] = 1
+        glyph(41)[3:5, 3:5] = 2
+        glyph(41)[4, 4:] = 2
+        glyph(41)[4:, 4] = 2
+        glyph(42)[4, :] = 2
+        glyph(43)[:, 4] = 2
+        glyph(44)[3:5, 3:5] = 2
 
     def screen(mode):
         grid = np.zeros((32, 32), dtype=np.uint16)
@@ -371,7 +646,7 @@ def overlay(game, proceed=None):
             if c in panel_chars:
                 return attr | (91 + panel_chars.index(c))
             if c == "-":
-                return attr | 42
+                return attr | (17 if hud_frame else 42)
             if c == ".":
                 return attr | 44
             return attr | 127
@@ -396,6 +671,9 @@ def overlay(game, proceed=None):
                 grid[15, 2], grid[15, 29], grid[26, 2], grid[26, 29] = [
                     x | 41 for x in (0x2400, 0x6400, 0xA400, 0xE400)
                 ]
+                if hud_frame:
+                    # Riveted cyan corner jewels inside the brass plaque corners
+                    grid[16, 3] = grid[16, 28] = grid[25, 3] = grid[25, 28] = 0x2800 | 15
                 framed_line(17, "START  SOLO     P2  CO-OP", pal=1)
                 if game.get("scene", {}).get("saves"):
                     framed_line(19, "X START  RESUME SAVED GAME", pal=2)
@@ -431,37 +709,68 @@ def overlay(game, proceed=None):
                 line(26, "B JUMP   Y FIRE   SAVE ALL")
             return words(grid)
         if hud_frame:
-            # Gold-trimmed dark-navy top HUD bar (rows 0..2).
-            grid[0:3, :] = 0x2000 | 127
-            grid[0, 1:31] = 0x2400 | 42
-            grid[2, 1:31] = 0xA400 | 42
-            grid[1, 0] = 0x2400 | 43
-            grid[1, 31] = 0x6400 | 43
-            grid[0, 0], grid[0, 31], grid[2, 0], grid[2, 31] = [
-                x | 41 for x in (0x2400, 0x6400, 0xA400, 0xE400)
+            # 4-row (32px) riveted antique-brass & Atlantean stone SNES HUD plaque.
+            grid[0:4, :] = 0x2000 | 127
+            grid[0, 1:31] = 0x2400 | 2
+            grid[3, 1:31] = 0xA400 | 2
+            grid[1:3, 0] = 0x2400 | 3
+            grid[1:3, 31] = 0x6400 | 3
+            grid[0, 0], grid[0, 31], grid[3, 0], grid[3, 31] = [
+                x | 1 for x in (0x2400, 0x6400, 0xA400, 0xE400)
             ]
+            # 16x16 brass diving helmet portrait in cols 1..2, rows 1..2
+            grid[1, 1], grid[1, 2] = 0x2400 | 6, 0x2400 | 7
+            grid[2, 1], grid[2, 2] = 0x2400 | 8, 0x2400 | 9
+            # Beveled brass divider after portrait (col 3)
+            grid[0, 3], grid[3, 3] = 0x2400 | 4, 0xA400 | 4
+            grid[1, 3] = grid[2, 3] = 0x2400 | 3
             if mode in ("clear", "perfect"):
-                framed_line(1, game["title"][:12].ljust(12), 2, pal=0)
-                grid[1, 15] = 0x2400 | 43
-                framed_line(1, "VOYAGE CLEAR", 17, pal=1)
+                framed_line(1, game["title"][:12].ljust(12), 4, pal=1)
+                framed_line(2, "ALL DEPTHS", 4, pal=0)
+                grid[0, 16], grid[3, 16] = 0x2400 | 4, 0xA400 | 4
+                grid[1, 16] = grid[2, 16] = 0x2400 | 3
+                framed_line(1, "VOYAGE CLEAR", 18, pal=1)
+                framed_line(2, "CROWN SECURE", 18, pal=2)
             else:
-                framed_line(1, game["district"][:12].ljust(12), 2, pal=0)
-                grid[1, 15] = 0x2400 | 43
-                framed_line(1, "HP", 16, pal=1)
-                grid[1, 18:25] = 0
-                grid[1, 25] = 0x2400 | 43
-                grid[1, 26:31] = 0
+                # Stage nameplate (cols 4..14, 11 chars)
+                framed_line(1, game["district"][:11].ljust(11), 4, pal=1)
+                n_lvls = len(game.get("scene", {}).get("levels", [1]))
+                framed_line(2, f"DEPTH 1-{n_lvls}".ljust(11), 4, pal=0)
+                # Divider -> LIFE compartment (cols 16..19)
+                grid[0, 15], grid[3, 15] = 0x2400 | 4, 0xA400 | 4
+                grid[1, 15] = grid[2, 15] = 0x2400 | 3
+                framed_line(1, "LIFE", 16, pal=1)
+                # Priority-0 recessed empty heart sockets (pal 3 ruby-dark) sit behind OAM hearts!
+                grid[2, 16:20] = 0x0C00 | 10
+                # Divider -> GEAR compartment (cols 21..24: all 4 upgrades!)
+                grid[0, 20], grid[3, 20] = 0x2400 | 4, 0xA400 | 4
+                grid[1, 20] = grid[2, 20] = 0x2400 | 3
+                framed_line(1, "GEAR", 21, pal=2)
+                # Recessed locked gear icons (pal 3 dark recessed socket) light up dynamically in VBlank!
+                grid[2, 21] = 0x2C00 | 11
+                grid[2, 22] = 0x2C00 | 12
+                grid[2, 23] = 0x2C00 | 13
+                grid[2, 24] = 0x2C00 | 15
+                # Divider -> GOAL / Pearls compartment (cols 26..30)
+                grid[0, 25], grid[3, 25] = 0x2400 | 4, 0xA400 | 4
+                grid[1, 25] = grid[2, 25] = 0x2400 | 3
+                framed_line(1, "GOAL", 26, pal=1)
+                # Priority-0 recessed pearl sockets (pal 3 recessed) sit behind OAM pearls!
+                grid[2, 27:30] = 0x0C00 | 14
             if mode == "play":
-                # Gold-trimmed dark-navy bottom dialogue bar (rows 25..27).
+                # Ornate Atlantean stone & riveted brass bottom dialogue ribbon (rows 25..27).
                 grid[25:28, :] = 0x2000 | 127
-                grid[25, 1:31] = 0x2400 | 42
-                grid[27, 1:31] = 0xA400 | 42
-                grid[26, 0] = 0x2400 | 43
-                grid[26, 31] = 0x6400 | 43
+                grid[25, 1:31] = 0x2000 | 5
+                grid[27, 1:31] = 0xA000 | 5
+                grid[26, 0] = 0x2400 | 3
+                grid[26, 31] = 0x6400 | 3
                 grid[25, 0], grid[25, 31], grid[27, 0], grid[27, 31] = [
-                    x | 41 for x in (0x2400, 0x6400, 0xA400, 0xE400)
+                    x | 1 for x in (0x2400, 0x6400, 0xA400, 0xE400)
                 ]
-                framed_line(26, game["scene"]["instruction"].center(28)[:28], 2, pal=1)
+                # Mini brass diver badge + glowing cyan corner jewel accent
+                grid[26, 1] = 0x2400 | 16
+                grid[26, 30] = 0x2800 | 15
+                framed_line(26, game["scene"]["instruction"].center(28)[:28], 2, pal=0)
         else:
             line(1, game["district"], 2)
             if "scene" in game:
@@ -493,17 +802,20 @@ def overlay(game, proceed=None):
 
             if "scene" in game:
                 if hud_frame:
-                    panel(5, "VOYAGE COMPLETE", gold=True)
-                    panel(7, "PERFECT DIVE" if mode == "perfect" else "CROWN RECLAIMED")
-                    panel(9, "GRADE S" if mode == "perfect" else "GRADE A", gold=True)
+                    grid[5, 5] = grid[5, 26] = grid[12, 5] = grid[12, 26] = 0x2800 | 15
+                    panel(6, "VOYAGE COMPLETE", gold=True)
+                    panel(8, "PERFECT DIVE" if mode == "perfect" else "CROWN RECLAIMED")
+                    panel(10, "GRADE S" if mode == "perfect" else "GRADE A", gold=True)
                     grid[25:28, :] = 0x2000 | 127
-                    grid[25, 1:31] = 0x2400 | 42
-                    grid[27, 1:31] = 0xA400 | 42
-                    grid[26, 0] = 0x2400 | 43
-                    grid[26, 31] = 0x6400 | 43
+                    grid[25, 1:31] = 0x2000 | 5
+                    grid[27, 1:31] = 0xA000 | 5
+                    grid[26, 0] = 0x2400 | 3
+                    grid[26, 31] = 0x6400 | 3
                     grid[25, 0], grid[25, 31], grid[27, 0], grid[27, 31] = [
-                        x | 41 for x in (0x2400, 0x6400, 0xA400, 0xE400)
+                        x | 1 for x in (0x2400, 0x6400, 0xA400, 0xE400)
                     ]
+                    grid[26, 1] = 0x2400 | 16
+                    grid[26, 30] = 0x2800 | 15
                     framed_line(26, "PRESS START TO REPLAY", pal=1)
                     return words(grid)
                 panel(5, "MISSION CLEAR", gold=True)
@@ -803,7 +1115,18 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False)
     colors = [0] * 256
     colors[:8] = [0, 0x2085, 0x7FFF, 0, 0, 0x2085, 0x373F, 0]
     if game.get("scene", {}).get("hud_frame"):
-        colors[:12] = [0x1841, 0x1841, 0x7FFF, 0, 0, 0x1841, 0x275F, 0, 0, 0x1841, 0x7F6D, 0]
+        # BG3 palettes 0..3 (CGRAM 0..15) are exclusive to BG3 (never touched by BG2 sky banks 1..2).
+        slate = _bgr555(12, 22, 38)
+        colors[:16] = [
+            # Pal 0: Deep abyssal slate + cool stone-silver bevel + bright pearl white
+            slate, slate, _bgr555(124, 168, 196), _bgr555(248, 252, 255),
+            # Pal 1: Seamless slate + warm antique brass + gleaming bright gold
+            0, slate, _bgr555(184, 124, 44), _bgr555(248, 232, 96),
+            # Pal 2: Seamless slate + ocean cyan + glowing Atlantean aqua highlight
+            0, slate, _bgr555(36, 152, 208), _bgr555(136, 248, 255),
+            # Pal 3: Seamless slate + dark recessed socket shadow + muted bronze-ruby rim
+            0, slate, _bgr555(44, 58, 76), _bgr555(124, 56, 68),
+        ]
     if "vehicle" in game:
         colors[9:11] = [0x2085, 0x3BEA]
 
@@ -863,7 +1186,7 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False)
 
     if game.get("scene", {}).get("hud_frame"):
         blobs["sky"], blobs["skymap"] = layer(
-            [(strip(sky, 24, 56, 1), 24, 1), (strip(sky, 56, 96, 2), 56, 2)]
+            [(strip(sky, 32, 56, 1), 32, 1), (strip(sky, 56, 96, 2), 56, 2)]
         )
     else:
         blobs["sky"], blobs["skymap"] = layer(
@@ -1243,21 +1566,38 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False)
                     if c in PANEL_CHARS:
                         return attr | (91 + PANEL_CHARS.index(c))
                     if c == "-":
-                        return attr | 42
+                        return attr | 17
                     if c == ".":
                         return attr | 44
                     return attr | 127
                 return 0 if c == " " else ord(c) | attr
-            blobs["lvlhud"] = words([
-                _hud_word(c, 0)
-                for lv in levels
-                for c in lv["name"].ljust(12)[:12]
-            ])
-            blobs["lvldlg"] = words([
-                _hud_word(c, 1)
-                for lv in levels
-                for c in (lv["dialogue"].center(28)[:28] if hud_framed else lv["dialogue"].ljust(28)[:28])
-            ])
+            if hud_framed:
+                # 22 words (44 bytes) per level: 11 for Row 1 stage name (gold) + 11 for Row 2 DEPTH X-N (silver)
+                n_lvls = len(levels)
+                blobs["lvlhud"] = words([
+                    w
+                    for idx, lv in enumerate(levels, 1)
+                    for w in (
+                        [_hud_word(c, 1) for c in lv["name"].ljust(11)[:11]]
+                        + [_hud_word(c, 0) for c in f"DEPTH {idx}-{n_lvls}".ljust(11)[:11]]
+                    )
+                ])
+                blobs["lvldlg"] = words([
+                    _hud_word(c, 0)
+                    for lv in levels
+                    for c in lv["dialogue"].center(28)[:28]
+                ])
+            else:
+                blobs["lvlhud"] = words([
+                    _hud_word(c, 0)
+                    for lv in levels
+                    for c in lv["name"].ljust(12)[:12]
+                ])
+                blobs["lvldlg"] = words([
+                    _hud_word(c, 1)
+                    for lv in levels
+                    for c in lv["dialogue"].ljust(28)[:28]
+                ])
             pal_bytes = bytearray()
             for lv in levels:
                 lv_colors = list(colors[:128])
@@ -1664,7 +2004,13 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False)
         )
     if "title_banner" in art:
         import marquee
-        blobs.update(marquee.banner(root / (art["title_banner"] + ".png")))
+        b = marquee.banner(root / (art["title_banner"] + ".png"))
+        if game.get("scene", {}).get("hud_frame"):
+            # Preserve our 3-tone metallic BG3 HUD palettes (0..15) on the title menu plaque!
+            bpal = np.frombuffer(b["bannerpal"], dtype="<u2").copy()
+            bpal[:16] = colors[:16]
+            b["bannerpal"] = words(bpal)
+        blobs.update(b)
     blobs["actors"] = tiles(obj)
     blobs["colors"] = words(colors)
     blobs["tone"] = chime()

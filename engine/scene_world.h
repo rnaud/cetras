@@ -63,6 +63,9 @@ static void sc_write_save(u16 lv, u16 upg, u16 done) {
 
 static s16 sc_shot_x, sc_shot_y, sc_shot_vx;
 static u16 sc_shot_life, sc_shot_owner, sc_hud_dirty;
+#ifdef HAS_HUD_FRAME
+static u16 sc_gear_shown;
+#endif
 
 static void sc_load_level(u16 lv) {
     u16 i, base, cnt;
@@ -305,7 +308,7 @@ static void sc_world_draw(void) {
     for (i = 0; i < 4; i++) {
         if (!hide && i < hearts && i < maxh)
 #ifdef HAS_HUD_FRAME
-            sprite(20 + i, 152 + i * 9, 8, ICON + 16, 4, 0);
+            sprite(20 + i, 128 + i * 8, 16, ICON + 16, 4, 0);
 #else
             sprite(20 + i, 174 + i * 9, 9, ICON + 16, 4, 0);
 #endif
@@ -315,7 +318,7 @@ static void sc_world_draw(void) {
     for (i = 0; i < 9; i++) {
         if (!hide && i < goal)
 #ifdef HAS_HUD_FRAME
-            sprite(24 + i, 214 + i * (goal > 4 ? 6 : 10), 8, ICON + 1,
+            sprite(24 + i, 216 + i * (goal > 3 ? 6 : 8), 16, ICON + 1,
                    i < scene_taken ? 4 : 5, 0);
 #else
             sprite(24 + i, 180 + i * (goal > 6 ? 7 : 10), 19, ICON + 1,
@@ -363,11 +366,36 @@ static void sc_world_draw(void) {
 }
 
 static void sc_world_vblank(void) {
-    if (!sc_hud_dirty || title || clear || blanked)
+    if (title || clear || blanked)
+        return;
+#ifdef HAS_HUD_FRAME
+    if (sc_hud_dirty || sc_gear_shown != scene_upgrades) {
+        sc_gear_shown = scene_upgrades;
+        REG_VMAIN = 0x80;
+        REG_VMADDL = (HUDMAP_ADDR + 64 + 21) & 255;
+        REG_VMADDH = (HUDMAP_ADDR + 64 + 21) >> 8;
+        /* Flippers (bit 0 -> pal 2 cyan), Harpoon (bit 3 -> pal 1 gold),
+         * Jump Fin (bit 1 -> pal 0 pearl), Heart Gem (bit 2 -> pal 2 aqua); locked -> pal 3 recessed */
+        REG_VMDATAL = 11;
+        REG_VMDATAH = (scene_upgrades & 1) ? 0x28 : 0x2C;
+        REG_VMDATAL = 12;
+        REG_VMDATAH = (scene_upgrades & 8) ? 0x24 : 0x2C;
+        REG_VMDATAL = 13;
+        REG_VMDATAH = (scene_upgrades & 2) ? 0x20 : 0x2C;
+        REG_VMDATAL = 15;
+        REG_VMDATAH = (scene_upgrades & 4) ? 0x28 : 0x2C;
+    }
+#endif
+    if (!sc_hud_dirty)
         return;
     sc_hud_dirty = 0;
 #ifdef LVLHUD_SIZE
+#ifdef HAS_HUD_FRAME
+    dmaCopyVram(ct_lvlhud + scene_level * 44, HUDMAP_ADDR + 32 + 4, 22);
+    dmaCopyVram(ct_lvlhud + scene_level * 44 + 22, HUDMAP_ADDR + 64 + 4, 22);
+#else
     dmaCopyVram(ct_lvlhud + scene_level * 24, HUDMAP_ADDR + 34, 24);
+#endif
 #endif
 #ifdef LVLDLG_SIZE
     dmaCopyVram(ct_lvldlg + scene_level * 56, HUDMAP_ADDR + 26 * 32 + 2, 56);

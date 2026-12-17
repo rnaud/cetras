@@ -32,6 +32,11 @@
       "sha256": "99709bc1171125e7175644fd110fb13801e20cdf25df44d0f8ea39f5e2cfd51b"
     },
     {
+      "file": "reference/hud_explorations.png",
+      "model": "gemini-nano-banana-3",
+      "sha256": "fe4080adc9560a1a5644a4c90262ea4ea8b50a4e7902c1f225f6c2aae8b7a9ea"
+    },
+    {
       "file": "reference/sprites_sheet.png",
       "model": "gemini-nano-banana-3",
       "sha256": "8e2d70a63c31e4b408722fb27cf5c22ea190fef392465fdbccabe3e5bcb709f7"
