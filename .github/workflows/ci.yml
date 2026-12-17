@@ -19,8 +19,8 @@ jobs:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
       - name: Install and verify pinned toolchain
@@ -32,6 +32,10 @@ jobs:
         run: |
           sdk="$PWD/.cache/managed/active"
           PYTHONPATH="$sdk/python" OPENSNES="$sdk/opensnes" python3 -B -m unittest discover -s tests -v
+      - name: Verify published ROM recipes
+        run: |
+          ./tools/build-examples sunken-crown --check
+          ./tools/build-examples liberation-timing --check
       - name: Verify reproducible offline starter kit package
         run: |
           python3 -B -c "
@@ -46,15 +50,15 @@ jobs:
           "
 
   verify-windows-offline:
-    name: Windows (offline pins, schemas, migrations & packaging)
+    name: Windows (offline pins, schemas, unit tests, migrations & packaging)
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
       - name: Install Python dependencies
         run: python -m pip install numpy pillow
-      - name: Verify dependency pins, migrations, MCP & reproducible packaging
+      - name: Run offline unit test suites on Windows
         run: |
-          python -B -m unittest tests/test_distribution.py -v
+          python -B -m unittest tests.test_distribution tests.test_album tests.test_collection tests.test_crew tests.test_gallery tests.test_marquee tests.test_street_timing tests.test_foundations.FoundationsUnit tests.test_graphics_resources.GraphicsAndResourcesUnit tests.test_complete_games.CompleteGamesUnit -v

@@ -20,6 +20,7 @@ class DistributionTests(unittest.TestCase):
         self.assertEqual(deps["version"], 1)
         self.assertIn("darwin_arm64", deps["targets"])
         self.assertIn("linux_x86_64", deps["targets"])
+        self.assertIn("windows_x86_64", deps["targets"])
         hex64 = re.compile(r"^[0-9a-f]{64}$")
         for target, entries in deps["targets"].items():
             for required in ("opensnes", "luna", "pvsneslib"):

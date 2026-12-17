@@ -100,6 +100,20 @@
         "url": "https://files.pythonhosted.org/packages/a0/2d/43c8522a2038e9d0e7dbdf3a61195ecc31ca576fb1527a528c877e87d973/imageio_ffmpeg-0.6.0-py3-none-manylinux2014_x86_64.whl",
         "sha256": "c7e46fcec401dd990405049d2e2f475e2b397779df2519b544b8aab515195282"
       }
+    },
+    "windows_x86_64": {
+      "opensnes": {
+        "url": "https://github.com/k0b3n4irb/opensnes/releases/download/v0.56.0/opensnes_v0.56.0_windows_x86_64.zip",
+        "sha256": "3021d34773db57801ae260c2a0e036dbfc00c7015457043567aa2f12cb99a4a4"
+      },
+      "luna": {
+        "url": "https://github.com/k0b3n4irb/luna/releases/download/v1.44.0/luna_v1.44.0_windows_x86_64.zip",
+        "sha256": "ab6f1216d99be6fca4666fb9cb343438f9d29e7ab641d36a65f045c846c412bc"
+      },
+      "pvsneslib": {
+        "url": "https://github.com/alekmaul/pvsneslib/releases/download/4.8.0/pvsneslib_480_64b_windows_release.zip",
+        "sha256": "5fefc66470e28f22d59c84bd4a4dcef34f327f0c6c41b40c7f1d67b0007665ca"
+      }
     }
   }
 }
