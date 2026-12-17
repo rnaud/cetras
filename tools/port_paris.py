@@ -321,8 +321,11 @@ def main():
     save("paris-gallery", collection)
     save("paris-arcade", dict(collection, marquee="masthead", suite="marquee",
                               extra_suites=["journal", "gallery"]))
-    save("paris-collection", dict(collection, marquee="masthead",
-                                  extra_suites=[*collection["extra_suites"], "marquee", "collection"]))
+    archived = dict(collection, marquee="masthead",
+                    extra_suites=[*collection["extra_suites"], "marquee", "collection"])
+    save("paris-collection", archived)
+    save("paris-album", dict(archived, gallery=dict(archived["gallery"], postcards="lifetime"),
+                             extra_suites=[*archived["extra_suites"], "album"]))
 
 
 if __name__ == "__main__":

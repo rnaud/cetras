@@ -29,9 +29,15 @@ def move_address(data):
     return f"{bank | 128:02x}:{offset | 32768:04x}"
 
 
-def record(count, sequence, district, album, total, level):
+def record(count, sequence, district, album, total, level, *, collection=None):
     mask = (1 << district) - 1
-    raw = bytes([67, 84, 1, count, sequence & 255, district, mask, album, total, level, 0, 0, 0, 0])
+    version, cards = 1, 0
+    if collection is not None:
+        if count != 7 or not 0 <= collection <= 127 or album & ~collection:
+            raise ValueError("bad lifetime postcard mask")
+        version, cards = 2, collection
+    raw = bytes([67, 84, version, count, sequence & 255, district, mask, album, total, level,
+                 cards, cards << 1, 0, 0])
     check = 0
     for byte in raw:
         check ^= byte
@@ -104,7 +110,7 @@ def separate_garage(hits, final, trace):
     return journal, final[:32] + BLANK[32:], writes
 
 
-def transactions(hits, final, clears, levels, counts):
+def transactions(hits, final, clears, levels, counts, *, lifetime=False):
     if not clears or len(clears) > len(counts):
         raise ValueError("expected a story recording clearing one campaign or a prefix")
     if len(final) != len(BLANK) or final[32:] != BLANK[32:]:
@@ -117,7 +123,10 @@ def transactions(hits, final, clears, levels, counts):
     for i, clear in enumerate(clears):
         if clear["district"] != i+1 or clear["total"] != sum(counts[:i+1]):
             raise ValueError("expected ordered story clears with all rescues")
-        goal = record(len(counts), i+1, i+1, clear["album"], clear["total"], levels[i])
+        # capture() starts from erased SRAM. On this first playthrough
+        # the lifetime collection must match the current Story exactly.
+        goal = record(len(counts), i+1, i+1, clear["album"], clear["total"], levels[i],
+                      collection=clear["album"] if lifetime else None)
         start = 16 * ((i+1) % 2)
         ops = list(enumerate(goal))
         if width == 17:
@@ -200,7 +209,9 @@ def verify(rom, archive, report, case, full):
         journal, writes = final, []
         if gallery:
             hits, journal, writes = separate_garage(hits, final, trace)
-        for i, (prior, goal, images) in enumerate(transactions(hits, journal, clears, levels, counts)):
+        lifetime = report["campaign"].get("gallery", {}).get("postcards") == "lifetime"
+        commits = transactions(hits, journal, clears, levels, counts, lifetime=lifetime)
+        for i, (prior, goal, images) in enumerate(commits):
             players = clears[i]["players"]
             failed = []
             for n, image in enumerate(images):

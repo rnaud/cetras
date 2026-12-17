@@ -34,11 +34,14 @@ def read(path):
     return json.loads(path.read_text())
 
 
-def story():
+def story(plan=None):
     # Two actual clears on the previous cartridge. Both Story slots are occupied.
     data = read(ROOT / "docs/paris-journal/saves.json")
     journal = bytes.fromhex(data["checkpoints"][1]["snapshots"][-1])
     require(journal == record(7, 2, 2, 3, 13, 0) + record(7, 1, 1, 1, 7, 0), "old save")
+    if plan and plan.get("gallery", {}).get("postcards") == "lifetime":
+        from journal import full_slot
+        journal = full_slot(plan, 2) + full_slot(plan, 1)
     return journal + BLANK[32:]
 
 
@@ -137,7 +140,8 @@ def challenge(rom, plan, path, out, mode, team, pictures, image, prior, checkpoi
     # This test starts either with a blank score area or with one committed record.
     first = prior == (0, 0)
     base = story() if checkpoint is None else checkpoint
-    require(base[:64] == story()[:64] and len(base) == len(BLANK), "wrong Story or score area")
+    require(base[:64] in (story()[:64], story(plan)[:64]) and len(base) == len(BLANK),
+            "wrong Story or score area")
     require(image == (base if first else replace_slot(base, 48, score_record(1, *prior))),
             "unexpected incoming score records")
     battery = Battery(image, out/name, pictures)
@@ -221,7 +225,7 @@ def chain(rom, plan, out, suite, folder, batteries=None):
         require(not r["failures"] and not r["skipped"], f"Story {n}: {r['failures'][:3]}")
         state = r["last"]
         mask = (1 << n) - 1
-        goal = record(7, n, n, mask, journal.TOTALS[n], 0)
+        goal = journal.full_slot(plan, n)
         expected = prior
         if "gallery" in plan:
             initial = next(iter(r["trace"].values()))["garage_mask"]

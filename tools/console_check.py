@@ -40,6 +40,11 @@ def checklist(report):
                 story_save="Use a spare save. Clear two districts with cards. Reboot and resume with X + Start.",
                 cards="Check the two-card and four-card crew unlocks. Verify all seven cards on the complete ending.",
             )
+            if campaign["gallery"].get("postcards") == "lifetime":
+                checks["lifetime_album"] = (
+                    "Use a copy of an old save. Start a new Story and miss the first card. Reboot. "
+                    "Check the old unlocks under A and the new run's cards on the title."
+                )
             if "tour" in campaign:
                 checks.update(
                     high_scores="Set Arcade and Boss Rush records. Reboot and check both scores and Story progress.",

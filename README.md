@@ -14,7 +14,7 @@ These are emulator captures. [Browse the cartridges and controls](docs/demos.md)
 
 ![Libération arcade title](docs/screens/paris-title.png) ![Métro boss](docs/screens/paris-boss.png)
 
-[Build the Libération 0.17 preview](games/liberation/README.md) with an illustrated title, custom font, segmented gauges, new boss attacks and an unlockable gallery. After setup run `./tools/build-examples liberation-arcade --check`. The release downloads above still contain 0.15. [Replay both endings and check the saves](games/liberation/VERIFICATION.md).
+[Build Libération 0.18](games/liberation/ALBUM.md) to keep postcards and crew unlocks across Stories. The gallery tracks every postcard you have earned. The title shows the current Story. After setup run `./tools/build-examples liberation-album --check`. The release downloads above still contain 0.15.
 
 ## Learn from a complete game
 
@@ -22,7 +22,7 @@ These are emulator captures. [Browse the cartridges and controls](docs/demos.md)
 
 Follow a rescue from a [district file](games/liberation/patches/paris-montmartre.json) into [native gameplay](engine/main.c). Inspect [Mode 7 flight](tools/lab/reef.py), [train reflections](tools/lab/terminal.py) or a [software triangle renderer](engine/facets.asm). The projects include accepted art inputs, music, controller routes and build recipes.
 
-After setup, try one example or compare the twelve downloadable cartridges and the new preview with their recorded hashes.
+After setup, try one example or compare the twelve downloadable cartridges and the two source previews with their recorded hashes.
 
 ```sh
 ./tools/build-examples liberation --check

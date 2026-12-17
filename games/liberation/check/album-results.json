@@ -1,0 +1,566 @@
+{
+  "version": 1,
+  "rom_sha256": "b44d1f916f1fe995a9226dd81f7ee7e7acd5f08014489ea87c101787947cf33d",
+  "bytes": 4194304,
+  "reproducible": true,
+  "emulator": "luna 1.44.0+c14ce34",
+  "physical_console_tested": false,
+  "peak_vram_bytes": 63968,
+  "linked_assets": 231,
+  "cases": 49,
+  "checks": 1075,
+  "updates": 134553,
+  "skipped": 0,
+  "latest_wait_scanline": 219,
+  "story": {
+    "solo": {
+      "checks": 321,
+      "updates": 34532,
+      "skipped": 0,
+      "input_sha256": "2abe4559add92f71d114f0b822cd0cf7a4b12d3a07e6ec4019f9148491340269",
+      "max_wait_scanline": 183
+    },
+    "coop": {
+      "checks": 334,
+      "updates": 34423,
+      "skipped": 0,
+      "max_wait_scanline": 219
+    },
+    "checkpoint_boots": 126,
+    "fixtures": [
+      "rollover",
+      "rollover-reversed",
+      "bad-checksum",
+      "impossible-total",
+      "invalid-album",
+      "v1-third-clear-cut-8",
+      "erased",
+      "zeroed"
+    ],
+    "resumes": [
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "ending": 3
+  },
+  "migration": {
+    "legacy_sha256": "fdbd42235ab91fd02401d890c40abc70f2b85076732a2e8b271616a8a36c0676",
+    "fixture": "759af9060575710d4163cf1470264a64025cf7b6070d987f2c038d11037b2014",
+    "input_sha256": "c79361b57aae55469b159bf7367eb7f461414a8b9ed9dc84f92b4f07aaa1c5f9",
+    "before": [
+      3,
+      5,
+      7
+    ],
+    "after_017": [
+      1
+    ],
+    "after_018": [
+      1,
+      3,
+      5,
+      7
+    ],
+    "title": [
+      "START NEW STORY",
+      "",
+      "L RESISTANCE R VETERAN",
+      "X START RESUME NORMAL",
+      "NEXT 2 METRO LIGNE 4",
+      "7 SAFE CARDS 1......"
+    ],
+    "resume": {
+      "district_no": 2,
+      "album": 1,
+      "rescued_total": 7
+    },
+    "boots": 18,
+    "invalid": [
+      "checksum",
+      "shift",
+      "missing",
+      "range",
+      "reserved",
+      "unknown"
+    ]
+  },
+  "replay_without_cards": {
+    "checks": 321,
+    "updates": 34532,
+    "skipped": 0,
+    "input_sha256": "2abe4559add92f71d114f0b822cd0cf7a4b12d3a07e6ec4019f9148491340269",
+    "max_wait_scanline": 184,
+    "initial_battery": "6aa565d162290a0fbbf0f3df6eb50f2fcbfdb354ad1d50f9312842335f83adf7",
+    "final_battery": "7171337549dda59f415ac50d21742deddc9351d271e35f214dd9f26a7eb2f49c",
+    "ending": 2,
+    "title": [
+      "START NEW STORY",
+      "",
+      "L RESISTANCE R VETERAN",
+      "X START REPLAY NORMAL",
+      "ALL DISTRICTS CLEAR",
+      "39 SAFE CARDS ......."
+    ],
+    "unlocked": [
+      [
+        "LUCIEN",
+        "ALL ROUNDER",
+        ""
+      ],
+      [
+        "JOSETTE",
+        "ALL ROUNDER",
+        ""
+      ],
+      [
+        "MARCEL",
+        "HIGH JUMP",
+        ""
+      ],
+      [
+        "CAMILLE",
+        "FAST RUN",
+        ""
+      ],
+      [
+        "TRACTION",
+        "MONTMARTRE",
+        ""
+      ],
+      [
+        "SIDECAR",
+        "LE METRO",
+        ""
+      ],
+      [
+        "BLINDE",
+        "LA GARE",
+        ""
+      ],
+      [
+        "TRAMWAY",
+        "MONTMARTRE",
+        ""
+      ],
+      [
+        "CANOT",
+        "LA SEINE",
+        ""
+      ],
+      [
+        "AVION",
+        "LES TOITS",
+        ""
+      ],
+      [
+        "MONTMARTRE",
+        "LA CUISINE",
+        ""
+      ],
+      [
+        "LE METRO",
+        "POSTE CENTRAL",
+        ""
+      ],
+      [
+        "LA SEINE",
+        "LA TIMONERIE",
+        ""
+      ],
+      [
+        "LES TOITS",
+        "LE GRENIER",
+        ""
+      ],
+      [
+        "LA GARE",
+        "LA CONSIGNE",
+        ""
+      ],
+      [
+        "LES VOUTES",
+        "LA CITERNE",
+        ""
+      ],
+      [
+        "TOUR EIFFEL",
+        "LA RADIO",
+        ""
+      ]
+    ]
+  },
+  "challenges": {
+    "rush_team": {
+      "checks": 38,
+      "updates": 6892,
+      "skipped": 0,
+      "input_sha256": "c37f7bdfc036e1f1fa5d44a7eb3d910a913d27684ffb846bfaf14625ccf4ee15",
+      "max_wait_scanline": 145,
+      "score": 27340
+    },
+    "arenas-arcade-team": {
+      "checks": 335,
+      "updates": 34030,
+      "skipped": 0,
+      "input_sha256": "b8228e70e3988835cca165d52af71ef238076abfcc8b99e848dd8ed454f72868",
+      "max_wait_scanline": 220,
+      "score": 71790
+    },
+    "arenas-arcade-solo": {
+      "score": 57690,
+      "checks": 322,
+      "updates": 34139,
+      "skipped": 0,
+      "max_wait_scanline": 184,
+      "input_sha256": "f0cb340f71ecb42b7488816c07d590c297c02c15d5d8ea23d80ba79a28d30be6"
+    }
+  },
+  "recordings": {
+    "arcade": {
+      "checks": 2,
+      "updates": 184,
+      "skipped": 0,
+      "input_sha256": "61eecdc4c3d62bdb878cbea156a54749470b6b9615d47ad1cdf6abe8565eb4c2",
+      "max_wait_scanline": 93
+    },
+    "arcade_loss": {
+      "checks": 14,
+      "updates": 728,
+      "skipped": 0,
+      "input_sha256": "5334b3f55211a094481acd1be61e0bfcff187c354c7a8536855f4d955b2b199c",
+      "max_wait_scanline": 122
+    },
+    "burst_hit": {
+      "checks": 6,
+      "updates": 2533,
+      "skipped": 0,
+      "input_sha256": "04269fc87ec1b334a2d06c086e4696a7b67ebbd5383817e6144b3af92219d6e0",
+      "max_wait_scanline": 152
+    },
+    "ram_hit": {
+      "checks": 6,
+      "updates": 2166,
+      "skipped": 0,
+      "input_sha256": "00ccf42dd45a61290fbf1ee277267da54db54eee144155ccf39a0b31dab10c00",
+      "max_wait_scanline": 151
+    },
+    "rush_loss": {
+      "checks": 4,
+      "updates": 641,
+      "skipped": 0,
+      "input_sha256": "4b3a6e9dd248095209ee349158aaf4e298308da330ea44e551c93ef16bfc69d1",
+      "max_wait_scanline": 106
+    },
+    "rush_solo": {
+      "checks": 41,
+      "updates": 7900,
+      "skipped": 0,
+      "input_sha256": "88158fb2044ba7f561cf6b28a14b69d57ec3dc77a1c48d6d8d6aceeedbd5da6f",
+      "max_wait_scanline": 118
+    },
+    "rush_team": {
+      "checks": 38,
+      "updates": 6892,
+      "skipped": 0,
+      "input_sha256": "c37f7bdfc036e1f1fa5d44a7eb3d910a913d27684ffb846bfaf14625ccf4ee15",
+      "max_wait_scanline": 145
+    },
+    "stomp_hit": {
+      "checks": 6,
+      "updates": 1775,
+      "skipped": 0,
+      "input_sha256": "0d6152d426421ab5cdbd087a0b4256281b3c47d3d592634a1a34dee07cf8ca5a",
+      "max_wait_scanline": 134
+    },
+    "switch_modes": {
+      "checks": 8,
+      "updates": 192,
+      "skipped": 0,
+      "input_sha256": "f1460cecd9705b83ad887e1b49a80cb7bec1fdfc494a939136ad00ee684b715a",
+      "max_wait_scanline": 95
+    },
+    "front_join": {
+      "checks": 12,
+      "updates": 2058,
+      "skipped": 0,
+      "input_sha256": "d2c8a5fb26c7a3bca095230f69c9913481a0f139fe7cc21b40f5e18172c1f80c",
+      "max_wait_scanline": 163
+    },
+    "front_retry": {
+      "checks": 21,
+      "updates": 2591,
+      "skipped": 0,
+      "input_sha256": "46491390f7e8c11721a9c4ff16f1cb824011d952eeb203602f16bac03fa53862",
+      "max_wait_scanline": 149
+    },
+    "high_hit": {
+      "checks": 81,
+      "updates": 10218,
+      "skipped": 0,
+      "input_sha256": "aca6480692229386bba88d0c9cef0d5e3f1acd53ef16356f26273bd52624b6bd",
+      "max_wait_scanline": 183
+    },
+    "late": {
+      "checks": 94,
+      "updates": 10867,
+      "skipped": 0,
+      "input_sha256": "662e89148115fc68b9fa5a29981ce20bd6848109570481516b412f26e2e25588",
+      "max_wait_scanline": 183
+    },
+    "low_hit": {
+      "checks": 87,
+      "updates": 10429,
+      "skipped": 0,
+      "input_sha256": "32c503c2d879864603c03a2fed427ddfcd4f03dc9f6caed2286245e7f4991f55",
+      "max_wait_scanline": 183
+    },
+    "part_first": {
+      "checks": 91,
+      "updates": 10859,
+      "skipped": 0,
+      "input_sha256": "affe0eb45853958003f676bb9cce251f749ac249a986cf26af12887288cefc9e",
+      "max_wait_scanline": 219
+    },
+    "part_resistance": {
+      "checks": 92,
+      "updates": 10922,
+      "skipped": 0,
+      "input_sha256": "e91d78c7ff16f8eca9ed5b6127883d2e8c959d4c919c6e8591e7d0a3fa8709d7",
+      "max_wait_scanline": 219
+    },
+    "part_retry": {
+      "checks": 108,
+      "updates": 11115,
+      "skipped": 0,
+      "input_sha256": "151822be9bb54ffbf9d5b98fd72d9d20517e2c20afe0749aca510c9354bc104d",
+      "max_wait_scanline": 183
+    },
+    "part_veteran": {
+      "checks": 93,
+      "updates": 11037,
+      "skipped": 0,
+      "input_sha256": "109e38aca2718eb826decbb830084ad1da1e50fa98ebd908527e8f42fab3bca4",
+      "max_wait_scanline": 219
+    },
+    "rally_join": {
+      "checks": 5,
+      "updates": 2041,
+      "skipped": 0,
+      "input_sha256": "d3215437d5a48496459904b9a2134c546c0e65e3e50cd301b9347ca264f849bc",
+      "max_wait_scanline": 149
+    },
+    "rally_pause": {
+      "checks": 14,
+      "updates": 2079,
+      "skipped": 0,
+      "input_sha256": "caa5384757b7c3a7fc953b2b80ba8dbbc9301ea852c1a554adb29a3d9d53e450",
+      "max_wait_scanline": 163
+    },
+    "return_champ": {
+      "checks": 6,
+      "updates": 948,
+      "skipped": 0,
+      "input_sha256": "f95ae72980fc4018085550c301e01efa1f937b0d9027050ea14283e76f8d0649",
+      "max_wait_scanline": 168
+    },
+    "return_metro": {
+      "checks": 6,
+      "updates": 1248,
+      "skipped": 0,
+      "input_sha256": "8c7c64645ce522a9f1ec379a030ea08ed31c371ab7e04cf58df216debf8f3f4e",
+      "max_wait_scanline": 171
+    },
+    "return_montmartre": {
+      "checks": 41,
+      "updates": 6053,
+      "skipped": 0,
+      "input_sha256": "39ae1230bb62042b33d3d6865776f622558aa8b61a980cf51028401fe923c247",
+      "max_wait_scanline": 181
+    },
+    "return_rail": {
+      "checks": 6,
+      "updates": 782,
+      "skipped": 0,
+      "input_sha256": "7f054ce59e3ebd296436dd3fcf7ddff0fa4bed5468edbbe755bac410bc0babeb",
+      "max_wait_scanline": 134
+    },
+    "return_roofs": {
+      "checks": 6,
+      "updates": 1276,
+      "skipped": 0,
+      "input_sha256": "c44fd7ada270de1b83420eb7299f87cf35cd6e42bb527698fe09dfb6e1e79f9c",
+      "max_wait_scanline": 173
+    },
+    "return_seine": {
+      "checks": 6,
+      "updates": 1464,
+      "skipped": 0,
+      "input_sha256": "283e079fb137c22d89264a512e231cd631451995d4cbc5ecc6182411c768c4ac",
+      "max_wait_scanline": 164
+    },
+    "return_sewers": {
+      "checks": 7,
+      "updates": 788,
+      "skipped": 0,
+      "input_sha256": "0d524682961b29859922ff804b91c36e2e845c018fef6b3acb71bb3f8dd5b640",
+      "max_wait_scanline": 150
+    },
+    "start": {
+      "checks": 2,
+      "updates": 189,
+      "skipped": 0,
+      "input_sha256": "c4f242ca7ef93661bce10eac256c954ab1df86b4a31153c5321ef010e557740b",
+      "max_wait_scanline": 149
+    },
+    "train_hit": {
+      "checks": 48,
+      "updates": 3619,
+      "skipped": 0,
+      "input_sha256": "b462daf0db6f4a91f6e0a328bea65b465281ced2cb060360d4d441d4da320a35",
+      "max_wait_scanline": 162
+    },
+    "theme_champ": {
+      "checks": 3,
+      "updates": 339,
+      "skipped": 0,
+      "input_sha256": "d47321e5f4f7413061c11a54d264289c50d73103dc4b9054dafe89c3bec7e09d",
+      "max_wait_scanline": 81
+    },
+    "theme_metro": {
+      "checks": 3,
+      "updates": 339,
+      "skipped": 0,
+      "input_sha256": "b44c1125b9991e1624cfd79abf98c6b7920ec69e7f2194f49e7240bb8650f9d1",
+      "max_wait_scanline": 81
+    },
+    "theme_montmartre": {
+      "checks": 3,
+      "updates": 339,
+      "skipped": 0,
+      "input_sha256": "d103aa9232d765d0e66d9be718ac88b81b02f5ae2e7e8782b088cc05d6419abf",
+      "max_wait_scanline": 84
+    },
+    "theme_rail": {
+      "checks": 3,
+      "updates": 339,
+      "skipped": 0,
+      "input_sha256": "9264ddda11b4c32c90b96d29bca03b6e67650488acff60850293ed6be4704eaa",
+      "max_wait_scanline": 81
+    },
+    "theme_roofs": {
+      "checks": 3,
+      "updates": 339,
+      "skipped": 0,
+      "input_sha256": "eab71598556253000d0b3526d555b8cdfbb5e9a5a1572616bfce72209d1622fb",
+      "max_wait_scanline": 81
+    },
+    "theme_seine": {
+      "checks": 3,
+      "updates": 339,
+      "skipped": 0,
+      "input_sha256": "224701e4a7e6dad76fb9437b620807de85f3252b1bddb27ffb8d0c87131012a0",
+      "max_wait_scanline": 81
+    },
+    "theme_sewers": {
+      "checks": 3,
+      "updates": 339,
+      "skipped": 0,
+      "input_sha256": "a7bc42f294d4ba092588e86b3b00c5f6a52e433c41ba63b62088e858d0c326a0",
+      "max_wait_scanline": 81
+    },
+    "dive_hit": {
+      "checks": 7,
+      "updates": 2011,
+      "skipped": 0,
+      "input_sha256": "b0fc60128de1b6dceed0d8ada421aeb23aae9745062a0cf20a172444e99f7e22",
+      "max_wait_scanline": 188
+    },
+    "surge_hit": {
+      "checks": 7,
+      "updates": 2154,
+      "skipped": 0,
+      "input_sha256": "8bdd1aca57eb385eb81ac76bfbd8397534fca591e6f6f30e4013acbbb66b7dc6",
+      "max_wait_scanline": 174
+    },
+    "cycle": {
+      "checks": 10,
+      "updates": 144,
+      "skipped": 0,
+      "input_sha256": "2fd54e6051020baf30f9bfd4d2642ab30d8753aaa4c5883396e229daf943c4d8",
+      "max_wait_scanline": 156
+    },
+    "new_story": {
+      "checks": 5,
+      "updates": 679,
+      "skipped": 0,
+      "input_sha256": "3f03b2e97dd1b4f8c73519c8bdf58a1ded55f05fc36c6e38febef8aa1b6c1a51",
+      "max_wait_scanline": 134
+    },
+    "select_rail": {
+      "checks": 2,
+      "updates": 159,
+      "skipped": 0,
+      "input_sha256": "d7eee249151a82f7731deeefbfc49c7f58a097fb6621ef0fa3bea82db4c402e5",
+      "max_wait_scanline": 81
+    },
+    "gallery": {
+      "checks": 23,
+      "updates": 471,
+      "skipped": 0,
+      "input_sha256": "b8f6718be9926790e1735eb3a6e22bda4ee38c3406a307a15dec13955c04a951",
+      "max_wait_scanline": 84
+    },
+    "opening": {
+      "checks": 5,
+      "updates": 699,
+      "skipped": 0,
+      "input_sha256": "4bcba5606ce8fdc2bfc31772ad9593b06ed5072c6880d3ff614e27fe5f7a0199",
+      "max_wait_scanline": 176
+    },
+    "showdown": {
+      "checks": 12,
+      "updates": 1249,
+      "skipped": 0,
+      "input_sha256": "57b2b1e6803e37316875feb0c4388340d42401bf231f70e7e0e2fd44fb9f2b90",
+      "max_wait_scanline": 134
+    },
+    "gallery_to_arcade": {
+      "checks": 7,
+      "updates": 209,
+      "skipped": 0,
+      "input_sha256": "3b5b305533b2fc918e321cf60fa1a86544a76785b425abc494481e7535a23db5",
+      "max_wait_scanline": 93
+    },
+    "gallery_to_practice": {
+      "checks": 5,
+      "updates": 209,
+      "skipped": 0,
+      "input_sha256": "ae87b8092d6ce4927591700e47fe091103fb5bb9087bb19e95f40bd44d0fe6e2",
+      "max_wait_scanline": 84
+    },
+    "gallery_to_rush": {
+      "checks": 7,
+      "updates": 209,
+      "skipped": 0,
+      "input_sha256": "93f60104c815c37bee7006920408744f44f1ff51e056548e581abcd4b8e2912d",
+      "max_wait_scanline": 95
+    },
+    "gallery_to_story": {
+      "checks": 7,
+      "updates": 209,
+      "skipped": 0,
+      "input_sha256": "8e86090fe36568e7c930f112d8f819544086e7f2a3dbcc8c0041625ee4f0700a",
+      "max_wait_scanline": 156
+    },
+    "album_row": {
+      "checks": 6,
+      "updates": 184,
+      "skipped": 0,
+      "input_sha256": "e359ca9ebff7e4938543e395bb44e7147a5652c590c1fc9b2b95e9e4c8a86cba",
+      "max_wait_scanline": 84
+    }
+  }
+}

@@ -11,7 +11,7 @@ Start with [setup](install.md). Run these commands from the repository root. The
 
 The [builder](../tools/build-examples) runs the CLI once per cartridge in sequence. The final JSON contains absolute ROM paths and a SHA-256 comparison with the [downloaded cartridges](demos.md). With `--check` any byte difference fails the command. Omit that flag when experimenting with your own changes. Compilation and controller testing are separate steps.
 
-The [0.17 preview](../games/liberation/README.md) adds a thirteenth build recipe on main. Use `./tools/build-examples liberation-arcade --check` to verify it separately.
+Two additional Libération recipes are available on main. Use `./tools/build-examples liberation-arcade --check` for [0.17](../games/liberation/VERIFICATION.md) or `./tools/build-examples liberation-album --check` for [0.18 with persistent postcards](../games/liberation/ALBUM.md).
 
 ## Choose a technique
 

@@ -294,6 +294,8 @@ def assemble(source, art, compiled, layout=False, restored=None):
         result["gallery"] = dict(entries=17, frame_bytes=gallery.FRAME, max_transfer_bytes=3072,
                                  frame_vram_words=[0, 4096], paper_vram_word=12288,
                                  fleet_sram=[64, 76], shared_vram=True)
+        if spec["gallery"].get("postcards") == "lifetime":
+            result["gallery"].update(postcards="lifetime", journal_version=2)
     if layout:
         result.update(placements=placed, references=links)
     return result

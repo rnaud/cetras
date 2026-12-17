@@ -340,6 +340,8 @@ def emit(d, game, blobs, pv, bundle=None):
                     import gallery
                     shutil.copyfile(ROOT / "engine/gallery.h", d / "gallery.h")
                     header.extend(gallery.declarations())
+                    if bundle.report["gallery"].get("postcards") == "lifetime":
+                        header.append("#define LIFETIME_POSTCARDS 1")
             from itertools import accumulate
             totals = accumulate(len(stage["rescue"]) for stage, _ in bundle.stages)
             header.append("const u16 checkpoint_totals[]={" + ",".join(map(str, totals)) + "};")

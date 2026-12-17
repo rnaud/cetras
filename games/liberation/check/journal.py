@@ -20,6 +20,13 @@ NAMES = ["MONTMARTRE", "METRO LIGNE 4", "LA SEINE", "LES TOITS",
 TOTALS = [0, 7, 13, 19, 24, 29, 34, 39]
 
 
+def full_slot(plan, n):
+    """Expected record on a complete co-op run starting with empty SRAM."""
+    cards = (1 << n) - 1
+    lifetime = plan.get("gallery", {}).get("postcards") == "lifetime"
+    return record(7, n, n, cards, TOTALS[n], 0, collection=cards if lifetime else None)
+
+
 class Battery:
     """The entire persistent state between Luna processes is the exported .srm."""
     def __init__(self, image):
@@ -143,7 +150,7 @@ def main():
             initial = next(iter(trace.values()))["garage_mask"]
             expected = garage_image(before, garage_writes(trace, initial))
         mask = (1 << n) - 1
-        goal = record(7, n, n, mask, TOTALS[n], 0)
+        goal = full_slot(report["campaign"], n)
         i = (n % 2)*16
         require(battery.image == expected[:i] + goal + expected[i+16:], f"checkpoint {n}")
         require(result["last"]["clear"] and result["last"]["saved_clear"] == mask, "missing clear")

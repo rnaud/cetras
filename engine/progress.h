@@ -1,4 +1,4 @@
-/* Two alternating 16-byte v1 records. Byte zero is the commit marker.
+/* Two alternating 16-byte records. Byte zero is the commit marker.
  * An interrupted overwrite must never pair a new prefix with an old XOR. */
 #ifdef PV
 #define SRAM_OK 0
@@ -24,16 +24,41 @@ static u8 sramSaveOffset(u8 *data, u16 size, u16 offset) {
 u8 journal[2][16], readback[16];
 u16 journal_slot, saved_game, resume_game;
 
+#ifdef LIFETIME_POSTCARDS
+/* v1 albums belong to the latest run. Import only the selected valid slot.
+ * Browsing a legacy save is read-only until the next Story checkpoint. */
+static u16 collected_cards(void) {
+    u8 *p = journal[journal_slot];
+    if (!saved_game)
+        return 0;
+    return p[2] == 2 ? p[10] : p[7];
+}
+#endif
+
 static u16 valid_progress(u8 *p) {
     u16 mask;
+#ifdef LIFETIME_POSTCARDS
+    if (p[2] == 2) {
+        /* The shifted copy keeps a changed mask visible to the XOR checksum. */
+        if (p[10] > 127 || (p[7] & ~p[10]) || p[11] != (p[10] << 1))
+            return 0;
+    } else if (p[2] != 1 || p[10] || p[11])
+        return 0;
+    if (p[0] != 67 || p[1] != 84 || p[3] != TOTAL_DISTRICTS ||
+#else
     if (p[0] != 67 || p[1] != 84 || p[2] != 1 || p[3] != TOTAL_DISTRICTS ||
+#endif
         !p[5] || p[5] > TOTAL_DISTRICTS || p[9] > 2)
         return 0;
     mask = (1 << p[5]) - 1;
     /* Every district gate requires all civilians. Reject hybrid v1 saves
      * whose damaged count would otherwise pass the format's weak XOR. */
     return p[6] == mask && !(p[7] & ~mask) && p[8] == checkpoint_totals[p[5] - 1] &&
+#ifdef LIFETIME_POSTCARDS
+           !(p[12] | p[13]) &&
+#else
            !(p[10] | p[11] | p[12] | p[13]) &&
+#endif
            p[14] == sramChecksum(p, 14) && (p[14] ^ p[15]) == 255;
 }
 
@@ -55,7 +80,11 @@ static void checkpoint(void) {
     u8 *p = journal[next];
     p[0] = 67;
     p[1] = 84;
+#ifdef LIFETIME_POSTCARDS
+    p[2] = 2;
+#else
     p[2] = 1;
+#endif
     p[3] = TOTAL_DISTRICTS;
     p[4] = saved_game ? journal[journal_slot][4] + 1 : 1;
     p[5] = stage_index + 1;
@@ -63,7 +92,13 @@ static void checkpoint(void) {
     p[7] = album;
     p[8] = rescued_total;
     p[9] = level;
+#ifdef LIFETIME_POSTCARDS
+    p[10] = collected_cards() | album;
+    p[11] = p[10] << 1;
+    p[12] = p[13] = 0;
+#else
     p[10] = p[11] = p[12] = p[13] = 0;
+#endif
     p[14] = sramChecksum(p, 14);
     p[15] = p[14] ^ 255;
     if (!valid_progress(p))

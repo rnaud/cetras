@@ -129,5 +129,16 @@
       "games/liberation/patches/paris-arcade.json"
     ],
     "sha256": "fdbd42235ab91fd02401d890c40abc70f2b85076732a2e8b271616a8a36c0676"
+  },
+  "liberation-album": {
+    "args": [
+      "build",
+      "--project",
+      "games/liberation",
+      "--campaign",
+      "--patch",
+      "games/liberation/patches/paris-album.json"
+    ],
+    "sha256": "b44d1f916f1fe995a9226dd81f7ee7e7acd5f08014489ea87c101787947cf33d"
   }
 }

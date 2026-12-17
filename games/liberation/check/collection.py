@@ -14,14 +14,15 @@ from savecheck import capture, separate_garage, move_address
 class Screen(Battery):
     def options(self, folder):
         args = super().options(folder)
-        for row in (5, 20, 12):
+        for row in (21, 5, 20, 12):
             args.extend(["--peek", f"VRAM:{VRAM['intro']+row*32+5:x}:2c"])
         return args
 
     def collect(self, folder, state):
         super().collect(folder, state)
-        self.rows = {}
+        self.rows, self.album = {}, {}
         for hit in state["peek_hits"]:
+            self.album[hit["frame"]] = struct.unpack("<22H", bytes.fromhex(hit["peeks"][-4]["bytes_hex"]))
             lines = []
             for sample in hit["peeks"][-3:]:
                 cells = struct.unpack("<22H", bytes.fromhex(sample["bytes_hex"]))
@@ -48,6 +49,14 @@ def browse(rom, plan, out, name, image, mask, cards, pictures=()):
     require(not result["failures"] and not result["skipped"], f"{name}: {result['failures'][:4]}")
     require(image == battery.image, f"{name}: browsing changed the battery")
     rows = []
+    if plan["gallery"].get("postcards") == "lifetime":
+        for i in range(17):
+            line = battery.album[86 + 20*i]
+            require(list(line[4:9]) == [0x2000 | (91 + PANEL_CHARS.index(c)) for c in "ALBUM"],
+                    f"{name}: missing album label")
+            for n in range(7):
+                want = (0x2400 | (91 + PANEL_CHARS.index(str(n+1)))) if cards & (1 << n) else 0x202c
+                require(line[10+n] == want, f"{name}: wrong album tile {n+1} for entry {i+1}")
     for i, item in enumerate(items):
         title, detail, lock = battery.rows[86 + 20*i]
         hint = ("FIND 2 CARDS" if i == 2 else "FIND 4 CARDS") if i < 4 else (

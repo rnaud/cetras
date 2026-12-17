@@ -1,0 +1,24 @@
+{
+  "frames": 195,
+  "p1": [
+    {"frame": 70, "buttons": ["a"]},
+    {"frame": 71, "buttons": []},
+    {"frame": 90, "buttons": ["up"]},
+    {"frame": 91, "buttons": []},
+    {"frame": 106, "buttons": ["left"]},
+    {"frame": 107, "buttons": []},
+    {"frame": 122, "buttons": ["up"]},
+    {"frame": 123, "buttons": []},
+    {"frame": 139, "buttons": ["y"]},
+    {"frame": 140, "buttons": []}
+  ],
+  "p2": [],
+  "checks": [
+    {"frame": 77, "state": {"gallery_entry": 1, "gallery_dma": 2162, "gallery_ready": 0}},
+    {"frame": 86, "state": {"gallery_entry": 1, "gallery_ready": 1, "gallery_cards": 0}},
+    {"frame": 96, "state": {"gallery_entry": 11, "gallery_ready": 1, "gallery_open": 0}},
+    {"frame": 114, "state": {"gallery_entry": 10, "gallery_ready": 1, "gallery_open": 0}},
+    {"frame": 130, "state": {"gallery_entry": 1, "gallery_ready": 1, "gallery_open": 1}},
+    {"frame": 185, "state": {"title": 1, "loading": 0, "gallery_entry": 0, "saved_clear": 0}}
+  ]
+}

@@ -1,5 +1,11 @@
 # Libération – Paris 1944
 
+## Lifetime album · 0.18
+
+![The current Story](../../docs/screens/album-current.png) ![Camille in the gallery](../../docs/screens/album-camille.png)
+
+Press **A** on the title to see your collection. Finish a district in Story to keep its postcard across new runs. [Build the cartridge and test the saves](ALBUM.md) with `./tools/build-examples liberation-album --check`. Back up your save before switching versions. The older cartridge cannot read the new record format.
+
 ## Arcade presentation · 0.17
 
 ![New Story](../../docs/screens/paris-title.png) ![Métro](../../docs/screens/paris-boss.png)
@@ -17,7 +23,7 @@ plan=$project/patches/paris-arcade.json
 Press **Start** for Story or start on both pads for co-op. Press **Up** for Boss Rush or **Down** for Arcade. **Select** cycles practice districts. **X + Start** resumes a saved Story. **A** opens the gallery. Left and right browse the collection, up and down change categories, and Y returns to the title.
 
 - [Title, lettering and meters](../../tools/marquee.py) pack a 256×112 banner and a custom bitmap font into Mode 1. The [native runtime](../../engine/main.c) borrows street VRAM for the illustration. The [generation record](reference/masthead.json) preserves the reference and output hashes. No image service is required to compile the game.
-- [Gallery compiler](../../tools/gallery.py) and [native controls](../../engine/gallery.h) show four crew members, six vehicles and seven postcards. The latest checkpoint supplies the cards. The garage remembers Story rides independently. Marcel and Camille are gallery unlocks at two and four cards. They are not playable yet.
+- [Gallery compiler](../../tools/gallery.py) and [native controls](../../engine/gallery.h) show four crew members, six vehicles and seven postcards. In 0.17 the latest checkpoint supplies the cards. The garage remembers Story rides independently. Marcel and Camille are gallery unlocks at two and four cards. They are not playable yet.
 - [Authored boss attacks](../../engine/sequence.h) include the Métro ram, Seine tank advance and Champ de Mars ground wave. Explore the [Métro schedule](patches/railcar.json) and [test a hit](campaign/arenas/replays/ram_hit.json).
 
 The six quick cases above exercise the presentation. The [full 48-case suite and save tests](VERIFICATION.md) cover the same cartridge. Both Story endings passed in Luna. Physical console testing remains open.

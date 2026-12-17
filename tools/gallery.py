@@ -10,6 +10,7 @@ from contract import ART, array, obj, string
 ENTRY = obj(name=string("^[A-Z0-9 ]{1,20}$"), detail=string("^[A-Z0-9 ]{1,22}$"),
             atlas=ART, frames=array(string("^[a-z0-9_]{1,48}$"), 1, 16))
 SCHEMA = obj(map=ART, crew=array(ENTRY, 4, 4), vehicles=array(ENTRY, 6, 6), cards=array(ENTRY, 7, 7))
+SCHEMA["properties"]["postcards"] = {"enum": ["lifetime"]}
 FRAME = 20*12*32
 # Each clip segment holds up to four complete poses in a single LoROM bank.
 BANKS = 16 + 6 + 7
@@ -34,13 +35,18 @@ def panels(spec):
     # The BG3 panel uses the existing results font. The 20x12 aperture
     # shows BG1 in front of a cutout in BG2. Outside it, tile zero is empty.
     panel = np.zeros((32, 32), dtype="<u2")
-    panel[3:25, 4:28] = 0x207f
-    panel[3, 5:27], panel[24, 5:27] = 0x242a, 0xa42a
-    panel[4:24, 4], panel[4:24, 27] = 0x242b, 0x642b
-    panel[3, 4], panel[3, 27], panel[24, 4], panel[24, 27] = 0x2429, 0x6429, 0xa429, 0xe429
+    # Leave a blank row between the album and the navigation legend.
+    bottom = 25 if spec.get("postcards") == "lifetime" else 24
+    panel[3:bottom+1, 4:28] = 0x207f
+    panel[3, 5:27], panel[bottom, 5:27] = 0x242a, 0xa42a
+    panel[4:bottom, 4], panel[4:bottom, 27] = 0x242b, 0x642b
+    panel[3, 4], panel[3, 27], panel[bottom, 4], panel[bottom, 27] = 0x2429, 0x6429, 0xa429, 0xe429
     panel[7:19, 6:26] = 0
-    panel[22, 5:27] = text("LEFT RIGHT   Y RETURN", 0x2400)
-    panel[23, 5:27] = text("UP DOWN   CATEGORY")
+    if spec.get("postcards") == "lifetime":
+        # Seven digits from ct_albumrow start at column 15.
+        panel[21, 9:14] = [0x2000 | (91 + PANEL_CHARS.index(ch)) for ch in "ALBUM"]
+    panel[bottom-2, 5:27] = text("LEFT RIGHT   Y RETURN", 0x2400)
+    panel[bottom-1, 5:27] = text("UP DOWN   CATEGORY")
     photos = np.zeros_like(panel)
     photos[7:19, 6:26] = 0x0c00 | np.arange(1, 241).reshape(12, 20)
     labels = []

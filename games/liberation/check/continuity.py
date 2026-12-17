@@ -10,7 +10,7 @@ from cartridge import audit, require, sha
 from contract import digest
 from native import LUNA, run
 from play import replay
-from savecheck import BLANK, garage_image, garage_writes, record, move_address
+from savecheck import BLANK, garage_image, garage_writes, move_address
 from contract import BUTTONS
 from play import inputs
 
@@ -24,7 +24,7 @@ def restore(report, saves, route):
     previous = BLANK
     for i, point in enumerate(saves["checkpoints"], 1):
         cards = (1 << i) - 1
-        slot = record(7, i, i, cards, journal.TOTALS[i], 0)
+        slot = journal.full_slot(report.get("campaign", {}), i)
         image = tour.replace_slot(previous, 16*(i%2), slot)
         require(point["district"] == i and point["players"] == 2 and point["album"] == cards
                 and point["snapshots"][-1] == image[:32].hex(), f"unexpected Story slot {i}")

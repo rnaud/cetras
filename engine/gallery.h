@@ -53,7 +53,11 @@ static void gallery_select(u16 index) {
 static void gallery_input(u16 press) {
     u16 n;
     if (!gallery_entry) {
+#ifdef LIFETIME_POSTCARDS
+        gallery_cards = collected_cards();
+#else
         gallery_cards = saved_game ? journal[journal_slot][7] : 0;
+#endif
         gallery_load = 1;
         gallery_buffer = 0;
         gallery_select(0);
@@ -89,7 +93,11 @@ static void gallery_prepare(void) {
     if (gallery_load) {
         gallery_dma = gallery_load <= 4 ? (gallery_load == 4 ? 2592 : 3072) : 2048;
         if (gallery_load == 7)
+#ifdef LIFETIME_POSTCARDS
+            gallery_dma += 114;
+#else
             gallery_dma += 98;
+#endif
         return;
     }
     gallery_dma = 0;
@@ -145,6 +153,9 @@ static void gallery_commit(void) {
             dmaCopyVram(ct_gphotos, STREETMAP_ADDR, 2048);
         else {
             dmaCopyVram(ct_gpanel, INTRO_ADDR, 2048);
+#ifdef LIFETIME_POSTCARDS
+            dmaCopyVram(ct_albumrow + (gallery_cards << 4), INTRO_ADDR + 21*32+15, 16);
+#endif
             dmaCopyCGram(ct_gink, 32, 32);
             dmaCopyCGram(ct_colors+2, 0, 2);
             dmaCopyVram(ct_gpaper, 0, 32);
