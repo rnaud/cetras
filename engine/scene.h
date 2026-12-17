@@ -15,6 +15,7 @@
 #define SCENE_BOUNCE 48
 #endif
 
+#ifndef HAS_SCENE_WORLD
 static void scene_reset(void) {
     u16 i;
     hearts = SCENE_HEARTS;
@@ -40,6 +41,7 @@ static u16 scene_contact(u16 i, Actor *p) {
     d = p->y20 - (scene_y[i] + 16) * 20;
     return d >= -(sc_height[i] * 20) && d <= sc_height[i] * 20;
 }
+#endif
 
 static void scene_hurt(u16 who) {
     struck = who - 1;
@@ -48,6 +50,7 @@ static void scene_hurt(u16 who) {
     note(750, 94);
 }
 
+#ifndef HAS_SCENE_WORLD
 static void scene_step(s16 leader) {
     u16 i, bit, before, phase, effect, mask, who;
     Actor *p;
@@ -176,3 +179,4 @@ static void scene_draw(void) {
     telemetry[70] = scene_player;
     telemetry[71] = !hearts;
 }
+#endif

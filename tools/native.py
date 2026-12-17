@@ -14,6 +14,7 @@ from score import LANES, declarations
 import circuit
 import scene
 import scene_fx
+import scene_world
 import project_code
 import convoy
 
@@ -323,6 +324,9 @@ def emit(d, game, blobs, pv, bundle=None):
         if "graphics" in game["scene"]:
             shutil.copyfile(ROOT / "engine/scene_fx.h", d / "scene_fx.h")
             header.extend(scene_fx.declarations(game))
+        if scene_world.has_world(game):
+            shutil.copyfile(ROOT / "engine/scene_world.h", d / "scene_world.h")
+            header.extend(scene_world.declarations(game))
     if "circuit" in game:
         shutil.copyfile(ROOT / "engine/circuit.h", d / "circuit.h")
         header.extend(circuit.declarations(game))
@@ -506,6 +510,8 @@ include $(OPENSNES)/make/common.mk
         save = ("FASTROM := 1\nCARTRIDGETYPE := 02\nSRAMSIZE := 03\n"
                 if pv else "USE_FASTROM := 1\nUSE_SRAM := 1\nSRAM_SIZE := 3\n")
         make = save + make
+    elif game.get("scene", {}).get("saves") and not pv:
+        make = "USE_SRAM := 1\nSRAM_SIZE := 3\n" + make
     (d / "Makefile").write_text(make)
 
 

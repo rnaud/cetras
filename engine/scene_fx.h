@@ -101,7 +101,11 @@ static void scene_fx_vblank(void) {
             REG_COLDATA = 0xe0;
         }
     } else {
+#ifdef HAS_SCENE_WORLD
+        u8 top = sc_lvl_water[scene_level] ? sc_lvl_water[scene_level] : SCENE_WATER_LINE;
+#else
         u8 top = SCENE_WATER_LINE;
+#endif
         u8 col = SCENE_WATER_CYAN;
 #if SCENE_WATER_SHIMMER
         if (ticks & 8)

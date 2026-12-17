@@ -8,7 +8,7 @@ import tempfile
 import wave
 import numpy as np
 from art import VRAM
-from contract import validate, REPLAY, FIELDS, SCENE_FIELDS, USER_FIELDS, BUTTONS
+from contract import validate, REPLAY, FIELDS, SCENE_FIELDS, SCENE_WORLD_FIELDS, USER_FIELDS, BUTTONS
 from native import run, LUNA
 import journey
 import resources_snes
@@ -128,7 +128,7 @@ def symbols(rom):
             words = FIELDS.index(last) + 1
             break
     if re.search(r" scene_events$", text, re.M):
-        words = len(SCENE_FIELDS)
+        words = len(SCENE_WORLD_FIELDS) if re.search(r" scene_level$", text, re.M) else len(SCENE_FIELDS)
     if re.search(r" stage_index$", text, re.M):
         words = FIELDS.index("rescued_total") + 1
     if re.search(r" patrol_slot$", text, re.M):
@@ -232,7 +232,10 @@ def replay(rom, case, capture=None, trace=False, review=None, campaign=None, pat
     if inspect_prompt and words == len(USER_FIELDS):
         raise ValueError("hud_prompt requires the shared HUD tilemap")
     fields = USER_FIELDS if words == len(USER_FIELDS) else FIELDS
-    if words == len(SCENE_FIELDS) and re.search(r" scene_events$", rom.with_suffix(".sym").read_text(), re.M):
+    sym_text = rom.with_suffix(".sym").read_text()
+    if words == len(SCENE_WORLD_FIELDS) and re.search(r" scene_level$", sym_text, re.M):
+        fields = SCENE_WORLD_FIELDS
+    elif words == len(SCENE_FIELDS) and re.search(r" scene_events$", sym_text, re.M):
         fields = SCENE_FIELDS
     with tempfile.TemporaryDirectory() as t:
         folder = Path(t)

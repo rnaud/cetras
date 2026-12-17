@@ -333,6 +333,7 @@ ENTITY = obj(id=ART, x=number(16, 8176), y=number(48, 180),
 ENTITY["properties"]["after"] = {"oneOf": [ART, array(ART, 1, scene.CAPACITY - 1)]}
 ENTITY["properties"]["until"] = {"oneOf": [ART, array(ART, 1, scene.CAPACITY - 1)]}
 ENTITY["properties"]["counts"] = {"type": "boolean"}
+ENTITY["properties"]["grants"] = {"enum": ["speed", "jump", "heart", "shot"]}
 OBJECTIVE = obj(collect=number(0, scene.CAPACITY), finish={"enum": ["instant", "exit"]})
 OBJECTIVE["properties"]["require"] = array(ART, 1, scene.CAPACITY)
 SCENE_RULES = {
@@ -435,7 +436,29 @@ SCENE_GRAPHICS = {
     },
     "additionalProperties": False,
 }
+SCENE_LEVEL = {
+    "type": "object",
+    "required": ["id", "name", "objective", "entities"],
+    "properties": {
+        "id": ART,
+        "name": string("^[A-Z][A-Z0-9 .-]{0,10}$"),
+        "dialogue": string("^[A-Z0-9][A-Z0-9 .-]{0,27}$"),
+        "distance": number(256, 1024),
+        "water_line": number(32, 216),
+        "objective": OBJECTIVE,
+        "entities": array(ENTITY, 1, scene.CAPACITY),
+    },
+    "additionalProperties": False,
+}
 SCENE["properties"]["scene"]["properties"]["graphics"] = SCENE_GRAPHICS
+SCENE["properties"]["scene"]["properties"]["levels"] = array(SCENE_LEVEL, 1, 8)
+SCENE["properties"]["scene"]["properties"]["saves"] = {"type": "boolean"}
+SCENE["properties"]["scene"]["properties"]["combat"] = {
+    "type": "object",
+    "required": ["enabled"],
+    "properties": {"enabled": {"type": "boolean"}},
+    "additionalProperties": False,
+}
 SCENE["properties"]["scene"]["properties"]["prompts"] = array(
     obj(after=array(ART, 0, scene.CAPACITY), text=string("^[A-Z][A-Z0-9 .-]{0,11}$")), 1, 16)
 SCENE["properties"]["score"] = common["score"]
@@ -476,8 +499,9 @@ PAD = array(
 SCENE_FIELDS = FIELDS[:66] + "events live taken last_actor last_player lost".split()
 for slot in range(1, scene.CAPACITY + 1):
     SCENE_FIELDS.extend(f"entity{slot}_{key}" for key in ("x", "y", "phase"))
+SCENE_WORLD_FIELDS = SCENE_FIELDS + ["level", "upgrades", "saved", "shots_fired"]
 USER_FIELDS = ["ticks", "clear", "paused", "section"] + [f"reg{i}" for i in range(12)]
-EXPECT = obj(**{field: number(0, 65535) for field in FIELDS + SCENE_FIELDS + USER_FIELDS})
+EXPECT = obj(**{field: number(0, 65535) for field in FIELDS + SCENE_WORLD_FIELDS + USER_FIELDS})
 for player in (1, 2):
     EXPECT["properties"][f"obj_tile{player}"] = number(0, 511)
     EXPECT["properties"][f"obj_flip{player}"] = number(0, 1)

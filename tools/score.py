@@ -3,6 +3,7 @@
 import hashlib
 import struct
 
+import audio_plan
 from contract import CUES, digest
 
 LANES = ("reed", "bass", "brush")
@@ -143,6 +144,7 @@ def describe(score, selected=None, blobs=None):
         if name == selected:
             info["events"] = events
         cues[name] = info
+    aram = audio_plan.plan_aram({k: blobs[k] for k in LANES if k in blobs})
     return dict(
         version=score["version"],
         score_sha256=digest(score),
@@ -150,6 +152,7 @@ def describe(score, selected=None, blobs=None):
         cues=cues,
         rom_bytes=sum(map(len, assets.values())),
         added_sample_bytes=sum(len(assets[k]) for k in LANES),
+        aram=aram,
         assets={
             k: dict(bytes=len(v), sha256=hashlib.sha256(v).hexdigest())
             for k, v in assets.items()

@@ -3,6 +3,7 @@ import circuit
 import resources_snes
 import scene
 import scene_fx
+import scene_world
 import motion
 import score
 import streampack
@@ -59,6 +60,9 @@ def describe(game, blobs, district):
         gfx = scene_fx.describe(game)
         if gfx:
             result["graphics"] = gfx
+        world = scene_world.describe(game)
+        if world:
+            result["world"] = world
         result["resources"] = resources_snes.plan_scene(game, blobs, VRAM)
     if "circuit" in game:
         result["circuit"] = circuit.describe(game)

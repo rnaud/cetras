@@ -100,11 +100,22 @@ u16 telemetry[77];
 u16 hoist_phase, riders, deck_visible, deck_y, can_board;
 s16 deck20, old_deck20;
 #elif defined(HAS_SCENE)
+#ifdef HAS_SCENE_WORLD
+u16 telemetry[106];
+u16 scene_level, scene_upgrades, scene_shots_fired;
+#else
 u16 telemetry[102];
+#endif
 u16 scene_events, scene_live, scene_taken, scene_actor, scene_player, scene_use;
+#ifdef HAS_SCENE_WORLD
+s16 scene_x[10], scene_y[10];
+u16 scene_phase[10], scene_left[10];
+static void sc_world_reset(void);
+#else
 s16 scene_x[SCENE_COUNT], scene_y[SCENE_COUNT];
 u16 scene_phase[SCENE_COUNT], scene_left[SCENE_COUNT];
 static void scene_reset(void);
+#endif
 #ifdef HAS_SCENE_FX
 static void scene_fx_reset(void);
 #endif
@@ -129,8 +140,8 @@ u16 scroll_street, scroll_sky;
 #endif
 #ifdef HAS_SCENE
 #define FIRST_CACHED 12
-#ifdef HAS_SCENE_FX
-#define OBJECTS 41
+#if defined(HAS_SCENE_FX) || defined(HAS_SCENE_WORLD)
+#define OBJECTS 42
 #else
 #define OBJECTS 33
 #endif
@@ -507,9 +518,13 @@ static void reset_stage(void) {
     hud = HUDMAP_ADDR;
     hearts = 3;
 #ifdef HAS_SCENE
+#ifdef HAS_SCENE_WORLD
+    sc_world_reset();
+#else
     scene_reset();
 #ifdef HAS_SCENE_FX
     scene_fx_reset();
+#endif
 #endif
 #endif
     guard = -1;
@@ -551,6 +566,10 @@ static void move_actor(Actor *p, u16 pad) {
         dx -= SPEED;
     if (pad & KEY_RIGHT)
         dx += SPEED;
+#ifdef HAS_SCENE_WORLD
+    if (dx && (scene_upgrades & 1))
+        dx += dx < 0 ? -1 : 1;
+#endif
 #ifdef LOW_START
     if (was && (pad & KEY_DOWN) && !(pad & KEY_B) && !room && dx)
         dx = dx < 0 ? -1 : 1;
@@ -616,6 +635,8 @@ static void move_actor(Actor *p, u16 pad) {
     if (p->buffer && (was || p->grace)) {
 #ifdef CREWPAL_SIZE
         p->velocity = -p->spring;
+#elif defined(HAS_SCENE_WORLD)
+        p->velocity = -(JUMP + ((scene_upgrades & 2) ? 14 : 0));
 #else
         p->velocity = -JUMP;
 #endif
@@ -702,6 +723,9 @@ static void move_actor(Actor *p, u16 pad) {
 #include "scene.h"
 #ifdef HAS_SCENE_FX
 #include "scene_fx.h"
+#endif
+#ifdef HAS_SCENE_WORLD
+#include "scene_world.h"
 #endif
 #elif defined(HAS_CIRCUIT)
 #include "circuit.h"
@@ -1163,6 +1187,13 @@ static void step(void) {
             return;
         title = 0;
         hud = HUDMAP_ADDR;
+#ifdef HAS_SCENE_SAVES
+        if (sc_saved && ((pad_keys[0] & KEY_X) || (pad_keys[1] & KEY_X))) {
+            scene_upgrades = sc_saved_upgrades;
+            hearts = SCENE_HEARTS + ((scene_upgrades & 4) ? 1 : 0);
+            sc_load_level(sc_saved_level);
+        }
+#endif
 #ifdef HAS_CONVOY
         if (!ticks) {
             level = (pad_keys[0] & KEY_R) ? 2 : ((pad_keys[0] & KEY_L) ? 1 : 0);
@@ -1514,7 +1545,11 @@ static void step(void) {
         camera = previous;
 #endif
 #ifdef HAS_SCENE
+#ifdef HAS_SCENE_WORLD
+    sc_world_step(leader);
+#else
     scene_step(leader);
+#endif
 #ifdef HAS_SCENE_FX
     scene_fx_step();
 #endif
@@ -1926,7 +1961,11 @@ static void render(void) {
     if (blanked == 1)
         goto record_state;
 #ifdef HAS_SCENE
+#ifdef HAS_SCENE_WORLD
+    sc_world_draw();
+#else
     scene_draw();
+#endif
 #ifdef HAS_SCENE_FX
     scene_fx_draw();
 #endif
@@ -2579,8 +2618,13 @@ static void commit_scroll(void) {
     }
 #endif
 #ifdef HAS_SCENE
+#ifdef HAS_SCENE_WORLD
+    next_label = !hearts ? PAGE_COUNT + 1 : (paused ? PAGE_COUNT + 2 :
+        (scene_taken >= sc_lvl_goal[scene_level] && (scene_events & sc_lvl_req[scene_level]) == sc_lvl_req[scene_level] ? PAGE_COUNT : area));
+#else
     next_label = !hearts ? PAGE_COUNT + 1 : (paused ? PAGE_COUNT + 2 :
         (scene_taken >= SCENE_GOAL && (scene_events & SCENE_REQUIRE) == SCENE_REQUIRE ? PAGE_COUNT : area));
+#endif
 #ifdef SCENE_PROMPTS
     /* Compiled event lookup. Leave loss, pause and exit prompts in front. */
     if (next_label < PAGE_COUNT && sc_prompt[scene_events])
@@ -2664,6 +2708,9 @@ int main(void) {
 #ifdef HAS_PROGRESS
     read_progress();
 #endif
+#ifdef HAS_SCENE_SAVES
+    sc_read_saves();
+#endif
 #else
     consoleInit();
 #ifdef SCORECARDS_SIZE
@@ -2675,6 +2722,9 @@ int main(void) {
 #endif
 #ifdef HAS_PROGRESS
     read_progress();
+#endif
+#ifdef HAS_SCENE_SAVES
+    sc_read_saves();
 #endif
 #ifdef CREWPAL_SIZE
     crew_bind(0, 0);

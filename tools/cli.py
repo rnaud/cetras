@@ -25,6 +25,7 @@ from pixels import PIXELS
 import motion
 import score
 import sequence
+import starters as genre_starters
 from ai import MODEL, SLOTS, brief, generate, pose_brief, stage_pose
 from art import compile_art
 from contract import (
@@ -128,7 +129,7 @@ def arguments():
     )
     s.add_argument("directory", type=Path)
     s.add_argument("--title", required=True)
-    starters = ["scene", "native", "circuit"]
+    starters = ["scene", "native", "circuit", *genre_starters.GENRES]
     if not CREATOR_KIT:
         starters.insert(0, "street")
     s.add_argument("--template", choices=starters, default=starters[0])
@@ -559,6 +560,17 @@ def main(a):
                         numpy_path=numpy.__file__, pillow_path=PIL.__file__),
         )
     if cmd == "new":
+        if a.template in genre_starters.GENRES:
+            game, replays = genre_starters.build_preset(ROOT, a.template, a.title)
+            check_game(game)
+            a.directory.mkdir(parents=True, exist_ok=False)
+            shutil.copytree(ROOT / "templates/circuit/art", a.directory / "art")
+            shutil.copyfile(ROOT / "templates/scene/ART.md", a.directory / "ART.md")
+            (a.directory / "replays").mkdir()
+            for rname, rdata in replays.items():
+                save(a.directory / "replays" / rname, rdata)
+            save(a.directory / "game.json", game)
+            return dict(project=str(a.directory), revision=digest(game), template=a.template)
         source = DEFAULT if a.template == "street" else ROOT / "templates" / a.template
         game = read(source / "game.json")
         game["title"] = a.title
