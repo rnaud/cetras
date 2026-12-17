@@ -129,7 +129,15 @@ def sequence_table(finale):
     return rows
 
 
-def route_data(game, blobs, stage=None):
+def rescue_index(goals, distance):
+    """First sorted goal whose 32-pixel sprite could overlap each page.
+    The 12-pixel interaction radius fits in the same window. Include a
+    sentinel page for an actor placed exactly at the right boundary.
+    """
+    return [sum(x < left-15 for x in goals) for left in range(0, distance+1, 256)]
+
+
+def route_data(game, blobs, stage=None, indexed_rescues=False):
     """Values shared by the single-stage and campaign code generators."""
     puzzle = "circuit" in game or "scene" in game
     offsets = []
@@ -176,6 +184,9 @@ def route_data(game, blobs, stage=None):
         params["climb_label"] = len(route) + (11 if "vehicle" in game else 2)
     notes = [round(2048 * 2 ** ((n - 69) / 12)) if n else 0 for n in game["melody"]]
     tables = [("score", notes), ("platforms", platforms), ("gates", gates)]
+    if indexed_rescues:
+        tables.append(("first_goal", rescue_index(game["rescue"],game["distance"])))
+        params["indexed_rescues"] = 1
     if not puzzle:
         guards = game["guards"]
         if "patrol" in game:
@@ -312,7 +323,9 @@ def emit(d, game, blobs, pv, bundle=None):
         shutil.copyfile(ROOT / "engine/circuit.h", d / "circuit.h")
         header.extend(circuit.declarations(game))
     room = game.get("sections", {}).get("room")
-    params, tables, offsets = route_data(game, blobs, bundle.source["spec"]["stages"][0] if bundle else None)
+    spec = bundle.source["spec"] if bundle else {}
+    params, tables, offsets = route_data(game, blobs, spec["stages"][0] if bundle else None,
+                                         "rescue_index" in spec)
     banks = bundle.banks if bundle else rom_banks(blobs)
     if offsets:
         header.append("#define SKY_TRAVEL 1")
@@ -363,6 +376,11 @@ def emit(d, game, blobs, pv, bundle=None):
                 if pv:
                     raise ValueError("BG2 traffic requires OpenSNES HDMA")
                 header.append("#define HAS_TRAFFIC_LAYER 1")
+            if "sprite_writer" in bundle.source["spec"]:
+                if pv:
+                    raise ValueError("packed sprite writer requires OpenSNES")
+                header.append("#define CT_PACKED_OAM 1")
+                asm.append((ROOT / "engine/sprites.asm").read_text())
             if "meter" in bundle.source["spec"] and not pv:
                 shutil.copyfile(ROOT / "engine/cadence.h", d / "cadence.h")
                 header.append("#define HAS_FRAME_METER 1")

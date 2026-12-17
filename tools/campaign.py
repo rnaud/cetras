@@ -36,6 +36,8 @@ SCHEMA["properties"]["rally"] = {"enum": ["regroup"]}
 SCHEMA["properties"]["title_menu"] = {"enum": ["checkpoint", "tour"]}
 SCHEMA["properties"]["gallery"] = gallery.SCHEMA
 SCHEMA["properties"]["marquee"] = ART
+SCHEMA["properties"]["rescue_index"] = {"enum": ["pages"]}
+SCHEMA["properties"]["sprite_writer"] = {"enum": ["packed"]}
 SCHEMA["properties"]["meter"] = {"enum": ["vblank"]}
 
 
@@ -176,7 +178,8 @@ def assemble(source, art, compiled, layout=False, restored=None):
                 check_game(game)
             convoy.countdowns(game, entry)
             fronts.check(entry, game)
-            if spec.keys() & {"epilogue", "effects", "meter", "traffic_layer", "edge_hits", "title_menu"} and "convoy" not in game.get("patrol", {}):
+            if spec.keys() & {"epilogue", "effects", "meter", "sprite_writer", "rescue_index",
+                              "traffic_layer", "edge_hits", "title_menu"} and "convoy" not in game.get("patrol", {}):
                 raise ValueError("campaign presentation requires linked patrol stages")
             if game["sections"]["tile_storage"] != spec["tile_storage"]:
                 raise ValueError("tile storage differs from manifest")

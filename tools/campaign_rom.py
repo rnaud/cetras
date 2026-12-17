@@ -146,7 +146,7 @@ class Bundle:
             stage = self.source["spec"]["stages"][i]
             if "signals" in self.payload and "fronts" not in stage:
                 stage = dict(stage, fronts=[])
-            params, tables, offsets = route_data(g, blobs, stage)
+            params, tables, offsets = route_data(g, blobs, stage, "rescue_index" in self.source["spec"])
             if "convoy" in g.get("patrol", {}):
                 params.update({"car_" + k: v for k, v in g["vehicle"].items()})
                 params.update({"boss_" + k: g["finale"][k]

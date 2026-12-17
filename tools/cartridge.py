@@ -41,6 +41,7 @@ def source_id():
     paths = [ROOT / "cetras", ROOT / "requirements.txt", ROOT / "tools/setup",
              ROOT / "tools/dependencies.json"]
     paths += list((ROOT / "tools").glob("*.py"))
+    paths.append(ROOT / "engine/sprites.asm")
     paths += [p for p in (ROOT / "engine").iterdir() if p.suffix in (".c", ".h")]
     return digest({str(p.relative_to(ROOT)): sha(p.read_bytes()) for p in paths})
 

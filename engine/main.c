@@ -133,6 +133,9 @@ u16 scroll_street, scroll_sky;
 #elif defined(CHEER_TICKS)
 #ifdef HAS_CAMPAIGN
 u16 cheers[8];
+#ifdef INDEXED_RESCUES
+u16 cheer_left;
+#endif
 #else
 u16 cheers[COUNT];
 #endif
@@ -261,6 +264,10 @@ u16 top_cache[2];
 #define RESCUE_DOT(i) (EXTRA + 4 + (i) + ((i) >= 4 ? 2 : 0))
 #endif
 
+#ifdef CT_PACKED_OAM
+extern void sprite(u16 id, s16 x, s16 y, u16 tile, u16 pal, u16 flip);
+extern void big(u16 id, s16 x, s16 y, u16 slot, u16 pal, u16 flip);
+#else
 static void sprite(u16 id, s16 x, s16 y, u16 tile, u16 pal, u16 flip) {
     if (x < -31 || x > 255)
         y = 224;
@@ -283,12 +290,19 @@ static void sprite(u16 id, s16 x, s16 y, u16 tile, u16 pal, u16 flip) {
 static void big(u16 id, s16 x, s16 y, u16 slot, u16 pal, u16 flip) {
     sprite(id, x, y, ((slot & 28) << 4) + ((slot & 3) << 2), pal, flip);
 }
+#endif
 
 #if defined(HAS_SPECIALS) || defined(NEUTRAL_SIZE)
 /* Four adjacent 8x8 objects use consecutive tile IDs. Write the complete
  * row in word pairs. A previous clipped row may have left X sign bits set.
- * The following body sprite calls oamSet and schedules the OAM transfer. */
+ * The body sprite schedules the OAM transfer. The fast writer delegates
+ * only the uncommon edge cases to this implementation. */
+#ifdef CT_PACKED_OAM
+extern void cap_row(u16 id, s16 x, s16 y, u16 tile, u16 attr, u16 flip);
+void clipped_row(u16 id, s16 x, s16 y, u16 tile, u16 attr, u16 flip) {
+#else
 static void cap_row(u16 id, s16 x, s16 y, u16 tile, u16 attr, u16 flip) {
+#endif
     u16 *out, *flags, xy, art;
     out = (u16 *)(oamMemory + (id << 2));
     flags = (u16 *)(oamMemory + 512 + (id >> 2));
@@ -401,6 +415,9 @@ static void reset_stage(void) {
     u16 i;
     for (i = 0; i < COUNT; i++)
         cheers[i] = 0;
+#ifdef INDEXED_RESCUES
+    cheer_left = 0;
+#endif
 #ifdef HAS_PATROL
     patrol_used = volley_wait = last_volley = 0;
 #ifdef HAS_EDGE_RECOIL
@@ -679,7 +696,13 @@ static void move_actor(Actor *p, u16 pad) {
 static void interact(Actor *p) {
     u16 i;
     s16 d;
+#ifdef INDEXED_RESCUES
+    if (rescued == COUNT)
+        return;
+    for (i = first_goal[p->x >> 8]; i < COUNT; i++) {
+#else
     for (i = 0; i < COUNT; i++) {
+#endif
         d = p->x - goals[i];
         if (d < -12)
             break;
@@ -720,6 +743,9 @@ static void interact(Actor *p) {
 #endif
 #ifdef CHEER_TICKS
             cheers[i] = CHEER_TICKS;
+#ifdef INDEXED_RESCUES
+            cheer_left = CHEER_TICKS;
+#endif
 #endif
             note(4096, 96);
         }
@@ -1434,9 +1460,20 @@ static void step(void) {
     scene_step(leader);
 #else
 #ifdef CHEER_TICKS
+#ifdef INDEXED_RESCUES
+    /* The most recent rescue always expires last. Older salutes can
+     * overlap, so keep advancing all active timers until then. */
+    if (cheer_left) {
+        cheer_left--;
+        for (press = 0; press < COUNT; press++)
+            if (cheers[press])
+                cheers[press]--;
+    }
+#else
     for (press = 0; press < COUNT; press++)
         if (cheers[press])
             cheers[press]--;
+#endif
 #endif
     interact(&players[0]);
     if (active == 2)
@@ -1850,7 +1887,13 @@ static void render(void) {
      * the viewport at once. Adjacent rescues alternate the two slots. */
     oamMemory[(CIVILIAN << 2) + 1] = 224;
     oamMemory[((CIVILIAN + 1) << 2) + 1] = 224;
+#ifdef INDEXED_RESCUES
+    for (i = first_goal[camera >> 8]; i < COUNT; i++) {
+        if (goals[i] > camera + 271)
+            break;
+#else
     for (i = 0; i < COUNT; i++) {
+#endif
 #if !defined(PV) && !defined(HAS_WALLS)
         sprite(RESCUE_DOT(i), 183 + i * 8, room || title ? 224 : 19, ICON + 1,
                (collected & (1 << i)) ? 4 : 5, 0);

@@ -339,7 +339,9 @@ def main():
     album = dict(archived, gallery=dict(archived["gallery"], postcards="lifetime"),
                  extra_suites=[*archived["extra_suites"], "album"])
     save("paris-album", album)
-    save("paris-crew", selectable(album))
+    crew = selectable(album)
+    save("paris-crew", crew)
+    save("paris-timing", dict(crew, sprite_writer="packed", rescue_index="pages"))
 
 
 if __name__ == "__main__":

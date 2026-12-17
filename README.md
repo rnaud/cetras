@@ -12,6 +12,8 @@ These are emulator captures. [Browse the cartridges and controls](docs/demos.md)
 
 ## New on main
 
+[Development handoff and timing work in progress](HANDOFF.md). The latest verified Libération recipe remains 0.19.
+
 ![Select your crew](docs/screens/crew-title.png) ![Marcel and Camille in action](docs/screens/crew-boss.png)
 
 [Build Libération 0.19](games/liberation/CREW.md) and pick your character with Left or Right on each controller. Collect two postcards for Marcel’s higher jump and four for Camille’s faster run. After setup run `./tools/build-examples liberation-crew --check`. The release downloads above still contain 0.15.
