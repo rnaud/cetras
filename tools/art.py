@@ -1079,13 +1079,50 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False)
             ) from exc
 
     if "scene" in game:
+        import scene_world
         objects = Sheet(root / (art["objects"] + ".pixels.json"))
-        for name, slot in scene.describe(game)["frames"].items():
+        frames_map = (
+            scene_world.describe(game)["frames"]
+            if scene_world.has_world(game)
+            else scene.describe(game)["frames"]
+        )
+        for name, slot in frames_map.items():
             data = objects.frames.get(name)
             if data is None or data.shape != (32, 32) or not data.any():
                 raise ValueError(f"$.art.objects: expected visible 32x32 frame {name}")
             put(slot, data)
         colors[161:176] = palette([bytes.fromhex(c) for c in objects.palette])
+        if "enemy" in game.get("palettes", {}):
+            colors[177:192] = palette([bytes.fromhex(c) for c in game["palettes"]["enemy"]])
+        if scene_world.has_world(game):
+            levels = scene_world.resolve_levels(game)
+            blobs["lvlhud"] = words([
+                0 if c == " " else ord(c) | 0x2000
+                for lv in levels
+                for c in lv["name"].ljust(12)[:12]
+            ])
+            blobs["lvldlg"] = words([
+                0 if c == " " else ord(c) | 0x2400
+                for lv in levels
+                for c in lv["dialogue"].ljust(28)[:28]
+            ])
+            pal_bytes = bytearray()
+            for lv in levels:
+                lv_colors = list(colors[:128])
+                tint = lv.get("tint")
+                if tint and tint.get("percent", 0) > 0:
+                    mix = tint["percent"]
+                    target = bytes.fromhex(tint["rgb"])
+                    # Keep HUD palettes (0..31) crisp; tint sky/reef/seabed (32..127).
+                    for ci in range(32, 128):
+                        if ci % 16 == 0:
+                            continue
+                        lv_colors[ci] = sum(
+                            ((((lv_colors[ci] >> sh) & 31) * (100 - mix) + (ch >> 3) * mix + 50) // 100) << sh
+                            for sh, ch in zip((0, 5, 10), target)
+                        )
+                pal_bytes.extend(words(lv_colors))
+            blobs["lvlpal"] = bytes(pal_bytes)
     elif "circuit" in game:
         lamp = Sheet(root / (art["lamps"] + ".pixels.json"))
         for i, name in enumerate(("off", "on")):

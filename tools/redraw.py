@@ -225,8 +225,8 @@ def run(project, game, out=None, generate=None, recipes=None, stage_actor_job=No
             job.update(cached=False, **info)
         if raw.exists():
             with Image.open(raw) as image:
-                if image.format != "PNG" or max(image.size) > 4096:
-                    raise ValueError("expected a single PNG up to 4096 pixels per side")
+                if image.format not in ("PNG", "JPEG", "WEBP") or max(image.size) > 4096:
+                    raise ValueError("expected a single image up to 4096 pixels per side")
                 image.verify()
         if stage_actor_job is not None:
             if not receipt.is_file():

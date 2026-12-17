@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "jobs": {
+    "diver": {
+      "kind": "actor",
+      "player": "p1",
+      "ratio": "3:2",
+      "direction": "A heroic 16-bit SNES deep-sea treasure diver with a polished brass diving helmet, glowing cyan glass porthole visor, navy wetsuit with gold trim, silver oxygen tank on the back, and articulated diving flippers. Crisp dark outlines, vibrant 16-bit shading, clearly readable silhouette in every pose."
+    }
+  }
+}

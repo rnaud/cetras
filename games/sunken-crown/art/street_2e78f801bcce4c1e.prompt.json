@@ -1,0 +1,10 @@
+{
+  "slot": "street",
+  "model": "gemini-nano-banana-3",
+  "target": [
+    256,
+    104
+  ],
+  "prompt": "Create one original seamless side-scrolling 16-bit game background for CORAL SHELF. 16-bit SNES side-scrolling underwater sunken Greek marble temple ruins overgrown with vibrant emerald kelp forests, pink and orange sea coral fans, carved weathered columns and archways, rich 16-bit pixel art shading with crisp highlights from upper left. Front elevation of a continuous street. Solid magenta #ff00ff above the roofs for keying. Keep the roofs within the top fifth. Leave the lower facade free of props or awnings. The engine adds each section's platforms and scenery. Match both horizontal edges. Orthographic, strong shapes, limited color ramps, crisp pixels. No actors, cars, UI, logos, borders or letters.",
+  "ratio": "21:9"
+}

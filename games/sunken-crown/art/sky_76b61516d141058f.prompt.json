@@ -1,0 +1,10 @@
+{
+  "slot": "sky",
+  "model": "gemini-nano-banana-3",
+  "target": [
+    256,
+    104
+  ],
+  "prompt": "Create one original seamless side-scrolling 16-bit game background for CORAL SHELF. 16-bit SNES pixel art underwater ocean backdrop inspired by Donkey Kong Country aquatic levels and Ecco the Dolphin: shimmering sunlit turquoise ocean surface at top with soft diagonal shafts of golden sunlight piercing deep sapphire water, distant silhouettes of sunken Greek marble temple ruins and coral spires along the lower fifth, rich painterly 16-bit shading. Distant skyline and sky, horizon at the lower fifth. No street. Match both horizontal edges. Orthographic, strong shapes, limited color ramps, crisp pixels. No actors, cars, UI, logos, borders or letters.",
+  "ratio": "21:9"
+}

@@ -42,6 +42,7 @@ def resolve_levels(game):
                 dialogue=lv.get("dialogue", spec.get("instruction", "")),
                 distance=dist,
                 water_line=lv.get("water_line", spec.get("graphics", {}).get("water", {}).get("line", 0)),
+                tint=lv.get("tint"),
                 objective=lv["objective"],
                 entities=lv["entities"],
             )

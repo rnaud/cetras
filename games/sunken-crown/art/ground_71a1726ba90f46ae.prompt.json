@@ -1,0 +1,10 @@
+{
+  "slot": "ground",
+  "model": "gemini-nano-banana-3",
+  "target": [
+    256,
+    40
+  ],
+  "prompt": "Create one original seamless side-scrolling 16-bit game background for CORAL SHELF. 16-bit SNES side-scrolling underwater ocean floor: sunlit rippled golden sand along the top quarter with small shells and pebbles, sunken ancient carved temple stone flagstones and weathered teal-gold masonry blocks below, crisp pixel art. A horizontal sidewalk along the top quarter and paving below. Straight overhead view. Match both horizontal edges. Orthographic, strong shapes, limited color ramps, crisp pixels. No actors, cars, UI, logos, borders or letters.",
+  "ratio": "4:1"
+}

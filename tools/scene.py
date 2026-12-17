@@ -2,7 +2,8 @@
 
 CAPACITY = 10
 # Slot 29 is reserved for streamed player heads and HUD icons.
-SLOTS = (26, 27, 28, 30, 31)
+# Keep the first five slots unchanged for byte-compatibility with single-level scenes.
+SLOTS = (26, 27, 28, 30, 31, 24, 25)
 EFFECTS = ("none", "hurt", "take", "use", "trigger", "use_trigger", "stomp", "heal")
 EVENT_EFFECTS = frozenset(("take", "use", "trigger", "use_trigger", "stomp", "heal"))
 COLLECT_EFFECTS = frozenset(("take", "use"))

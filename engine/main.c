@@ -2856,6 +2856,9 @@ int main(void) {
 #ifdef HAS_SCENE_FX
         scene_fx_vblank();
 #endif
+#ifdef HAS_SCENE_WORLD
+        sc_world_vblank();
+#endif
         commit_scroll();
 #ifdef HAS_FRAME_METER
         meter_commit();

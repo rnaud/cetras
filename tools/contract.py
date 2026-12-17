@@ -445,6 +445,7 @@ SCENE_LEVEL = {
         "dialogue": string("^[A-Z0-9][A-Z0-9 .-]{0,27}$"),
         "distance": number(256, 1024),
         "water_line": number(32, 216),
+        "tint": obj(rgb=string("^[0-9a-f]{6}$"), percent=number(0, 80)),
         "objective": OBJECTIVE,
         "entities": array(ENTITY, 1, scene.CAPACITY),
     },
@@ -462,6 +463,8 @@ SCENE["properties"]["scene"]["properties"]["combat"] = {
 SCENE["properties"]["scene"]["properties"]["prompts"] = array(
     obj(after=array(ART, 0, scene.CAPACITY), text=string("^[A-Z][A-Z0-9 .-]{0,11}$")), 1, 16)
 SCENE["properties"]["score"] = common["score"]
+SCENE["properties"]["palettes"] = obj(p1=RAMP, p2=RAMP)
+SCENE["properties"]["palettes"]["properties"]["enemy"] = RAMP
 FIELDS = "x1 y1 x2 y2 camera rescued card clear ticks players paused audio grounded pose title hearts defeated section blocked room door_hold transition card_player bonus grade street_x1 street_x2 street_camera frame1 frame2 sprite_dma cheering".split()
 FIELDS += "draw1 draw2 vehicle_x vehicle_y driver passenger speed16 reverse hull heat hot drift crossed boost".split()
 FIELDS += "rescue_mask upper_hint horizon".split()

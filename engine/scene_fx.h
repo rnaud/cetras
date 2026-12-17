@@ -65,7 +65,9 @@ static void scene_fx_step(void) {
 }
 
 static void scene_fx_draw(void) {
+#if defined(SCENE_FX_PARTICLES) || defined(SCENE_FX_ATTACHMENTS)
     u16 hide = title || clear;
+#endif
 #ifdef SCENE_FX_PARTICLES
     u16 i;
     for (i = 0; i < SCENE_PARTICLE_COUNT; i++) {

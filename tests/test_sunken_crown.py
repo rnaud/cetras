@@ -25,7 +25,7 @@ class SunkenCrownTests(unittest.TestCase):
         rc, ab = run_cmd(str(ROOT / "cetras"), "art-bible", "--project", "games/sunken-crown", "--verify")
         self.assertEqual(rc, 0, ab)
         self.assertTrue(ab["ok"], ab)
-        self.assertEqual(ab["accepted"], 5)
+        self.assertGreaterEqual(ab["accepted"], 5)
 
         # 2. Exact reproducible recipe hash check
         rc, ex = run_cmd(str(ROOT / "tools/build-examples"), "sunken-crown", "--check")

@@ -21,9 +21,9 @@
     64
   ],
   "art": {
-    "sky": "ocean",
-    "street": "reef",
-    "ground": "seabed",
+    "sky": "sky_76b61516d141058f",
+    "street": "street_2e78f801bcce4c1e",
+    "ground": "ground_71a1726ba90f46ae",
     "objects": "relics"
   },
   "animation": {
@@ -34,194 +34,194 @@
     "land_ticks": 4,
     "p1": {
       "source_palette": [
-        "0c1628",
-        "183454",
-        "245c84",
-        "3894b8",
-        "72e0f0",
-        "d8faff",
-        "5c3810",
-        "98621c",
-        "d89830",
-        "ffd05c",
-        "fff2a8",
-        "2a3c48",
-        "566e7c",
-        "ffffff",
-        "1c2838"
+        "0c1220",
+        "162844",
+        "22446c",
+        "386898",
+        "4cb8e8",
+        "a8f4ff",
+        "502c0c",
+        "8c5414",
+        "c88420",
+        "f4b838",
+        "fff090",
+        "4c5c6c",
+        "889cac",
+        "ccd8e4",
+        "241828"
       ],
       "idle": [
         {
-          "atlas": "diver",
+          "atlas": "diver_nb3",
           "frame": "idle0"
         },
         {
-          "atlas": "diver",
+          "atlas": "diver_nb3",
           "frame": "idle1"
         },
         {
-          "atlas": "diver",
+          "atlas": "diver_nb3",
           "frame": "idle2"
         }
       ],
       "run": [
         {
-          "atlas": "diver",
+          "atlas": "diver_nb3",
           "frame": "run0"
         },
         {
-          "atlas": "diver",
+          "atlas": "diver_nb3",
           "frame": "run1"
         },
         {
-          "atlas": "diver",
+          "atlas": "diver_nb3",
           "frame": "run2"
         },
         {
-          "atlas": "diver",
+          "atlas": "diver_nb3",
           "frame": "run3"
         },
         {
-          "atlas": "diver",
+          "atlas": "diver_nb3",
           "frame": "run4"
         },
         {
-          "atlas": "diver",
+          "atlas": "diver_nb3",
           "frame": "run5"
         },
         {
-          "atlas": "diver",
+          "atlas": "diver_nb3",
           "frame": "run6"
         },
         {
-          "atlas": "diver",
+          "atlas": "diver_nb3",
           "frame": "run7"
         }
       ],
       "jump": [
         {
-          "atlas": "diver",
+          "atlas": "diver_nb3",
           "frame": "jump0"
         },
         {
-          "atlas": "diver",
+          "atlas": "diver_nb3",
           "frame": "jump1"
         },
         {
-          "atlas": "diver",
+          "atlas": "diver_nb3",
           "frame": "jump2"
         }
       ],
       "land": [
         {
-          "atlas": "diver",
+          "atlas": "diver_nb3",
           "frame": "land0"
         }
       ],
       "win": [
         {
-          "atlas": "diver",
+          "atlas": "diver_nb3",
           "frame": "win0"
         },
         {
-          "atlas": "diver",
+          "atlas": "diver_nb3",
           "frame": "win1"
         }
       ]
     },
     "p2": {
       "source_palette": [
-        "1a0c24",
-        "4a1842",
-        "84245c",
-        "c44678",
-        "ff8ea4",
-        "ffe0ea",
-        "5c3810",
-        "98621c",
-        "d89830",
-        "ffd05c",
-        "fff2a8",
-        "2a3c48",
-        "566e7c",
-        "ffffff",
-        "281834"
+        "1a0a24",
+        "44163c",
+        "7a2258",
+        "b83c78",
+        "f478a4",
+        "ffd4e8",
+        "502c0c",
+        "8c5414",
+        "c88420",
+        "f4b838",
+        "fff090",
+        "4c5c6c",
+        "889cac",
+        "ccd8e4",
+        "28142c"
       ],
       "idle": [
         {
-          "atlas": "diver",
+          "atlas": "diver_nb3",
           "frame": "idle0"
         },
         {
-          "atlas": "diver",
+          "atlas": "diver_nb3",
           "frame": "idle1"
         },
         {
-          "atlas": "diver",
+          "atlas": "diver_nb3",
           "frame": "idle2"
         }
       ],
       "run": [
         {
-          "atlas": "diver",
+          "atlas": "diver_nb3",
           "frame": "run0"
         },
         {
-          "atlas": "diver",
+          "atlas": "diver_nb3",
           "frame": "run1"
         },
         {
-          "atlas": "diver",
+          "atlas": "diver_nb3",
           "frame": "run2"
         },
         {
-          "atlas": "diver",
+          "atlas": "diver_nb3",
           "frame": "run3"
         },
         {
-          "atlas": "diver",
+          "atlas": "diver_nb3",
           "frame": "run4"
         },
         {
-          "atlas": "diver",
+          "atlas": "diver_nb3",
           "frame": "run5"
         },
         {
-          "atlas": "diver",
+          "atlas": "diver_nb3",
           "frame": "run6"
         },
         {
-          "atlas": "diver",
+          "atlas": "diver_nb3",
           "frame": "run7"
         }
       ],
       "jump": [
         {
-          "atlas": "diver",
+          "atlas": "diver_nb3",
           "frame": "jump0"
         },
         {
-          "atlas": "diver",
+          "atlas": "diver_nb3",
           "frame": "jump1"
         },
         {
-          "atlas": "diver",
+          "atlas": "diver_nb3",
           "frame": "jump2"
         }
       ],
       "land": [
         {
-          "atlas": "diver",
+          "atlas": "diver_nb3",
           "frame": "land0"
         }
       ],
       "win": [
         {
-          "atlas": "diver",
+          "atlas": "diver_nb3",
           "frame": "win0"
         },
         {
-          "atlas": "diver",
+          "atlas": "diver_nb3",
           "frame": "win1"
         }
       ]
@@ -229,38 +229,55 @@
   },
   "palettes": {
     "p1": [
-      "0c1628",
-      "183454",
-      "245c84",
-      "3894b8",
-      "72e0f0",
-      "d8faff",
-      "5c3810",
-      "98621c",
-      "d89830",
-      "ffd05c",
-      "fff2a8",
-      "2a3c48",
-      "566e7c",
-      "ffffff",
-      "1c2838"
+      "0c1220",
+      "162844",
+      "22446c",
+      "386898",
+      "4cb8e8",
+      "a8f4ff",
+      "502c0c",
+      "8c5414",
+      "c88420",
+      "f4b838",
+      "fff090",
+      "4c5c6c",
+      "889cac",
+      "ccd8e4",
+      "241828"
     ],
     "p2": [
-      "1a0c24",
-      "4a1842",
-      "84245c",
-      "c44678",
-      "ff8ea4",
-      "ffe0ea",
-      "5c3810",
-      "98621c",
-      "d89830",
-      "ffd05c",
-      "fff2a8",
-      "2a3c48",
-      "566e7c",
-      "ffffff",
-      "281834"
+      "1a0a24",
+      "44163c",
+      "7a2258",
+      "b83c78",
+      "f478a4",
+      "ffd4e8",
+      "502c0c",
+      "8c5414",
+      "c88420",
+      "f4b838",
+      "fff090",
+      "4c5c6c",
+      "889cac",
+      "ccd8e4",
+      "28142c"
+    ],
+    "enemy": [
+      "180618",
+      "480e34",
+      "88184c",
+      "cc2858",
+      "ff5478",
+      "ffa8bc",
+      "541808",
+      "9c3010",
+      "e05c18",
+      "ff9c28",
+      "ffe868",
+      "2a1458",
+      "5c2c9c",
+      "a464ff",
+      "ffffff"
     ]
   },
   "score": {
@@ -678,7 +695,7 @@
     "version": 1,
     "pages": [
       {
-        "name": "CORAL SHELF",
+        "name": "SHALLOWS",
         "shift": 0,
         "platforms": [
           [
@@ -731,30 +748,13 @@
       },
       "water": {
         "line": 48,
-        "cyan": 12,
+        "cyan": 3,
         "mode": "add",
         "shimmer": true
-      },
-      "particles": {
-        "kind": "bubbles",
-        "count": 5,
-        "speed_x": 0,
-        "speed_y": -1,
-        "palette": 4
       },
       "transition": {
         "fade_ticks": 10
       },
-      "attachments": [
-        {
-          "id": "lamp",
-          "owner": "p1",
-          "dx": 9,
-          "dy": -24,
-          "tile_offset": 1,
-          "palette": 4
-        }
-      ],
       "clips": [
         {
           "id": "swim_cycle",
@@ -870,12 +870,20 @@
             },
             "phases": [
               {
-                "ticks": 24,
+                "ticks": 12,
                 "dx": 0,
                 "dy": 0,
-                "frame": "off",
+                "frame": "jelly0",
                 "effect": "stomp",
-                "palette": 2
+                "palette": 3
+              },
+              {
+                "ticks": 12,
+                "dx": 0,
+                "dy": 0,
+                "frame": "jelly1",
+                "effect": "stomp",
+                "palette": 3
               }
             ]
           },
@@ -907,7 +915,11 @@
         "name": "KELP TRENCH",
         "dialogue": "TURN VALVE AND CLAIM HARPOON",
         "distance": 512,
-        "water_line": 40,
+        "water_line": 38,
+        "tint": {
+          "rgb": "064028",
+          "percent": 45
+        },
         "objective": {
           "collect": 2,
           "finish": "instant",
@@ -947,12 +959,20 @@
             },
             "phases": [
               {
-                "ticks": 24,
+                "ticks": 10,
                 "dx": 0,
                 "dy": 0,
-                "frame": "off",
+                "frame": "jelly0",
                 "effect": "hurt",
-                "palette": 2
+                "palette": 3
+              },
+              {
+                "ticks": 10,
+                "dx": 0,
+                "dy": 0,
+                "frame": "jelly1",
+                "effect": "hurt",
+                "palette": 3
               }
             ],
             "until": "valve"
@@ -1010,12 +1030,20 @@
             },
             "phases": [
               {
-                "ticks": 24,
+                "ticks": 10,
                 "dx": 0,
                 "dy": 0,
-                "frame": "off",
+                "frame": "jelly1",
                 "effect": "stomp",
-                "palette": 2
+                "palette": 3
+              },
+              {
+                "ticks": 10,
+                "dx": 0,
+                "dy": 0,
+                "frame": "jelly0",
+                "effect": "stomp",
+                "palette": 3
               }
             ]
           },
@@ -1047,7 +1075,11 @@
         "name": "CROWN VAULT",
         "dialogue": "DEFEAT GUARDIAN FOR CROWN",
         "distance": 512,
-        "water_line": 36,
+        "water_line": 34,
+        "tint": {
+          "rgb": "221048",
+          "percent": 50
+        },
         "objective": {
           "collect": 1,
           "finish": "instant",
@@ -1091,9 +1123,9 @@
                 "ticks": 24,
                 "dx": 0,
                 "dy": 0,
-                "frame": "off",
+                "frame": "guardian",
                 "effect": "stomp",
-                "palette": 2
+                "palette": 3
               }
             ]
           },

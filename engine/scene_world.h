@@ -62,11 +62,12 @@ static void sc_write_save(u16 lv, u16 upg, u16 done) {
 #endif
 
 static s16 sc_shot_x, sc_shot_y, sc_shot_vx;
-static u16 sc_shot_life, sc_shot_owner;
+static u16 sc_shot_life, sc_shot_owner, sc_hud_dirty;
 
 static void sc_load_level(u16 lv) {
     u16 i, base, cnt;
     scene_level = lv;
+    sc_hud_dirty = 1;
     base = sc_lvl_base[lv];
     cnt = sc_lvl_count[lv];
     scene_live = scene_events = scene_taken = scene_actor = scene_player = 0;
@@ -332,4 +333,19 @@ static void sc_world_draw(void) {
     telemetry[104] = 0;
 #endif
     telemetry[105] = scene_shots_fired;
+}
+
+static void sc_world_vblank(void) {
+    if (!sc_hud_dirty || title || clear || blanked)
+        return;
+    sc_hud_dirty = 0;
+#ifdef LVLHUD_SIZE
+    dmaCopyVram(ct_lvlhud + scene_level * 24, HUDMAP_ADDR + 34, 24);
+#endif
+#ifdef LVLDLG_SIZE
+    dmaCopyVram(ct_lvldlg + scene_level * 56, HUDMAP_ADDR + 26 * 32 + 2, 56);
+#endif
+#ifdef LVLPAL_SIZE
+    dmaCopyCGram(ct_lvlpal + scene_level * 256, 0, 256);
+#endif
 }
