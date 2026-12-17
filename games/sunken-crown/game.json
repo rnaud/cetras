@@ -1,0 +1,1125 @@
+{
+  "format": 1,
+  "title": "SUNKEN CROWN",
+  "district": "CORAL SHELF",
+  "distance": 512,
+  "movement": {
+    "speed": 2,
+    "jump": 68,
+    "gravity": 3,
+    "buffer": 5,
+    "grace": 3
+  },
+  "melody": [
+    64,
+    67,
+    71,
+    74,
+    71,
+    67,
+    69,
+    64
+  ],
+  "art": {
+    "sky": "ocean",
+    "street": "reef",
+    "ground": "seabed",
+    "objects": "relics"
+  },
+  "animation": {
+    "version": 1,
+    "height": 40,
+    "idle_ticks": 16,
+    "win_ticks": 14,
+    "land_ticks": 4,
+    "p1": {
+      "source_palette": [
+        "0c1628",
+        "183454",
+        "245c84",
+        "3894b8",
+        "72e0f0",
+        "d8faff",
+        "5c3810",
+        "98621c",
+        "d89830",
+        "ffd05c",
+        "fff2a8",
+        "2a3c48",
+        "566e7c",
+        "ffffff",
+        "1c2838"
+      ],
+      "idle": [
+        {
+          "atlas": "diver",
+          "frame": "idle0"
+        },
+        {
+          "atlas": "diver",
+          "frame": "idle1"
+        },
+        {
+          "atlas": "diver",
+          "frame": "idle2"
+        }
+      ],
+      "run": [
+        {
+          "atlas": "diver",
+          "frame": "run0"
+        },
+        {
+          "atlas": "diver",
+          "frame": "run1"
+        },
+        {
+          "atlas": "diver",
+          "frame": "run2"
+        },
+        {
+          "atlas": "diver",
+          "frame": "run3"
+        },
+        {
+          "atlas": "diver",
+          "frame": "run4"
+        },
+        {
+          "atlas": "diver",
+          "frame": "run5"
+        },
+        {
+          "atlas": "diver",
+          "frame": "run6"
+        },
+        {
+          "atlas": "diver",
+          "frame": "run7"
+        }
+      ],
+      "jump": [
+        {
+          "atlas": "diver",
+          "frame": "jump0"
+        },
+        {
+          "atlas": "diver",
+          "frame": "jump1"
+        },
+        {
+          "atlas": "diver",
+          "frame": "jump2"
+        }
+      ],
+      "land": [
+        {
+          "atlas": "diver",
+          "frame": "land0"
+        }
+      ],
+      "win": [
+        {
+          "atlas": "diver",
+          "frame": "win0"
+        },
+        {
+          "atlas": "diver",
+          "frame": "win1"
+        }
+      ]
+    },
+    "p2": {
+      "source_palette": [
+        "1a0c24",
+        "4a1842",
+        "84245c",
+        "c44678",
+        "ff8ea4",
+        "ffe0ea",
+        "5c3810",
+        "98621c",
+        "d89830",
+        "ffd05c",
+        "fff2a8",
+        "2a3c48",
+        "566e7c",
+        "ffffff",
+        "281834"
+      ],
+      "idle": [
+        {
+          "atlas": "diver",
+          "frame": "idle0"
+        },
+        {
+          "atlas": "diver",
+          "frame": "idle1"
+        },
+        {
+          "atlas": "diver",
+          "frame": "idle2"
+        }
+      ],
+      "run": [
+        {
+          "atlas": "diver",
+          "frame": "run0"
+        },
+        {
+          "atlas": "diver",
+          "frame": "run1"
+        },
+        {
+          "atlas": "diver",
+          "frame": "run2"
+        },
+        {
+          "atlas": "diver",
+          "frame": "run3"
+        },
+        {
+          "atlas": "diver",
+          "frame": "run4"
+        },
+        {
+          "atlas": "diver",
+          "frame": "run5"
+        },
+        {
+          "atlas": "diver",
+          "frame": "run6"
+        },
+        {
+          "atlas": "diver",
+          "frame": "run7"
+        }
+      ],
+      "jump": [
+        {
+          "atlas": "diver",
+          "frame": "jump0"
+        },
+        {
+          "atlas": "diver",
+          "frame": "jump1"
+        },
+        {
+          "atlas": "diver",
+          "frame": "jump2"
+        }
+      ],
+      "land": [
+        {
+          "atlas": "diver",
+          "frame": "land0"
+        }
+      ],
+      "win": [
+        {
+          "atlas": "diver",
+          "frame": "win0"
+        },
+        {
+          "atlas": "diver",
+          "frame": "win1"
+        }
+      ]
+    }
+  },
+  "palettes": {
+    "p1": [
+      "0c1628",
+      "183454",
+      "245c84",
+      "3894b8",
+      "72e0f0",
+      "d8faff",
+      "5c3810",
+      "98621c",
+      "d89830",
+      "ffd05c",
+      "fff2a8",
+      "2a3c48",
+      "566e7c",
+      "ffffff",
+      "1c2838"
+    ],
+    "p2": [
+      "1a0c24",
+      "4a1842",
+      "84245c",
+      "c44678",
+      "ff8ea4",
+      "ffe0ea",
+      "5c3810",
+      "98621c",
+      "d89830",
+      "ffd05c",
+      "fff2a8",
+      "2a3c48",
+      "566e7c",
+      "ffffff",
+      "281834"
+    ]
+  },
+  "score": {
+    "version": 1,
+    "levels": [
+      34,
+      40,
+      22
+    ],
+    "street": {
+      "beats": 4,
+      "ticks": 14,
+      "bars": [
+        {
+          "reed": [
+            64,
+            -1,
+            67,
+            71,
+            74,
+            -1,
+            71,
+            67
+          ],
+          "bass": [
+            40,
+            0,
+            47,
+            0,
+            52,
+            0,
+            47,
+            0
+          ],
+          "brush": [
+            1,
+            0,
+            2,
+            0,
+            1,
+            0,
+            2,
+            3
+          ]
+        },
+        {
+          "reed": [
+            69,
+            -1,
+            72,
+            76,
+            74,
+            -1,
+            72,
+            69
+          ],
+          "bass": [
+            45,
+            0,
+            52,
+            0,
+            57,
+            0,
+            52,
+            0
+          ],
+          "brush": [
+            1,
+            0,
+            2,
+            0,
+            1,
+            0,
+            2,
+            0
+          ]
+        },
+        {
+          "reed": [
+            67,
+            -1,
+            71,
+            74,
+            79,
+            -1,
+            76,
+            74
+          ],
+          "bass": [
+            43,
+            0,
+            50,
+            0,
+            55,
+            0,
+            50,
+            0
+          ],
+          "brush": [
+            1,
+            0,
+            2,
+            3,
+            1,
+            0,
+            2,
+            0
+          ]
+        },
+        {
+          "reed": [
+            71,
+            -1,
+            69,
+            67,
+            64,
+            -1,
+            0,
+            0
+          ],
+          "bass": [
+            47,
+            0,
+            43,
+            0,
+            40,
+            0,
+            47,
+            0
+          ],
+          "brush": [
+            1,
+            0,
+            2,
+            0,
+            1,
+            0,
+            3,
+            3
+          ]
+        }
+      ],
+      "order": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    "room": {
+      "beats": 4,
+      "ticks": 18,
+      "bars": [
+        {
+          "reed": [
+            64,
+            -1,
+            67,
+            -1,
+            71,
+            -1,
+            67,
+            0
+          ],
+          "bass": [
+            40,
+            -1,
+            0,
+            47,
+            0,
+            0,
+            40,
+            0
+          ],
+          "brush": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "reed": [
+            62,
+            -1,
+            66,
+            -1,
+            69,
+            -1,
+            66,
+            0
+          ],
+          "bass": [
+            38,
+            -1,
+            0,
+            45,
+            0,
+            0,
+            38,
+            0
+          ],
+          "brush": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "order": [
+        0,
+        1
+      ]
+    },
+    "drive": {
+      "beats": 4,
+      "ticks": 12,
+      "bars": [
+        {
+          "reed": [
+            71,
+            74,
+            76,
+            -1,
+            74,
+            71,
+            67,
+            71
+          ],
+          "bass": [
+            40,
+            0,
+            47,
+            52,
+            0,
+            47,
+            40,
+            47
+          ],
+          "brush": [
+            1,
+            0,
+            2,
+            3,
+            1,
+            0,
+            2,
+            0
+          ]
+        },
+        {
+          "reed": [
+            72,
+            76,
+            79,
+            -1,
+            76,
+            72,
+            69,
+            72
+          ],
+          "bass": [
+            45,
+            0,
+            52,
+            57,
+            0,
+            52,
+            45,
+            52
+          ],
+          "brush": [
+            1,
+            0,
+            2,
+            0,
+            1,
+            3,
+            2,
+            3
+          ]
+        }
+      ],
+      "order": [
+        0,
+        1
+      ]
+    },
+    "boss": {
+      "beats": 4,
+      "ticks": 12,
+      "bars": [
+        {
+          "reed": [
+            64,
+            0,
+            67,
+            70,
+            69,
+            0,
+            67,
+            64
+          ],
+          "bass": [
+            40,
+            40,
+            0,
+            46,
+            45,
+            45,
+            0,
+            43
+          ],
+          "brush": [
+            1,
+            0,
+            2,
+            3,
+            1,
+            0,
+            2,
+            3
+          ]
+        },
+        {
+          "reed": [
+            67,
+            0,
+            70,
+            72,
+            70,
+            0,
+            67,
+            62
+          ],
+          "bass": [
+            43,
+            43,
+            0,
+            46,
+            43,
+            43,
+            0,
+            38
+          ],
+          "brush": [
+            1,
+            0,
+            2,
+            3,
+            1,
+            3,
+            2,
+            0
+          ]
+        }
+      ],
+      "order": [
+        0,
+        1
+      ]
+    },
+    "clear": {
+      "beats": 4,
+      "ticks": 12,
+      "bars": [
+        {
+          "reed": [
+            67,
+            71,
+            74,
+            76,
+            79,
+            -1,
+            -1,
+            0
+          ],
+          "bass": [
+            43,
+            0,
+            50,
+            0,
+            55,
+            -1,
+            -1,
+            0
+          ],
+          "brush": [
+            1,
+            0,
+            2,
+            0,
+            1,
+            3,
+            0,
+            0
+          ]
+        }
+      ],
+      "order": [
+        0
+      ]
+    }
+  },
+  "sections": {
+    "version": 1,
+    "pages": [
+      {
+        "name": "CORAL SHELF",
+        "shift": 0,
+        "platforms": [
+          [
+            120,
+            196,
+            164
+          ]
+        ],
+        "exit": "open",
+        "material": "timber",
+        "scenery": []
+      },
+      {
+        "name": "DEEP REEF",
+        "shift": 0,
+        "platforms": [
+          [
+            88,
+            164,
+            162
+          ]
+        ],
+        "exit": "open",
+        "material": "timber",
+        "scenery": []
+      }
+    ]
+  },
+  "scene": {
+    "version": 1,
+    "camera_lead": 104,
+    "hearts": 3,
+    "instruction": "CLAIM PEARLS AND CROWN",
+    "saves": true,
+    "combat": {
+      "enabled": false
+    },
+    "rules": {
+      "immunity_ticks": 50,
+      "hazard_damage": 1,
+      "stomp_bounce": 54
+    },
+    "camera": {
+      "mode": "follow",
+      "max_speed": 8
+    },
+    "graphics": {
+      "parallax": {
+        "sky_shift": 2
+      },
+      "water": {
+        "line": 48,
+        "cyan": 12,
+        "mode": "add",
+        "shimmer": true
+      },
+      "particles": {
+        "kind": "bubbles",
+        "count": 5,
+        "speed_x": 0,
+        "speed_y": -1,
+        "palette": 4
+      },
+      "transition": {
+        "fade_ticks": 10
+      },
+      "attachments": [
+        {
+          "id": "lamp",
+          "owner": "p1",
+          "dx": 9,
+          "dy": -24,
+          "tile_offset": 1,
+          "palette": 4
+        }
+      ],
+      "clips": [
+        {
+          "id": "swim_cycle",
+          "frames": [
+            "run0",
+            "run1",
+            "run2",
+            "run3"
+          ],
+          "ticks": 6
+        },
+        {
+          "id": "victory_float",
+          "frames": [
+            "win0",
+            "win1"
+          ],
+          "ticks": 14
+        }
+      ]
+    },
+    "objective": {
+      "collect": 2,
+      "finish": "exit"
+    },
+    "entities": [
+      {
+        "id": "flippers",
+        "x": 96,
+        "y": 174,
+        "collider": {
+          "layer": "team",
+          "half_width": 8,
+          "half_height": 8
+        },
+        "phases": [
+          {
+            "ticks": 24,
+            "dx": 0,
+            "dy": 0,
+            "frame": "upgrade",
+            "effect": "take",
+            "palette": 2
+          }
+        ],
+        "grants": "speed"
+      },
+      {
+        "id": "pearl1",
+        "x": 310,
+        "y": 174,
+        "collider": {
+          "layer": "team",
+          "half_width": 8,
+          "half_height": 8
+        },
+        "phases": [
+          {
+            "ticks": 24,
+            "dx": 0,
+            "dy": 0,
+            "frame": "on",
+            "effect": "take",
+            "palette": 2
+          }
+        ]
+      }
+    ],
+    "levels": [
+      {
+        "id": "coral_shelf",
+        "name": "CORAL SHELF",
+        "dialogue": "GRAB FLIPPERS AND PEARLS",
+        "distance": 512,
+        "water_line": 48,
+        "objective": {
+          "collect": 2,
+          "finish": "exit",
+          "require": [
+            "jelly1"
+          ]
+        },
+        "entities": [
+          {
+            "id": "flippers",
+            "x": 96,
+            "y": 174,
+            "collider": {
+              "layer": "team",
+              "half_width": 8,
+              "half_height": 8
+            },
+            "phases": [
+              {
+                "ticks": 24,
+                "dx": 0,
+                "dy": 0,
+                "frame": "upgrade",
+                "effect": "take",
+                "palette": 2
+              }
+            ],
+            "grants": "speed"
+          },
+          {
+            "id": "jelly1",
+            "x": 212,
+            "y": 174,
+            "collider": {
+              "layer": "team",
+              "half_width": 8,
+              "half_height": 8
+            },
+            "phases": [
+              {
+                "ticks": 24,
+                "dx": 0,
+                "dy": 0,
+                "frame": "off",
+                "effect": "stomp",
+                "palette": 2
+              }
+            ]
+          },
+          {
+            "id": "pearl1",
+            "x": 320,
+            "y": 174,
+            "collider": {
+              "layer": "team",
+              "half_width": 8,
+              "half_height": 8
+            },
+            "phases": [
+              {
+                "ticks": 24,
+                "dx": 0,
+                "dy": 0,
+                "frame": "on",
+                "effect": "take",
+                "palette": 2
+              }
+            ],
+            "after": "jelly1"
+          }
+        ]
+      },
+      {
+        "id": "kelp_trench",
+        "name": "KELP TRENCH",
+        "dialogue": "TURN VALVE AND CLAIM HARPOON",
+        "distance": 512,
+        "water_line": 40,
+        "objective": {
+          "collect": 2,
+          "finish": "instant",
+          "require": [
+            "eel1"
+          ]
+        },
+        "entities": [
+          {
+            "id": "valve",
+            "x": 96,
+            "y": 174,
+            "collider": {
+              "layer": "team",
+              "half_width": 8,
+              "half_height": 8
+            },
+            "phases": [
+              {
+                "ticks": 24,
+                "dx": 0,
+                "dy": 0,
+                "frame": "valve",
+                "effect": "trigger",
+                "palette": 2
+              }
+            ]
+          },
+          {
+            "id": "current",
+            "x": 148,
+            "y": 174,
+            "collider": {
+              "layer": "team",
+              "half_width": 8,
+              "half_height": 8
+            },
+            "phases": [
+              {
+                "ticks": 24,
+                "dx": 0,
+                "dy": 0,
+                "frame": "off",
+                "effect": "hurt",
+                "palette": 2
+              }
+            ],
+            "until": "valve"
+          },
+          {
+            "id": "harpoon",
+            "x": 196,
+            "y": 174,
+            "collider": {
+              "layer": "team",
+              "half_width": 8,
+              "half_height": 8
+            },
+            "phases": [
+              {
+                "ticks": 24,
+                "dx": 0,
+                "dy": 0,
+                "frame": "upgrade",
+                "effect": "take",
+                "palette": 2
+              }
+            ],
+            "grants": "shot"
+          },
+          {
+            "id": "airtank",
+            "x": 232,
+            "y": 174,
+            "collider": {
+              "layer": "team",
+              "half_width": 8,
+              "half_height": 8
+            },
+            "phases": [
+              {
+                "ticks": 24,
+                "dx": 0,
+                "dy": 0,
+                "frame": "upgrade",
+                "effect": "heal",
+                "palette": 2
+              }
+            ],
+            "grants": "heart"
+          },
+          {
+            "id": "eel1",
+            "x": 316,
+            "y": 174,
+            "collider": {
+              "layer": "team",
+              "half_width": 8,
+              "half_height": 8
+            },
+            "phases": [
+              {
+                "ticks": 24,
+                "dx": 0,
+                "dy": 0,
+                "frame": "off",
+                "effect": "stomp",
+                "palette": 2
+              }
+            ]
+          },
+          {
+            "id": "pearl2",
+            "x": 380,
+            "y": 174,
+            "collider": {
+              "layer": "team",
+              "half_width": 8,
+              "half_height": 8
+            },
+            "phases": [
+              {
+                "ticks": 24,
+                "dx": 0,
+                "dy": 0,
+                "frame": "on",
+                "effect": "take",
+                "palette": 2
+              }
+            ],
+            "after": "eel1"
+          }
+        ]
+      },
+      {
+        "id": "sunken_vault",
+        "name": "CROWN VAULT",
+        "dialogue": "DEFEAT GUARDIAN FOR CROWN",
+        "distance": 512,
+        "water_line": 36,
+        "objective": {
+          "collect": 1,
+          "finish": "instant",
+          "require": [
+            "guardian"
+          ]
+        },
+        "entities": [
+          {
+            "id": "boost",
+            "x": 92,
+            "y": 174,
+            "collider": {
+              "layer": "team",
+              "half_width": 8,
+              "half_height": 8
+            },
+            "phases": [
+              {
+                "ticks": 24,
+                "dx": 0,
+                "dy": 0,
+                "frame": "upgrade",
+                "effect": "trigger",
+                "palette": 2
+              }
+            ],
+            "grants": "jump"
+          },
+          {
+            "id": "guardian",
+            "x": 180,
+            "y": 174,
+            "collider": {
+              "layer": "team",
+              "half_width": 8,
+              "half_height": 8
+            },
+            "phases": [
+              {
+                "ticks": 24,
+                "dx": 0,
+                "dy": 0,
+                "frame": "off",
+                "effect": "stomp",
+                "palette": 2
+              }
+            ]
+          },
+          {
+            "id": "crown",
+            "x": 252,
+            "y": 174,
+            "collider": {
+              "layer": "team",
+              "half_width": 8,
+              "half_height": 8
+            },
+            "phases": [
+              {
+                "ticks": 24,
+                "dx": 0,
+                "dy": 0,
+                "frame": "crown",
+                "effect": "take",
+                "palette": 2
+              }
+            ],
+            "after": "guardian"
+          }
+        ]
+      }
+    ]
+  }
+}

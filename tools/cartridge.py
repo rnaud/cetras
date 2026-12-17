@@ -58,7 +58,7 @@ def manifest(directory, original, report, game, cases, blobs, source, bundle=Non
     rom = directory / report["rom"]
     raw = original.with_suffix(".sym").read_text()
     keep = re.findall(
-        r"^(?:00)?[0-9a-f]{2}:?[0-9a-f]{4} (?:scene_events|telemetry|WaitForVBlank|stage_index|patrol_slot|patrol_x|patrol_hp|bike_phase|route_request|component_life|attack_phase|ct_\w+)$",
+        r"^(?:00)?[0-9a-f]{2}:?[0-9a-f]{4} (?:scene_events|scene_level|telemetry|WaitForVBlank|stage_index|patrol_slot|patrol_x|patrol_hp|bike_phase|route_request|component_life|attack_phase|ct_\w+)$",
         raw, re.I | re.M,
     )
     rom.with_suffix(".sym").write_text("\n".join(sorted(keep)) + "\n")

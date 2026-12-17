@@ -11,7 +11,7 @@ Start with [setup](install.md). Run these commands from the repository root. The
 
 The [builder](../tools/build-examples) runs the CLI once per cartridge in sequence. The final JSON contains absolute ROM paths and a SHA-256 comparison with the [downloaded cartridges](demos.md). With `--check` any byte difference fails the command. Omit that flag when experimenting with your own changes. Compilation and controller testing are separate steps.
 
-Four additional Libération recipes are available on main. Use `./tools/build-examples liberation-timing --check` for [0.20 with packed sprites and indexed rescues](../games/liberation/TIMING.md) or `./tools/build-examples liberation-crew --check` for [0.19 with four playable characters](../games/liberation/CREW.md). The earlier builds are `liberation-arcade` for [0.17](../games/liberation/VERIFICATION.md) and `liberation-album` for [0.18](../games/liberation/ALBUM.md).
+Four additional Libération recipes and the Milestone 1.0 underwater production game are available on main. Use `./tools/build-examples sunken-crown --check` for [Sunken Crown 1.0](../games/sunken-crown/README.md), `./tools/build-examples liberation-timing --check` for [0.20 with packed sprites and indexed rescues](../games/liberation/TIMING.md), or `./tools/build-examples liberation-crew --check` for [0.19 with four playable characters](../games/liberation/CREW.md). The earlier builds are `liberation-arcade` for [0.17](../games/liberation/VERIFICATION.md) and `liberation-album` for [0.18](../games/liberation/ALBUM.md).
 
 ## Choose a technique
 

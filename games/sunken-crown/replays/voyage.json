@@ -1,0 +1,64 @@
+{
+  "frames": 440,
+  "p1": [
+    {
+      "frame": 40,
+      "buttons": ["start"]
+    },
+    {
+      "frame": 41,
+      "buttons": ["right"]
+    },
+    {
+      "frame": 70,
+      "buttons": ["right", "b"]
+    },
+    {
+      "frame": 71,
+      "buttons": ["right"]
+    },
+    {
+      "frame": 270,
+      "buttons": ["right", "y"]
+    },
+    {
+      "frame": 271,
+      "buttons": ["right"]
+    },
+    {
+      "frame": 335,
+      "buttons": ["right", "y"]
+    },
+    {
+      "frame": 336,
+      "buttons": ["right"]
+    }
+  ],
+  "p2": [],
+  "checks": [
+    {
+      "frame": 65,
+      "state": {"level": 0, "events": 1, "upgrades": 1, "taken": 1, "hearts": 3, "clear": 0}
+    },
+    {
+      "frame": 110,
+      "state": {"level": 0, "events": 3, "upgrades": 1, "taken": 1, "hearts": 3, "clear": 0}
+    },
+    {
+      "frame": 205,
+      "state": {"level": 1, "events": 0, "upgrades": 1, "saved": 1, "hearts": 3, "clear": 0}
+    },
+    {
+      "frame": 262,
+      "state": {"level": 1, "events": 13, "upgrades": 13, "hearts": 4, "clear": 0}
+    },
+    {
+      "frame": 315,
+      "state": {"level": 2, "events": 0, "upgrades": 13, "saved": 1, "hearts": 4, "clear": 0}
+    },
+    {
+      "frame": 415,
+      "state": {"level": 2, "events": 7, "upgrades": 15, "taken": 1, "hearts": 4, "shots_fired": 2, "saved": 1, "clear": 1, "grade": 3}
+    }
+  ]
+}

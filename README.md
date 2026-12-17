@@ -12,7 +12,9 @@ These are emulator captures. [Browse the cartridges and controls](docs/demos.md)
 
 ## New on main
 
-[Libération 0.20](games/liberation/TIMING.md) is verified in Luna (`./tools/build-examples liberation-timing --check`), reducing peak Montmartre wait scanline from 222 to 190 with identical state, OAM, SRAM, and captures, alongside a reproducible hands-free console diagnostic. Original NTSC console testing remains open; see [HANDOFF.md](HANDOFF.md) and [ROADMAP.md](ROADMAP.md).
+- **[Sunken Crown (1.0 independent production)](games/sunken-crown/README.md):** 3-level underwater treasure SNES cartridge with original MIT-licensed 4bpp art, HDMA water tint, rising bubbles, enemies, 4 upgrades, 3-voice music, and dual-slot SRAM saves built without an engine fork (`./tools/build-examples sunken-crown --check`).
+- **[Libération 0.20](games/liberation/TIMING.md):** Verified in Luna (`./tools/build-examples liberation-timing --check`), reducing peak Montmartre wait scanline from 222 to 190 with identical state, OAM, SRAM, and captures, alongside a reproducible hands-free console diagnostic.
+- **Engine Milestones 0.7–1.0 (build & emulator verified):** Data-driven triggers/rules/enemies/cameras, native hooks, HDMA graphics effects, offline `art-bible` acceptance, multi-pool resource planning & repair, multi-level progression/SRAM saves, ARAM audio planner, 6 genre starters, `./cetras simulate`, `./cetras mcp`, `./cetras migrate`, CI, and reproducible MIT starter-kit packaging. Original NTSC physical console testing remains open; see [HANDOFF.md](HANDOFF.md) and [ROADMAP.md](ROADMAP.md).
 
 ![Select your crew](docs/screens/crew-title.png) ![Marcel and Camille in action](docs/screens/crew-boss.png)
 

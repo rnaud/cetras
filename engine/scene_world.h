@@ -285,27 +285,39 @@ static void sc_world_draw(void) {
     for (i = 0; i < 10; i++, bit <<= 1) {
         if (i < cnt) {
             phase = scene_phase[i];
-            big(10 + i, scene_x[i] - camera - 16,
-                !hide && (scene_live & bit) ? scene_y[i] - 16 : 224,
-                sc_w_slot[phase], sc_w_pal[phase], sc_w_dx[phase] < 0);
+            if (!hide && (scene_live & bit)) {
+                big(10 + i, scene_x[i] - camera - 16, scene_y[i] - 16,
+                    sc_w_slot[phase], sc_w_pal[phase], sc_w_dx[phase] < 0);
+            } else {
+                oamMemory[((10 + i) << 2) + 1] = 224;
+            }
             telemetry[index++] = scene_x[i];
             telemetry[index++] = scene_y[i];
             telemetry[index++] = phase - sc_w_start[base + i] + 1;
         } else {
-            big(10 + i, 0, 224, 26, 2, 0);
+            oamMemory[((10 + i) << 2) + 1] = 224;
             telemetry[index++] = 0;
             telemetry[index++] = 0;
             telemetry[index++] = 0;
         }
     }
-    for (i = 0; i < 4; i++)
-        sprite(20 + i, 174 + i * 9, !hide && i < hearts && i < maxh ? 9 : 224, ICON + 16, 4, 0);
-    for (i = 0; i < goal && i < 9; i++)
-        sprite(24 + i, 180 + i * (goal > 6 ? 7 : 10), hide ? 224 : 19, ICON + 1,
-               i < scene_taken ? 4 : 5, 0);
-    for (; i < 9; i++)
-        sprite(24 + i, 0, 224, ICON + 1, 5, 0);
-    sprite(41, sc_shot_x - camera - 4, !hide && sc_shot_life ? sc_shot_y - 4 : 224, ICON + 1, 4, 0);
+    for (i = 0; i < 4; i++) {
+        if (!hide && i < hearts && i < maxh)
+            sprite(20 + i, 174 + i * 9, 9, ICON + 16, 4, 0);
+        else
+            oamMemory[((20 + i) << 2) + 1] = 224;
+    }
+    for (i = 0; i < 9; i++) {
+        if (!hide && i < goal)
+            sprite(24 + i, 180 + i * (goal > 6 ? 7 : 10), 19, ICON + 1,
+                   i < scene_taken ? 4 : 5, 0);
+        else
+            oamMemory[((24 + i) << 2) + 1] = 224;
+    }
+    if (!hide && sc_shot_life)
+        sprite(41, sc_shot_x - camera - 4, sc_shot_y - 4, ICON + 1, 4, 0);
+    else
+        oamMemory[(41 << 2) + 1] = 224;
     telemetry[66] = scene_events;
     telemetry[67] = scene_live;
     telemetry[68] = scene_taken;

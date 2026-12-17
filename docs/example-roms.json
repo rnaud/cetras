@@ -162,5 +162,13 @@
       "games/liberation/patches/paris-timing.json"
     ],
     "sha256": "2995bc469a496eb3fb85a297e05e7a748ce2892e49f1721a7e6caa546b6fda73"
+  },
+  "sunken-crown": {
+    "args": [
+      "build",
+      "--project",
+      "games/sunken-crown"
+    ],
+    "sha256": "a6ecf105452d047ed550231a611d4baee36f51607c3b50982c673a3aba9c0893"
   }
 }

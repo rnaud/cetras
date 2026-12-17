@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "project": "SUNKEN CROWN",
+  "generator": "Nano Banana 3 (optional, external, never run during offline acceptance)",
+  "style": "16-bit SNES underwater treasure adventure, sunlit turquoise ocean, sunken marble ruins, brass diver, golden relics",
+  "proportions": {
+    "hero_px": "32x40",
+    "tile_px": "8x8",
+    "object_px": "32x32"
+  },
+  "palette_budget": {
+    "mode": "4bpp",
+    "max_opaque_colors": 15,
+    "transparent_index": 0
+  },
+  "poses": [
+    "idle",
+    "run",
+    "jump",
+    "land",
+    "win"
+  ],
+  "references": [],
+  "assets": {
+    "diver": {
+      "source": "art/diver.pixels.json",
+      "width": 32,
+      "height": 40,
+      "max_colors": 15,
+      "status": "accepted",
+      "accepted_sha256": "5d82f8d5503749b372fe743e74d993a3d182f1dc842be2cf43d4e4f42741f33f",
+      "opaque_colors": 15
+    },
+    "ocean": {
+      "source": "art/ocean.pixels.json",
+      "width": 256,
+      "height": 104,
+      "max_colors": 15,
+      "status": "accepted",
+      "accepted_sha256": "ba69b32feecf864f54db9503b8b6732043b8b397713f5835468a0622e3f1a5a8",
+      "opaque_colors": 15
+    },
+    "reef": {
+      "source": "art/reef.pixels.json",
+      "width": 256,
+      "height": 104,
+      "max_colors": 15,
+      "status": "accepted",
+      "accepted_sha256": "945857ec012879d493795b4d1ba396a75a16e5157ef15d9cfbdba8630bc2538f",
+      "opaque_colors": 15
+    },
+    "relics": {
+      "source": "art/relics.pixels.json",
+      "width": 32,
+      "height": 32,
+      "max_colors": 15,
+      "status": "accepted",
+      "accepted_sha256": "660660ca47bc043e6c20c7360342ccfc91eb2fc65a492abb66ea7cce79fc5ffd",
+      "opaque_colors": 15
+    },
+    "seabed": {
+      "source": "art/seabed.pixels.json",
+      "width": 256,
+      "height": 40,
+      "max_colors": 15,
+      "status": "accepted",
+      "accepted_sha256": "bb95140fc2d64c04bb2b339de92e3e4f2691ce9d8d7ea780a83738812202d128",
+      "opaque_colors": 15
+    }
+  }
+}

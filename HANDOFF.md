@@ -1,22 +1,29 @@
 # CETRAS handoff · 17 December 2026
 
-**Libération 0.20 emulator verification is complete.** The verified recipe is `liberation-timing` ([TIMING.md](games/liberation/TIMING.md), [timing-results.json](games/liberation/check/timing-results.json)), with playable ROM SHA-256 `2995bc469a496eb3fb85a297e05e7a748ce2892e49f1721a7e6caa546b6fda73`. All four earlier Libération recipes (`liberation`, `liberation-arcade`, `liberation-album`, `liberation-crew`) rebuild bit-for-bit unchanged. Original NTSC console testing remains open.
+**Libération 0.20 and Engine Roadmap Milestones 0.7 through 1.0 are complete and verified at build and Luna emulator levels.** All changes are committed and pushed to `main`. Only physical NTSC SNES console sessions remain open (requiring real hardware).
 
-## Verified emulator evidence (Luna 1.44.0)
+## Verified cartridges on `main`
 
-| Build | Latest scanline (`part_first`) | CPU active | Solo Story peak | Co-op Story peak |
-|---|---:|---:|---:|---:|
-| 0.19 baseline | 222 | 46.84% | 185 | 222 |
-| 0.20 timing | 190 | 41.02% | 161 | 190 |
+| Recipe | Command | Verified SHA-256 | Hardware tested |
+|---|---|---|---|
+| Libération 0.20 (`paris-timing.json`) | `./tools/build-examples liberation-timing --check` | `2995bc469a496eb3fb85a297e05e7a748ce2892e49f1721a7e6caa546b6fda73` | No (pending NTSC session) |
+| Libération 0.20 hands-free diagnostic (`CETRAS PARIS TEST`) | `python3 -B games/liberation/check/attract.py ...` | `b9ba1412b3fe0008386bcd5b7aad53f0ef2359edceee28a1e93960c16816574c` | No (pending NTSC session) |
+| Sunken Crown 1.0 (`games/sunken-crown`) | `./tools/build-examples sunken-crown --check` | `a6ecf105452d047ed550231a611d4baee36f51607c3b50982c673a3aba9c0893` | No (pending NTSC session) |
 
-- **Raster comparison (`raster.py`):** −32 scanlines at peak frame 6,741, −16.07 mean scanline reduction across 10,859 updates (10,838 earlier, 0 later, 21 unchanged). Identical state, OAM, SRAM, all 51 journey hashes, all 23 sampled images (including frame 10,819 with `MISS 00000`), and 50 ms audio envelope (`rms_correlation: 0.999864`, `level_delta_db: -0.00058`).
-- **Hands-free diagnostic (`attract.py`):** Fixed the positive control assertion to expect both `"missed game updates"` and `"frame 130: nonconsecutive campaign updates"` at the deliberately skipped frame (`first + 118`). Control ROM (`db5a010dc5fb4d2fd99d0acf060e886a44d21eebe8b7a0b10974ee6fe0030073`) paused with `MISS 00001`. Reproducible 0-SRAM diagnostic (`CETRAS PARIS TEST`, `b9ba1412b3fe0008386bcd5b7aad53f0ef2359edceee28a1e93960c16816574c`) replayed all 10,937 updates with zero physical input, matched all 23 captures, held on `MISS 00000`, and stayed within sprite limits (peak 19/32 objects, 32/34 slivers).
-- **Regression suite:** `audit`, `saves` (126 checkpoint boots), `continuity.py`, `retest` (solo Story), `roster.py`, `collection.py`, `replay swap.json`, `console`, all 20 unit tests (`unittest`), `bench`, and `./tools/build-examples NAME --check` for all five Libération recipes all passed.
+All four earlier Libération recipes (`liberation`, `liberation-arcade`, `liberation-album`, `liberation-crew`) rebuild bit-for-bit unchanged.
 
-## Remaining hardware check
+## Completed milestones
 
-Arrange an original NTSC console session. Test the real playable cartridge (`2995bc469a496eb3fb85a297e05e7a748ce2892e49f1721a7e6caa546b6fda73`) separately from the hands-free diagnostic (`b9ba1412b3fe0008386bcd5b7aad53f0ef2359edceee28a1e93960c16816574c`). Record hashes, console, flash cartridge, cold boot, reset, audio, edge visibility, controller behavior, misses and save persistence.
+- **Libération 0.20 ([TIMING.md](games/liberation/TIMING.md), [timing-results.json](games/liberation/check/timing-results.json)):** Peak `part_first` wait reduced from scanline 222 to 190 (−32 scanlines, mean −16.07, CPU active 46.84% → 41.02%), Solo Story peak 185 → 161, Co-op Story peak 222 → 190; identical state, OAM, SRAM, 51 journey hashes, 23 captures, `MISS 00000` results meter, and 0.999864 audio RMS correlation; fixed and verified `attract.py` positive control (`MISS 00001`) and hands-free diagnostic (`MISS 00000`).
+- **0.7 · Engine foundations ([tests/test_foundations.py](tests/test_foundations.py)):** Scene capacity 10, non-objective triggers (`trigger`/`use_trigger`), `until` deactivation, defeatable `stomp` enemies, `heal`, configurable `rules`, `camera` modes (`follow`/`midpoint`/`locked`/`deadzone`), `objective.require`, native `src/hooks.h` + 65816 assembly hooks, and Volt Vault standalone C + 65816 verification.
+- **0.8 · Graphics and assets ([tests/test_graphics_resources.py](tests/test_graphics_resources.py)):** Shared `scene_fx` (parallax, HDMA channel 5 water tint/shimmer, ambient color-math lighting, animated particles, INIDISP fade transitions, synced player attachments, named clips), persistent `art-bible.json` offline 4bpp acceptance (`./cetras art-bible`), unified resource planning, and multi-pool overlap detection & auto-repair across VRAM, CGRAM, OAM, and DMA/HDMA channels.
+- **0.9 · Complete games ([tests/test_complete_games.py](tests/test_complete_games.py)):** Multi-level `scene` progression, upgrades (`speed`/`jump`/`heart`/`shot`), ranged combat, dual-slot journaled SRAM saves with interrupted-write recovery, WAV→BRR sample import & 64 KB SPC700 ARAM planner (`tools/audio_plan.py`), and 6 reusable genre starters (`platformer`, `shmup`, `topdown`, `racing`, `rpg`, `fighter`).
+- **0.10 · Agent workflow ([tests/test_agent_workflow.py](tests/test_agent_workflow.py)):** Deterministic controller-route synthesis (`./cetras simulate`), self-contained 50 ms RMS audio envelope comparison in `./cetras compare`, optional zero-dependency stdio JSON-RPC 2.0 MCP adapter (`./cetras mcp`), and updated [SKILL.md](skills/cetras/SKILL.md).
+- **0.11 · Distribution ([tests/test_distribution.py](tests/test_distribution.py)):** Versioned migrations (`./cetras migrate`), reproducible MIT starter-kit archive builder (`tools/package_kit.py`), separated licensing (`LICENSES.md`), dependency pin verification, and multi-OS GitHub Actions CI (`.github/workflows/ci.yml`).
+- **1.0 · Independent production ([games/sunken-crown/README.md](games/sunken-crown/README.md), [VERIFICATION.md](games/sunken-crown/VERIFICATION.md), [tests/test_sunken_crown.py](tests/test_sunken_crown.py)):** Original 3-level MIT-licensed underwater treasure game built without an engine fork; twice-built reproducible release, audit, retest, visual capture inspection, and solo & co-op Luna playthroughs all pass.
 
-## Next work: engine roadmap
+## Remaining physical-hardware checks
 
-Continue on [ROADMAP.md](ROADMAP.md), starting with **Milestone 0.7 · Engine foundations** (decoupling game content from shared C, compiled entities/components/timed behaviors/collision/triggers/events/cameras/objectives, adding a new rule and enemy from versioned data without editing shared C, native hooks, and standalone C/65816 cartridge verification).
+Arrange an original NTSC SNES session with a flash cartridge and run the `./cetras console` checklists separately for:
+1. Libération 0.20 playable ROM (`2995bc469a496eb3fb85a297e05e7a748ce2892e49f1721a7e6caa546b6fda73`) and hands-free diagnostic (`b9ba1412b3fe0008386bcd5b7aad53f0ef2359edceee28a1e93960c16816574c`).
+2. Sunken Crown 1.0 (`a6ecf105452d047ed550231a611d4baee36f51607c3b50982c673a3aba9c0893`).

@@ -1,0 +1,65 @@
+{
+  "frames": 440,
+  "p1": [
+    {
+      "frame": 40,
+      "buttons": ["start"]
+    },
+    {
+      "frame": 41,
+      "buttons": ["right"]
+    },
+    {
+      "frame": 70,
+      "buttons": ["right", "b"]
+    },
+    {
+      "frame": 71,
+      "buttons": ["right"]
+    },
+    {
+      "frame": 270,
+      "buttons": ["right", "y"]
+    },
+    {
+      "frame": 271,
+      "buttons": ["right"]
+    },
+    {
+      "frame": 335,
+      "buttons": ["right", "y"]
+    },
+    {
+      "frame": 336,
+      "buttons": ["right"]
+    }
+  ],
+  "p2": [
+    {
+      "frame": 40,
+      "buttons": ["start", "right"]
+    },
+    {
+      "frame": 62,
+      "buttons": ["right", "b"]
+    },
+    {
+      "frame": 63,
+      "buttons": ["right"]
+    },
+    {
+      "frame": 115,
+      "buttons": []
+    }
+  ],
+  "checks": [
+    {
+      "frame": 50,
+      "state": {"players": 2, "level": 0, "clear": 0}
+    },
+    {
+      "frame": 420,
+      "state": {"players": 2, "level": 2, "upgrades": 15, "saved": 1, "clear": 1}
+    }
+  ]
+}

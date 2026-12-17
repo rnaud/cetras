@@ -511,7 +511,7 @@ include $(OPENSNES)/make/common.mk
                 if pv else "USE_FASTROM := 1\nUSE_SRAM := 1\nSRAM_SIZE := 3\n")
         make = save + make
     elif game.get("scene", {}).get("saves") and not pv:
-        make = "USE_SRAM := 1\nSRAM_SIZE := 3\n" + make
+        make = "USE_FASTROM := 1\nUSE_SRAM := 1\nSRAM_SIZE := 3\n" + make
     (d / "Makefile").write_text(make)
 
 
