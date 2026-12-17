@@ -130,7 +130,8 @@ def trial(bundle, plan, first, out):
         info = build(bundle,track(case,first,210),rom,True)
         probe = Monitor(out/"control",(190,),True)
         result = replay(rom,dict(case,p1=[]),trace=True,campaign=plan,review=probe,sprite_gate=True)
-        require(result["skipped"] == 1 and result["failures"] == ["missed game updates"] and
+        expected = ["missed game updates", f"frame {first + 119}: nonconsecutive campaign updates"]
+        require(result["skipped"] == 1 and result["failures"] == expected and
                 result["trace"][190]["paused"], f"expected one forced miss, got {result['failures'][:2]}")
         return dict(sha256=info["sha256"],skipped=1,meter=reading(probe,range(180,200),1),
                     picture=sha((probe.path/"frame_000190.png").read_bytes()))

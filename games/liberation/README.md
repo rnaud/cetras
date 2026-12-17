@@ -1,5 +1,9 @@
 # Libération – Paris 1944
 
+## Street timing · 0.20
+
+[Libération 0.20](TIMING.md) adds the opt-in packed 65816 sprite writer and page-indexed rescues on top of 0.19, cutting the peak pre-VBlank wait from scanline 222 to 190 in Luna with identical state, OAM, SRAM, and captures, plus a reproducible hands-free console diagnostic (`CETRAS PARIS TEST`). Build with `./tools/build-examples liberation-timing --check`.
+
 ## Playable crew · 0.19
 
 ![Independent crew choices](../../docs/screens/crew-title.png) ![Different jump heights](../../docs/screens/crew-leap.png)

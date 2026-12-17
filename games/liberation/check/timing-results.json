@@ -1,0 +1,201 @@
+{
+  "version": 1,
+  "rom_sha256": "2995bc469a496eb3fb85a297e05e7a748ce2892e49f1721a7e6caa546b6fda73",
+  "emulator": "luna 1.44.0+c14ce34",
+  "bytes": 4194304,
+  "reproducible": true,
+  "physical_console_tested": false,
+  "peak_vram_bytes": 63968,
+  "linked_assets": 240,
+  "asset_banks": 81,
+  "remaining_banks": 39,
+  "cases": 51,
+  "checks": 1086,
+  "updates": 135019,
+  "skipped": 0,
+  "latest_wait_scanline": 190,
+  "raster_comparison": {
+    "route": "part_first",
+    "before_rom_sha256": "2eebedbe0e266b82d235ca23c73628214a5d634a9088caa81cb01213d832b110",
+    "after_rom_sha256": "2995bc469a496eb3fb85a297e05e7a748ce2892e49f1721a7e6caa546b6fda73",
+    "before_max_wait_scanline": 222,
+    "after_max_wait_scanline": 190,
+    "before_cpu_active_pct": 46.84,
+    "after_cpu_active_pct": 41.02,
+    "updates": 10859,
+    "skipped": 0,
+    "peak_frame": 6741,
+    "results_meter": {
+      "text": "MISS 00000",
+      "first": 10812,
+      "last": 10828
+    },
+    "difference": {
+      "envelope": {
+        "window_ms": 50,
+        "windows": 3618,
+        "rms_correlation": 0.999864,
+        "level_delta_db": -0.00058
+      },
+      "peak_reduction": 32,
+      "old_peak_reduction": 32,
+      "mean_reduction": 16.07,
+      "earlier": 10838,
+      "later": 0,
+      "unchanged": 21,
+      "audio_identical": false
+    },
+    "matching_hashes": {
+      "state": "df404a53a7a6a6508428fd1c5111095e589567eed8510507984d1009727cc2f5",
+      "oam": "cb3ce3771ca72ee25d1c31621cb22030829b636e6ed8661a02f20e94b4f6978d",
+      "sram": "519d66858cc6baddfd886437ed49381f239c97d3dca8ba99ece4448c4316fa3c",
+      "assets": "e8f457d9c2fea60acffe07c2ab53c5378b8656236b07a3faa0f2729670bf6ddc",
+      "recordings": "55d579d4e59e41ca0d532397fcf2fdc22f950e85836caa52d76e8c179d06a623",
+      "pictures_count": 23
+    }
+  },
+  "diagnostic": {
+    "rom_sha256": "b9ba1412b3fe0008386bcd5b7aad53f0ef2359edceee28a1e93960c16816574c",
+    "title": "CETRAS PARIS TEST",
+    "reproducible": true,
+    "sram_bytes": 0,
+    "changes": 818,
+    "track_sha256": "2a64a350bc596f4a0ac27af7c4ed79bd2aecabf80b8e99c2c76870392b2bc327",
+    "control": {
+      "sha256": "db5a010dc5fb4d2fd99d0acf060e886a44d21eebe8b7a0b10974ee6fe0030073",
+      "skipped": 1,
+      "meter": "MISS 00001",
+      "picture": "572a5321da53bd0a8410159fc99b0cf97b2d754f7dff16e7fbf7dd01b15235a0"
+    },
+    "meter": "MISS 00000",
+    "checks": 90,
+    "updates": 10937,
+    "skipped": 0,
+    "max_wait_scanline": 190,
+    "peak_pcm": 5721,
+    "sprites": {
+      "objects": {
+        "limit": 32,
+        "peak": 19,
+        "over_budget_frames": 0,
+        "line": 151,
+        "frame": 2821,
+        "possible_overflow": false,
+        "owners": {
+          "hero": {
+            "slots": [
+              0,
+              1,
+              2,
+              3,
+              6,
+              7,
+              8,
+              9
+            ],
+            "tiles": 8
+          },
+          "other": {
+            "slots": [
+              38,
+              39,
+              40,
+              41,
+              43,
+              44,
+              45,
+              46,
+              48,
+              49,
+              50
+            ],
+            "tiles": 11
+          }
+        }
+      },
+      "slivers": {
+        "limit": 34,
+        "peak": 32,
+        "over_budget_frames": 0,
+        "line": 169,
+        "frame": 6183,
+        "possible_overflow": false,
+        "owners": {
+          "hero": {
+            "slots": [
+              4,
+              5
+            ],
+            "tiles": 8
+          },
+          "ride": {
+            "slots": [
+              16,
+              17
+            ],
+            "tiles": 8
+          },
+          "patrol": {
+            "slots": [
+              27
+            ],
+            "tiles": 4
+          },
+          "other": {
+            "slots": [
+              32
+            ],
+            "tiles": 1
+          },
+          "traffic": {
+            "slots": [
+              81,
+              82,
+              83
+            ],
+            "tiles": 3
+          },
+          "barrier": {
+            "slots": [
+              95,
+              96
+            ],
+            "tiles": 8
+          }
+        }
+      }
+    }
+  },
+  "story": {
+    "solo": {
+      "checks": 321,
+      "updates": 34532,
+      "skipped": 0,
+      "max_wait_scanline": 161
+    },
+    "coop": {
+      "checks": 334,
+      "updates": 34423,
+      "skipped": 0,
+      "max_wait_scanline": 190
+    },
+    "checkpoint_boots": 126,
+    "continuity_ok": true
+  },
+  "roster_ok": true,
+  "collection_ok": true,
+  "swap": {
+    "ok": true,
+    "checks": 5,
+    "updates": 220,
+    "skipped": 0,
+    "max_wait_scanline": 149
+  },
+  "bench_ok": true,
+  "earlier_recipes_preserved": {
+    "liberation": "17e019c4912c2b9ba4297970164f0a3f258f3950079998123ff18520e8faad23",
+    "liberation-arcade": "fdbd42235ab91fd02401d890c40abc70f2b85076732a2e8b271616a8a36c0676",
+    "liberation-album": "b44d1f916f1fe995a9226dd81f7ee7e7acd5f08014489ea87c101787947cf33d",
+    "liberation-crew": "2eebedbe0e266b82d235ca23c73628214a5d634a9088caa81cb01213d832b110"
+  }
+}

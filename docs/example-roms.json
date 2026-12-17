@@ -151,5 +151,16 @@
       "games/liberation/patches/paris-crew.json"
     ],
     "sha256": "2eebedbe0e266b82d235ca23c73628214a5d634a9088caa81cb01213d832b110"
+  },
+  "liberation-timing": {
+    "args": [
+      "build",
+      "--project",
+      "games/liberation",
+      "--campaign",
+      "--patch",
+      "games/liberation/patches/paris-timing.json"
+    ],
+    "sha256": "2995bc469a496eb3fb85a297e05e7a748ce2892e49f1721a7e6caa546b6fda73"
   }
 }
