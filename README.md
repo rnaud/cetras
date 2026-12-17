@@ -2,7 +2,7 @@
 
 Build native Super Nintendo games from the command line. Describe a game to a coding agent, edit the project yourself, or combine both. CETRAS compiles a real `.sfc` cartridge and plays controller recordings against it so you can check what changed.
 
-[**Download the engine**](https://github.com/rnaud/cetras/releases/download/v0.3.1/cetras-0.3.1.zip) · [**Play Libération**](https://github.com/rnaud/cetras/releases/download/v0.3.1/liberation-paris-0.15.zip) · [**Get 11 playable demos**](https://github.com/rnaud/cetras/releases/download/v0.3.1/cetras-demos-0.3.1.zip) · [Installation](docs/install.md)
+[**Download the engine**](https://github.com/rnaud/cetras/releases/download/v0.3.1/cetras-0.3.1.zip) · [**Play Libération**](https://github.com/rnaud/cetras/releases/download/v0.3.1/liberation-paris-0.15.zip) · [**Get 11 playable demos**](https://github.com/rnaud/cetras/releases/download/v0.3.1/cetras-demos-0.3.1.zip) · [Installation](docs/install.md) · [Engine roadmap](ROADMAP.md)
 
 | Libération – Paris 1944 | Aurora Run | Moon Tide |
 |:---:|:---:|:---:|

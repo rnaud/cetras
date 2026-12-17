@@ -53,4 +53,6 @@ python3 -B -m unittest discover -s tests
 
 ## Work beyond this milestone
 
+Read the [full engine roadmap](ROADMAP.md) for milestones 0.7 through 1.0, native code options and acceptance criteria.
+
 Finish full Story routes for Marcel and Camille and record remaining differences from the original web campaign. Keep the engine CLI-only, support direct C and 65816 control, and keep AI generation separate from offline asset acceptance. Next engine priorities include reusable gameplay rules, graphics and audio budgets, reproducible clean installs, and a complete independent game built from a fresh template without an engine fork.
