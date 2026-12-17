@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "jobs": {
+    "robot": {
+      "kind": "actor",
+      "player": "p1",
+      "ratio": "3:2",
+      "direction": "A plucky little workshop robot with a bright face display and turquoise trim. Keep its metal joints and angular feet readable."
+    },
+    "button": {
+      "kind": "lamps",
+      "slot": "lamps",
+      "ratio": "3:2",
+      "direction": "Two identical square relay buttons in the upper three quarters, one off on the left and one lit on the right. Separate bottom strip with three small icons: brass foot switch, dark horizontal bar, bright gold diamond. Preserve the layout exactly.",
+      "markers": true
+    },
+    "grid": {
+      "kind": "backdrop",
+      "slot": "sky",
+      "requires": {
+        "sky": "grid"
+      },
+      "ratio": "21:9",
+      "direction": "Minimal dark navy laboratory grid. Leave the upper portion calm. Match the horizontal join and heights of the reference. Full bleed. No characters, lights in the top HUD zone, text, signs, or UI."
+    },
+    "hall": {
+      "kind": "backdrop",
+      "slot": "street",
+      "requires": {
+        "street": "hall"
+      },
+      "ratio": "21:9",
+      "direction": "Futuristic relay workshop, dark architecture. Flat magenta above the silhouette as in the reference. Match the horizontal join and heights of the reference. Full bleed. No characters, lights in the top HUD zone, text, signs, or UI."
+    },
+    "deck": {
+      "kind": "backdrop",
+      "slot": "ground",
+      "requires": {
+        "ground": "deck"
+      },
+      "ratio": "4:1",
+      "direction": "Side elevation of a continuous metal catwalk, crisp horizontal top rim. Match the horizontal join and heights of the reference. Full bleed. No characters, lights in the top HUD zone, text, signs, or UI."
+    }
+  }
+}

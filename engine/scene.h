@@ -1,0 +1,109 @@
+/* Scene v1. Positions are world-space sprite centres. A phase owns
+ * its last movement, collision and display tick before the next starts. */
+static void scene_reset(void) {
+    u16 i;
+    hearts = SCENE_HEARTS;
+    scene_live = scene_events = scene_taken = scene_actor = scene_player = 0;
+    for (i = 0; i < SCENE_COUNT; i++) {
+        scene_x[i] = sc_origin_x[i];
+        scene_y[i] = sc_origin_y[i];
+        scene_phase[i] = sc_start[i];
+        scene_left[i] = sc_ticks[sc_start[i]];
+    }
+}
+
+static u16 scene_contact(u16 i, Actor *p) {
+    s16 d;
+    d = p->x - scene_x[i];
+    if (d < -sc_width[i] || d > sc_width[i])
+        return 0;
+    d = p->y20 - (scene_y[i] + 16) * 20;
+    return d >= -(sc_height[i] * 20) && d <= sc_height[i] * 20;
+}
+
+static void scene_step(s16 leader) {
+    u16 i, bit, before, phase, effect, mask, who;
+    before = scene_events;
+    scene_live = 0;
+    if (immunity)
+        immunity--;
+    /* Snapshot dependencies so order cannot trigger a chain in one tick.
+     * Ties between players go to P1. One use press operates one item. */
+    bit = 1;
+    for (i = 0; i < SCENE_COUNT; i++, bit <<= 1) {
+        if ((before & bit) || (before & sc_requires[i]) != sc_requires[i])
+            continue;
+        scene_live |= bit;
+        phase = scene_phase[i];
+        if (!scene_left[i]) {
+            phase = sc_next[phase];
+            scene_phase[i] = phase;
+            scene_left[i] = sc_ticks[phase];
+        }
+        scene_left[i]--;
+        scene_x[i] += sc_dx[phase];
+        scene_y[i] += sc_dy[phase];
+        effect = sc_effect[phase];
+        if (!effect || (effect == 1 && immunity))
+            continue;
+        mask = sc_layer[i];
+        if (effect == 3)
+            mask &= scene_use;
+        if ((mask & 1) && scene_contact(i, &players[0]))
+            who = 1;
+        else if (active == 2 && (mask & 2) && scene_contact(i, &players[1]))
+            who = 2;
+        else
+            continue;
+        scene_actor = i + 1;
+        scene_player = who;
+        if (effect == 1) {
+            struck = who - 1;
+            immunity = 75;
+            hearts--;
+            note(750, 94);
+            if (!hearts)
+                return;
+        } else {
+            if (effect == 3)
+                scene_use &= ~who;
+            scene_events |= bit;
+            scene_live ^= bit;
+            scene_taken++;
+            note(3000 + (scene_taken << 8), 84);
+        }
+    }
+    if (scene_taken >= SCENE_GOAL && (!SCENE_EXIT || leader >= DISTANCE - 20)) {
+        grade = hearts == SCENE_HEARTS ? 3 : 2;
+        result_dirty = clear = 1;
+        hud = CLEARMAP_ADDR;
+        note(6144, 100);
+    }
+}
+
+static void scene_draw(void) {
+    u16 i, bit, phase, index, hide;
+    hide = title || clear;
+    bit = 1;
+    index = 72;
+    for (i = 0; i < SCENE_COUNT; i++, bit <<= 1) {
+        phase = scene_phase[i];
+        big(10 + i, scene_x[i] - camera - 16,
+            !hide && (scene_live & bit) ? scene_y[i] - 16 : 224,
+            sc_slot[phase], 2, sc_dx[phase] < 0);
+        telemetry[index++] = scene_x[i];
+        telemetry[index++] = scene_y[i];
+        telemetry[index++] = phase - sc_start[i] + 1;
+    }
+    for (i = 0; i < 3; i++)
+        sprite(16 + i, 180 + i * 10, !hide && i < hearts ? 9 : 224, ICON + 16, 4, 0);
+    for (i = 0; i < SCENE_GOAL; i++)
+        sprite(19 + i, 180 + i * 10, hide ? 224 : 19, ICON + 1,
+               i < scene_taken ? 4 : 5, 0);
+    telemetry[66] = scene_events;
+    telemetry[67] = scene_live;
+    telemetry[68] = scene_taken;
+    telemetry[69] = scene_actor;
+    telemetry[70] = scene_player;
+    telemetry[71] = !hearts;
+}

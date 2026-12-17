@@ -1,0 +1,202 @@
+{
+  "frames": 300,
+  "p1": [
+    {
+      "frame": 40,
+      "buttons": [
+        "start"
+      ]
+    },
+    {
+      "frame": 41,
+      "buttons": [
+        "right"
+      ]
+    },
+    {
+      "frame": 81,
+      "buttons": [
+        "right",
+        "b"
+      ]
+    },
+    {
+      "frame": 82,
+      "buttons": [
+        "right"
+      ]
+    },
+    {
+      "frame": 183,
+      "buttons": [
+        "right",
+        "b"
+      ]
+    },
+    {
+      "frame": 184,
+      "buttons": [
+        "right"
+      ]
+    }
+  ],
+  "p2": [],
+  "checks": [
+    {
+      "frame": 42,
+      "state": {
+        "x1": 42,
+        "players": 1,
+        "events": 0,
+        "live": 11,
+        "taken": 0,
+        "hearts": 2,
+        "lost": 0,
+        "clear": 0,
+        "last_player": 0,
+        "grade": 0,
+        "entity2_x": 168,
+        "entity2_phase": 1
+      }
+    },
+    {
+      "frame": 57,
+      "state": {
+        "x1": 72,
+        "players": 1,
+        "events": 1,
+        "live": 10,
+        "taken": 1,
+        "hearts": 2,
+        "lost": 0,
+        "clear": 0,
+        "last_player": 1,
+        "grade": 0
+      }
+    },
+    {
+      "frame": 58,
+      "state": {
+        "x1": 74,
+        "players": 1,
+        "events": 1,
+        "live": 14,
+        "taken": 1,
+        "hearts": 2,
+        "lost": 0,
+        "clear": 0,
+        "last_player": 1,
+        "grade": 0
+      }
+    },
+    {
+      "frame": 65,
+      "state": {
+        "x1": 88,
+        "players": 1,
+        "events": 1,
+        "live": 14,
+        "taken": 1,
+        "hearts": 2,
+        "lost": 0,
+        "clear": 0,
+        "last_player": 1,
+        "grade": 0,
+        "entity2_x": 147,
+        "entity2_phase": 2
+      }
+    },
+    {
+      "frame": 98,
+      "state": {
+        "x1": 154,
+        "players": 1,
+        "events": 1,
+        "live": 14,
+        "taken": 1,
+        "hearts": 2,
+        "lost": 0,
+        "clear": 0,
+        "last_player": 1,
+        "grade": 0,
+        "entity2_x": 160,
+        "entity2_phase": 1
+      }
+    },
+    {
+      "frame": 129,
+      "state": {
+        "x1": 216,
+        "players": 1,
+        "events": 5,
+        "live": 10,
+        "taken": 2,
+        "hearts": 2,
+        "lost": 0,
+        "clear": 0,
+        "last_player": 1,
+        "grade": 0
+      }
+    },
+    {
+      "frame": 160,
+      "state": {
+        "x1": 278,
+        "players": 1,
+        "events": 5,
+        "live": 26,
+        "taken": 2,
+        "hearts": 2,
+        "lost": 0,
+        "clear": 0,
+        "last_player": 1,
+        "grade": 0
+      }
+    },
+    {
+      "frame": 233,
+      "state": {
+        "x1": 424,
+        "players": 1,
+        "events": 21,
+        "live": 10,
+        "taken": 3,
+        "hearts": 2,
+        "lost": 0,
+        "clear": 0,
+        "last_player": 1,
+        "grade": 0
+      }
+    },
+    {
+      "frame": 267,
+      "state": {
+        "x1": 492,
+        "players": 1,
+        "events": 21,
+        "live": 10,
+        "taken": 3,
+        "hearts": 2,
+        "lost": 0,
+        "clear": 1,
+        "last_player": 1,
+        "grade": 3
+      }
+    },
+    {
+      "frame": 285,
+      "state": {
+        "x1": 492,
+        "players": 1,
+        "events": 21,
+        "live": 10,
+        "taken": 3,
+        "hearts": 2,
+        "lost": 0,
+        "clear": 1,
+        "last_player": 1,
+        "grade": 3
+      }
+    }
+  ]
+}

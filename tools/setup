@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+root=$(CDPATH='' cd "$(dirname "$0")/.." && pwd)
+storage="$HOME/.local/bin/dev-storage"
+if [ -x "$storage" ] && [ -z "${DEV_BUILD:-}" ]; then
+    "$storage" check >&2
+    exec "$storage" --project cetras run native01 "$root/tools/setup" "$@"
+fi
+exec python3 -I -B "$root/tools/bootstrap.py" "$@"

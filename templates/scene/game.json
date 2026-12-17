@@ -1,0 +1,410 @@
+{
+  "format": 1,
+  "title": "RELAY",
+  "district": "POWER RUN",
+  "distance": 512,
+  "movement": {
+    "speed": 2,
+    "jump": 66,
+    "gravity": 3,
+    "buffer": 5,
+    "grace": 3
+  },
+  "melody": [
+    60,
+    64,
+    67,
+    72,
+    69,
+    67,
+    64,
+    55
+  ],
+  "art": {
+    "sky": "grid",
+    "street": "hall",
+    "ground": "deck",
+    "objects": "button"
+  },
+  "animation": {
+    "version": 1,
+    "height": 40,
+    "idle_ticks": 18,
+    "win_ticks": 16,
+    "land_ticks": 4,
+    "p1": {
+      "source_palette": [
+        "111936",
+        "255693",
+        "2093cd",
+        "47dedc",
+        "fbe9ae",
+        "f9ab44",
+        "fc693a",
+        "fceacb",
+        "9268b1",
+        "692665",
+        "462144",
+        "303357",
+        "86d4dd",
+        "ffffff",
+        "443022"
+      ],
+      "idle": [
+        {
+          "atlas": "robot",
+          "frame": "idle0"
+        },
+        {
+          "atlas": "robot",
+          "frame": "idle1"
+        },
+        {
+          "atlas": "robot",
+          "frame": "idle2"
+        }
+      ],
+      "run": [
+        {
+          "atlas": "robot",
+          "frame": "run0"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run1"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run2"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run3"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run4"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run5"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run6"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run7"
+        }
+      ],
+      "jump": [
+        {
+          "atlas": "robot",
+          "frame": "jump0"
+        },
+        {
+          "atlas": "robot",
+          "frame": "jump1"
+        },
+        {
+          "atlas": "robot",
+          "frame": "jump2"
+        }
+      ],
+      "land": [
+        {
+          "atlas": "robot",
+          "frame": "land0"
+        }
+      ],
+      "win": [
+        {
+          "atlas": "robot",
+          "frame": "win0"
+        },
+        {
+          "atlas": "robot",
+          "frame": "win1"
+        }
+      ]
+    },
+    "p2": {
+      "source_palette": [
+        "141131",
+        "86295f",
+        "de466b",
+        "ff9170",
+        "ffda74",
+        "f9ab44",
+        "97f7f4",
+        "fceacb",
+        "9268b1",
+        "692665",
+        "462144",
+        "303357",
+        "86d4dd",
+        "ffffff",
+        "443022"
+      ],
+      "idle": [
+        {
+          "atlas": "robot",
+          "frame": "idle0"
+        },
+        {
+          "atlas": "robot",
+          "frame": "idle1"
+        },
+        {
+          "atlas": "robot",
+          "frame": "idle2"
+        }
+      ],
+      "run": [
+        {
+          "atlas": "robot",
+          "frame": "run0"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run1"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run2"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run3"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run4"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run5"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run6"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run7"
+        }
+      ],
+      "jump": [
+        {
+          "atlas": "robot",
+          "frame": "jump0"
+        },
+        {
+          "atlas": "robot",
+          "frame": "jump1"
+        },
+        {
+          "atlas": "robot",
+          "frame": "jump2"
+        }
+      ],
+      "land": [
+        {
+          "atlas": "robot",
+          "frame": "land0"
+        }
+      ],
+      "win": [
+        {
+          "atlas": "robot",
+          "frame": "win0"
+        },
+        {
+          "atlas": "robot",
+          "frame": "win1"
+        }
+      ]
+    }
+  },
+  "palettes": {
+    "p1": [
+      "111936",
+      "255693",
+      "2093cd",
+      "47dedc",
+      "fbe9ae",
+      "f9ab44",
+      "fc693a",
+      "fceacb",
+      "9268b1",
+      "692665",
+      "462144",
+      "303357",
+      "86d4dd",
+      "ffffff",
+      "443022"
+    ],
+    "p2": [
+      "141131",
+      "86295f",
+      "de466b",
+      "ff9170",
+      "ffda74",
+      "f9ab44",
+      "97f7f4",
+      "fceacb",
+      "9268b1",
+      "692665",
+      "462144",
+      "303357",
+      "86d4dd",
+      "ffffff",
+      "443022"
+    ]
+  },
+  "sections": {
+    "version": 1,
+    "pages": [
+      {
+        "name": "FUSE ROOM",
+        "shift": 0,
+        "platforms": [],
+        "exit": "open",
+        "material": "timber",
+        "scenery": []
+      },
+      {
+        "name": "REACTOR",
+        "shift": 0,
+        "platforms": [],
+        "exit": "open",
+        "material": "timber",
+        "scenery": []
+      }
+    ]
+  },
+  "scene": {
+    "version": 1,
+    "camera_lead": 108,
+    "hearts": 2,
+    "instruction": "TAKE GOLD  JUMP OVER BLUE",
+    "objective": {
+      "collect": 3,
+      "finish": "exit"
+    },
+    "entities": [
+      {
+        "id": "key",
+        "x": 86,
+        "y": 174,
+        "collider": {
+          "layer": "team",
+          "half_width": 7,
+          "half_height": 7
+        },
+        "phases": [
+          {
+            "ticks": 24,
+            "dx": 0,
+            "dy": 0,
+            "frame": "on",
+            "effect": "take"
+          }
+        ]
+      },
+      {
+        "id": "sentry",
+        "x": 170,
+        "y": 175,
+        "collider": {
+          "layer": "team",
+          "half_width": 7,
+          "half_height": 7
+        },
+        "phases": [
+          {
+            "ticks": 24,
+            "dx": -1,
+            "dy": 0,
+            "frame": "off",
+            "effect": "hurt"
+          },
+          {
+            "ticks": 24,
+            "dx": 1,
+            "dy": 0,
+            "frame": "off",
+            "effect": "hurt"
+          }
+        ]
+      },
+      {
+        "id": "cell",
+        "x": 230,
+        "y": 174,
+        "collider": {
+          "layer": "team",
+          "half_width": 7,
+          "half_height": 7
+        },
+        "phases": [
+          {
+            "ticks": 24,
+            "dx": 0,
+            "dy": 0,
+            "frame": "on",
+            "effect": "take"
+          }
+        ],
+        "after": "key"
+      },
+      {
+        "id": "drone",
+        "x": 352,
+        "y": 175,
+        "collider": {
+          "layer": "team",
+          "half_width": 7,
+          "half_height": 7
+        },
+        "phases": [
+          {
+            "ticks": 24,
+            "dx": 1,
+            "dy": 0,
+            "frame": "off",
+            "effect": "hurt"
+          },
+          {
+            "ticks": 24,
+            "dx": -1,
+            "dy": 0,
+            "frame": "off",
+            "effect": "hurt"
+          }
+        ]
+      },
+      {
+        "id": "core",
+        "x": 438,
+        "y": 174,
+        "collider": {
+          "layer": "team",
+          "half_width": 7,
+          "half_height": 7
+        },
+        "phases": [
+          {
+            "ticks": 24,
+            "dx": 0,
+            "dy": 0,
+            "frame": "on",
+            "effect": "take"
+          }
+        ],
+        "after": "cell"
+      }
+    ]
+  }
+}

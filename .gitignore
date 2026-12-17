@@ -1,0 +1,13 @@
+.cache/
+.venv/
+__pycache__/
+.DS_Store
+.env
+.env.*
+*.pyc
+*.sfc
+*.srm
+*.smc
+*.mp4
+/downloads/
+/releases/

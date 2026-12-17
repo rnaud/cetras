@@ -1,0 +1,1444 @@
+"""Compile the horizontal street template to Mode 1 tile, sprite and palette banks."""
+
+import json
+import math
+from functools import lru_cache
+
+import numpy as np
+from PIL import Image
+from contract import pages
+import scene
+from motion import map_pose, runtime_frames
+from score import music_bank
+from pixels import Sheet
+from streampack import COLUMN_BYTES, MAP_BYTES, SLOTS, compact
+
+# VRAM addresses in words. The panorama and the street use double-width maps.
+VRAM = {
+    "street": 0,
+    "streetmap": 0x2800,
+    "hudmap": 0x4800,
+    "sky": 0x3000,
+    "intro": 0x4C00,
+    "hud": 0x5000,
+    "skymap": 0x5800,
+    "clearmap": 0x5400,
+    "actors": 0x6000,
+}
+FLOOR = 191
+
+
+def words(data):
+    return np.asarray(data, dtype="<u2").tobytes()
+
+
+def tiles(index, planes=4):
+    """PPU plane pairs are interleaved by row, most significant pixel first."""
+    height, width = index.shape
+    t = index.reshape(height // 8, 8, width // 8, 8).transpose(0, 2, 1, 3)
+    p = np.packbits(t[..., None] >> np.arange(planes) & 1, axis=3)
+    return p.reshape(-1, 8, planes // 2, 2).transpose(0, 2, 1, 3).tobytes()
+
+
+def palette(colors):
+    return [r // 8 | (g // 8 << 5) | (b // 8 << 10) for r, g, b in colors]
+
+
+def indexed(images, count=15):
+    # Lock one palette for every pose of an actor. Exclude the transparent gutter.
+    pixels = np.concatenate([np.asarray(im).reshape(-1, 4) for im in images])
+    opaque = pixels[pixels[:, 3] >= 110, :3]
+    if not len(opaque):
+        raise ValueError("art contains no visible pixels")
+    q = Image.fromarray(opaque[:, None, :]).quantize(
+        count, method=Image.Quantize.MEDIANCUT
+    )
+    pal = list(q.getpalette()[:45])
+    pal.extend([0] * (45 - len(pal)))
+    pal = [tuple(pal[i : i + 3]) for i in range(0, 45, 3)]
+    mapped = []
+    for im in images:
+        ids = np.asarray(
+            im.convert("RGB").quantize(palette=q, dither=Image.Dither.NONE)
+        )
+        mapped.append(
+            np.where(np.asarray(im)[:, :, 3] < 110, 0, np.minimum(ids, count - 1) + 1).astype(
+                "uint8"
+            )
+        )
+    return mapped, [0] + palette(pal)
+
+
+def layer(parts):
+    # Color index zero is always empty. Share duplicate and flipped tiles across banks.
+    patterns = [bytes(32)]
+    known = {patterns[0]: 0}
+    grid = np.zeros((32, 32), dtype=np.uint16)
+    for im, y, bank in parts:
+        data = tiles(im)
+        for i in range(0, len(data), 32):
+            tile = data[i : i + 32]
+            if tile not in known:
+                n = len(patterns)
+                patterns.append(tile)
+                flip = (
+                    np.frombuffer(tile, dtype="uint8")
+                    .reshape(2, 8, 2)[:, ::-1, :]
+                    .tobytes()
+                )
+                known.setdefault(tile, n)
+                known.setdefault(flip, n | 0x8000)
+                known.setdefault(tile.translate(REVERSE), n | 0x4000)
+                known.setdefault(flip.translate(REVERSE), n | 0xC000)
+            row, col = i // 1024, i // 32 % 32
+            palette_id = bank if isinstance(bank, int) else int(bank[row, col])
+            grid[y // 8 + row, col] = known[tile] | (palette_id << 10)
+    return b"".join(patterns), words(grid)
+
+
+def canopy(facade, colors, bounds, material="awning", banks=None):
+    """Use one local tile palette to mark the landing line and a scalloped valance."""
+    left, right, top = bounds
+    if banks is None:
+        banks = np.full((7, 32), 4, dtype="uint8")
+    timber = material == "timber"
+    bank = 7 if timber else 6
+    start = 16 * bank
+    # The lower street occupies screen lines 128 through 183.
+    top -= 128
+    bottom = min(56, top + 9)
+    old = banks.copy()
+    banks[top // 8 : (bottom + 7) // 8, left // 8 : right // 8 + 1] = bank
+    local = (old != banks).repeat(8, 0).repeat(8, 1)
+    colors[start : start + 16] = colors[64:80]
+    # Reuse four shades close to their neighbours in the original stone ramp.
+    for old, new in [(2, 1), (5, 4), (7, 8), (12, 13)]:
+        facade[local & (facade == old)] = new
+    shades = (
+        [(255, 236, 158), (188, 116, 54), (115, 58, 36), (52, 24, 30)]
+        if timber
+        else [(255, 236, 158), (240, 73, 49), (170, 33, 36), (72, 16, 32)]
+    )
+    for index, word in zip((2, 5, 7, 12), palette(shades)):
+        colors[start + index] = word
+    for x in range(left, right + 1):
+        for dy in range(bottom - top):
+            if timber:
+                edge = (x - left) % 16
+                if dy >= 6 and edge not in (2, 3, 4):
+                    continue
+                index = (2, 12, 5, 5, 7, 12, 7, 7, 12)[dy]
+                if edge == 0 and 1 <= dy <= 5:
+                    index = 12
+                if edge == 3 and dy == 3:
+                    index = 2
+                facade[top + dy, x] = index
+                continue
+            stripe = (x - left + dy // 3) % 10
+            if dy == 8 and stripe % 5 in (0, 4):
+                continue
+            if dy == 0:
+                index = 2
+            elif dy == 1 or dy == 6:
+                index = 12
+            elif stripe < 5:
+                index = 5 if dy < 5 else 7
+            else:
+                index = 2 if dy < 5 else 3
+            facade[top + dy, x] = index
+    return banks
+
+
+REVERSE = bytes(int(f"{i:08b}"[::-1], 2) for i in range(256))
+
+# 5x7 uppercase font expressed as rows. One tile per letter in the HUD.
+FONT = dict(
+    zip(
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-.",
+        [
+            "0e11111f111111",
+            "1e11111e11111e",
+            "0f10101010100f",
+            "1e11111111111e",
+            "1f10101e10101f",
+            "1f10101e101010",
+            "0f10101711110f",
+            "1111111f111111",
+            "0e04040404040e",
+            "0702020212120c",
+            "11121418141211",
+            "1010101010101f",
+            "111b1515111111",
+            "11191513111111",
+            "0e11111111110e",
+            "1e11111e101010",
+            "0e11111115120d",
+            "1e11111e141211",
+            "0f10100e01011e",
+            "1f040404040404",
+            "1111111111110e",
+            "11111111110a04",
+            "1111111515150a",
+            "11110a040a1111",
+            "11110a04040404",
+            "1f01020408101f",
+            "0e11131519110e",
+            "040c040404040e",
+            "0e11010204081f",
+            "1e01010601111e",
+            "02060a121f0202",
+            "1f10101e01011e",
+            "0e10101e11110e",
+            "1f010204080808",
+            "0e11110e11110e",
+            "0e11110f01010e",
+            "0000001f000000",
+            "00000000000606",
+        ],
+    )
+)
+
+
+PANEL_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 "
+
+
+def album_rows(count):
+    """Eight opaque HUD cells per mask. Gold digits identify collected cards."""
+    return words([
+        (0x2000 | 127) if i >= count else
+        (0x2400 | (91 + PANEL_CHARS.index(str(i + 1)))) if mask & (1 << i) else
+        (0x2000 | 44)
+        for mask in range(1 << count) for i in range(8)
+    ])
+
+
+def checkpoint_menu(stages):
+    """Two independent three-row strips. Select changes only the top strip."""
+    names = [" ".join(s["game"]["district"].replace("-", " ").replace(".", " ").split())
+             for s in stages]
+    total = 0
+
+    def strip(first, second, third, album=False):
+        grid = np.zeros((3, 32), dtype="<u2")
+        grid[:, 2:30] = 0x207f
+        grid[:, 2] = 0x242b
+        grid[:, 29] = 0x642b
+        for i, text in enumerate((first, second, third)):
+            if len(text) > 26:
+                raise ValueError(f"checkpoint menu row too long: {text}")
+            start = 5 if i == 2 and album else (32 - len(text)) // 2
+            for j, char in enumerate(text, start):
+                grid[i, j] = (0x2400 if not i else 0x2000) | (91 + PANEL_CHARS.index(char))
+        return words(grid)
+
+    choices = [strip("START  NEW STORY", names[0], "L RESISTANCE   R VETERAN")]
+    saves = [strip("NO SAVED STORY", "CLEAR A DISTRICT TO SAVE", "ONE POSTCARD PER DISTRICT")]
+    for n, name in enumerate(names, 1):
+        choices.append(strip(f"START  PRACTICE {n}", name, "L RESISTANCE   R VETERAN"))
+        total += len(stages[n - 1]["game"]["rescue"])
+        complete = n == len(names)
+        destination = "ALL DISTRICTS CLEAR" if complete else f"NEXT  {n + 1} {names[n]}"
+        action = "REPLAY" if complete else "RESUME"
+        for mode in ("NORMAL", "RESISTANCE", "VETERAN"):
+            saves.append(strip(f"X START {action}  {mode}", destination, f"{total:2} SAFE  CARDS", album=True))
+    return dict(choices=b"".join(choices), saves=b"".join(saves))
+
+
+def checkpoint_intro(intro, menu):
+    """Keep the masthead and reuse the opaque results frame and font."""
+    grid = np.frombuffer(intro, dtype="<u2").reshape(32, 32).copy()
+    grid[7:] = 0
+    grid[8, 3:29] = 0x242a
+    grid[16, 3:29] = 0xa42a
+    grid[8, 2], grid[8, 29] = 0x2429, 0x6429
+    grid[16, 2], grid[16, 29] = 0xa429, 0xe429
+    grid[12, 2], grid[12, 29] = 0x242b, 0x642b
+    grid[12, 3:29] = 0x207f
+    for start, key in ((9, "choices"), (13, "saves")):
+        grid[start:start + 3] = np.frombuffer(menu[key], dtype="<u2", count=96).reshape(3, 32)
+    for row, start, text, attr in (
+        (21, 11, "SELECT  DISTRICT", 0x2400),
+        (24, 4, "B JUMP   Y FIRE   X BLAST", 0x2000),
+        (25, 3, "DOWN BOARD  L EXIT  R DRIFT", 0x2000),
+        (26, 3, "UP DOOR    P2 START CO-OP", 0x2400),
+    ):
+        for i, c in enumerate(text, start):
+            if c != " ":
+                grid[row, i] = attr | ord(c)
+    return words(grid)
+
+
+def ending_rows(clear, story, count, total):
+    """Three seven-row panels. Retain the frame and the live album below row 11."""
+    base = np.frombuffer(clear, dtype="<u2").reshape(32, 32)[5:12]
+    pages = []
+    for lines in (story, *[
+        ("PARIS LIBERE", f"{count} DISTRICTS CLEAR", f"{total} PEOPLE RESCUED", reward)
+        for reward in ("FIND EVERY POSTCARD", "ALBUM COMPLETE")
+    ]):
+        grid = base.copy()
+        grid[:, 5:27] = 0x2000 | 127
+        for row, line in zip((0, 2, 4, 6), lines):
+            start = (32 - len(line)) // 2
+            color = 0x2400 if row in (0, 6) else 0x2000
+            for col, char in enumerate(line, start):
+                grid[row, col] = color | (91 + PANEL_CHARS.index(char))
+        pages.append(words(grid))
+    return b"".join(pages)
+
+
+def overlay(game, proceed=None):
+    sheet = np.zeros((64, 128), dtype="uint8")
+    for char, hexrows in FONT.items():
+        x, y = ord(char) % 16 * 8 + 1, ord(char) // 16 * 8
+        for j, row in enumerate(bytes.fromhex(hexrows)):
+            for i in range(5):
+                if row & (16 >> i):
+                    sheet[y + j + 1, x + i + 1] = 1
+                    sheet[y + j, x + i] = 2
+    # Pack a separate double-size masthead into the free glyphs below ASCII 45.
+    title = game["title"].split()[0][:10]
+    mast = np.zeros((16, 16 * len(title)), dtype="uint8")
+    for i, c in enumerate(title):
+        glyph = sheet[
+            ord(c) // 16 * 8 : ord(c) // 16 * 8 + 8,
+            ord(c) % 16 * 8 : ord(c) % 16 * 8 + 8,
+        ]
+        mast[:, 16 * i : 16 * i + 16] = glyph.repeat(2, 0).repeat(2, 1)
+    for n in range(4 * len(title)):
+        row, col = divmod(n, 2 * len(title))
+        y, x = divmod(n + 1, 16)
+        sheet[y * 8 : y * 8 + 8, x * 8 : x * 8 + 8] = mast[
+            row * 8 : row * 8 + 8, col * 8 : col * 8 + 8
+        ]
+
+    # Reuse free font slots for opaque result lettering and a gold frame.
+    panel_chars = PANEL_CHARS
+
+    def glyph(n):
+        y, x = divmod(n, 16)
+        return sheet[y * 8 : y * 8 + 8, x * 8 : x * 8 + 8]
+
+    for n, c in enumerate(panel_chars, 91):
+        glyph(n)[:] = np.where(glyph(ord(c)) == 2, 2, 1) if c != " " else 1
+    for n in (41, 42, 43, 44):
+        glyph(n)[:] = 1
+    glyph(41)[3:5, 3:5] = 2
+    glyph(41)[4, 4:] = 2
+    glyph(41)[4:, 4] = 2
+    glyph(42)[4, :] = 2
+    glyph(43)[:, 4] = 2
+    glyph(44)[3:5, 3:5] = 2
+
+    def screen(mode):
+        grid = np.zeros((32, 32), dtype=np.uint16)
+
+        def line(y, text, x=None, pal=0):
+            if x is None:
+                x = (32 - len(text)) // 2
+            for i, c in enumerate(text):
+                if c != " ":
+                    grid[y, x + i] = ord(c) | 0x2000 | (pal << 10)
+
+        if mode == "title":
+            for row in range(2):
+                for x in range(2 * len(title)):
+                    grid[3 + row, 16 - len(title) + x] = (
+                        row * 2 * len(title) + x + 1
+                    ) | 0x2000
+            line(6, game["title"].partition(" ")[2] or game["district"], pal=1)
+            line(25, "START   SOLO    P2   CO-OP", pal=1)
+            if "vehicle" in game:
+                line(9, "DOWN BOARD  L EXIT  R DRIFT")
+            if proceed and "convoy" in game.get("patrol", {}):
+                line(11, "START STORY   X START RESUME", pal=1)
+                line(12, "L RESISTANCE   R VETERAN")
+                line(21, "SELECT  PRACTICE")
+                line(23, "X BLAST   UP AT A DOOR")
+            if "scene" in game:
+                line(9, game["scene"]["instruction"])
+                line(11, "B JUMP   Y ACTIVATE", pal=1)
+                line(26, "START TO PAUSE")
+            elif "circuit" in game:
+                line(9, "LIGHT ALL FOUR LAMPS")
+                line(11, "DOTS SHOW WHICH LIGHTS FLIP", pal=1)
+                line(26, "B JUMP  Y SWITCH  X RESET")
+            else:
+                line(26, "B JUMP   Y FIRE   SAVE ALL")
+            return words(grid)
+        line(1, game["district"], 2)
+        if "scene" in game:
+            if mode == "play":
+                line(26, game["scene"]["instruction"], pal=1)
+        elif "circuit" in game:
+            line(1, "LIGHT 4", 23, 1)
+            if mode == "play":
+                line(26, "B JUMP  Y SWITCH  X RESET", pal=1)
+        else:
+            line(1, "SAVE", 23, 1)
+        if mode in ("clear", "perfect"):
+            grid[4:14, 4:28] = 0x2000 | 127
+            grid[4, 5:27] = 0x2400 | 42
+            grid[13, 5:27] = 0xA400 | 42
+            grid[5:13, 4] = 0x2400 | 43
+            grid[5:13, 27] = 0x6400 | 43
+            grid[4, 4], grid[4, 27], grid[13, 4], grid[13, 27] = [
+                x | 41 for x in (0x2400, 0x6400, 0xA400, 0xE400)
+            ]
+
+            def panel(y, text, x=None, gold=False):
+                if x is None:
+                    x = (32 - len(text)) // 2
+                for i, c in enumerate(text):
+                    grid[y, x + i] = (91 + panel_chars.index(c)) | (
+                        0x2400 if gold else 0x2000
+                    )
+
+            if "scene" in game:
+                panel(5, "MISSION CLEAR", gold=True)
+                panel(7, "PERFECT" if mode == "perfect" else "COMPLETE")
+                panel(9, "GRADE S" if mode == "perfect" else "GRADE A", gold=True)
+                line(25, "START TO REPLAY", pal=1)
+                return words(grid)
+            if "circuit" in game:
+                panel(5, "ALL LAMPS LIT", gold=True)
+                panel(7, "PERFECT ROUTE" if mode == "perfect" else "POWER RESTORED")
+                count = len(game["circuit"]["boards"])
+                panel(9, "1 BOARD CLEAR" if count == 1 else f"{count} BOARDS CLEAR")
+                panel(11, "GRADE S" if mode == "perfect" else "GRADE A", gold=True)
+                line(25, "START TO REPLAY", pal=1)
+                return words(grid)
+            panel(5, "PARIS LIBERE" if proceed == "START TO REPLAY" and
+                  "convoy" in game.get("patrol", {}) else "DISTRICT CLEAR", gold=True)
+            panel(7, "GRADE S" if mode == "perfect" else "GRADE A", gold=True)
+            grid[7, 10] = grid[7, 21] = 0x2400 | 44
+            panel(9, "RESCUED", 7)
+            panel(9, f"{len(game['rescue'])} OF {len(game['rescue'])}", 18)
+            panel(11, "POSTCARD", 7)
+            panel(
+                11, "2000 PTS" if mode == "perfect" else "MISSED", 17, mode == "perfect"
+            )
+            if proceed:
+                panel(12, "ALBUM", 7, True)
+            line(25, proceed or "START TO REPLAY", pal=1)
+        return words(grid)
+
+    maps = [screen(mode) for mode in ("play", "clear", "title", "perfect")]
+    return tiles(sheet, 2), *maps
+
+
+def chime():
+    # BRR filter 0, single plucked note at MIDI 69 (440 Hz), 16 kHz.
+    stream = bytearray()
+    for start in range(0, 2400, 16):
+        block = []
+        for n in range(start, start + 16):
+            a = n * math.tau * 440 / 16000
+            block.append(
+                round(
+                    (math.sin(a) + 0.24 * math.sin(2 * a))
+                    * 6
+                    * math.exp(-n / 750)
+                    * min(1, n / 45)
+                )
+            )
+        stream.append(0xA0 | int(start == 2384))
+        stream.extend((i & 15) * 16 + (j & 15) for i, j in zip(block[::2], block[1::2]))
+    return bytes(stream)
+
+
+def pack_street(blobs, panels):
+    """A column occupies one of 33 tile slots and one of 64 map columns."""
+    maps = np.zeros((2, 32, 32), dtype="<u2")
+    patterns = []
+    indices = []
+    for i, (pixels, banks) in enumerate(panels):
+        packed = bytearray()
+        for col in range(32):
+            world = i * 32 + col
+            base = 1 + (world % SLOTS) * 18
+            pattern = tiles(pixels[:, col * 8 : col * 8 + 8])
+            packed.extend(pattern)
+            values = (banks[:, col].astype(np.uint16) << 10) + np.arange(
+                base, base + 18
+            )
+            indices.append(words(values))
+            if world < SLOTS:
+                maps[world // 32, 10:28, col] = values
+        patterns.append(bytes(packed))
+    # Reserve tile zero for transparent sky. The first panel doubles as
+    # the ROM source on a return trip. No panel may straddle a LoROM bank.
+    blobs["street"] = (
+        bytes(32)
+        + patterns[0]
+        + (patterns[1][:COLUMN_BYTES] if len(patterns) > 1 else bytes(COLUMN_BYTES))
+    )
+    blobs["streetmap"] = maps.tobytes()
+    unique = {patterns[0]: 0}
+    for i, pattern in enumerate(patterns[1:], 1):
+        if pattern not in unique:
+            blobs[f"panel{i}"] = pattern
+            unique[pattern] = i
+    blobs["sources"] = bytes(unique[p] for p in patterns)
+    data = b"".join(indices)
+    # Split at a page boundary, keeping every map column in one bank.
+    blobs["columns"] = data[: 512 * MAP_BYTES]
+    if len(indices) > 512:
+        blobs["morecolumns"] = data[512 * MAP_BYTES :]
+
+
+def keyed_prop(im):
+    """Compile a keyed candidate without changing the stored source."""
+    pixels = np.array(im)
+    r, g, b, a = pixels.transpose(2, 0, 1)
+    a[(r > 200) & (g < 65) & (b > 200)] = 0
+    if not 0.02 <= (a >= 110).mean() <= 0.98:
+        raise ValueError("expected a visible prop with transparent or magenta surround")
+    return Image.fromarray(pixels)
+
+
+def compile_room(blobs, room, image, atlas, colors, hero_height=40):
+    """Reuse BG2, the two idle UI maps and the panorama map during a visit.
+    The street map, its pattern ring and all sprite graphics stay resident.
+    """
+
+    def crop(name, size):
+        spec = room[name]
+        try:
+            source = image(spec["atlas"])
+            f = atlas(spec["atlas"])[spec["frame"]]
+            x, y, w, h = [f[k] for k in ("x", "y", "w", "h")]
+            if not (0 <= x < x + w <= source.width and 0 <= y < y + h <= source.height):
+                raise ValueError("outside atlas")
+            return source.crop((x, y, x + w, y + h)).resize(
+                size, Image.Resampling.LANCZOS
+            )
+        except (KeyError, IndexError, ValueError, TypeError, OSError) as exc:
+            raise ValueError(f"$.sections.room.{name}: invalid frame {exc}") from exc
+
+    try:
+        backdrop = image(room["background"]).resize(
+            (256, 112), Image.Resampling.LANCZOS
+        )
+    except OSError as exc:
+        raise ValueError(f"$.sections.room.background: {exc}") from exc
+    backdrop.alpha_composite(crop("exit", (24, 40)), (218, 151 - 96))
+    card = crop("card", (80, 48))
+    pal = colors[:128]
+    pal[0] = palette([(17, 17, 36)])[0]
+
+    def quantize(im, bank):
+        (pixels,), ramp = indexed([im])
+        pal[16 * bank : 16 * bank + 16] = ramp
+        return pixels
+
+    grid = np.zeros((32, 32), dtype=np.uint16)
+    patterns = bytearray(32)
+
+    def block(data, x, y, bank):
+        h, w = data.shape
+        start = len(patterns) // 32
+        patterns.extend(tiles(data))
+        ids = np.arange(start, len(patterns) // 32).reshape(h // 8, w // 8)
+        grid[y : y + h // 8, x : x + w // 8] = ids | (
+            np.asarray(bank, dtype=np.uint16) << 10
+        )
+
+    for a, b, bank in [(0, 32, 3), (32, 88, 4), (88, 112, 5)]:
+        pixels = quantize(backdrop.crop((0, a, 256, b)), bank)
+        if bank == 4:
+            banks = np.full((7, 32), 4, dtype="uint8")
+            canopy(pixels, pal, room["ledge"], "timber", banks)
+            bank = banks
+        block(pixels, 0, 12 + a // 8, bank)
+    blobs["roommap"] = words(grid)
+    block(quantize(card, 1), 11, 4, 1)
+    blobs["portrait"] = words(grid[4:10])
+    if len(patterns) > 2 * (VRAM["hud"] - VRAM["sky"]):
+        raise ValueError("$.sections.room: VRAM overlap with font")
+    blobs["interior"] = bytes(patterns).ljust(2 * (VRAM["hud"] - VRAM["sky"]), b"\0")
+    blobs["roompal"] = words(pal)
+
+    def message(found):
+        text = np.zeros((32, 32), dtype=np.uint16)
+
+        def line(y, string, x=None, gold=False):
+            if x is None:
+                x = (32 - len(string)) // 2
+            for i, c in enumerate(string):
+                if c != " ":
+                    text[y, x + i] = ord(c) | (0x2400 if gold else 0x2000)
+
+        line(1, room["name"], gold=True)
+        if found:
+            line(5, "POSTCARD", 2, True)
+            line(7, "FOUND", 3)
+            line(5, "2000", 24, True)
+            line(7, "POINTS", 23)
+        else:
+            line(5, "JUMP FOR THE POSTCARD")
+            line(8, "PRESS B", gold=True)
+        # At 48 rows the door label crosses Josette's cap even on foot.
+        # Keep it over the right exit, in the dark band below the card.
+        line(10 if hero_height == 48 else 17, "EXIT", 27, True)
+        line(26, "WALK TO EITHER EXIT")
+        return words(text)
+
+    blobs["roomhud"] = message(False)
+    blobs["foundhud"] = message(True)[4 * 64 : 10 * 64]
+
+
+def roof_tiles(blobs):
+    """Return only occupied columns in screen order for the left-facing car."""
+    atlas = blobs["actors"]
+    return [
+        (i * 8, tile)
+        for i, tile in enumerate((191, 190, 189, 188, 175, 174, 173, 172))
+        if not ("hoist" in blobs and 172 <= tile <= 174)
+        and any(atlas[tile * 32 : (tile + 1) * 32])
+    ]
+
+
+def hoist_path(spec):
+    """Bottom dwell, ascent, top dwell and descent at half a pixel per update."""
+    lo, hi = spec["low"], spec["high"]
+    dwell = spec["dwell"]
+    up = [lo - (i // 2) for i in range(2 * (lo - hi))]
+    return bytes([lo] * dwell + up + [hi] * dwell + [hi + lo - y for y in up])
+
+
+def boarding_window(path, movement):
+    """For each phase, can a jump started now land over the centre of the deck?"""
+    able = bytearray(len(path))
+    for start, height in enumerate(path):
+        y, v = FLOOR * 20, -movement["jump"]
+        phase = start
+        while True:
+            phase = (phase + 1) % len(path)
+            next_height = path[phase]
+            v += movement["gravity"]
+            if v >= 0 and y <= height * 20 and y + v >= next_height * 20:
+                able[start] = 1
+                break
+            y += v
+            if y >= FLOOR * 20:
+                break
+            height = next_height
+    if not any(able):
+        raise ValueError("$.sections.hoist: no street jump reaches the moving deck")
+    return bytes(able)
+
+
+def hoist_tiles(obj):
+    # These three unused roof tiles live in the permanent cast slot. Mirror
+    # the outer cap, striped brace and centre bolt for a six-object deck.
+    for i, rows in enumerate((
+        ("33333333", "22222222", "14444444", "13411111",
+         "13412214", "13412214", "14411111", "11111111"),
+        ("33333333", "22222222", "44444444", "11133111",
+         "41331141", "43311441", "13114411", "11111111"),
+        ("33333333", "22222222", "44444444", "11111111",
+         "41412214", "41412214", "11111111", "11111111"),
+    )):
+        x = 96 + 8 * i
+        cell = obj[80:88, x:x+8]
+        if cell.any():
+            raise ValueError("$.sections.hoist: cast roof occupies deck tiles 172..174")
+        cell[:] = [[int(c) for c in row] for row in rows]
+
+
+def traffic_map(data):
+    """Four 64x40 windows into the two OBJ cache banks, facing either way.
+
+    BG2 rows 0..11 carry the panorama. The right screen below it is masked
+    by the opaque street except for this high-priority HDMA window.
+    """
+    offset = (VRAM["actors"] - VRAM["sky"]) // 16
+    grid = np.frombuffer(data, dtype="<u2").reshape(2, 32, 32).copy()
+    for bank in range(2):
+        top = 12 + bank * 32
+        ids = [top + (i // 4) * 16 + i % 4 for i in range(8)]
+        ids.extend(64 + bank * 8 + r * 16 + i for r in range(4) for i in range(8))
+        if offset < 0 or offset + max(ids) >= 1024:
+            raise ValueError("BG2 cannot address the traffic pose cache")
+        face = (np.array(ids).reshape(5, 8) + offset) | 0x2000
+        row = 12 + bank * 10
+        grid[1, row:row+5, :8] = face
+        grid[1, row+5:row+10, :8] = face[:, ::-1] | 0x4000
+    return words(grid)
+
+
+def traffic_art(images, colors, blobs):
+    # BG3 glyphs use 1/2, 5/6 and 9/10. Preserve all of them, including
+    # the shadow in each subpalette, during both ordinary and hit frames.
+    free = [3, 4, 7, 8, 11, 12, 13, 14, 15]
+    cells, ramp = indexed(images, len(free))
+    lookup = np.array([0] + free, dtype=np.uint8)
+    flash = colors[:16]
+    for i, slot in enumerate(free):
+        colors[slot] = ramp[i+1]
+        flash[slot] = colors[245 + round(i * 10 / (len(free)-1))]
+    blobs["trafficflash"] = words(flash)
+    blobs["skymap"] = traffic_map(blobs["skymap"])
+    return [lookup[cell] for cell in cells]
+
+
+def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False):
+    if "native" in game:
+        from project_code import assets
+        return assets(root)
+    art = game["art"]
+    blobs = {}
+    colors = [0] * 256
+    colors[:8] = [0, 0x2085, 0x7FFF, 0, 0, 0x2085, 0x373F, 0]
+    if "vehicle" in game:
+        colors[9:11] = [0x2085, 0x3BEA]
+
+    @lru_cache(None)
+    def image(key):
+        source = root / (key + ".pixels.json")
+        if source.exists():
+            if (root / (key + ".png")).exists():
+                raise ValueError(f"{key}: ambiguous indexed and PNG sources")
+            return Sheet(source).rgba("base")
+        with Image.open(root / (key + ".png")) as im:
+            return im.convert("RGBA")
+
+    @lru_cache(None)
+    def atlas(key):
+        return json.loads((root / (key + ".json")).read_text())["frames"]
+
+    def frame(key, pose, width=32, height=32, zoom=0.5):
+        frames = atlas(key)
+        f = frames[int(pose) if isinstance(frames, list) else pose]
+        x, y, w, h = [f[k] for k in ("x", "y", "w", "h")]
+        src = image(key)
+        if not (0 <= x < x + w <= src.width and 0 <= y < y + h <= src.height):
+            raise ValueError(f"{key}.{pose} lies outside atlas")
+        dst = Image.new("RGBA", (width, height))
+        cel = src.crop((x, y, x + w, y + h))
+        scale = min(zoom, height / h)
+        if zoom == 0.5:
+            scale = sx = min(scale, width / w)
+        else:
+            sx = min(width / w, scale * 6 / 7)
+        cel = cel.resize((round(w * sx), round(h * scale)), Image.Resampling.LANCZOS)
+        left = max(0, min(width - cel.width, width // 2 - round(f["ax"] * sx)))
+        dst.paste(cel, (left, height - round(f["ay"] * scale)))
+        return dst
+
+    def group(ims, bank):
+        data, pal = indexed(ims)
+        colors[bank * 16 : bank * 16 + 16] = pal
+        return data
+
+    # Give sunset and rooftops separate palettes. Repeat the last roof row under the street.
+    def backdrop(slot):
+        source = image(art[slot])
+        crop = slot + "_crop"
+        if crop not in art:
+            return source
+        x, y, w, h = art[crop]
+        if not (0 < w <= source.width - x and 0 < h <= source.height - y):
+            raise ValueError(f"$.art.{crop}: expected [x,y,w,h] inside {slot} source")
+        return source.crop((x, y, x + w, y + h))
+
+    sky = backdrop("sky").resize((256, 104), Image.Resampling.LANCZOS)
+
+    def strip(im, a, b, bank):
+        return group([im.crop((0, a, 256, b))], bank)[0]
+
+    blobs["sky"], blobs["skymap"] = layer(
+        [(strip(sky, 0, 56, 1), 0, 1), (strip(sky, 56, 96, 2), 56, 2)]
+    )
+    skygrid = np.frombuffer(blobs["skymap"], dtype="<u2").reshape(32, 32)
+    skygrid = skygrid.copy()
+    # A fully opaque 32x12 sky can use all 384 patterns. Reclaim the
+    # otherwise unused transparent slot by moving the last tile to zero.
+    if len(blobs["sky"]) == 385 * 32 and np.all(skygrid[:12] & 1023):
+        blobs["sky"] = blobs["sky"][-32:] + blobs["sky"][32:-32]
+        skygrid[(skygrid & 1023) == 384] &= 0xfc00
+    # Cover open space behind recessed rooflines through the paving.
+    skygrid[12:23] = skygrid[11]
+    blobs["skymap"] = words(skygrid) + words(skygrid[:, ::-1] ^ 0x4000)
+    raw = np.array(backdrop("street"))
+    magenta = (raw[:, :, 0] > 200) & (raw[:, :, 1] < 65) & (raw[:, :, 2] > 200)
+    raw[magenta, 3] = 0
+    full_street = raw
+    if "street_bands" in art:
+        # Crop whole horizontal courses before quantization. Enforce source
+        # order so overlaps cannot silently multiply the working set.
+        rows = []
+        end = 0
+        for i, (a, b) in enumerate(art["street_bands"]):
+            if not end <= a < b <= len(raw):
+                raise ValueError(f"$.art.street_bands[{i}]: expected ordered [start,end) inside street crop")
+            rows.append(raw[a:b])
+            end = b
+        raw = np.concatenate(rows)
+    inset = art.get("street_inset", 0)
+    panorama = art.get("street_repeat") == "panorama"
+    span = 512 if panorama else 256
+    front = Image.new("RGBA", (span, 104))
+    front.paste(Image.fromarray(raw).resize(
+        (span, 104 - inset), Image.Resampling.LANCZOS
+    ), (0, inset))
+    back = (front.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+            if art.get("street_repeat") == "mirror" else front)
+    if panorama:
+        # The parallax sky ends at scanline 95. Hide the repeated last row
+        # behind a more distant roofline, even where the near roof dips.
+        # Use the full source height so cropped shop bands stay in front.
+        distant = Image.fromarray(full_street).resize((256, 64), Image.Resampling.LANCZOS)
+        opacity = distant.getchannel("A")
+        distant = Image.blend(
+            distant, Image.new("RGBA", distant.size, (126, 99, 119, 255)), 0.48
+        )
+        distant.putalpha(opacity)
+    ground = image(art["ground"]).resize((256, 40), Image.Resampling.LANCZOS)
+    route = pages(game)
+    facades = []
+    for i, page in enumerate(route):
+        # Mirror the repeating surface only. Doorways and other landmarks stay authored.
+        if panorama:
+            # World-locked pairs share a continuous skyline. Individual page
+            # shifts belong to the single-screen wrap and mirror modes.
+            origin = (i % 2) * 256
+            street = front.crop((origin, 0, origin + 256, 104))
+        else:
+            street = back if i % 2 else front
+        panel = Image.new("RGBA", (256, 144))
+        shift = 0 if panorama else page["shift"]
+        panel.paste(street, (-shift, 0))
+        panel.paste(street, (256 - shift, 0))
+        if page.get("setback"):
+            # A lower row of houses reveals a second, hazier block behind it.
+            # Keep the pavement and the parallax skyline at their usual height.
+            dy = page["setback"]
+            near = panel.crop((0, 0, 256, 104)).resize(
+                (256, 104 - dy), Image.Resampling.LANCZOS
+            )
+            far = street.resize((256, 96), Image.Resampling.LANCZOS)
+            panel = Image.new("RGBA", (256, 144))
+            opacity = far.getchannel("A")
+            far = Image.blend(
+                far, Image.new("RGBA", far.size, (126, 99, 119, 255)), 0.58
+            )
+            far.putalpha(opacity)
+            panel.paste(far, (0, 8))
+            panel.alpha_composite(near, (0, dy))
+        if panorama:
+            layers = Image.new("RGBA", panel.size)
+            layers.paste(distant, (0, 0))
+            layers.alpha_composite(panel)
+            panel = layers
+        panel.paste(ground, (0, 104))
+        for j, prop in enumerate(page["scenery"]):
+            key, pose = prop["atlas"], prop["frame"]
+            try:
+                entries = atlas(key)
+                f = entries[int(pose) if isinstance(entries, list) else pose]
+                x, y, w, h = [f[k] for k in ("x", "y", "w", "h")]
+                sheet = image(key)
+                if not (
+                    0 <= x < x + w <= sheet.width and 0 <= y < y + h <= sheet.height
+                ):
+                    raise ValueError("invalid atlas bounds")
+                width = prop["width"]
+                height = f.get("nativeHeight", round(width * h / w))
+                top = prop["bottom"] - 80 - height
+                if top < 0 or height < 1:
+                    raise ValueError("prop height outside street")
+                cel = sheet.crop((x, y, x + w, y + h))
+                if f.get("key") == "magenta":
+                    cel = keyed_prop(cel)
+                cel = cel.resize((width, height), Image.Resampling.LANCZOS)
+                panel.alpha_composite(cel, (prop["left"], top))
+            except (OSError, KeyError, IndexError, ValueError, TypeError) as exc:
+                raise ValueError(
+                    f"$.sections.pages[{i}].scenery[{j}]: {key}.{pose} {exc}"
+                ) from exc
+        facades.append(panel)
+
+    def band(a, b, bank):
+        pixels = group([panel.crop((0, a, 256, b)) for panel in facades], bank)
+        if bank in (3, 4) and "facade_tint" in game:
+            # Tint the stone ramp before the platforms receive their own colors.
+            tint = game["facade_tint"]
+            mix = tint["percent"]
+            target = bytes.fromhex(tint["rgb"])
+            for i in range(bank * 16 + 1, bank * 16 + 16):
+                colors[i] = sum(
+                    (
+                        (
+                            (colors[i] >> shift & 31) * (100 - mix)
+                            + (channel >> 3) * mix
+                            + 50
+                        )
+                        // 100
+                    )
+                    << shift
+                    for shift, channel in zip((0, 5, 10), target)
+                )
+        return pixels
+
+    panels = []
+    for page, roof, facade, paving in zip(
+        route, band(0, 48, 3), band(48, 104, 4), band(104, 144, 5)
+    ):
+        banks = np.full((18, 32), 4, dtype="uint8")
+        banks[:6] = 3
+        banks[13:] = 5
+        for bounds in page["platforms"]:
+            canopy(facade, colors, bounds, page.get("material", "awning"), banks[6:13])
+        panels.append((np.vstack((roof, facade, paving)), banks))
+    pack_street(blobs, panels)
+    if game.get("sections", {}).get("tile_storage") == "shared":
+        compact(blobs)
+    room = game.get("sections", {}).get("room")
+    if room:
+        compile_room(blobs, room, image, atlas, colors, game.get("animation", {}).get("height", 32))
+    if "awning_tint" in game:
+        # Only the four canopy colors. Keep the landing edge and every tile intact.
+        tint = game["awning_tint"]
+        mix = tint["percent"]
+        for i in (98, 101, 103, 108):
+            colors[i] = sum(((((colors[i] >> shift) & 31) * (100 - mix) +
+                               (v >> 3) * mix + 50) // 100) << shift
+                            for shift, v in zip((0, 5, 10), bytes.fromhex(tint["rgb"])))
+    prompts = ["RESCUE LEFT", "HOLD UP"]
+    if "scene" in game:
+        prompts = ["GO RIGHT", "START RETRY", "PAUSED"]
+        prompts.extend(rule["text"] for rule in game["scene"].get("prompts", []))
+    if "circuit" in game:
+        prompts = ["GO RIGHT", "LIGHT ALL"]
+        blobs["wiring"] = bytes(
+            m for board in game["circuit"]["boards"] for m in board["switches"]
+        )
+    if "vehicle" in game:
+        prompts += [
+            "DOWN BOARD",
+            "DOWN JOIN",
+            "P1 DRIVES",
+            "P2 DRIVES",
+            "COUNTERTURN",
+            "RELEASE R",
+            "BOOST",
+            "COOLING",
+            "L EXIT",
+        ]
+
+        # Two independent 16-cell transfers. Row zero clears a dismounted HUD.
+        def meter(name, pal, size=8):
+            rows = [0] * 16
+            for n in range(size + 1):
+                rows += [ord(c) | pal for c in name]
+                space = [0] * ((12 - size) // 2)
+                rows += space + [42 | pal] * n + [ord(".") | pal] * (size - n) + space
+            return words(rows)
+
+        blobs["hullbar"] = meter("HULL", 0x2800, 10 if any(k in game.get("patrol", {}) for k in ("convoy", "ride")) else 8)
+        blobs["heatbar"] = meter("HEAT", 0x2400)
+    if game.get("sections", {}).get("upper_rescues"):
+        prompts += ["B CLIMB", "L EXIT FIRST", "CLIMB LEFT"]
+    hoist = game.get("sections", {}).get("hoist")
+    if hoist:
+        prompts += ["B RIDE LIFT", "B JUMP RIGHT" if hoist["rescue"] > hoist["center"]
+                    else "B JUMP LEFT", "L EXIT FIRST", "LIFT LEFT", "RIDE UP", "WAIT AT LIFT"]
+        blobs["hoist"] = hoist_path(hoist)
+        blobs["boardable"] = boarding_window(blobs["hoist"], game["movement"])
+    blobs["labels"] = words(
+        [
+            0 if c == " " else ord(c) | 0x2400
+            for name in [page["name"] for page in route] + prompts
+            for c in name.ljust(12)
+        ]
+    )
+    blobs["hud"], blobs["hudmap"], blobs["clearmap"], blobs["intro"], perfect = overlay(
+        game, proceed
+    )
+    # Change only the grade and postcard rows when a player finishes.
+    blobs["resultrows"] = (
+        blobs["clearmap"][7 * 64 : 12 * 64] + perfect[7 * 64 : 12 * 64]
+    )
+
+    obj = np.zeros((256, 128), dtype="uint8")
+
+    def put(n, data):
+        x, y = n % 4 * 32, n // 4 * 32
+        obj[y : y + 32, x : x + data.shape[1]] = data
+
+    cast = game.get("animation", {}).get("cast")
+    squad = game.get("patrol", {}).get("animation")
+    first_cached = (8 if "patrol" in game else 11) if cast else 12
+    specials = game.get("patrol", {}).get("specials")
+    if squad:
+        first_cached = 1 if specials else 3
+    initial_heads = []
+    for player, key in enumerate(art.get("players", (None, None))):
+        if "animation" in game:
+            frames = runtime_frames(game, root, f"p{player + 1}")
+            if frames[0].shape[0] == 48:
+                # Slot 0 holds both 32x16 head strips. P1's idle body now
+                # streams through slot 12 along with other P1 cache misses.
+                blobs["tops" + str(player)] = b"".join(tiles(data[:16]) for data in frames)
+                initial_heads.append(frames[0][:16])
+                frames = [data[16:] for data in frames]
+                if not player:
+                    blobs["neutral"] = tiles(frames[0])
+            elif frames[0].shape[0] == 40:
+                # The bottom two rows of icon slot 29 are spare (tiles 484 and 500).
+                y = 240 + player * 8
+                obj[y : y + 8, 32:64] = frames[0][:8]
+                blobs["tops" + str(player)] = b"".join(
+                    tiles(data[:8]) for data in frames
+                )
+                frames = [data[8:] for data in frames]
+            # Keep every 512-byte pose inside a single LoROM bank. The
+            # second equipment set has its own bank, but shares the top table.
+            if "spread" in game["animation"].get("actions", {}):
+                blobs["motionext" + str(player)] = b"".join(tiles(data) for data in frames[57:])
+                frames = frames[:57]
+            blobs["motion" + str(player)] = b"".join(
+                tiles(data) for data in frames[first_cached:]
+            )
+        else:
+            poses = [frame(key, "base")] + [
+                frame(art["runs"], key + "run" + str(i)) for i in range(0, 16, 2)
+            ]
+            poses += [frame(key, k) for k in ("jump0", "jump1", "jump2", "win0")]
+            frames = group(poses, 8 + player)
+        for j, data in enumerate(frames[:13]):
+            put(player * 13 + j, data)
+        if "palettes" in game:
+            ramp = game["palettes"][f"p{player + 1}"]
+            offset = (8 + player) * 16
+            colors[offset + 1 : offset + 16] = palette([bytes.fromhex(c) for c in ramp])
+    if "neutral" in blobs:
+        put(0, np.vstack(initial_heads))
+    colors[241:256] = palette(
+        [
+            (255, 245, 204),
+            (255, 210, 152),
+            (255, 185, 120),
+            (255, 162, 112),
+            (255, 145, 90),
+            (255, 127, 80),
+            (255, 116, 77),
+            (246, 99, 70),
+            (229, 78, 61),
+            (206, 64, 53),
+            (180, 44, 39),
+            (132, 30, 38),
+            (95, 30, 40),
+            (69, 25, 35),
+            (36, 12, 28),
+        ]
+    )
+
+    def transport(height, zoom):
+        pose = art.get("passing_frame", "drive1")
+        try:
+            rise = art.get("passing_rise", 0)
+            if rise:
+                # Keep the moving silhouette inside the two 32px cells. The
+                # eight pixels above them may be occupied by a moving deck.
+                dst = Image.new("RGBA", (64, height))
+                dst.paste(frame(art["car"], pose, 64, 32 - rise, 0.5), (0, height - 32))
+                return dst
+            return frame(art["car"], pose, 64, height, zoom)
+        except (KeyError, IndexError, TypeError, OSError, ValueError) as exc:
+            raise ValueError(
+                f"$.art.passing_frame: invalid transport {pose}: {exc}"
+            ) from exc
+
+    if "scene" in game:
+        objects = Sheet(root / (art["objects"] + ".pixels.json"))
+        for name, slot in scene.describe(game)["frames"].items():
+            data = objects.frames.get(name)
+            if data is None or data.shape != (32, 32) or not data.any():
+                raise ValueError(f"$.art.objects: expected visible 32x32 frame {name}")
+            put(slot, data)
+        colors[161:176] = palette([bytes.fromhex(c) for c in objects.palette])
+    elif "circuit" in game:
+        lamp = Sheet(root / (art["lamps"] + ".pixels.json"))
+        for i, name in enumerate(("off", "on")):
+            data = lamp.frames.get(name)
+            if data is None or data.shape != (32, 32):
+                raise ValueError(f"$.art.lamps: expected 32x32 frame {name}")
+            put(26 + i, data)
+        colors[161:176] = palette([bytes.fromhex(c) for c in lamp.palette])
+        # Transparency must stay distinct from opaque SNES black.
+        native = np.array([-1, *colors[161:176]], dtype=np.int32)
+        if np.array_equal(native[lamp.frames["off"]], native[lamp.frames["on"]]):
+            raise ValueError("$.art.lamps: on and off must look different in BGR555")
+        colors[177:192] = palette([
+            [min(255, v + 52) for v in bytes.fromhex(c)] for c in lamp.palette
+        ])
+    elif cast:
+        # The descent now uses the shared pose cache. Slot 11 holds two
+        # guard head rows and two vehicle roof rows. Slot 24 holds the cheer.
+        convoy = game.get("patrol", {}).get("convoy")
+        if convoy:
+            rides = convoy["rides"]
+            def ride_image(model):
+                if model == "traction":
+                    return transport(40, 0.625)
+                return frame("pageant", model + "1", 64, 40, 0.625)
+            cars = group([ride_image(r["model"]) for r in rides], 10)
+            car = cars[0]
+        else:
+            cars = [group([transport(40, 0.625)], 10)[0]]
+            car = cars[0]
+        if "vehicle" in game and (not convoy or rides[0]["model"] == "traction"):
+            # Open cab. Replace the original roof, luggage and baked driver
+            # with a windscreen, seat backs and a continuous chrome sill.
+            car[:19] = 0
+            car[19:21, :44] = 0
+            car[14:21, 10:13] = car[15:21, 26:29] = 14
+            car[14:21, 10] = car[15:21, 26] = 6
+            for row in range(11, 21):
+                x = 39 + (row - 11) // 2
+                car[row, x : x + 2] = (3, 14)
+            car[21, 9:44] = 4
+            car[22, 9:44] = 14
+        if convoy:
+            blobs["rides"] = b"".join(tiles(c[8:, x:x + 32]) for c in cars for x in (0, 32))
+        poses = ["base", "aim0"]
+        if "patrol" in game:
+            poses.extend(("eat0", "nap0", "alert", "eat1", "nap1"))
+        soldiers = [frame(art["guard"], k, 32, 40, 0.65) for k in poses]
+        if squad:
+            soldiers.extend(frame(squad["idle"], f"gags{i}", 32, 40, 0.65) for i in range(4, 8))
+            soldiers.extend(frame(squad["march"], f"march{i}", 32, 40, 0.68) for i in (0, 4, 8, 12))
+        if specials:
+            soldiers.extend(frame(specials["officer"], i, 32, 40, 0.65) for i in (0, 1))
+            soldiers.append(frame(specials["thrower"], 0, 32, 40, 0.65))
+            soldiers.extend(frame(specials["items"], i, 8, 8, 0.5) for i in (2, 0))
+        guards = group(soldiers, 14)
+        if specials:
+            # Slots 1, 2 and 14 hold bodies. The fourth strip of slot 15
+            # holds the two 8x8 item cels at tile numbers 252 and 253.
+            extra = guards[-5:]
+            if any(not cel.any() for cel in extra):
+                raise ValueError("$.patrol.specials: empty cel in native palette")
+            for slot, cel in zip((1, 2, 14), extra):
+                put(slot, cel[8:])
+            icons = np.hstack((extra[3], extra[4], np.zeros((8, 16), dtype=np.uint8)))
+            put(15, np.vstack([cel[:8] for cel in extra[:3]] + [icons]))
+        if squad:
+            # Two rows of four poses. Reserve one slot per set for head strips.
+            for slot, offset in ((3, 7), (16, 11)):
+                cells = guards[offset:offset + 4]
+                put(slot, np.vstack([g[:8] for g in cells]))
+                for index, g in enumerate(cells):
+                    put(slot + index + 1, g[8:])
+        if "patrol" in game:
+            # Cache the last stride and jumps. Slot 8 starts at tile 128.
+            # The open cab also leaves two unused rows at the end of slot 11.
+            put(8, np.vstack([g[:8] for g in guards[2:6]]))
+            for slot, g in zip((10, 22, 23, 9, 21), guards[2:]):
+                put(slot, g[8:])
+            put(11, np.vstack((guards[0][:8], guards[1][:8], guards[6][:8], car[:8, 32:])))
+        else:
+            put(11, np.vstack((guards[0][:8], guards[1][:8], car[:8, :32], car[:8, 32:])))
+        if hoist:
+            hoist_tiles(obj)
+        put(26, car[8:])
+        for j, g in enumerate(guards[:2]):
+            put(30 + j, g[8:])
+        try:
+            kneel, cheer = group(
+                [
+                    frame(art["civilian"], i, 32, 32, 0.65)
+                    for i in (0, cast["cheer_frame"])
+                ],
+                11,
+            )
+        except (KeyError, IndexError, ValueError) as exc:
+            raise ValueError(
+                "$.animation.cast.cheer_frame: invalid civilian pose"
+            ) from exc
+        if np.array_equal(kneel, cheer):
+            raise ValueError(
+                "$.animation.cast.cheer_frame: expected a different civilian pose"
+            )
+        if couriers:
+            # Cell zero restores the street. Keep the same OBJ palette
+            # throughout the encounter, including both walking directions.
+            ramp = [bytes((v >> s & 31) * 255 // 31 for s in (0, 5, 10)).hex()
+                    for v in colors[177:192]]
+            poses = [kneel]
+            for name in ["salute0"] + [f"civilian{i}" for i in range(0, 16, 2)]:
+                cel = frame(squad["march"], name, 32, 32, 0.61)
+                poses.append(map_pose(cel, ramp))
+            blobs["runner"] = b"".join(tiles(v) for v in poses)
+        put(28, kneel)
+        put(24, cheer)
+    else:
+        put(26, group([transport(32, 0.5)], 10)[0])
+        for j, data in enumerate(group([frame(art["civilian"], 0)], 11)):
+            put(28 + j, data)
+        for j, data in enumerate(
+            group([frame(art["guard"], k) for k in ("base", "aim0")], 14)
+        ):
+            put(30 + j, data)
+    # Unused slot 29 also holds the 8x8 icon set.
+    colors[208:213] = [0, 0x1042, 0x4A52, 0x2D69, 0x2D69]
+    colors[192:197] = [0, 0x1842, 0x7FFF, 0x137F, 0x10BF]
+    road = game.get("patrol", {})
+    convoy = road.get("convoy")
+    if "barriers" in road or convoy:
+        # Precompose the occlusion in the existing guard palette. Two 64x32
+        # bases share one 32x32 cell containing the two 32x16 top sections.
+        # This saves four sprite strips on every line through the bags.
+        ramp = [bytes(((v >> s & 31) * 255 // 31 for s in (0, 5, 10))).hex()
+                for v in colors[225:240]]
+        bags = map_pose(frame(road.get("barriers", {"atlas": "props"})["atlas"], 7, 64, 32, 0.625), ramp)
+        bases, tops = [], []
+        for pose in ("aim0", "aim1"):
+            guard = map_pose(frame(art["guard"], pose, 32, 40, 0.65), ramp)
+            base = bags.copy()
+            base[:24, 32:] = np.where(bags[:24, 32:], bags[:24, 32:], guard[16:])
+            bases.append(tiles(base))
+            tops.append(tiles(guard[:16]))
+        if bases[0] == bases[1] and tops[0] == tops[1]:
+            raise ValueError("$.patrol.barriers: expected distinct poses")
+        blobs["wall"] = b"".join(bases + tops)
+        if any(p["idle"] == "argue" for p in road["posts"]):
+            # Keep the guard palette stable. Left and right halves share
+            # a 64-pixel row in each body bank. Head strips are separate.
+            poses = [map_pose(frame(squad["idle"], f"gags{i}", 32, 40, 0.65), ramp)
+                     for i in range(4)]
+            if any(not p.any() for p in poses) or len({p.tobytes() for p in poses}) != 4:
+                raise ValueError("$.patrol.animation.idle: need four distinct argument poses")
+            blobs["debate"] = (tiles(np.hstack(poses[:2])[8:]) + tiles(np.hstack(poses[2:])[8:])
+                               + b"".join(tiles(p[:8]) for p in poses))
+    if "sidecar" in road or "spread" in road or convoy:
+        images = []
+        if "sidecar" in road or convoy:
+            images.extend(frame(road.get("sidecar", {"atlas":"sidecar"})["atlas"], key, 64, 40, 0.625)
+                          for key in ("base", "drive1", "fire", "wreck"))
+        if convoy:
+            images.extend(frame(convoy["atlas"], key, 64, 40, 0.5)
+                          for key in ("base", "drive1", "base", "wreck"))
+        if "spread" in road:
+            images.append(frame(road["spread"]["items"], 0, 8, 8, 0.5))
+        # Palette 5 retains the first four HUD colors. Store the new
+        # entries at 5..15 and preserve transparency at index zero.
+        cells, pal = indexed(images, 11)
+        colors[213:224] = pal[1:12]
+        for cell in cells:
+            if not cell.any():
+                raise ValueError("$.patrol: empty sidecar or reward cel")
+            cell[cell > 0] += 4
+        if "spread" in road:
+            obj[120:128, 112:120] = cells.pop()
+        if "sidecar" in road or convoy:
+            if traffic_layer == "bg2":
+                cells = traffic_art(images[:len(cells)], colors, blobs)
+            if len({cell.tobytes() for cell in cells[:4]}) != 4:
+                raise ValueError("$.patrol.sidecar: expected four distinct frames")
+            # Each pose has four 256-byte body rows and two 128-byte
+            # head strips. The street restores the smoke cels from ct_actors.
+            blobs["bike"] = b"".join(tiles(cell[8:]) + tiles(cell[:8]) for cell in cells)
+    for i, rows in enumerate(
+        (
+            [
+                "11111111",
+                "12222221",
+                "13222231",
+                "12322321",
+                "12233221",
+                "12222221",
+                "11111111",
+            ],
+            [
+                "00111100",
+                "01333310",
+                "13333331",
+                "13333331",
+                "13333331",
+                "13333331",
+                "01333310",
+                "00111100",
+            ],
+            [
+                "00011000",
+                "00133100",
+                "01133110",
+                "13333331",
+                "13333331",
+                "01133110",
+                "00133100",
+                "00011000",
+            ],
+            [
+                "00111000",
+                "00133100",
+                "00133310",
+                "00133331",
+                "00133310",
+                "00133100",
+                "00111000",
+            ],
+        )
+    ):
+        for y, row in enumerate(rows):
+            obj[224 + y, 32 + i * 8 : 40 + i * 8] = list(map(int, row))
+    for i, rows in enumerate(
+        (
+            [
+                "01100110",
+                "14411441",
+                "14444441",
+                "14444441",
+                "01444410",
+                "00144100",
+                "00011000",
+            ],
+            ["00000000", "00000000", "01111110", "13333331", "01111110"],
+            [
+                "00111100",
+                "01422410",
+                "14233241",
+                "12333321",
+                "14233241",
+                "01422410",
+                "00111100",
+            ],
+            [
+                "00011000",
+                "00133100",
+                "10133101",
+                "01333310",
+                "13333331",
+                "00133100",
+                "01011010",
+            ],
+        )
+    ):
+        for y, row in enumerate(rows):
+            obj[232 + y, 32 + i * 8 : 40 + i * 8] = list(map(int, row))
+    if "spread" in road:
+        # At unit spacing the last five copies overlap. Flatten in reverse
+        # sprite order so lower OAM indices retain priority. Tile 255 is
+        # adjacent to the reward, outside the sidecar and barrier swaps.
+        icon = obj[232:240, 40:48]
+        if icon[:2].any() or icon[6:].any():
+            raise ValueError("$.patrol.spread: packed row exceeds one tile")
+        combined = obj[120:128, 120:128]
+        for y in reversed(range(5)):
+            np.copyto(combined[y:y + 4], icon[2:6], where=icon[2:6] != 0)
+    if "circuit" in game:
+        # A gold pad on a dark plinth marks the foot position.
+        for y, row in enumerate(("11111111", "13333331", "01111110", "00111100",
+                                 "00011000", "00000000", "00000000", "00000000")):
+            obj[232 + y, 32:40] = list(map(int, row))
+        # A dim line or bright lozenge under a lamp indicates each linked pad.
+        for i, rows in enumerate((
+            ["00000000", "00000000", "00000000", "00111100",
+             "00111100", "00000000", "00000000", "00000000"],
+            ["00000000", "00011000", "00133100", "01322310",
+             "01322310", "00133100", "00011000", "00000000"],
+        )):
+            for y, row in enumerate(rows):
+                obj[224 + y, 32 + i * 8 : 40 + i * 8] = list(map(int, row))
+    if "finale" in game:
+        f = game["finale"]
+        ims = []
+        for i, name in enumerate(f["poses"]):
+            try:
+                im = frame(f["atlas"], name, 96, 64, 0.5)
+                if im.getchannel("A").getextrema()[1] < 110:
+                    raise ValueError("empty pose")
+                ims.append(im)
+            except (OSError, KeyError, TypeError, ValueError, IndexError) as exc:
+                raise ValueError(
+                    f"$.finale.poses[{i}]: invalid {f['atlas']}.{name}"
+                ) from exc
+        component = f.get("component")
+        if component:
+            # Same upper-left 32px cell, with or without the attachment.
+            # Keep the exposed band between 32 and 52 pixels above the base.
+            try:
+                plate = frame(component["atlas"], component["frame"], 32, 20)
+            except (OSError, KeyError, TypeError, ValueError, IndexError) as exc:
+                raise ValueError("$.finale.component: invalid attachment frame") from exc
+            if plate.getchannel("A").getextrema()[1] < 110:
+                raise ValueError("$.finale.component: empty attachment")
+            ims.append(plate)
+        poses, pal = indexed(ims)
+        attached = []
+        if component:
+            part_pixels = poses.pop()
+            for pose in poses[:3]:
+                cell = pose[:32, :32].copy()
+                np.copyto(cell[12:], part_pixels, where=part_pixels != 0)
+                if np.array_equal(cell, pose[:32, :32]):
+                    raise ValueError("$.finale.component: attachment is indistinguishable")
+                attached.append(cell)
+        # Restore the exact street cells before the results permit a restart.
+        slots = (24, 26, 27, 28, 30, 31)
+        original = [
+            obj[n // 4 * 32 : n // 4 * 32 + 32, n % 4 * 32 : n % 4 * 32 + 32]
+            for n in slots
+        ]
+        cells = [
+            p[y : y + 32, x : x + 32]
+            for p in poses
+            for y in (0, 32)
+            for x in (0, 32, 64)
+        ]
+        blobs["machine"] = b"".join(tiles(cell) for cell in cells + original + attached)
+        blobs["machinepal"] = words(pal)
+        # Two HUD rows replace the street prompts and vehicle gauges.
+        lines = [
+            f["name"],
+            ("STAY LOW" if convoy["finale"] == "dirigible" else "GET READY") if convoy else "JUMP BRUSH",
+            "STAY LOW" if convoy and convoy["finale"] == "dirigible" else "JUMP NOW",
+            "STALL X2",
+            "REVERSE",
+            "WATCH DROP",
+            "ALL CLEAR",
+            "START RETRY",
+        ]
+        if component:
+            lines.extend(["UP Y ARMOR", "ARMOR HIT", "STUN X2"])
+        if f.get("attack") == "surge":
+            lines[4] = "PUMP RESET"
+        if f.get("attack") == "charge":
+            lines.extend(["HOLD DOWN", "JUMP LOW", "2ND CHARGE", "BRAKE X2", "MARKED DROP", "JUMP BRUSH"])
+            if convoy["finale"] == "engine":
+                lines[16] = "JUMP TRAIN"
+        elif "attack" in f:
+            lines.extend(["DUCK BURST", "JUMP JETS", "VENT X2", "RISING TIDE", "DROP TROOPER", "CLIMBING"])
+        blobs["warnings"] = words(
+            [
+                0 if c == " " else ord(c) | 0x2400
+                for line in lines
+                for c in line.ljust(12)
+            ]
+        )
+        blobs["life"] = words(
+            [
+                v
+                for n in range(f["hp"] + 1)
+                for v in [
+                    42 | 0x2400 if i * f["hp"] < n * 14 else ord(".") | 0x2000
+                    for i in range(14)
+                ]
+                + [0, 0]
+            ]
+        )
+    blobs["actors"] = tiles(obj)
+    blobs["colors"] = words(colors)
+    blobs["tone"] = chime()
+    if "score" in game:
+        blobs.update(music_bank(game["score"]))
+    bounds = sorted(VRAM.values()) + [0x8000]
+    for label, start in VRAM.items():
+        end = bounds[bounds.index(start) + 1]
+        if len(blobs[label]) > 2 * (end - start):
+            raise ValueError(f"VRAM overflow in {label}")
+    return blobs

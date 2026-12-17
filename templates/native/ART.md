@@ -1,0 +1,1 @@
+Volt Vault uses the existing original CETRAS Circuit robot, buttons, grid, deck, font and chime. The deck has been cropped to an edge and two courses of brick. No new visuals were drawn. From the CETRAS checkout, python3 -B tools/pack_vault.py packs the indexed Circuit sheets for this starter. Once copied, a new project builds directly from its own .bin files offline.

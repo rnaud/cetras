@@ -1,0 +1,59 @@
+{
+  "native": {
+    "layout": {
+      "vram": [
+        {
+          "owner": "deck",
+          "word": 0,
+          "align": 4096,
+          "assets": [
+            "deck"
+          ]
+        },
+        {
+          "owner": "sky",
+          "word": 4096,
+          "align": 4096,
+          "assets": [
+            "sky"
+          ]
+        },
+        {
+          "owner": "messages",
+          "word": 6144,
+          "align": 1024,
+          "bytes": 12288
+        },
+        {
+          "owner": "rooms",
+          "word": 12288,
+          "align": 1024,
+          "bytes": 6144
+        },
+        {
+          "owner": "scenery",
+          "align": 1024,
+          "assets": [
+            "skymap"
+          ]
+        },
+        {
+          "owner": "font",
+          "word": 20480,
+          "align": 4096,
+          "assets": [
+            "hud"
+          ]
+        },
+        {
+          "owner": "actors",
+          "word": 24576,
+          "align": 8192,
+          "assets": [
+            "actors"
+          ]
+        }
+      ]
+    }
+  }
+}

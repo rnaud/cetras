@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "colliders": [
+    {
+      "id": "key",
+      "layer": "team",
+      "half_width": 7,
+      "half_height": 7
+    }
+  ],
+  "behaviors": [
+    {
+      "id": "key",
+      "phases": [
+        {
+          "ticks": 24,
+          "dx": 0,
+          "dy": 0,
+          "frame": "on",
+          "effect": "take"
+        }
+      ]
+    },
+    {
+      "id": "sentry",
+      "phases": [
+        {
+          "ticks": 24,
+          "dx": -1,
+          "dy": 0,
+          "frame": "off",
+          "effect": "hurt"
+        },
+        {
+          "ticks": 24,
+          "dx": 1,
+          "dy": 0,
+          "frame": "off",
+          "effect": "hurt"
+        }
+      ]
+    }
+  ]
+}

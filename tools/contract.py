@@ -1,0 +1,892 @@
+"""Small, closed JSON contracts shared by the CLI, its validators and agents."""
+
+import hashlib
+import json
+import re
+
+import circuit
+import scene
+
+
+def obj(**fields):
+    return dict(
+        type="object",
+        properties=fields,
+        required=list(fields),
+        additionalProperties=False,
+    )
+
+
+def number(lo, hi):
+    return dict(type="integer", minimum=lo, maximum=hi)
+
+
+def array(item, lo, hi):
+    return dict(type="array", items=item, minItems=lo, maxItems=hi)
+
+
+def string(pattern):
+    return dict(type="string", pattern=pattern)
+
+
+ART = string("^[a-z][a-z0-9_]{0,47}$")
+SCHEMA = obj(
+    format={"const": 1},
+    title=string("^[A-Z][A-Z0-9 .-]{0,20}$"),
+    district=string("^[A-Z0-9][A-Z0-9 .-]{0,17}$"),
+    distance=number(256, 8192),
+    movement=obj(
+        speed=number(1, 4),
+        jump=number(30, 90),
+        gravity=number(2, 6),
+        grace=number(0, 12),
+        buffer=number(1, 12),
+    ),
+    rescue=array(number(12, 8180), 1, 8),
+    guards=array(number(96, 8180), 0, 16),
+    postcard=number(12, 8180),
+    art=obj(
+        sky=ART,
+        street=ART,
+        ground=ART,
+        players=array(ART, 2, 2),
+        runs=ART,
+        car=ART,
+        civilian=ART,
+        guard=ART,
+    ),
+    melody=array(number(0, 96), 1, 128),
+)
+SCHEMA["properties"]["art"]["properties"].update(
+    sky_crop=array(number(0, 8192), 4, 4),
+    street_crop=array(number(0, 8192), 4, 4),
+    street_bands=array(array(number(0, 8192), 2, 2), 1, 8),
+    street_inset=number(0, 16),
+    passing_rise=number(0, 24),
+    street_repeat={"enum": ["wrap", "mirror", "panorama"]},
+    briefs=obj(**{k: string(r"[^\r\n]{1,512}") for k in ("sky", "street", "ground")}),
+    passing_frame=string("^[a-z0-9_]{1,48}$"),
+)
+RAMP = array(string("^[0-9a-fA-F]{6}$"), 15, 15)
+SCHEMA["properties"]["palettes"] = obj(p1=RAMP, p2=RAMP)
+CLIPS = {"idle": 3, "run": 8, "jump": 3, "land": 1, "win": 2}
+POSE = obj(atlas=ART, frame=string("^[a-z0-9_]{1,48}$"))
+POSE["properties"]["pin"] = string("^[a-f0-9]{64}$")
+ACTOR = obj(
+    source_palette=RAMP, **{name: array(POSE, n, n) for name, n in CLIPS.items()}
+)
+ACTOR["properties"]["details"] = obj(asset=ART, sha256=string("^[a-f0-9]{64}$"))
+ACTOR["properties"]["expression_ticks"] = number(1, 120)
+DETAILS = obj(
+    version={"const": 1},
+    height={"enum": [32, 40]},
+    parts=array(obj(name=ART, rows=array(string("^[.0-9a-f]{1,32}$"), 1, 40)), 1, 128),
+    placements=array(
+        obj(
+            atlas=ART,
+            frame=POSE["properties"]["frame"],
+            x=number(0, 31),
+            y=number(0, 39),
+            layers=array(obj(part=ART, dx=number(-31, 31), dy=number(-39, 39)), 1, 16),
+        ),
+        1,
+        128,
+    ),
+)
+SCHEMA["properties"]["facade_tint"] = obj(rgb=RAMP["items"], percent=number(0, 80))
+SCHEMA["properties"]["awning_tint"] = obj(rgb=RAMP["items"], percent=number(0, 80))
+SCHEMA["properties"]["animation"] = obj(
+    version={"const": 1},
+    idle_ticks=number(4, 120),
+    land_ticks=number(1, 12),
+    win_ticks=number(4, 90),
+    p1=ACTOR,
+    p2=ACTOR,
+)
+SCHEMA["properties"]["animation"]["properties"]["height"] = {
+    "type": "integer",
+    "enum": [32, 40, 48],
+}
+# The seat remains ID 17. These optional clips are appended at IDs 18..30.
+ACTION_CLIPS = {"shoot": 3, "fire": 8, "up": 2}
+ACTION_SET = obj(**{name: array(POSE, n, n) for name, n in ACTION_CLIPS.items()})
+ACTION_SET["properties"]["head_rows"] = number(0, 16)
+SCHEMA["properties"]["animation"]["properties"]["actions"] = obj(
+    version={"const": 1}, p1=ACTION_SET, p2=ACTION_SET
+)
+SCHEMA["properties"]["animation"]["properties"]["actions"]["properties"]["reach"] = number(1, 6)
+HEAVY_CLIPS = {
+    "heavy_idle": 1, "heavy_run": 8, "heavy_shoot": 3, "heavy_fire": 8,
+    "heavy_up": 2, "heavy_jump": 3, "heavy_land": 1,
+}
+HEAVY_POSE = dict(POSE, properties=dict(POSE["properties"], crop_below_anchor=number(1, 1)))
+HEAVY_SET = obj(**{name: array(HEAVY_POSE, n, n) for name, n in HEAVY_CLIPS.items()})
+SCHEMA["properties"]["animation"]["properties"]["actions"]["properties"]["heavy"] = obj(
+    p1=HEAVY_SET, p2=HEAVY_SET
+)
+SPREAD_CLIPS = {name.replace("heavy_", "spread_"): count for name, count in HEAVY_CLIPS.items()}
+SPREAD_SET = obj(**{name: array(HEAVY_POSE, n, n) for name, n in SPREAD_CLIPS.items()})
+SCHEMA["properties"]["animation"]["properties"]["actions"]["properties"]["spread"] = obj(
+    p1=SPREAD_SET, p2=SPREAD_SET
+)
+LOW_SET = obj(low=array(POSE, 2, 2))
+LOW_SET["properties"].update(low_heavy=array(POSE, 2, 2), low_spread=array(POSE, 2, 2))
+SCHEMA["properties"]["animation"]["properties"]["actions"]["properties"]["low"] = obj(
+    p1=LOW_SET, p2=LOW_SET
+)
+SCHEMA["properties"]["vehicle"] = obj(
+    version={"const": 1},
+    start=number(32, 8160),
+    speed16=number(32, 64),
+    boost16=number(33, 80),
+    accel16=number(1, 8),
+    brake16=number(1, 12),
+    jump=number(32, 72),
+)
+SCHEMA["properties"]["animation"]["properties"]["cast"] = obj(
+    version={"const": 1}, cheer_frame=number(0, 255), cheer_ticks=number(18, 90)
+)
+POST = obj(x=number(96, 8180), source=number(0, 65535),
+           idle={"enum": ["watch", "eat", "nap", "smoke", "argue"]})
+POST["properties"].update(
+    partner={"enum": [-1, 1]},
+    descent=obj(camera=number(0, 7936), delay=number(0, 255), drift=number(0, 8)),
+    role={"enum": ["soldier", "officer", "thrower"]},
+    perch=number(128, 182),
+    entry=obj(camera=number(0, 7936), delay=number(0, 255), start=number(96, 8180)),
+)
+POST["properties"]["entry"]["properties"]["direction"] = {"enum": ["right"]}
+SCHEMA["properties"]["patrol"] = obj(version={"const": 1}, posts=array(POST, 1, 32))
+SCHEMA["properties"]["patrol"]["properties"].update(
+    animation=obj(idle=ART, march=ART), lead_x=number(48, 128),
+    specials=obj(officer=ART, thrower=ART, items=ART, heavy_at=number(12, 8180)),
+    lookahead=obj(start=number(0, 8180), end=number(0, 8180), lead_x=number(48, 127)),
+    ride=obj(source=number(1, 65535), at=number(0, 7936)),
+    sidecar=obj(source=number(1, 65535), at=number(0, 7936), x=number(0, 8180),
+                camera=number(256, 7936), atlas=ART),
+    barriers=obj(atlas=ART, posts=array(obj(source=number(1, 65535), at=number(0, 7936),
+                                          x=number(512, 8180)), 1, 8)),
+    spread=obj(source=number(1, 65535), at=number(0, 7936), x=number(12, 8180), items=ART),
+)
+SCHEMA["properties"]["patrol"]["properties"]["sidecar"]["properties"]["followups"] = array(
+    obj(source=number(1, 65535), at=number(0, 7936), x=number(0, 8180),
+        camera=number(256, 7936)), 1, 7
+)
+SCHEMA["properties"]["patrol"]["properties"]["convoy"] = obj(
+    version={"const": 1}, atlas=ART,
+    outpost=obj(x=number(256, 7900), top=number(128, 174)),
+    rides=array(obj(source=number(1, 65535), x=number(32, 8160), at=number(0, 7936),
+                    model={"enum": ["traction", "tram", "moto", "wing", "launch", "blind"]}), 1, 2),
+    finale={"enum": ["mill", "draisine", "tank", "dirigible", "engine", "pump", "walker"]},
+    rewards=array({"enum": ["heavy", "shotgun", "bombs", "rocket", "medal"]}, 1, 8),
+    trucks=array(
+        obj(source=number(1, 65535), at=number(0, 7936), troops={"const": 3}), 0, 3
+    )
+)
+SCHEMA["properties"]["finale"] = obj(
+    version={"const": 1},
+    kind={"enum": ["sweeper"]},
+    name=string("^[A-Z][A-Z0-9 .-]{0,11}$"),
+    atlas=ART,
+    poses=array(string("^[a-z0-9_]{1,48}$"), 4, 4),
+    hp=number(16, 360),
+    bell=number(42, 100),
+    rush=number(24, 36),
+    stall=number(30, 90),
+    reverse=number(72, 110),
+)
+SCHEMA["properties"]["finale"]["properties"]["component"] = obj(
+    atlas=ART, frame=string("^[a-z0-9_]{1,48}$"), hp=number(1, 32), stun=number(12, 180)
+)
+COUNTERS = ("shell", "high", "low", "double", "double_drop")
+SCHEMA["properties"]["finale"]["properties"].update(
+    attack={"enum": ["dive", "surge", "charge"]},
+    pattern=array(obj(bell=number(36, 100), stall=number(30, 90),
+                      reverse=number(72, 120), counter={"enum": list(COUNTERS)}), 3, 3),
+)
+# A bar is one group of straight eighths in 3/4 or 4/4.
+CUES = ("street", "room", "drive", "boss", "clear")
+BAR = obj(
+    reed=array(number(-1, 88), 6, 8),
+    bass=array(number(-1, 88), 6, 8),
+    brush=array(number(0, 3), 6, 8),
+)
+CUE = obj(
+    beats={"enum": [3, 4]},
+    ticks=number(10, 24),
+    bars=array(BAR, 1, 32),
+    order=array(number(0, 31), 1, 64),
+)
+SCHEMA["properties"]["score"] = obj(
+    version={"const": 1},
+    levels=array(number(1, 64), 3, 3),
+    **dict.fromkeys(CUES, CUE),
+)
+LEDGE = array(number(0, 255), 3, 3)
+SCHEMA["properties"]["awning"] = LEDGE
+PAGE = obj(
+    name=string("^[A-Z][A-Z0-9 .-]{0,11}$"),
+    shift=number(0, 255),
+    platforms=array(LEDGE, 0, 2),
+    material={"enum": ["awning", "timber"]},
+    scenery=array(
+        obj(
+            atlas=ART,
+            frame=string("^[a-z0-9_]{1,48}$"),
+            left=number(0, 255),
+            bottom=number(81, 191),
+            width=number(1, 256),
+        ),
+        0,
+        12,
+    ),
+    exit={"enum": ["open", "rescue"]},
+)
+PAGE["properties"]["setback"] = number(0, 48)
+SCHEMA["properties"]["sections"] = obj(version={"const": 1}, pages=array(PAGE, 1, 32))
+SCHEMA["properties"]["sections"]["properties"]["upper_rescues"] = array(
+    number(12, 8180), 0, 8
+)
+SCHEMA["properties"]["sections"]["properties"]["hoist"] = obj(
+    version={"const": 1},
+    center=number(24, 8168), rescue=number(12, 8180),
+    high=number(128, 168), low=number(144, 180), dwell=number(16, 120),
+)
+SCHEMA["properties"]["sections"]["properties"]["sky_travel"] = number(0, 2048)
+SCHEMA["properties"]["sections"]["properties"]["room"] = obj(
+    name=string("^[A-Z][A-Z0-9 .-]{0,17}$"),
+    background=ART,
+    ledge=LEDGE,
+    hold=number(1, 60),
+    exit=obj(atlas=ART, frame=string("^[a-z0-9_]{1,48}$")),
+    card=obj(atlas=ART, frame=string("^[a-z0-9_]{1,48}$")),
+)
+# A separate closed contract keeps street-only fields out of new puzzle projects.
+common = SCHEMA["properties"]
+CIRCUIT = obj(
+    **{k: common[k] for k in (
+        "format", "title", "district", "distance", "movement", "melody",
+        "animation", "palettes",
+    )},
+    art=obj(sky=ART, street=ART, ground=ART, lamps=ART),
+    sections=obj(version={"const": 1}, pages=array(PAGE, 1, 32)),
+    circuit=obj(
+        version={"const": 1},
+        boards=array(obj(initial=number(0, 14), raised=number(0, 15),
+                         switches=array(number(1, 15), 4, 4)), 1, 32),
+    ),
+)
+CIRCUIT["properties"]["art"]["properties"]["briefs"] = common["art"]["properties"]["briefs"]
+CIRCUIT["properties"]["score"] = common["score"]
+CIRCUIT["properties"]["facade_tint"] = common["facade_tint"]
+for layout in (SCHEMA, CIRCUIT):
+    layout["properties"]["sections"]["properties"]["tile_storage"] = {"enum": ["shared", "pages"]}
+NATIVE = obj(format={"const": 1}, title=common["title"],
+             native=obj(version={"const": 1}, banks={"enum": [8, 16, 32, 64, 128]},
+                        audio={"enum": ["required", "silent"]}))
+# All addresses use hardware units. Byte counts describe transfer lengths.
+def memory_region(address, last):
+    region = obj(owner=ART)
+    region["properties"].update({
+        address: number(0, last), "align": number(1, last + 1),
+        "bytes": number(2, (last + 1) * 2), "assets": array(ART, 1, 128),
+        "skip_bytes": number(0, 32767), "take_bytes": number(2, 32768),
+    })
+    return region
+
+
+OAM_RANGE = obj(owner=ART, slots=number(1, 128))
+OAM_RANGE["properties"]["slot"] = number(0, 127)
+CHANNEL = obj(owner=ART, mode={"enum": ["dma", "hdma"]})
+CHANNEL["properties"]["channel"] = number(0, 7)
+UPLOAD = obj(owner=ART, bytes=number(2, 65536))
+UPLOAD["properties"].update(offset_bytes=number(0, 65534), asset=ART)
+LAYOUT = obj(version={"const": 1}, vram=array(memory_region("word", 32767), 1, 128))
+LAYOUT["properties"].update(
+    cgram=array(memory_region("color", 255), 1, 128),
+    oam=array(OAM_RANGE, 1, 128), channels=array(CHANNEL, 1, 8),
+    vblank=obj(limit_bytes=number(1, 65536), oam_bytes=number(0, 544),
+               uploads=array(UPLOAD, 0, 128)))
+NATIVE["properties"]["native"]["properties"]["layout"] = LAYOUT
+
+PHASE = obj(ticks=number(1, 600), dx=number(-4, 4), dy=number(-4, 4),
+            frame=string("^[a-z0-9_]{1,48}$"), effect={"enum": list(scene.EFFECTS)})
+COLLIDER = obj(layer={"enum": ["team", "p1", "p2"]},
+               half_width=number(1, 16), half_height=number(1, 16))
+PROGRAM = array(PHASE, 1, 8)
+COMPONENTS = obj(version={"const": 1},
+                 colliders=array(obj(id=ART, **COLLIDER["properties"]), 0, 64),
+                 behaviors=array(obj(id=ART, phases=PROGRAM), 0, 64))
+BEHAVIOR_REF = obj(ref=ART)
+BEHAVIOR_REF["properties"]["mirror"] = {"enum": ["x", "y", "xy"]}
+ENTITY = obj(id=ART, x=number(16, 8176), y=number(48, 180),
+             collider={"oneOf": [COLLIDER, ART]},
+             phases={"oneOf": [PROGRAM, BEHAVIOR_REF]})
+ENTITY["properties"]["after"] = {"oneOf": [ART, array(ART, 1, scene.CAPACITY - 1)]}
+SCENE = obj(
+    **{k: CIRCUIT["properties"][k] for k in CIRCUIT["required"] if k not in ("art", "circuit")},
+    art=obj(sky=ART, street=ART, ground=ART, objects=ART),
+    scene=obj(version={"const": 1}, camera_lead=number(48, 200), hearts=number(1, 3),
+              instruction=string("^[A-Z0-9][A-Z0-9 .-]{0,27}$"),
+              objective=obj(collect=number(1, 6), finish={"enum": ["instant", "exit"]}),
+              entities=array(ENTITY, 1, scene.CAPACITY)),
+)
+SCENE["properties"]["scene"]["properties"]["components"] = COMPONENTS
+SCENE["properties"]["scene"]["properties"]["prompts"] = array(
+    obj(after=array(ART, 0, scene.CAPACITY), text=string("^[A-Z][A-Z0-9 .-]{0,11}$")), 1, 16)
+SCENE["properties"]["score"] = common["score"]
+FIELDS = "x1 y1 x2 y2 camera rescued card clear ticks players paused audio grounded pose title hearts defeated section blocked room door_hold transition card_player bonus grade street_x1 street_x2 street_camera frame1 frame2 sprite_dma cheering".split()
+FIELDS += "draw1 draw2 vehicle_x vehicle_y driver passenger speed16 reverse hull heat hot drift crossed boost".split()
+FIELDS += "rescue_mask upper_hint horizon".split()
+FIELDS += "boss boss_hp boss_x boss_tick boss_flash boss_hazard boss_target boss_hits boss_last boss_dma".split()
+FIELDS += "score_cue score_step score_phase score_mask score_events sfx_pitch audio_faults".split()
+FIELDS += "lights presses solved pad1 pad2 resets".split()
+FIELDS += "hoist_phase hoist_y riders hoist_oam boardable".split()
+FIELDS += "district_no loading completed album rescued_total".split()
+FIELDS += "patrol_count patrol_a patrol_b state_a state_b hostile".split()
+FIELDS += "patrol_c state_c patrol_x_a patrol_x_b patrol_x_c hostile_x hostile_y".split()
+FIELDS += "patrol_d patrol_e state_d state_e patrol_x_d patrol_x_e".split()
+FIELDS += "officer_hp orders bursts burst_live arc_phase arc_x arc_y thrown pickup ammo1 ammo2 heavy_fired".split()
+FIELDS += "bike_phase bike_x bike_hp bike_warn bike_fired bike_shots bike_face bike_pose bike_dma bike_cache".split()
+FIELDS += "gift spread1 spread2 spread_fired pellets".split()
+FIELDS += "wall_x wall_hp wall_warn wall_fired wall_live wall_dma wall_ready wall_pose low1 low2".split()
+FIELDS += "route_request route_choice practice difficulty encounter_kind truck_index post_age blast_count remaining1 remaining2 saved_clear ending_page".split()
+FIELDS += "part_hp part_stun part_hits part_player part_bonus".split()
+FIELDS += "attack_phase attack_clock attack_wind volley_x volley_next volley_count surge_ticks water_depth trooper_y trooper_hits arena_hits boss_height".split()
+FIELDS += "front_no front_kind front_wave front_goal front_time front_lives front_hits front_kills front_carry front_target front_partner front_remaining front_done front_faults front_shots front_owner".split()
+BUTTONS = dict(
+    zip(
+        "b y select start up down left right a x l r".split(),
+        [1 << n for n in range(15, 3, -1)],
+    )
+)
+MAX_FRAMES = 43200
+PAD = array(
+    obj(frame=number(0, MAX_FRAMES - 1), buttons=array({"enum": list(BUTTONS)}, 0, 12)),
+    0,
+    1500,
+)
+SCENE_FIELDS = FIELDS[:66] + "events live taken last_actor last_player lost".split()
+for slot in range(1, scene.CAPACITY + 1):
+    SCENE_FIELDS.extend(f"entity{slot}_{key}" for key in ("x", "y", "phase"))
+USER_FIELDS = ["ticks", "clear", "paused", "section"] + [f"reg{i}" for i in range(12)]
+EXPECT = obj(**{field: number(0, 65535) for field in FIELDS + SCENE_FIELDS + USER_FIELDS})
+for player in (1, 2):
+    EXPECT["properties"][f"obj_tile{player}"] = number(0, 511)
+    EXPECT["properties"][f"obj_flip{player}"] = number(0, 1)
+    EXPECT["properties"][f"obj_size{player}"] = {"enum": [8, 32]}
+    EXPECT["properties"][f"obj_top{player}"] = number(0, 255)
+    EXPECT["properties"][f"obj_y{player}"] = number(0, 255)
+    EXPECT["properties"][f"obj_palette{player}"] = number(0, 7)
+for suffix in ("a", "b", "c", "d", "e"):
+    EXPECT["properties"]["patrol_flip_" + suffix] = number(0, 1)
+    EXPECT["properties"]["patrol_tile_" + suffix] = number(0, 511)
+    EXPECT["properties"]["patrol_y_" + suffix] = number(0, 255)
+EXPECT["properties"]["bike_tile"] = number(0, 511)
+EXPECT["properties"]["bike_y"] = number(0, 255)
+EXPECT["properties"]["deck_y"] = number(0, 255)
+EXPECT["properties"]["civilian_y"] = number(0, 255)
+EXPECT["properties"]["civilian_tile"] = number(0, 511)
+EXPECT["properties"]["hud_prompt"] = string("^[ -~]{0,12}$")
+EXPECT["required"] = []
+REPLAY = obj(
+    frames=number(1, MAX_FRAMES),
+    p1=PAD,
+    p2=PAD,
+    checks=array(obj(frame=number(0, MAX_FRAMES - 1), state=EXPECT), 0, 640),
+)
+REPLAY["properties"]["pcm"] = array(
+    obj(
+        first=number(0, MAX_FRAMES - 1),
+        last=number(0, MAX_FRAMES - 1),
+        min_rms=number(0, 32768),
+        max_rms=number(0, 32768),
+    ),
+    1,
+    64,
+)
+
+REPLAY["properties"]["pcm"]["items"]["properties"]["tone"] = obj(
+    midi=number(36, 88), min_rms=number(1, 32768)
+)
+
+
+class SchemaError(ValueError):
+    def __init__(self, path, message, spec, field=None):
+        super().__init__(f"{path}: {message}")
+        rules = {k: v for k, v in spec.items() if k not in ("properties", "items", "oneOf")}
+        if "oneOf" in spec:
+            rules["types"] = [s["type"] for s in spec["oneOf"]]
+        self.issue = dict(code="schema.invalid", path=path, rules=rules)
+        if field is not None:
+            self.issue.update(field=field, fields=list(spec["properties"]),
+                              code="schema.missing" if field in spec["properties"] else "schema.unknown")
+
+
+def validate(value, spec, path="$"):
+    def require(ok, message, field=None):
+        if not ok:
+            raise SchemaError(path, message, spec, field)
+
+    if "oneOf" in spec:
+        # The scene unions use distinct JSON types. Keep the exact nested error.
+        kind = {dict: "object", list: "array", str: "string"}.get(type(value))
+        choices = {s["type"]: s for s in spec["oneOf"]}
+        require(kind in choices, "expected " + " or ".join(choices))
+        validate(value, choices[kind], path)
+    elif "const" in spec:
+        require(type(value) is int and value == spec["const"], "expected format 1")
+    elif "enum" in spec:
+        require(
+            any(type(v) is type(value) and v == value for v in spec["enum"]),
+            f"choose from {spec['enum']}",
+        )
+    elif spec["type"] == "object":
+        require(type(value) is dict, "expected object")
+        for k in spec["required"]:
+            require(k in value, f"missing {k}", k)
+        for k, v in value.items():
+            require(k in spec["properties"], f"unknown field {k}", k)
+            validate(v, spec["properties"][k], path + "." + k)
+    elif spec["type"] == "integer":
+        require(
+            type(value) is int and spec["minimum"] <= value <= spec["maximum"],
+            f"expected integer in [{spec['minimum']}, {spec['maximum']}]",
+        )
+    elif spec["type"] == "array":
+        require(
+            type(value) is list and spec["minItems"] <= len(value) <= spec["maxItems"],
+            f"expected {spec['minItems']} to {spec['maxItems']} items",
+        )
+        for i, item in enumerate(value):
+            validate(item, spec["items"], f"{path}[{i}]")
+    else:
+        require(
+            type(value) is str and re.fullmatch(spec["pattern"], value),
+            f"expected {spec['pattern']}",
+        )
+
+
+def pages(g):
+    if "sections" in g:
+        return g["sections"]["pages"]
+    if "awning" not in g:
+        raise ValueError("$.sections: provide sections or a legacy awning")
+    return [
+        dict(name="", shift=0, platforms=[g["awning"]], scenery=[], exit="open")
+    ] * ((g["distance"] + 255) // 256)
+
+
+def rescue_heights(g):
+    """A raised objective must have room for both feet on its own page."""
+    heights = [191] * len(g["rescue"])
+    for i, x in enumerate(g.get("sections", {}).get("upper_rescues", [])):
+        path = f"$.sections.upper_rescues[{i}]"
+        if x not in g["rescue"] or heights[g["rescue"].index(x)] != 191:
+            raise ValueError(f"{path}: expected a distinct rescue position")
+        local = x % 256
+        for left, right, y in pages(g)[x // 256]["platforms"]:
+            if left + 12 <= local <= right - 12:
+                heights[g["rescue"].index(x)] = y
+                break
+        else:
+            raise ValueError(
+                f"{path}: keep the civilian at least 12px inside a platform"
+            )
+    return heights
+
+
+def check_score(score):
+    for name in CUES:
+        cue = score[name]
+        path = "$.score." + name
+        for j, index in enumerate(cue["order"]):
+            if index >= len(cue["bars"]):
+                raise ValueError(f"{path}.order[{j}]: missing bar {index}")
+        for i, bar in enumerate(cue["bars"]):
+            for voice, notes in bar.items():
+                where = f"{path}.bars[{i}].{voice}"
+                if len(notes) != 2 * cue["beats"]:
+                    raise ValueError(f"{where}: expected {2 * cue['beats']} eighths")
+                if voice != "brush":
+                    for n, pitch in enumerate(notes):
+                        if 0 < pitch < 36:
+                            raise ValueError(f"{where}[{n}]: use -1, 0 or MIDI 36..88")
+        # A tie must have an onset in the actual play order. Check
+        # across bar boundaries, including duplicated and skipped bars.
+        for voice in ("reed", "bass"):
+            previous = 0
+            for j, index in enumerate(cue["order"]):
+                for n, pitch in enumerate(cue["bars"][index][voice]):
+                    if pitch == -1:
+                        if not previous:
+                            raise ValueError(
+                                f"{path}.bars[{index}].{voice}[{n}]: tie after silence at order[{j}]"
+                            )
+                    else:
+                        previous = pitch
+        if not any(
+            v > 0
+            for index in cue["order"]
+            for row in cue["bars"][index].values()
+            for v in row
+        ):
+            raise ValueError(f"{path}.order: no sounding events")
+
+
+def check_game(g):
+    if isinstance(g, dict) and "native" in g:
+        validate(g, NATIVE)
+        if g["title"].strip() != g["title"]:
+            raise ValueError("$.title: remove trailing spaces")
+        return
+    custom = isinstance(g, dict) and "scene" in g
+    puzzle = custom or (isinstance(g, dict) and "circuit" in g)
+    validate(g, SCENE if custom else CIRCUIT if puzzle else SCHEMA)
+    if puzzle:
+        if g["animation"].get("height") != 40 or "cast" in g["animation"]:
+            raise ValueError("$.animation: scenes and circuits require 40px cells without cast")
+        (scene if custom else circuit).describe(g)
+    if "score" in g:
+        check_score(g["score"])
+    if "passing_rise" in g["art"] and "passing_frame" not in g["art"]:
+        raise ValueError("$.art.passing_rise: select a passing_frame")
+    if "vehicle" in g:
+        if "passing_frame" in g["art"]:
+            raise ValueError("$.art.passing_frame: remove vehicle for passing scenery")
+        v = g["vehicle"]
+        if "cast" not in g.get("animation", {}) or g["animation"].get("height") not in (40, 48):
+            raise ValueError("$.vehicle: requires animation.cast and 40- or 48-pixel heroes")
+        if v["start"] > g["distance"] - 32:
+            raise ValueError("$.vehicle.start: car extends beyond street")
+        if v["boost16"] <= v["speed16"]:
+            raise ValueError("$.vehicle.boost16: expected more than speed16")
+    if "animation" in g and "palettes" not in g:
+        raise ValueError("$.palettes: animation requires locked player palettes")
+    if "animation" in g:
+        if g["animation"].get("height") == 48 and "cast" not in g["animation"]:
+            raise ValueError("$.animation.height: 48-pixel heroes require animation.cast")
+        if "actions" in g["animation"] and "patrol" not in g:
+            raise ValueError("$.animation.actions: requires a patrol street")
+        if "heavy" in g["animation"].get("actions", {}) and "specials" not in g["patrol"]:
+            raise ValueError("$.animation.actions.heavy: requires a patrol reward")
+        for p in ("p1", "p2"):
+            if (
+                g["animation"][p].get("expression_ticks", 1)
+                > g["animation"]["idle_ticks"]
+            ):
+                raise ValueError(
+                    f"$.animation.{p}.expression_ticks: exceeds idle_ticks"
+                )
+    if g["title"].strip() != g["title"]:
+        raise ValueError("$.title: remove trailing spaces")
+    if not puzzle and (
+        g["rescue"] != sorted(set(g["rescue"])) or g["rescue"][-1] > g["distance"] - 12
+    ):
+        raise ValueError("$.rescue: sort distinct positions within the route")
+    if "patrol" in g:
+        if g["guards"] or "vehicle" not in g or "hoist" in g.get("sections", {}):
+            raise ValueError("$.patrol: use empty guards, open cab and no lift")
+        posts = g["patrol"]["posts"]
+        convoy = g["patrol"].get("convoy")
+        specials = g["patrol"].get("specials")
+        if specials and ("animation" not in g["patrol"] or specials["heavy_at"] not in g["rescue"]):
+            raise ValueError("$.patrol.specials: select an existing rescue and animation atlases")
+        bike = g["patrol"].get("sidecar")
+        gift = g["patrol"].get("spread")
+        actions = g["animation"].get("actions", {})
+        if bike:
+            if not specials or bike["camera"] + 326 >= g["distance"] - 256:
+                raise ValueError("$.patrol.sidecar: requires specials and space before the finale")
+            previous = bike
+            for item in bike.get("followups", []):
+                if (item["at"] <= previous["at"] or item["camera"] < previous["camera"] + 512
+                        or item["camera"] + 326 >= g["distance"] - 256):
+                    raise ValueError("$.patrol.sidecar.followups: leave two screens between ordered arrivals before finale")
+                previous = item
+            if any(p["idle"] == "smoke" and p["x"] > bike["camera"] - 144 for p in posts):
+                raise ValueError("$.patrol.sidecar: smoke poses share the sidecar cache")
+        if gift and (not specials or gift["x"] not in g["rescue"] or gift["x"] == specials["heavy_at"]):
+            raise ValueError("$.patrol.spread: select a separate rescue after enabling specials")
+        if convoy:
+            from convoy import traffic
+            if not specials or "low" not in actions or "spread" not in actions:
+                raise ValueError("$.patrol.convoy: requires specials and full actions")
+            rides = convoy["rides"]
+            if (rides[0]["x"] != g["vehicle"]["start"] or rides[-1]["x"] > g["distance"] - 332
+                    or any(a["x"] + 320 > b["x"] for a, b in zip(rides, rides[1:]))):
+                raise ValueError("$.patrol.convoy.rides: check first position, separation and parking")
+            if len(convoy["rewards"]) != len(g["rescue"]) or convoy["outpost"]["x"] >= g["distance"] - 288:
+                raise ValueError("$.patrol.convoy: expected one reward per rescue and an outpost before the finale")
+            cues = [v["camera"] for v in traffic(g["patrol"])]
+            if len(cues) > 4 or any(b - a < 256 for a, b in zip(cues, cues[1:])):
+                raise ValueError("$.patrol.convoy: allow a screen between up to four vehicles")
+            if any(v["at"] + 580 >= g["distance"] - 256 for v in convoy["trucks"]):
+                raise ValueError("$.patrol.convoy: leave space for truck entrance")
+        if "spread" in actions and ((not gift and not convoy) or "heavy" not in actions):
+            raise ValueError("$.animation.actions.spread: requires heavy poses and a spread rescue")
+        if "low" in actions:
+            expected = {"low"} | {"low_" + k for k in ("heavy", "spread") if k in actions}
+            if any(set(actions["low"][p]) != expected for p in ("p1", "p2")):
+                raise ValueError("$.animation.actions.low: match the equipped action sets")
+        walls = g["patrol"].get("barriers", {}).get("posts", [])
+        focus = g["patrol"].get("lookahead")
+        if focus:
+            ramp = (g["patrol"].get("lead_x", 72) - focus["lead_x"]) * 4
+            if ramp <= 0 or not ramp <= focus["start"] < focus["end"] <= g["distance"] - ramp:
+                raise ValueError("$.patrol.lookahead: reduce lead_x and leave room for both ramps")
+        ride = g["patrol"].get("ride")
+        if ride and ride["at"] > g["vehicle"]["start"] - 288:
+            raise ValueError("$.patrol.ride.at: spawn the car beyond the right edge")
+        if walls:
+            if not specials or "low" not in actions:
+                raise ValueError("$.patrol.barriers: requires specials and low poses")
+            coords = [w["x"] for w in walls]
+            if coords[-1] > g["distance"] - 288 or any(b - a < 320 for a, b in zip(coords, coords[1:])):
+                raise ValueError("$.patrol.barriers: separate positions by 320 pixels before finale")
+            # A barrier borrows the meal, officer and thrower slots. The
+            # argument briefly borrows the first two after the first clear.
+            partners = [p["x"] for p in posts if p["idle"] == "argue"]
+            end = max(partners) + 96 if partners else coords[0]
+            if not convoy and partners and len(coords) > 1 and end >= coords[1] - 416:
+                raise ValueError("$.patrol.barriers: leave room to restore shared argument art")
+            for p in posts:
+                if convoy or p["idle"] == "argue" or (p["idle"] != "eat" and
+                        p.get("role") not in ("officer", "thrower")):
+                    continue
+                x = p["x"]
+                if any(w - (464 if not i else 392) < x < w + 320
+                       for i, w in enumerate(coords)) or (partners and coords[0] < x < end + 352):
+                    raise ValueError("$.patrol.barriers: shared meal, officer or thrower art too close")
+        capacity = 5 if specials else 3
+        ids = [p["source"] for p in posts if p["source"]]
+        ids.extend(item["source"] for item in (bike, gift, ride) if item)
+        if bike:
+            ids.extend(item["source"] for item in bike.get("followups", []))
+        ids.extend(item["source"] for item in walls)
+        if convoy:
+            ids.extend(item["source"] for item in convoy["trucks"])
+        if len(ids) != len(set(ids)):
+            raise ValueError("$.patrol: repeated source event")
+        xs = [p["x"] for p in posts]
+        if xs != sorted(set(xs)) or xs[-1] > g["distance"] - (288 if "finale" in g else 12):
+            raise ValueError("$.patrol: sort distinct positions within the street")
+        # Sweep the complete travel envelopes, including 16 px of each edge.
+        # The maximum overlap occurs where an interval starts.
+        ends = [p.get("entry", {}).get("start", p["x"]) for p in posts]
+        for i, post in enumerate(posts):
+            path = f"$.patrol.posts[{i}]"
+            x = post["x"]
+            if post["idle"] == "argue":
+                # The two facing actors use opposite halves of a four-frame loop.
+                direction = post.get("partner", 0)
+                j = i + direction
+                if (not direction or not 0 <= j < len(posts) or posts[j]["idle"] != "argue" or
+                        posts[j].get("partner") != -direction or abs(xs[j] - x) >= 120):
+                    raise ValueError(f"{path}.partner: need two nearby actors facing each other")
+                if "perch" in post or post.get("role") == "officer":
+                    raise ValueError(f"{path}.role: argument needs a ground soldier or thrower")
+                if not convoy and (not walls or x < walls[0]["x"] + 320):
+                    raise ValueError(f"{path}: argument poses reuse the first barrier after it clears")
+            elif "partner" in post:
+                raise ValueError(f"{path}.partner: only for an argument")
+            elif post.get("role", "soldier") != "soldier":
+                if not specials or post["idle"] != "watch" or ("perch" in post and post["role"] != "thrower"):
+                    raise ValueError(f"{path}.role: requires patrol specials and a watch, officers on ground")
+            if "entry" in post or post["idle"] == "smoke":
+                if "animation" not in g["patrol"]:
+                    raise ValueError(f"{path}: requires patrol animation atlases")
+            if "descent" in post and (not convoy or any(k in post for k in ("entry", "perch", "partner"))):
+                raise ValueError(f"{path}.descent: requires a free landing in a convoy district")
+            if "entry" in post:
+                cue = post["entry"]["camera"]
+                if post["idle"] != "watch" or "perch" in post:
+                    raise ValueError(f"{path}: entrances require a ground watch")
+                if post["entry"].get("direction") == "right":
+                    if not x - 255 <= ends[i] < x or not ends[i] - 384 <= cue <= ends[i]:
+                        raise ValueError(f"{path}.entry: invalid approach from the left")
+                elif not x < ends[i] <= min(x + 255, g["distance"] - 12) or not x - 271 <= cue <= x:
+                    raise ValueError(f"{path}.entry: approach from the right when the target is in view")
+            if "perch" in post:
+                ledges = pages(g)[x // 256]["platforms"] if x // 256 < len(pages(g)) else []
+                if not any(a <= x % 256 <= b and top == post["perch"] for a, b, top in ledges):
+                    raise ValueError(f"{path}.perch: expected an authored platform under the actor")
+        spans = [(min(x, end), max(x, end)) for x, end in zip(xs, ends)]
+        for i, (start, _) in enumerate(spans):
+            if sum(a <= start <= b + 286 for a, b in spans) > capacity:
+                path = f"$.patrol.posts[{i}]"
+                raise ValueError(f"{path}: travel overlaps a full {capacity}-slot viewport")
+    for name, spacing in [("guards", 288), ("rescue", 144)]:
+        points = g.get(name, [])
+        if any(b - a < spacing for a, b in zip(points, points[1:])) or any(
+            x > g["distance"] - 12 for x in points
+        ):
+            raise ValueError(
+                f"$.{name}: positions must be on the route, sorted and at least {spacing}px apart for the sprite budget"
+            )
+    if not puzzle and not 12 <= g["postcard"] <= g["distance"] - 12:
+        raise ValueError("$.postcard: outside route")
+    route = pages(g)
+    if "sections" in g:
+        if "awning" in g:
+            raise ValueError(
+                "$.awning: use section platforms or the legacy awning, never both"
+            )
+        if len(route) * 256 != g["distance"]:
+            raise ValueError("$.sections.pages: provide one page per 256 pixels")
+        if not puzzle and route[-1]["exit"] != "rescue":
+            raise ValueError(
+                f"$.sections.pages[{len(route) - 1}].exit: final exit requires rescue"
+            )
+    m = g["movement"]
+    apex = sum(range(m["jump"] - m["gravity"], 0, -m["gravity"]))
+    found = False
+    elevated = []
+    reachable = []
+    for i, page in enumerate(route):
+        prefix = f"$.sections.pages[{i}]"
+        if g["art"].get("street_repeat") == "mirror" and page["shift"]:
+            raise ValueError(f"{prefix}.shift: mirrored pages require zero shift at every seam")
+        if puzzle and page["exit"] != "open":
+            raise ValueError(f"{prefix}.exit: non-street pages require open")
+        previous = -1
+        for j, (left, right, y) in enumerate(page["platforms"]):
+            path = f"{prefix}.platforms[{j}]" if "sections" in g else "$.awning"
+            if not previous < left <= right or not 128 <= y <= 182:
+                raise ValueError(
+                    f"{path}: expected sorted non-overlapping [left,right,top], top 128..182"
+                )
+            target = (i * 256 + left, i * 256 + right, y, path)
+            if apex < (191 - y) * 20:
+                if puzzle:
+                    raise ValueError(f"{path}[2]: ledge must be reachable from floor")
+                elevated.append(target)
+            else:
+                reachable.append(target)
+            previous = right
+            if not puzzle and left <= g["postcard"] - 256 * i <= right:
+                found = True
+        for j, prop in enumerate(page["scenery"]):
+            if prop["left"] + prop["width"] > 256:
+                raise ValueError(f"{prefix}.scenery[{j}].width: prop crosses page edge")
+
+    room = g.get("sections", {}).get("room")
+    if room:
+        left, right, top = room["ledge"]
+        if not (52 <= left <= right - 24 and right <= 208 and 128 <= top <= 175):
+            raise ValueError(
+                "$.sections.room.ledge: keep the ledge between the exits, at least 24px wide, top 128..175"
+            )
+        if apex < (191 - top) * 20:
+            raise ValueError("$.sections.room.ledge[2]: jump cannot reach the postcard")
+
+    # Landing is only possible on the descending half of a jump.
+    def jump_link(a, b):
+        gap = max(0, b[0] - a[1], a[0] - b[1])
+        y = a[2] * 20
+        v = -m["jump"]
+        steps = 0
+        while y <= 191 * 20:
+            v += m["gravity"]
+            steps += 1
+            if v >= 0 and y <= b[2] * 20 <= y + v:
+                return gap <= steps * m["speed"]
+            y += v
+        return False
+
+    hoist = g.get("sections", {}).get("hoist")
+    if hoist:
+        path = "$.sections.hoist"
+        x, goal = hoist["center"], hoist["rescue"]
+        high, low = hoist["high"], hoist["low"]
+        if "cast" not in g.get("animation", {}) or g["animation"].get("height") not in (40, 48):
+            raise ValueError(f"{path}: requires animation.cast and 40px or 48px cells")
+        if not 24 <= x % 256 <= 219 or x + 24 > g["distance"]:
+            raise ValueError(f"{path}.center: keep the deck within one page before the gate")
+        if low - high < 8 or apex < (191 - low) * 20:
+            raise ValueError(f"{path}.low: need 8px of travel and a jump from the street")
+        if any(a <= x + 23 and b >= x - 24 for a, b, _, _ in reachable + elevated):
+            raise ValueError(f"{path}.center: deck overlaps a fixed platform")
+        if goal not in g["sections"].get("upper_rescues", []) or goal // 256 != x // 256:
+            raise ValueError(f"{path}.rescue: select an upper rescue on the same page")
+        if route[x // 256]["exit"] != "rescue":
+            raise ValueError(f"{path}.rescue: add a rescue exit on the lift page")
+        landing = next((b for b in elevated if b[0] <= goal <= b[1]), None)
+        deck = (x - 24, x + 23, high, path)
+        if not landing or not jump_link(deck, landing):
+            raise ValueError(f"{path}.rescue: require a high ledge reachable from the lift")
+        reachable.append(deck)
+    while elevated:
+        next_step = next(
+            (b for b in elevated if any(jump_link(a, b) for a in reachable)), None
+        )
+        if not next_step:
+            raise ValueError(f"{elevated[0][3]}[2]: jump cannot reach this platform")
+        elevated.remove(next_step)
+        reachable.append(next_step)
+    if not puzzle:
+        if not found:
+            raise ValueError("$.postcard: place over a platform")
+        rescue_heights(g)
+    if "finale" in g:
+        if "component" in g["finale"] and "convoy" not in g.get("patrol", {}):
+            raise ValueError("$.finale.component: requires the convoy profile")
+        attack = g["finale"].get("attack")
+        if attack and ("component" not in g["finale"] or "low" not in g.get("animation", {}).get("actions", {})):
+            raise ValueError("$.finale.attack: equip a component and a low pose")
+        if (attack == "charge") != ("pattern" in g["finale"]):
+            raise ValueError("$.finale.pattern: supply three phases only for a charge attack")
+        if attack == "charge":
+            if g["patrol"]["convoy"]["finale"] not in ("mill", "engine"):
+                raise ValueError("$.finale.attack: charge requires mill or engine")
+            for i, row in enumerate(g["finale"]["pattern"]):
+                if row["counter"] == "high" and row["reverse"] < 104:
+                    raise ValueError(f"$.finale.pattern[{i}].reverse: allow 104 ticks for both high shots")
+                if row["counter"] == "low" and row["reverse"] < 80:
+                    raise ValueError(f"$.finale.pattern[{i}].reverse: allow 80 ticks for a low shot")
+        elif attack and g["patrol"]["convoy"]["finale"] != {"dive": "dirigible", "surge": "pump"}[attack]:
+            raise ValueError("$.finale.attack: dive requires dirigible and surge requires pump")
+        if "cast" not in g.get("animation", {}) or g["animation"].get("height") not in (40, 48):
+            raise ValueError("$.finale: requires animation.cast and 40- or 48-pixel heroes")
+        if "vehicle" in g and g["vehicle"]["start"] > g["distance"] - 332:
+            raise ValueError("$.vehicle.start: parked beyond the pre-finale stop")
+        if len(route) < 2 or route[-1]["platforms"]:
+            raise ValueError("$.finale: reserve a flat final page after the approach")
+        if max(g["rescue"] + g["guards"] + [g["postcard"]]) >= g["distance"] - 288:
+            raise ValueError(
+                "$.finale: keep objectives and posts at least 32px before the arena"
+            )
+        if not any(
+            page["exit"] == "rescue" and g["rescue"][-1] < (i + 1) * 256
+            for i, page in enumerate(route[:-1])
+        ):
+            raise ValueError(
+                "$.finale: require a rescue exit after the last civilian before locking the arena"
+            )
+        if len(set(g["finale"]["poses"])) < (3 if "convoy" in g.get("patrol", {}) else 4):
+            raise ValueError("$.finale.poses: supply distinct animation frames")
+        if apex < 20 * 20:
+            raise ValueError("$.finale: jump must clear the brush")
+    count = len(g["melody"])
+    if count & (count - 1) or any(n and n < 36 for n in g["melody"]):
+        raise ValueError(
+            "$.melody: use a power of two notes, MIDI 36..96 or 0 for rest"
+        )
+
+
+def merge(base, patch):
+    if not isinstance(patch, dict):
+        return patch
+    out = dict(base) if isinstance(base, dict) else {}
+    for k, v in patch.items():
+        if v is None:
+            out.pop(k, None)
+        else:
+            out[k] = merge(out.get(k), v)
+    return out
+
+
+def digest(value):
+    return hashlib.sha256(
+        json.dumps(value, sort_keys=True, separators=(",", ":")).encode()
+    ).hexdigest()

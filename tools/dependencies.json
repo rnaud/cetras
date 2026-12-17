@@ -1,0 +1,105 @@
+{
+  "version": 1,
+  "targets": {
+    "darwin_arm64": {
+      "opensnes": {
+        "url": "https://github.com/k0b3n4irb/opensnes/releases/download/v0.56.0/opensnes_v0.56.0_darwin_arm64.zip",
+        "sha256": "5ba4c9874d31f35962fb90485249fe22133fb6b5a44a52b7ff75ae825ca5c855"
+      },
+      "luna": {
+        "url": "https://github.com/k0b3n4irb/luna/releases/download/v1.44.0/luna_v1.44.0_darwin_arm64.zip",
+        "sha256": "97242c2ed72bd7b219429307d294f1bd1b672bdca372335d959d2d01ff868f24"
+      },
+      "pvsneslib": {
+        "url": "https://github.com/alekmaul/pvsneslib/releases/download/4.8.0/pvsneslib_480_64b_darwin_release.zip",
+        "sha256": "9677aa5b31a9ac5c166ca91faab1acad553bca0f4a779b322082f8eb7564b87c"
+      },
+      "numpy-cp310": {
+        "url": "https://files.pythonhosted.org/packages/05/33/26178c7d437a87082d11019292dce6d3fe6f0e9026b7b2309cbf3e489b1d/numpy-2.0.2-cp310-cp310-macosx_11_0_arm64.whl",
+        "sha256": "f15975dfec0cf2239224d80e32c3170b1d168335eaedee69da84fbe9f1f9cd04"
+      },
+      "numpy-cp311": {
+        "url": "https://files.pythonhosted.org/packages/4a/d9/32de45561811a4b87fbdee23b5797394e3d1504b4a7cf40c10199848893e/numpy-2.0.2-cp311-cp311-macosx_11_0_arm64.whl",
+        "sha256": "11a76c372d1d37437857280aa142086476136a8c0f373b2e648ab2c8f18fb195"
+      },
+      "numpy-cp312": {
+        "url": "https://files.pythonhosted.org/packages/46/92/1b8b8dee833f53cef3e0a3f69b2374467789e0bb7399689582314df02651/numpy-2.0.2-cp312-cp312-macosx_11_0_arm64.whl",
+        "sha256": "8df823f570d9adf0978347d1f926b2a867d5608f434a7cff7f7908c6570dcf5e"
+      },
+      "numpy-cp39": {
+        "url": "https://files.pythonhosted.org/packages/39/bc/fd298f308dcd232b56a4031fd6ddf11c43f9917fbc937e53762f7b5a3bb1/numpy-2.0.2-cp39-cp39-macosx_11_0_arm64.whl",
+        "sha256": "423e89b23490805d2a5a96fe40ec507407b8ee786d66f7328be214f9679df6dd"
+      },
+      "Pillow-cp310": {
+        "url": "https://files.pythonhosted.org/packages/7c/c8/67c12ab069ef586a25a4a79ced553586748fad100c77c0ce59bb4983ac98/pillow-11.3.0-cp310-cp310-macosx_11_0_arm64.whl",
+        "sha256": "65dc69160114cdd0ca0f35cb434633c75e8e7fad4cf855177a05bf38678f73ad"
+      },
+      "Pillow-cp311": {
+        "url": "https://files.pythonhosted.org/packages/cb/39/ee475903197ce709322a17a866892efb560f57900d9af2e55f86db51b0a5/pillow-11.3.0-cp311-cp311-macosx_11_0_arm64.whl",
+        "sha256": "9c412fddd1b77a75aa904615ebaa6001f169b26fd467b4be93aded278266b288"
+      },
+      "Pillow-cp312": {
+        "url": "https://files.pythonhosted.org/packages/2c/32/7e2ac19b5713657384cec55f89065fb306b06af008cfd87e572035b27119/pillow-11.3.0-cp312-cp312-macosx_11_0_arm64.whl",
+        "sha256": "921bd305b10e82b4d1f5e802b6850677f965d8394203d182f078873851dada69"
+      },
+      "Pillow-cp39": {
+        "url": "https://files.pythonhosted.org/packages/b5/a9/5749930caf674695867eb56a581e78eb5f524b7583ff10b01b6e5048acb3/pillow-11.3.0-cp39-cp39-macosx_11_0_arm64.whl",
+        "sha256": "7aee118e30a4cf54fdd873bd3a29de51e29105ab11f9aad8c32123f58c8f8081"
+      },
+      "imageio-ffmpeg-py3": {
+        "url": "https://files.pythonhosted.org/packages/40/5c/f3d8a657d362cc93b81aab8feda487317da5b5d31c0e1fdfd5e986e55d17/imageio_ffmpeg-0.6.0-py3-none-macosx_11_0_arm64.whl",
+        "sha256": "b1ae3173414b5fc5f538a726c4e48ea97edc0d2cdc11f103afee655c463fa742"
+      }
+    },
+    "linux_x86_64": {
+      "opensnes": {
+        "url": "https://github.com/k0b3n4irb/opensnes/releases/download/v0.56.0/opensnes_v0.56.0_linux_x86_64.zip",
+        "sha256": "c92a1195ac70b0c86e20a89ea925e538dde9eef4e2c1ee5aa55f1457fb4f5388"
+      },
+      "luna": {
+        "url": "https://github.com/k0b3n4irb/luna/releases/download/v1.44.0/luna_v1.44.0_linux_x86_64.zip",
+        "sha256": "11a084bcbc1f191eb0362cd0d9da8d215c27ff0861303966839957129f32f1fb"
+      },
+      "pvsneslib": {
+        "url": "https://github.com/alekmaul/pvsneslib/releases/download/4.8.0/pvsneslib_480_64b_linux_release.zip",
+        "sha256": "2ff760177c05fb1cf9f7eb33f5d430ffbac5bccaa90996d70f322f08405cee49"
+      },
+      "numpy-cp310": {
+        "url": "https://files.pythonhosted.org/packages/fa/66/f7177ab331876200ac7563a580140643d1179c8b4b6a6b0fc9838de2a9b8/numpy-2.0.2-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+        "sha256": "496f71341824ed9f3d2fd36cf3ac57ae2e0165c143b55c3a035ee219413f3318"
+      },
+      "numpy-cp311": {
+        "url": "https://files.pythonhosted.org/packages/ba/a8/c17acf65a931ce551fee11b72e8de63bf7e8a6f0e21add4c937c83563538/numpy-2.0.2-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+        "sha256": "13e689d772146140a252c3a28501da66dfecd77490b498b168b501835041f951"
+      },
+      "numpy-cp312": {
+        "url": "https://files.pythonhosted.org/packages/39/68/e9f1126d757653496dbc096cb429014347a36b228f5a991dae2c6b6cfd40/numpy-2.0.2-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+        "sha256": "0123ffdaa88fa4ab64835dcbde75dcdf89c453c922f18dced6e27c90d1d0ec5a"
+      },
+      "numpy-cp39": {
+        "url": "https://files.pythonhosted.org/packages/b9/14/78635daab4b07c0930c919d451b8bf8c164774e6a3413aed04a6d95758ce/numpy-2.0.2-cp39-cp39-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+        "sha256": "f26b258c385842546006213344c50655ff1555a9338e2e5e02a0756dc3e803dd"
+      },
+      "Pillow-cp310": {
+        "url": "https://files.pythonhosted.org/packages/ca/0b/c412a9e27e1e6a829e6ab6c2dca52dd563efbedf4c9c6aa453d9a9b77359/pillow-11.3.0-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+        "sha256": "cc3e831b563b3114baac7ec2ee86819eb03caa1a2cef0b481a5675b59c4fe23b"
+      },
+      "Pillow-cp311": {
+        "url": "https://files.pythonhosted.org/packages/13/92/dcdd147ab02daf405387f0218dcf792dc6dd5b14d2573d40b4caeef01059/pillow-11.3.0-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+        "sha256": "91da1d88226663594e3f6b4b8c3c8d85bd504117d043740a8e0ec449087cc494"
+      },
+      "Pillow-cp312": {
+        "url": "https://files.pythonhosted.org/packages/8d/33/e9200d2bd7ba00dc3ddb78df1198a6e80d7669cce6c2bdbeb2530a74ec58/pillow-11.3.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+        "sha256": "67172f2944ebba3d4a7b54f2e95c786a3a50c21b88456329314caaa28cda70f6"
+      },
+      "Pillow-cp39": {
+        "url": "https://files.pythonhosted.org/packages/5e/c6/1a230ec0067243cbd60bc2dad5dc3ab46a8a41e21c15f5c9b52b26873069/pillow-11.3.0-cp39-cp39-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+        "sha256": "6359a3bc43f57d5b375d1ad54a0074318a0844d11b76abccf478c37c986d3cfc"
+      },
+      "imageio-ffmpeg-py3": {
+        "url": "https://files.pythonhosted.org/packages/a0/2d/43c8522a2038e9d0e7dbdf3a61195ecc31ca576fb1527a528c877e87d973/imageio_ffmpeg-0.6.0-py3-none-manylinux2014_x86_64.whl",
+        "sha256": "c7e46fcec401dd990405049d2e2f475e2b397779df2519b544b8aab515195282"
+      }
+    }
+  }
+}

@@ -1,0 +1,153 @@
+{
+  "frames": 117,
+  "p1": [
+    {
+      "frame": 40,
+      "buttons": [
+        "start",
+        "right"
+      ]
+    },
+    {
+      "frame": 70,
+      "buttons": [
+        "right",
+        "b"
+      ]
+    },
+    {
+      "frame": 90,
+      "buttons": [
+        "right",
+        "y"
+      ]
+    },
+    {
+      "frame": 91,
+      "buttons": [
+        "right"
+      ]
+    },
+    {
+      "frame": 100,
+      "buttons": [
+        "y",
+        "right"
+      ]
+    },
+    {
+      "frame": 101,
+      "buttons": [
+        "right"
+      ]
+    }
+  ],
+  "p2": [],
+  "checks": [
+    {
+      "frame": 68,
+      "state": {
+        "ticks": 28,
+        "section": 0,
+        "clear": 0,
+        "paused": 0,
+        "reg0": 80,
+        "reg1": 192,
+        "reg2": 0,
+        "reg3": 1,
+        "reg4": 0,
+        "reg5": 1,
+        "reg6": 0,
+        "reg7": 0,
+        "reg8": 0,
+        "reg9": 0,
+        "reg10": 3,
+        "reg11": 0
+      }
+    },
+    {
+      "frame": 71,
+      "state": {
+        "ticks": 31,
+        "section": 0,
+        "clear": 0,
+        "paused": 0,
+        "reg0": 86,
+        "reg1": 188,
+        "reg2": 0,
+        "reg3": 1,
+        "reg4": 0,
+        "reg5": 1,
+        "reg6": 1,
+        "reg7": 0,
+        "reg8": 0,
+        "reg9": 0,
+        "reg10": 0,
+        "reg11": 0
+      }
+    },
+    {
+      "frame": 91,
+      "state": {
+        "ticks": 51,
+        "section": 0,
+        "clear": 0,
+        "paused": 0,
+        "reg0": 131,
+        "reg1": 136,
+        "reg2": 0,
+        "reg3": 0,
+        "reg4": 7,
+        "reg5": 1,
+        "reg6": 1,
+        "reg7": 0,
+        "reg8": 1,
+        "reg9": 0,
+        "reg10": 0,
+        "reg11": 0
+      }
+    },
+    {
+      "frame": 101,
+      "state": {
+        "ticks": 61,
+        "section": 0,
+        "clear": 0,
+        "paused": 0,
+        "reg0": 186,
+        "reg1": 137,
+        "reg2": 0,
+        "reg3": 0,
+        "reg4": 0,
+        "reg5": 1,
+        "reg6": 1,
+        "reg7": 0,
+        "reg8": 1,
+        "reg9": 0,
+        "reg10": 0,
+        "reg11": 0
+      }
+    },
+    {
+      "frame": 112,
+      "state": {
+        "ticks": 72,
+        "section": 0,
+        "clear": 0,
+        "paused": 0,
+        "reg0": 208,
+        "reg1": 160,
+        "reg2": 1,
+        "reg3": 1,
+        "reg4": 0,
+        "reg5": 1,
+        "reg6": 1,
+        "reg7": 0,
+        "reg8": 1,
+        "reg9": 0,
+        "reg10": 4,
+        "reg11": 0
+      }
+    }
+  ]
+}

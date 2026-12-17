@@ -1,0 +1,106 @@
+{
+  "format": 1,
+  "title": "VOLT VAULT",
+  "native": {
+    "version": 1,
+    "banks": 8,
+    "audio": "required",
+    "layout": {
+      "version": 1,
+      "vram": [
+        {
+          "owner": "deck",
+          "word": 0,
+          "align": 4096,
+          "assets": [
+            "deck"
+          ]
+        },
+        {
+          "owner": "sky",
+          "word": 4096,
+          "align": 4096,
+          "assets": [
+            "sky"
+          ]
+        },
+        {
+          "owner": "messages",
+          "word": 6144,
+          "align": 1024,
+          "bytes": 12288
+        },
+        {
+          "owner": "rooms",
+          "word": 12288,
+          "align": 1024,
+          "bytes": 6144
+        },
+        {
+          "owner": "scenery",
+          "word": 16384,
+          "align": 1024,
+          "assets": [
+            "skymap"
+          ]
+        },
+        {
+          "owner": "font",
+          "word": 20480,
+          "align": 4096,
+          "assets": [
+            "hud"
+          ]
+        },
+        {
+          "owner": "actors",
+          "word": 24576,
+          "align": 8192,
+          "assets": [
+            "actors"
+          ]
+        }
+      ],
+      "cgram": [
+        {
+          "owner": "palette",
+          "color": 0,
+          "assets": [
+            "colors"
+          ]
+        }
+      ],
+      "oam": [
+        {
+          "owner": "pilot",
+          "slot": 0,
+          "slots": 5
+        },
+        {
+          "owner": "goal",
+          "slot": 5,
+          "slots": 1
+        }
+      ],
+      "channels": [
+        {
+          "owner": "opensnes",
+          "channel": 0,
+          "mode": "dma"
+        }
+      ],
+      "vblank": {
+        "limit_bytes": 1024,
+        "oam_bytes": 544,
+        "uploads": [
+          {
+            "owner": "actors",
+            "asset": "tops0",
+            "offset_bytes": 15488,
+            "bytes": 128
+          }
+        ]
+      }
+    }
+  }
+}

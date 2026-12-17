@@ -1,0 +1,105 @@
+{
+  "frames": 250,
+  "p1": [
+    {
+      "frame": 40,
+      "buttons": [
+        "start"
+      ]
+    },
+    {
+      "frame": 41,
+      "buttons": [
+        "right"
+      ]
+    },
+    {
+      "frame": 214,
+      "buttons": [
+        "start"
+      ]
+    },
+    {
+      "frame": 215,
+      "buttons": []
+    }
+  ],
+  "p2": [],
+  "checks": [
+    {
+      "frame": 96,
+      "state": {
+        "x1": 150,
+        "players": 1,
+        "events": 1,
+        "live": 14,
+        "taken": 1,
+        "hearts": 1,
+        "lost": 0,
+        "clear": 0,
+        "last_player": 1,
+        "grade": 0
+      }
+    },
+    {
+      "frame": 196,
+      "state": {
+        "x1": 350,
+        "players": 1,
+        "events": 5,
+        "live": 10,
+        "taken": 2,
+        "hearts": 0,
+        "lost": 1,
+        "clear": 0,
+        "last_player": 1,
+        "grade": 0
+      }
+    },
+    {
+      "frame": 209,
+      "state": {
+        "x1": 350,
+        "players": 1,
+        "events": 5,
+        "live": 10,
+        "taken": 2,
+        "hearts": 0,
+        "lost": 1,
+        "clear": 0,
+        "last_player": 1,
+        "grade": 0
+      }
+    },
+    {
+      "frame": 215,
+      "state": {
+        "x1": 40,
+        "players": 1,
+        "events": 0,
+        "live": 0,
+        "taken": 0,
+        "hearts": 2,
+        "lost": 0,
+        "clear": 0,
+        "last_player": 0,
+        "grade": 0
+      }
+    },
+    {
+      "frame": 223,
+      "state": {
+        "x1": 40,
+        "players": 1,
+        "events": 0,
+        "live": 11,
+        "taken": 0,
+        "hearts": 2,
+        "lost": 0,
+        "clear": 0,
+        "last_player": 0,
+        "grade": 0
+      }
+    }
+  ]
+}

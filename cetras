@@ -1,0 +1,19 @@
+#!/bin/sh
+set -eu
+root=$(CDPATH='' cd "$(dirname "$0")" && pwd)
+storage="$HOME/.local/bin/dev-storage"
+if [ -x "$storage" ] && [ -z "${DEV_BUILD:-}" ]; then
+    case "${1:-}" in
+        animation|build|test|bench|replay|repair-sprites|doctor|release|retest|saves|preview|diagnose|compare|demos)
+            exec "$storage" --project cetras run native01 "$root/cetras" "$@" ;;
+        *)
+            # Lightweight commands can still use a managed environment when mounted.
+            if external=$("$storage" --project cetras build native01 2>/dev/null) && [ -L "$external/managed/active" ]; then
+                export DEV_BUILD="$external"
+            fi ;;
+    esac
+fi
+if [ -L "${DEV_BUILD:-$root/.cache}/managed/active" ]; then
+    exec python3 -I -S -B "$root/tools/bootstrap.py" --launch "$@"
+fi
+exec python3 -B "$root/tools/cli.py" "$@"

@@ -1,0 +1,112 @@
+{
+  "frames": 98,
+  "p1": [
+    {
+      "frame": 40,
+      "buttons": [
+        "start",
+        "right"
+      ]
+    },
+    {
+      "frame": 74,
+      "buttons": [
+        "right",
+        "b"
+      ]
+    },
+    {
+      "frame": 78,
+      "buttons": [
+        "right"
+      ]
+    }
+  ],
+  "p2": [],
+  "checks": [
+    {
+      "frame": 68,
+      "state": {
+        "ticks": 28,
+        "section": 0,
+        "clear": 0,
+        "paused": 0,
+        "reg0": 80,
+        "reg1": 192,
+        "reg2": 0,
+        "reg3": 1,
+        "reg4": 0,
+        "reg5": 1,
+        "reg6": 0,
+        "reg7": 0,
+        "reg8": 0,
+        "reg9": 0,
+        "reg10": 3,
+        "reg11": 0
+      }
+    },
+    {
+      "frame": 74,
+      "state": {
+        "ticks": 34,
+        "section": 0,
+        "clear": 0,
+        "paused": 0,
+        "reg0": 92,
+        "reg1": 199,
+        "reg2": 0,
+        "reg3": 1,
+        "reg4": 0,
+        "reg5": 1,
+        "reg6": 0,
+        "reg7": 0,
+        "reg8": 0,
+        "reg9": 0,
+        "reg10": 0,
+        "reg11": 0
+      }
+    },
+    {
+      "frame": 76,
+      "state": {
+        "ticks": 36,
+        "section": 0,
+        "clear": 0,
+        "paused": 0,
+        "reg0": 96,
+        "reg1": 203,
+        "reg2": 0,
+        "reg3": 1,
+        "reg4": 0,
+        "reg5": 1,
+        "reg6": 0,
+        "reg7": 0,
+        "reg8": 0,
+        "reg9": 0,
+        "reg10": 0,
+        "reg11": 3
+      }
+    },
+    {
+      "frame": 84,
+      "state": {
+        "ticks": 44,
+        "section": 0,
+        "clear": 0,
+        "paused": 0,
+        "reg0": 24,
+        "reg1": 192,
+        "reg2": 1,
+        "reg3": 1,
+        "reg4": 0,
+        "reg5": 1,
+        "reg6": 0,
+        "reg7": 0,
+        "reg8": 0,
+        "reg9": 1,
+        "reg10": 4,
+        "reg11": 0
+      }
+    }
+  ]
+}

@@ -1,0 +1,90 @@
+{
+  "frames": 166,
+  "p1": [
+    {
+      "frame": 40,
+      "buttons": [
+        "start",
+        "y"
+      ]
+    },
+    {
+      "frame": 41,
+      "buttons": [
+        "right"
+      ]
+    },
+    {
+      "frame": 70,
+      "buttons": [
+        "right",
+        "y"
+      ]
+    },
+    {
+      "frame": 71,
+      "buttons": [
+        "right"
+      ]
+    },
+    {
+      "frame": 98,
+      "buttons": [
+        "right",
+        "y"
+      ]
+    },
+    {
+      "frame": 99,
+      "buttons": [
+        "right"
+      ]
+    },
+    {
+      "frame": 126,
+      "buttons": [
+        "right",
+        "y"
+      ]
+    },
+    {
+      "frame": 127,
+      "buttons": [
+        "right"
+      ]
+    }
+  ],
+  "p2": [],
+  "checks": [
+    {
+      "frame": 42,
+      "state": {
+        "lights": 1,
+        "presses": 1
+      }
+    },
+    {
+      "frame": 71,
+      "state": {
+        "lights": 3,
+        "pad1": 2
+      }
+    },
+    {
+      "frame": 99,
+      "state": {
+        "lights": 7,
+        "pad1": 3
+      }
+    },
+    {
+      "frame": 127,
+      "state": {
+        "lights": 15,
+        "clear": 1,
+        "solved": 1,
+        "grade": 3
+      }
+    }
+  ]
+}
