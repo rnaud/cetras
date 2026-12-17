@@ -23,6 +23,7 @@ import project_code
 import resources_snes
 import route_search
 import mcp_server
+import migrate
 from pixels import PIXELS
 import motion
 import score
@@ -181,6 +182,13 @@ def arguments():
     ab_mode.add_argument("--verify", action="store_true", help="verify all accepted assets against art-bible.json")
     s.add_argument("--style", default="16-bit SNES pixel art, crisp silhouettes, high-contrast 4bpp palettes")
     s.add_argument("--reference", type=Path, help="optional reference sheet to record SHA-256 provenance")
+    s = cmds.add_parser(
+        "migrate",
+        help="check or apply versioned project schema migrations",
+    )
+    s.add_argument("--project", type=Path, default=DEFAULT)
+    s.add_argument("--apply", action="store_true", help="write migrated game.json in place")
+    s.add_argument("--expect", help="expected project revision guard for --apply")
     s = cmds.add_parser(
         "mcp",
         help="run optional stdio JSON-RPC 2.0 MCP adapter over the CETRAS CLI",
@@ -473,6 +481,8 @@ def main(a):
         return redraw.run(a.project, game, a.out, a.generate, recipes, a.stage_actor)
     if cmd == "extend":
         return sequence.extend(read(a.previous), read(a.next_case))
+    if cmd == "migrate":
+        return migrate.run_migration(a.project, apply=a.apply, expect=a.expect)
     if cmd == "mcp":
         mcp_server.serve()
         return None
