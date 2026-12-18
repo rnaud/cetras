@@ -71,8 +71,13 @@ static void scene_fx_draw(void) {
 #ifdef SCENE_FX_PARTICLES
     u16 i;
     for (i = 0; i < SCENE_PARTICLE_COUNT; i++) {
+#ifdef HAS_SCENE_SHMUP
+        sprite(56 + i, fx_px[i], hide ? 224 : fx_py[i],
+               ICON + 1, SCENE_PARTICLE_PAL, 0);
+#else
         sprite(33 + i, fx_px[i], hide ? 224 : fx_py[i],
                ICON + 1, SCENE_PARTICLE_PAL, 0);
+#endif
     }
 #endif
 #ifdef SCENE_FX_ATTACHMENTS
@@ -103,7 +108,9 @@ static void scene_fx_vblank(void) {
             REG_COLDATA = 0xe0;
         }
     } else {
-#ifdef HAS_SCENE_WORLD
+#ifdef HAS_SCENE_SHMUP
+        u8 top = sh_water[scene_level] ? sh_water[scene_level] : SCENE_WATER_LINE;
+#elif defined(HAS_SCENE_WORLD)
         u8 top = sc_lvl_water[scene_level] ? sc_lvl_water[scene_level] : SCENE_WATER_LINE;
 #else
         u8 top = SCENE_WATER_LINE;

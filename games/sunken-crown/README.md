@@ -1,27 +1,25 @@
-# Sunken Crown · CETRAS 1.0 Independent Production
+# Sunken Crown — Underwater R-Type Horizontal SNES Shooter
 
-![Sunken Crown — Coral Shelf](../../docs/screens/sunken-crown.png)
+**Sunken Crown** is a complete, original 3-stage underwater horizontal shoot-'em-up for the Super Nintendo built on the shared CETRAS engine (`scene.shmup`, `scene.graphics`, `scene.hud_frame`, `art.title_banner`, `art.shmup_pack`) with zero engine fork.
 
-**Sunken Crown** is a complete 3-level underwater treasure game for stock NTSC Super Nintendo built purely from versioned project data and original MIT-licensed 4bpp pixel art — with **zero engine fork**.
+![Brass submarine battles the 64x64 Kraken King boss](../../docs/screens/sunken-crown.png)
 
-## Gameplay & Features
+## Features
+- **8-Way Free Underwater Flight (Solo & 2-Player Co-Op):** Pilot the brass-and-navy Nautilus mini-submarine (plus P2 rose-and-brass companion sub) through auto-scrolling parallax sunken Atlantean ruins with HDMA shimmering water depth tints.
+- **R-Type Weapon & Charge System:**
+  - **Tap `Y` / `B`:** Rapid 16×8 glowing cyan Plasma Torpedoes.
+  - **Hold `Y` -> Release:** Builds the live cyan `WAVE` gauge in the HUD and unleashes a massive **32×32 piercing Crescent R-Type Wave Cannon Beam**.
+  - **Force Pod Power-Up:** Upgrades to **Twin Cyan-Gold Lasers + Angled Spread Plasma Orbs**.
+- **Three Giant 64×64 Multi-Phase Bosses & Chain Explosions:**
+  1. **Depth 1-3 — CORAL SHELF:** Bioluminescent Jellyfish & Nautilus Drones → **BOSS 1: CORAL LEVIATHAN** (armored coral anglerfish with 3-way blazing 16×16 crimson plasma orb spreads).
+  2. **Depth 2-3 — KELP TRENCH:** Emerald-tinted deep trench → **BOSS 2: ABYSSAL MANTA** (brass-and-teal dreadnought with figure-8 swoops and twin plasma cannons).
+  3. **Depth 3-3 — CROWN VAULT:** Royal abyssal temple → **BOSS 3: KRAKEN KING** (horned crimson kraken wearing the Sunken Crown with 4-way plasma fans and a 45-frame 3-frame fireball/bubble chain-explosion finale).
+- **1993–1994 SNES Presentation:** Mode 1 illustrated `SUNKEN CROWN` title banner, riveted antique-brass & Atlantean stone HUD with 16×16 submarine emblem, bold 3-tone metallic display font, empty-vs-filled heart sockets, live `WAVE` & `BOSS` gauges, 3-voice SPC700 soundtrack, and dual-slot journaled SRAM saves (`X + Start` to resume).
 
-- **3 Linked Underwater Levels:**
-  1. **Coral Shelf (`coral_shelf`):** Grab the **Flippers** speed upgrade (`grants: "speed"`), leap onto the coral shelf platform, drop onto the **Reef Jelly** (`stomp`), claim the first pearl, and swim to the exit.
-  2. **Kelp Trench (`kelp_trench`):** Turn the **Trench Valve** (`trigger`) to disable the **Current Barrier** (`until: "valve"`), equip the **Harpoon Blaster** (`grants: "shot"`) and **Air Tank** (`grants: "heart"`, expanding max hearts to 4), shoot the **Trench Eel**, and grab the second pearl.
-  3. **Crown Vault (`sunken_vault`):** Claim the **Dive Boost** (`grants: "jump"`), defeat the **Vault Guardian** (`objective.require`), and seize the **Sunken Crown** for a Grade S victory.
-- **Shared Graphics & Audio Systems:** HDMA channel 5 underwater tint/shimmer (`line: 48/40/36`), rising bubble particles, fade-in transitions, synced diver headlamp attachment, 3-voice S-DSP soundtrack (`reed`, `bass`, `brush`, 54,680 bytes ARAM free), and dual-slot journaled battery SRAM saves (`X + Start` to resume).
-- **Original MIT Art:** All five 4bpp `.pixels.json` sheets (`diver`, `ocean`, `reef`, `relics`, `seabed`) are validated offline and pinned in [art-bible.json](art-bible.json).
-
-## Build & Verify
+## Build and Verify
 
 ```sh
 ./tools/build-examples sunken-crown --check
-./cetras art-bible --project games/sunken-crown --verify
 ./cetras test --project games/sunken-crown
-./cetras release .cache/sunken-crown --project games/sunken-crown
-./cetras audit .cache/sunken-crown --project games/sunken-crown
-./cetras retest .cache/sunken-crown --rebuild-from games/sunken-crown
+./cetras preview games/sunken-crown/replays/voyage.json --project games/sunken-crown --stills 20 160 345 422 715 985 1150 1250
 ```
-
-See [VERIFICATION.md](VERIFICATION.md) for separated Build, Emulator, and Physical NTSC Console evidence.

@@ -100,14 +100,19 @@ u16 telemetry[77];
 u16 hoist_phase, riders, deck_visible, deck_y, can_board;
 s16 deck20, old_deck20;
 #elif defined(HAS_SCENE)
-#ifdef HAS_SCENE_WORLD
+#if defined(HAS_SCENE_WORLD) || defined(HAS_SCENE_SHMUP)
 u16 telemetry[106];
 u16 scene_level, scene_upgrades, scene_shots_fired;
 #else
 u16 telemetry[102];
 #endif
 u16 scene_events, scene_live, scene_taken, scene_actor, scene_player, scene_use;
-#ifdef HAS_SCENE_WORLD
+#ifdef HAS_SCENE_SHMUP
+static void sh_reset(void);
+static void sh_step(void);
+static void sh_draw(void);
+static void sh_vblank(void);
+#elif defined(HAS_SCENE_WORLD)
 s16 scene_x[10], scene_y[10];
 u16 scene_phase[10], scene_left[10];
 static void sc_world_reset(void);
@@ -140,7 +145,9 @@ u16 scroll_street, scroll_sky;
 #endif
 #ifdef HAS_SCENE
 #define FIRST_CACHED 12
-#if defined(HAS_SCENE_FX) || defined(HAS_SCENE_WORLD)
+#if defined(HAS_SCENE_SHMUP)
+#define OBJECTS 62
+#elif defined(HAS_SCENE_FX) || defined(HAS_SCENE_WORLD)
 #ifdef HAS_SCENE_WEAPON
 #define OBJECTS 44
 #else
@@ -250,6 +257,8 @@ s16 guard, impact, facing;
 #define CAR_OAM 20
 #define RESCUE_DOT(i) (112 + (i))
 #define LARGE(i) ((i) == 8 || (i) == 9 || ((i) >= 18 && (i) <= 21) || (i) == 27 || EXTRA_LARGE(i))
+#elif defined(HAS_SCENE_SHMUP)
+#define LARGE(i) ((i) < 17)
 #elif defined(HAS_SCENE)
 #define LARGE(i) ((i) == 4 || (i) == 5 || ((i) >= 10 && (i) < 20))
 #elif defined(HAS_CIRCUIT)
@@ -522,7 +531,12 @@ static void reset_stage(void) {
     hud = HUDMAP_ADDR;
     hearts = 3;
 #ifdef HAS_SCENE
-#ifdef HAS_SCENE_WORLD
+#ifdef HAS_SCENE_SHMUP
+    sh_reset();
+#ifdef HAS_SCENE_FX
+    scene_fx_reset();
+#endif
+#elif defined(HAS_SCENE_WORLD)
     sc_world_reset();
 #else
     scene_reset();
@@ -725,6 +739,9 @@ static void move_actor(Actor *p, u16 pad) {
 
 #ifdef HAS_SCENE
 #include "scene.h"
+#ifdef HAS_SCENE_SHMUP
+#include "scene_shmup.h"
+#endif
 #ifdef HAS_SCENE_FX
 #include "scene_fx.h"
 #endif
@@ -1192,11 +1209,19 @@ static void step(void) {
         title = 0;
         hud = HUDMAP_ADDR;
 #ifdef HAS_SCENE_SAVES
+#ifdef HAS_SCENE_SHMUP
+        if (sh_saved && ((pad_keys[0] & KEY_X) || (pad_keys[1] & KEY_X))) {
+            sh_power = sh_saved_power;
+            scene_upgrades = sh_power ? 15 : 0;
+            sh_load_stage(sh_saved_stage);
+        }
+#else
         if (sc_saved && ((pad_keys[0] & KEY_X) || (pad_keys[1] & KEY_X))) {
             scene_upgrades = sc_saved_upgrades;
             hearts = SCENE_HEARTS + ((scene_upgrades & 4) ? 1 : 0);
             sc_load_level(sc_saved_level);
         }
+#endif
 #endif
 #ifdef HAS_CONVOY
         if (!ticks) {
@@ -1427,6 +1452,13 @@ static void step(void) {
     }
 #endif
 #else
+#ifdef HAS_SCENE_SHMUP
+    sh_step();
+#ifdef HAS_SCENE_FX
+    scene_fx_step();
+#endif
+    return;
+#endif
     move_actor(&players[0], pad_keys[0]);
     if (active == 2)
         move_actor(&players[1], pad_keys[1]);
@@ -1549,7 +1581,8 @@ static void step(void) {
         camera = previous;
 #endif
 #ifdef HAS_SCENE
-#ifdef HAS_SCENE_WORLD
+#ifdef HAS_SCENE_SHMUP
+#elif defined(HAS_SCENE_WORLD)
     sc_world_step(leader);
 #else
     scene_step(leader);
@@ -1795,6 +1828,17 @@ static void render(void) {
     s16 x, y;
     Actor *p;
     telemetry[30] = 0;
+#ifdef HAS_SCENE_SHMUP
+    sh_draw();
+#ifdef HAS_SCENE_FX
+    scene_fx_draw();
+#endif
+    telemetry[0] = players[0].x;
+    telemetry[1] = players[0].y20 / 20;
+    telemetry[2] = players[1].x;
+    telemetry[3] = players[1].y20 / 20;
+    goto record_state;
+#endif
 #ifdef HAS_ROAD
     telemetry[121] = 0;
 #endif
@@ -1965,7 +2009,8 @@ static void render(void) {
     if (blanked == 1)
         goto record_state;
 #ifdef HAS_SCENE
-#ifdef HAS_SCENE_WORLD
+#ifdef HAS_SCENE_SHMUP
+#elif defined(HAS_SCENE_WORLD)
     sc_world_draw();
 #else
     scene_draw();
@@ -2335,6 +2380,7 @@ static void swap_room(void) {
 #ifdef HAS_MOTION
 /* Each 32x32 frame has four 128-byte strips in the 16-tile-wide OBJ atlas.
  * The cache survives restarts, so a later win must select its actual frame. */
+#ifndef HAS_SCENE_SHMUP
 static void swap_pose(u8 *src, u16 dest) {
     dmaCopyVram(src, dest, 128);
     dmaCopyVram(src + 128, dest + 256, 128);
@@ -2410,6 +2456,7 @@ static void commit_poses(void) {
         loaded[1] = pending[1];
     }
 }
+#endif
 #endif
 
 #ifdef BANNER_SIZE
@@ -2715,7 +2762,11 @@ int main(void) {
     read_progress();
 #endif
 #ifdef HAS_SCENE_SAVES
+#ifdef HAS_SCENE_SHMUP
+    sh_read_saves();
+#else
     sc_read_saves();
+#endif
 #endif
 #else
     consoleInit();
@@ -2730,7 +2781,11 @@ int main(void) {
     read_progress();
 #endif
 #ifdef HAS_SCENE_SAVES
+#ifdef HAS_SCENE_SHMUP
+    sh_read_saves();
+#else
     sc_read_saves();
+#endif
 #endif
 #ifdef CREWPAL_SIZE
     crew_bind(0, 0);
@@ -2863,13 +2918,15 @@ int main(void) {
 #ifdef HAS_SCENE_FX
         scene_fx_vblank();
 #endif
-#ifdef HAS_SCENE_WORLD
+#ifdef HAS_SCENE_SHMUP
+        sh_vblank();
+#elif defined(HAS_SCENE_WORLD)
         sc_world_vblank();
 #endif
 #ifdef HAS_FRAME_METER
         meter_commit();
 #endif
-#ifdef HAS_MOTION
+#if defined(HAS_MOTION) && !defined(HAS_SCENE_SHMUP)
         commit_poses();
 #ifdef HAS_CONVOY
 #ifdef SIGNALS_SIZE

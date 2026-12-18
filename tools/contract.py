@@ -371,6 +371,7 @@ SCENE = obj(
 SCENE["properties"]["art"]["properties"]["title_banner"] = ART
 SCENE["properties"]["art"]["properties"]["platform"] = ART
 SCENE["properties"]["art"]["properties"]["weapon"] = ART
+SCENE["properties"]["art"]["properties"]["shmup_pack"] = ART
 SCENE["properties"]["scene"]["properties"]["components"] = COMPONENTS
 SCENE["properties"]["scene"]["properties"]["rules"] = SCENE_RULES
 SCENE["properties"]["scene"]["properties"]["camera"] = SCENE_CAMERA
@@ -462,6 +463,53 @@ SCENE["properties"]["scene"]["properties"]["combat"] = {
     "type": "object",
     "required": ["enabled"],
     "properties": {"enabled": {"type": "boolean"}},
+    "additionalProperties": False,
+}
+SCENE_SHMUP_WAVE = {
+    "type": "object",
+    "required": ["frame", "kind", "y"],
+    "properties": {
+        "frame": number(1, 4000),
+        "kind": {"enum": ["jelly", "nautilus", "pod"]},
+        "y": number(52, 174),
+        "hp": number(1, 16),
+        "speed": number(1, 5),
+        "fire_rate": number(0, 120),
+    },
+    "additionalProperties": False,
+}
+SCENE_SHMUP_BOSS = {
+    "type": "object",
+    "required": ["name", "kind", "hp"],
+    "properties": {
+        "name": string("^[A-Z0-9][A-Z0-9 .-]{0,27}$"),
+        "kind": {"enum": ["leviathan", "manta", "kraken"]},
+        "hp": number(4, 120),
+        "speed": number(1, 4),
+        "fire_rate": number(16, 120),
+    },
+    "additionalProperties": False,
+}
+SCENE_SHMUP_STAGE = {
+    "type": "object",
+    "required": ["id", "name", "dialogue", "waves", "boss"],
+    "properties": {
+        "id": ART,
+        "name": string("^[A-Z][A-Z0-9 .-]{0,10}$"),
+        "dialogue": string("^[A-Z0-9][A-Z0-9 .-]{0,27}$"),
+        "water_line": number(32, 216),
+        "tint": obj(rgb=string("^[0-9a-f]{6}$"), percent=number(0, 80)),
+        "waves": array(SCENE_SHMUP_WAVE, 1, 32),
+        "boss": SCENE_SHMUP_BOSS,
+    },
+    "additionalProperties": False,
+}
+SCENE["properties"]["scene"]["properties"]["shmup"] = {
+    "type": "object",
+    "required": ["stages"],
+    "properties": {
+        "stages": array(SCENE_SHMUP_STAGE, 1, 6),
+    },
     "additionalProperties": False,
 }
 SCENE["properties"]["scene"]["properties"]["prompts"] = array(

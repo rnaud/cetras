@@ -1,18 +1,16 @@
 # Sunken Crown Art Provenance
 
-All gameplay, title, HUD, platform, creature, relic, and weapon artwork for **Sunken Crown** is original and was developed through a holistic **Nano Banana 3** (`gemini-nano-banana-3`) visual exploration pass prior to slicing and 4bpp SNES quantization:
+All gameplay, title, HUD, submarine, weapon, enemy, boss, and explosion artwork for **Sunken Crown** is original and was developed through a holistic **Nano Banana 3** (`gemini-nano-banana-3`) visual exploration pass prior to slicing and 4bpp SNES quantization:
 
 ## Holistic Concept Exploration (`reference/`)
-1. `reference/concept_gameplay.png` — Full-screen SNES gameplay & HUD visual target (dark-navy/gold HUD bar, sunlit Atlantean ruins, carved marble-coral platforms, brass diver, glowing harpoon spear, jellyfish, horned abyssal guardian, pearl clam, Sunken Crown).
-2. `reference/title_banner.png` — Illustrated Mode 1 `SUNKEN CROWN` title screen concept (golden beveled typography, jeweled crown, sunken temple arches, diver gazing into the trench).
-3. `reference/sprites_sheet.png` — Cohesive 3×2 magenta-keyed creature & relic sheet (bioluminescent jellyfish, horned abyssal guardian, aged brass shipwreck valve, open clam pearl, glowing Atlantean trident upgrade, jeweled Sunken Crown).
-4. `reference/platform_and_harpoon.png` — Cohesive magenta-keyed carved Atlantean marble-coral platform slab and glowing cyan/silver barbed harpoon spear projectile.
+1. `reference/rtype_concept.png` — Full-screen 1994 SNES underwater R-Type gameplay mockup (riveted brass HUD with submarine emblem, WAVE & BOSS meters, Nautilus mini-sub firing plasma torpedoes & crescent Wave Cannon, jellyfish, nautilus drones, fiery explosions, and giant biomechanical Kraken boss).
+2. `reference/rtype_sub_and_fx.png` — Magenta-keyed 3×2 sheet: brass-and-navy mini-submarine, 32×32 electric-cyan R-Type Wave Cannon beam, blazing crimson-orange-white enemy plasma orb, and 3-frame animated underwater explosion (starburst flash → billowing fireball → crimson smoke + cyan shockwave bubble ring).
+3. `reference/rtype_bosses_and_foes.png` — Magenta-keyed 3×2 sheet: bioluminescent jellyfish, armored mechanical nautilus drone, glowing Force Pod power-up, and three giant 64×64 multi-sprite bosses (*Coral Leviathan*, *Abyssal Manta*, *Kraken King*).
+4. `reference/hud_explorations.png` — Three 1993–1994 SNES-era riveted brass & Atlantean stone HUD explorations.
+5. `reference/title_banner.png` — Illustrated Mode 1 `SUNKEN CROWN` title banner.
 
 ## Derived SNES Production Assets (`art/`)
-- **Mode 1 Title Screen Banner:** `art/title_banner_nb3.png` (256×112, 7×15-color Mode 1 tile subpalettes via `marquee.banner`, paired with a gold-framed dark-navy BG3 title menu).
-- **Framed SNES HUD:** `scene.hud_frame: true` — gold-trimmed dark-navy top status bar (`CORAL SHELF` / `KELP TRENCH` / `CROWN VAULT`, red hearts, pearl goal markers) and bottom dialogue bar.
-- **Backgrounds:** `art/sky_76b61516d141058f.png` (sunlit ocean surface & rays), `art/street_2e78f801bcce4c1e.png` (sunken Atlantean temple ruins), `art/ground_71a1726ba90f46ae.png` (sandy reef floor), plus per-level CGRAM depth tints.
-- **Carved Marble-Coral Platforms:** `art/platform_nb3.png` (3-sliced into dedicated BG palette bank 7 across every platform).
-- **Custom Harpoon Spear Projectile:** `art/harpoon_nb3.png` (24×8 3-tile OBJ sprite in `ICON + 17..19`, horizontally flipped when firing left).
-- **Hero Sprite Sheet:** `art/diver_nb3.png` + `art/diver_nb3.json` (17 poses at 32×40, P1 brass/navy suit + P2 brass/rose suit).
-- **Creatures & Relics:** `art/relics.pixels.json` (7× 32×32 frames across OBJ palette 2 for valve/pearl/trident/crown and `palettes.enemy` OBJ palette 3 for jellyfish/guardian, verified offline via `./cetras art-bible --project games/sunken-crown --verify`).
+- **Resident Shmup Sprite Pack (`art/shmup_sprites.json`):** 23× 32×32 OBJ VRAM slots (`0..22`) across 6 dedicated 15-color palettes (`p1` brass/navy sub, `p2` rose/brass sub, `weapon` cyan/gold energy + Wave Cannon + Force Pod + Crown, `bio` crimson/coral Jellyfish + Coral Leviathan + Kraken King, `mech` teal/brass Nautilus + Abyssal Manta, `fx` fiery explosions + 16×16/8×8 blazing enemy plasma orbs).
+- **Mode 1 Title Screen Banner (`art/title_banner_nb3.png`):** 256×112, 7×15-color Mode 1 tile subpalettes via `marquee.banner`.
+- **1993–1994 Riveted Brass HUD (`scene.hud_frame: true`):** 2bpp BG3 3-tone metallic-shaded 7×7 font, 16×16 brass mini-submarine emblem, recessed heart sockets, live cyan `WAVE` charge bar, live `BOSS` HP bar, and chiseled stone bottom warning ribbon.
+- **Ocean Ruins Backdrops:** `art/sky_76b61516d141058f.png`, `art/street_2e78f801bcce4c1e.png`, `art/ground_71a1726ba90f46ae.png` with per-stage depth CGRAM tints and HDMA shimmering water.

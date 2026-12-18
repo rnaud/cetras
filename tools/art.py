@@ -317,7 +317,7 @@ def _bgr555(r, g, b):
     return ((b >> 3) << 10) | ((g >> 3) << 5) | (r >> 3)
 
 
-def _ornate_hud_sheet():
+def _ornate_hud_sheet(is_shmup=False):
     """Authentic 1993-1994 SNES 2bpp 3-tone beveled brass & Atlantean HUD tileset."""
     import marquee
 
@@ -538,6 +538,79 @@ def _ornate_hud_sheet():
         "11111111",
         "11111111",
     ])
+    # Tiles 18..19: Segmented SNES gauge cells (18=empty recessed cell, 19=lit beveled bar segment!)
+    draw_art(18, [
+        "11111111",
+        "12222221",
+        "12111121",
+        "12111121",
+        "12111121",
+        "12111121",
+        "12222221",
+        "11111111",
+    ])
+    draw_art(19, [
+        "11111111",
+        "13333331",
+        "13333321",
+        "13222221",
+        "13222221",
+        "12222221",
+        "12222221",
+        "11111111",
+    ])
+    if is_shmup:
+        # 16x16 Brass Mini-Submarine Emblem!
+        draw_art(6, [
+            "11111111",
+            "11111113",
+            "11111133",
+            "11211332",
+            "13223322",
+            "32232222",
+            "12222232",
+            "11322222",
+        ])
+        draw_art(7, [
+            "11111111",
+            "31111111",
+            "22111111",
+            "33211111",
+            "23332111",
+            "21333211",
+            "22223321",
+            "22222231",
+        ])
+        draw_art(8, [
+            "11222222",
+            "13222222",
+            "32223222",
+            "12222222",
+            "11211222",
+            "11111122",
+            "11111111",
+            "11111111",
+        ])
+        draw_art(9, [
+            "22222321",
+            "22222231",
+            "23222221",
+            "22222211",
+            "22222111",
+            "22211111",
+            "11111111",
+            "11111111",
+        ])
+        draw_art(16, [
+            "11113111",
+            "11132311",
+            "12322321",
+            "32232231",
+            "12222221",
+            "11122211",
+            "11111111",
+            "11111111",
+        ])
     # Tiles 41..44: Ornate beveled brass frame pieces for Victory & Title plaques
     draw_art(41, [
         "11111111",
@@ -584,8 +657,9 @@ def _ornate_hud_sheet():
 
 def overlay(game, proceed=None):
     hud_frame = bool(game.get("scene", {}).get("hud_frame"))
+    is_shmup = bool(game.get("scene", {}).get("shmup"))
     if hud_frame:
-        sheet = _ornate_hud_sheet()
+        sheet = _ornate_hud_sheet(is_shmup=is_shmup)
         title = game["title"].split()[0][:10]
         panel_chars = PANEL_CHARS
     else:
@@ -679,7 +753,10 @@ def overlay(game, proceed=None):
                     framed_line(19, "X START  RESUME SAVED GAME", pal=2)
                 else:
                     framed_line(19, game["scene"]["instruction"], pal=0)
-                framed_line(21, "B JUMP  Y HARPOON  UP USE", pal=0)
+                if is_shmup:
+                    framed_line(21, "D-PAD FLY  Y SHOT  WAVE", pal=0)
+                else:
+                    framed_line(21, "B JUMP  Y HARPOON  UP USE", pal=0)
                 framed_line(23, game["scene"]["instruction"], pal=0)
                 framed_line(25, "PRESS START TO BEGIN", pal=1)
                 return words(grid)
@@ -732,31 +809,48 @@ def overlay(game, proceed=None):
                 framed_line(1, "VOYAGE CLEAR", 18, pal=1)
                 framed_line(2, "CROWN SECURE", 18, pal=2)
             else:
-                # Stage nameplate (cols 4..14, 11 chars)
-                framed_line(1, game["district"][:11].ljust(11), 4, pal=1)
-                n_lvls = len(game.get("scene", {}).get("levels", [1]))
-                framed_line(2, f"DEPTH 1-{n_lvls}".ljust(11), 4, pal=0)
-                # Divider -> LIFE compartment (cols 16..19)
-                grid[0, 15], grid[3, 15] = 0x2400 | 4, 0xA400 | 4
-                grid[1, 15] = grid[2, 15] = 0x2400 | 3
-                framed_line(1, "LIFE", 16, pal=1)
-                # Priority-0 recessed empty heart sockets (pal 3 ruby-dark) sit behind OAM hearts!
-                grid[2, 16:20] = 0x0C00 | 10
-                # Divider -> GEAR compartment (cols 21..24: all 4 upgrades!)
-                grid[0, 20], grid[3, 20] = 0x2400 | 4, 0xA400 | 4
-                grid[1, 20] = grid[2, 20] = 0x2400 | 3
-                framed_line(1, "GEAR", 21, pal=2)
-                # Recessed locked gear icons (pal 3 dark recessed socket) light up dynamically in VBlank!
-                grid[2, 21] = 0x2C00 | 11
-                grid[2, 22] = 0x2C00 | 12
-                grid[2, 23] = 0x2C00 | 13
-                grid[2, 24] = 0x2C00 | 15
-                # Divider -> GOAL / Pearls compartment (cols 26..30)
-                grid[0, 25], grid[3, 25] = 0x2400 | 4, 0xA400 | 4
-                grid[1, 25] = grid[2, 25] = 0x2400 | 3
-                framed_line(1, "GOAL", 26, pal=1)
-                # Priority-0 recessed pearl sockets (pal 3 recessed) sit behind OAM pearls!
-                grid[2, 27:30] = 0x0C00 | 14
+                if is_shmup:
+                    n_lvls = len(game["scene"]["shmup"]["stages"])
+                    framed_line(1, game["scene"]["shmup"]["stages"][0]["name"][:11].ljust(11), 4, pal=1)
+                    framed_line(2, f"DEPTH 1-{n_lvls}".ljust(11), 4, pal=0)
+                    grid[0, 15], grid[3, 15] = 0x2400 | 4, 0xA400 | 4
+                    grid[1, 15] = grid[2, 15] = 0x2400 | 3
+                    framed_line(1, "LIFE", 16, pal=1)
+                    grid[2, 16:20] = 0x0C00 | 10
+                    grid[0, 20], grid[3, 20] = 0x2400 | 4, 0xA400 | 4
+                    grid[1, 20] = grid[2, 20] = 0x2400 | 3
+                    framed_line(1, "WAVE", 21, pal=2)
+                    grid[2, 21:25] = 0x2C00 | 18
+                    grid[0, 25], grid[3, 25] = 0x2400 | 4, 0xA400 | 4
+                    grid[1, 25] = grid[2, 25] = 0x2400 | 3
+                    framed_line(1, "BOSS", 26, pal=1)
+                    grid[2, 26:31] = 0x2C00 | 18
+                else:
+                    # Stage nameplate (cols 4..14, 11 chars)
+                    framed_line(1, game["district"][:11].ljust(11), 4, pal=1)
+                    n_lvls = len(game.get("scene", {}).get("levels", [1]))
+                    framed_line(2, f"DEPTH 1-{n_lvls}".ljust(11), 4, pal=0)
+                    # Divider -> LIFE compartment (cols 16..19)
+                    grid[0, 15], grid[3, 15] = 0x2400 | 4, 0xA400 | 4
+                    grid[1, 15] = grid[2, 15] = 0x2400 | 3
+                    framed_line(1, "LIFE", 16, pal=1)
+                    # Priority-0 recessed empty heart sockets (pal 3 ruby-dark) sit behind OAM hearts!
+                    grid[2, 16:20] = 0x0C00 | 10
+                    # Divider -> GEAR compartment (cols 21..24: all 4 upgrades!)
+                    grid[0, 20], grid[3, 20] = 0x2400 | 4, 0xA400 | 4
+                    grid[1, 20] = grid[2, 20] = 0x2400 | 3
+                    framed_line(1, "GEAR", 21, pal=2)
+                    # Recessed locked gear icons (pal 3 dark recessed socket) light up dynamically in VBlank!
+                    grid[2, 21] = 0x2C00 | 11
+                    grid[2, 22] = 0x2C00 | 12
+                    grid[2, 23] = 0x2C00 | 13
+                    grid[2, 24] = 0x2C00 | 15
+                    # Divider -> GOAL / Pearls compartment (cols 26..30)
+                    grid[0, 25], grid[3, 25] = 0x2400 | 4, 0xA400 | 4
+                    grid[1, 25] = grid[2, 25] = 0x2400 | 3
+                    framed_line(1, "GOAL", 26, pal=1)
+                    # Priority-0 recessed pearl sockets (pal 3 recessed) sit behind OAM pearls!
+                    grid[2, 27:30] = 0x0C00 | 14
             if mode == "play":
                 # Ornate Atlantean stone & riveted brass bottom dialogue ribbon (rows 25..27).
                 grid[25:28, :] = 0x2000 | 127
@@ -1396,7 +1490,7 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False)
                             for shift, v in zip((0, 5, 10), bytes.fromhex(tint["rgb"])))
     prompts = ["RESCUE LEFT", "HOLD UP"]
     if "scene" in game:
-        prompts = ["GO RIGHT", "START RETRY", "PAUSED"]
+        prompts = ["", "", "PAUSED"] if "shmup" in game["scene"] else ["GO RIGHT", "START RETRY", "PAUSED"]
         prompts.extend(rule["text"] for rule in game["scene"].get("prompts", []))
     if "circuit" in game:
         prompts = ["GO RIGHT", "LIGHT ALL"]
@@ -1541,7 +1635,82 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False)
                 f"$.art.passing_frame: invalid transport {pose}: {exc}"
             ) from exc
 
-    if "scene" in game:
+    if "scene" in game and "shmup" in game["scene"]:
+        # Load resident horizontal R-Type sprite pack into OBJ VRAM slots 0..22 and OBJ palettes 0,1,2,3,6,7!
+        sp_path = root / (art["shmup_pack"] + ".json")
+        sp_data = json.loads(sp_path.read_text())
+        def _decode_rows(rows):
+            return np.array([[0 if c == "." else int(c, 16) for c in r] for r in rows], dtype=np.uint8)
+        sp_pals = sp_data["palettes"]
+        colors[129:144] = palette([bytes.fromhex(c) for c in sp_pals["p1"]])
+        colors[145:160] = palette([bytes.fromhex(c) for c in sp_pals["p2"]])
+        colors[161:176] = palette([bytes.fromhex(c) for c in sp_pals["weapon"]])
+        colors[177:192] = palette([bytes.fromhex(c) for c in sp_pals["bio"]])
+        colors[225:240] = palette([bytes.fromhex(c) for c in sp_pals["mech"]])
+        colors[241:256] = palette([bytes.fromhex(c) for c in sp_pals["fx"]])
+        sp_spr = sp_data["sprites"]
+        for slot, name in (
+            (0, "sub0"), (1, "sub1"), (2, "wave"),
+            (3, "exp0"), (4, "exp1"), (5, "exp2"),
+            (6, "jelly"), (7, "nautilus"), (8, "pod"), (9, "crown"),
+        ):
+            put(slot, _decode_rows(sp_spr[name]))
+        for base_slot, bname in ((10, "boss1"), (14, "boss2"), (18, "boss3")):
+            b64 = _decode_rows(sp_spr[bname])
+            put(base_slot + 0, b64[0:32, 0:32])
+            put(base_slot + 1, b64[0:32, 32:64])
+            put(base_slot + 2, b64[32:64, 0:32])
+            put(base_slot + 3, b64[32:64, 32:64])
+        # Slot 22 (y=160..192, x=64..96): custom 8x8 bullet tiles!
+        bullets = np.zeros((32, 32), dtype=np.uint8)
+        bullets[0:8, 0:16]   = _decode_rows(sp_spr["torp16"])
+        bullets[0:8, 16:32]  = _decode_rows(sp_spr["twin16"])
+        bullets[8:24, 0:16]  = _decode_rows(sp_spr["orb16"])
+        bullets[8:16, 16:24] = _decode_rows(sp_spr["orb8"])
+        bullets[8:16, 24:32] = _decode_rows(sp_spr["podshot"])
+        put(22, bullets)
+        stages = game["scene"]["shmup"]["stages"]
+        n_st = len(stages)
+        def _sh_word(c, pal=0):
+            attr = 0x2000 | (pal << 10)
+            if c in PANEL_CHARS:
+                return attr | (91 + PANEL_CHARS.index(c))
+            if c == "-":
+                return attr | 17
+            if c == ".":
+                return attr | 44
+            return attr | 127
+        blobs["lvlhud"] = words([
+            w
+            for idx, st in enumerate(stages, 1)
+            for w in (
+                [_sh_word(c, 1) for c in st["name"].ljust(11)[:11]]
+                + [_sh_word(c, 0) for c in f"DEPTH {idx}-{n_st}".ljust(11)[:11]]
+            )
+        ])
+        dlgs = [st["dialogue"] for st in stages] + [f"WARNING - {st['boss']['name']}" for st in stages]
+        blobs["lvldlg"] = words([
+            _sh_word(c, 1 if idx >= n_st else 0)
+            for idx, txt in enumerate(dlgs)
+            for c in txt.center(28)[:28]
+        ])
+        pal_bytes = bytearray()
+        for st in stages:
+            lv_colors = list(colors[:128])
+            tint = st.get("tint")
+            if tint and tint.get("percent", 0) > 0:
+                mix = tint["percent"]
+                target = bytes.fromhex(tint["rgb"])
+                for ci in range(32, 128):
+                    if ci % 16 == 0:
+                        continue
+                    lv_colors[ci] = sum(
+                        ((((lv_colors[ci] >> sh) & 31) * (100 - mix) + (ch >> 3) * mix + 50) // 100) << sh
+                        for sh, ch in zip((0, 5, 10), target)
+                    )
+            pal_bytes.extend(words(lv_colors))
+        blobs["lvlpal"] = bytes(pal_bytes)
+    elif "scene" in game:
         import scene_world
         objects = Sheet(root / (art["objects"] + ".pixels.json"))
         frames_map = (

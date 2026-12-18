@@ -18,6 +18,7 @@ Four additional Libération recipes and the Milestone 1.0 underwater production 
 | Project | Start in the source | Try changing |
 |---|---|---|
 | [Libération](../games/liberation/) | [Seven-district campaign](../games/liberation/patches/paris-tour.json) | Wave order, reinforcements or an escort objective |
+| [Sunken Crown](../games/sunken-crown/) | [3-stage underwater R-Type shooter](../games/sunken-crown/game.json) | Enemy waves, 64×64 boss patterns, Wave Cannon & riveted brass HUD |
 | [Aurora Run](../tools/lab/vector.c) | [Ship geometry](../tools/lab/hull.json) and [65816 rasterizer](../engine/facets.asm) | Move one vertex, then compare the ship silhouette |
 | [Ember Pass](../tools/lab/games.h#L159) | [Forest](../tools/lab/worlds.py#L44) | Spacing of the parallax layers |
 | [Neon Velocity](../tools/lab/games.h#L184) | [Road curve](../tools/lab/charts.py#L38) | Steering and drift |

@@ -18,6 +18,7 @@ import circuit
 import scene
 import scene_fx
 import scene_world
+import scene_shmup
 import project_code
 import convoy
 
@@ -330,7 +331,10 @@ def emit(d, game, blobs, pv, bundle=None):
         if "graphics" in game["scene"]:
             shutil.copyfile(ROOT / "engine/scene_fx.h", d / "scene_fx.h")
             header.extend(scene_fx.declarations(game))
-        if scene_world.has_world(game):
+        if scene_shmup.has_shmup(game):
+            shutil.copyfile(ROOT / "engine/scene_shmup.h", d / "scene_shmup.h")
+            header.extend(scene_shmup.declarations(game))
+        elif scene_world.has_world(game):
             shutil.copyfile(ROOT / "engine/scene_world.h", d / "scene_world.h")
             header.extend(scene_world.declarations(game))
     if "circuit" in game:

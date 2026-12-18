@@ -15,7 +15,7 @@
 #define SCENE_BOUNCE 48
 #endif
 
-#ifndef HAS_SCENE_WORLD
+#if !defined(HAS_SCENE_WORLD) && !defined(HAS_SCENE_SHMUP)
 static void scene_reset(void) {
     u16 i;
     hearts = SCENE_HEARTS;
@@ -43,14 +43,16 @@ static u16 scene_contact(u16 i, Actor *p) {
 }
 #endif
 
+#ifndef HAS_SCENE_SHMUP
 static void scene_hurt(u16 who) {
     struck = who - 1;
     immunity = SCENE_IMMUNITY;
     hearts = hearts > SCENE_DAMAGE ? hearts - SCENE_DAMAGE : 0;
     note(750, 94);
 }
+#endif
 
-#ifndef HAS_SCENE_WORLD
+#if !defined(HAS_SCENE_WORLD) && !defined(HAS_SCENE_SHMUP)
 static void scene_step(s16 leader) {
     u16 i, bit, before, phase, effect, mask, who;
     Actor *p;
