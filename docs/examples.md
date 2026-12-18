@@ -11,7 +11,7 @@ Start with [setup](install.md). Run these commands from the repository root. The
 
 The [builder](../tools/build-examples) runs the CLI once per cartridge in sequence. The final JSON contains absolute ROM paths and a SHA-256 comparison with the [downloaded cartridges](demos.md). With `--check` any byte difference fails the command. Omit that flag when experimenting with your own changes. Compilation and controller testing are separate steps.
 
-Four additional Libération recipes and the Milestone 1.0 underwater production game are available on main. Use `./tools/build-examples sunken-crown --check` for [Sunken Crown 1.0](../games/sunken-crown/README.md), `./tools/build-examples liberation-timing --check` for [0.20 with packed sprites and indexed rescues](../games/liberation/TIMING.md), or `./tools/build-examples liberation-crew --check` for [0.19 with four playable characters](../games/liberation/CREW.md). The earlier builds are `liberation-arcade` for [0.17](../games/liberation/VERIFICATION.md) and `liberation-album` for [0.18](../games/liberation/ALBUM.md).
+Five additional recipes are available on main beyond the twelve `v0.3.1` downloads. Use `./tools/build-examples sunken-crown --check` for [Sunken Crown](../games/sunken-crown/README.md) (3-stage underwater R-Type shooter), `./tools/build-examples liberation-timing --check` for [0.20 with packed sprites and indexed rescues](../games/liberation/TIMING.md), or `./tools/build-examples liberation-crew --check` for [0.19 with four playable characters](../games/liberation/CREW.md). The earlier builds are `liberation-arcade` for [0.17](../games/liberation/VERIFICATION.md) and `liberation-album` for [0.18](../games/liberation/ALBUM.md).
 
 ## Choose a technique
 
@@ -35,7 +35,7 @@ The [Libération walkthrough](../games/liberation/README.md) and [graphics lab](
 
 ## Scope and credits
 
-The [MIT license](../LICENSE) covers the engine and original starter code. The game-specific examples, art, music and screenshots are separate from that grant. Use the three original starter projects as a starting point for your own games. Obtain permission before redistributing game-specific material.
+The [MIT license](../LICENSE) covers the engine, base starters, and genre starter presets (including the starfighter `shmup` sprite pack). The game-specific examples, art, music and screenshots are separate from that grant. Use the starter templates and presets as a starting point for your own games. Obtain permission before redistributing game-specific material.
 
 Libération adapts [the original web game](https://github.com/rnaud/liberation-1944). Its [art provenance](../games/liberation/ART.md) identifies the source revision. The graphics lab includes the indexed inputs and palettes used for compilation. Some assets were produced with Nano Banana 3. Their reference hashes and briefs are included. Private generation caches, credentials and external SDK installations are excluded.
 

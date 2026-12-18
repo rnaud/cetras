@@ -12,9 +12,11 @@ These are emulator captures. [Browse the cartridges and controls](docs/demos.md)
 
 ## New on main
 
-- **[Sunken Crown (underwater R-Type shooter example)](games/sunken-crown/README.md):** 3-stage 60 fps horizontal underwater SNES shoot-'em-up with 8-way brass mini-submarine flight, rapid plasma torpedoes, Force Pod Twin+Spread upgrades, 32×32 R-Type charged Wave Cannon beams, 16×16 blazing enemy plasma orbs, 3-frame 32×32 underwater fireball/shockwave explosions, three giant 64×64 multi-phase bosses (*Coral Leviathan*, *Abyssal Manta*, *Kraken King*), Mode 1 illustrated title screen, 1993–1994 riveted antique-brass HUD, HDMA shimmering water, 3-voice SPC700 soundtrack, and dual-slot SRAM saves built without an engine fork (`./tools/build-examples sunken-crown --check`).
+- **[Sunken Crown 2.0 (arcade underwater R-Type shooter)](games/sunken-crown/README.md):** Rebuilt 3-stage 60 fps horizontal underwater SNES shoot-'em-up with normalized subpixel flight, forgiving 8×8 cockpit core hitbox, 12 player shots, physical dock/launch R-Type Force Pod (`L`/`R`/`X` bullet shield + turret), destructible coral reef gates, sea-mine turrets, diving dart hunters, squadron formations, 32×32 Wave Cannon, multi-phase 64×64 bosses, seamless infinite parallax, hardware screen shake, hitstop, 4 stereo BRR arcade SFX samples, 3-voice SPC700 soundtrack, and dual-slot SRAM saves (`./tools/build-examples sunken-crown --check`).
+- **[Iron Front (Contra III / Metal Slug run-and-gun showcase)](games/iron-front/README.md):** 3-stage 60 fps SNES run-and-gun (`scene_rungun`) with 8-way aiming + `L`/`R` aim-lock, variable-height jumps, 12 player shots (Rifle, 5-way Spread, Heavy MG, arcing Grenades on `X`), close-quarters Bayonet Slash, simultaneous enemy squads & knockback deaths, destructible supply crates, 3 multi-phase 64×64 bosses (*Iron Rail-Tank*, *Sky Gunship*, *Dread Mech*), 3-voice SPC700 score, stereo BRR SFX, and SRAM saves (`./tools/build-examples iron-front --check`).
+- **Arcade `shmup` & `rungun` starters:** `./cetras new games/star --template shmup --title "STAR SWEEP"` and `./cetras new games/front --template rungun --title "IRON FRONT"` ship 2-stage 60 fps shooters with original MIT sprite packs (`templates/scene/art/`).
 - **[Libération 0.20](games/liberation/TIMING.md):** Verified in Luna (`./tools/build-examples liberation-timing --check`), reducing peak Montmartre wait scanline from 222 to 190 with identical state, OAM, SRAM, and captures, alongside a reproducible hands-free console diagnostic.
-- **Engine Milestones 0.7–1.0 (build & emulator verified):** Data-driven triggers/rules/enemies/cameras, native hooks, HDMA graphics effects, offline `art-bible` acceptance, multi-pool resource planning & repair, multi-level progression/SRAM saves, ARAM audio planner, 6 genre starters, `./cetras simulate`, `./cetras mcp`, `./cetras migrate`, CI, and reproducible MIT starter-kit packaging. Original NTSC physical console testing remains open; see [HANDOFF.md](HANDOFF.md) and [ROADMAP.md](ROADMAP.md).
+- **Engine Milestones 0.7–1.0 (build & emulator verified):** Data-driven triggers/rules/enemies/cameras, native hooks, HDMA graphics effects, offline `art-bible` acceptance, multi-pool resource planning & repair, multi-level progression/SRAM saves, ARAM audio planner, 6 genre starters, `./cetras simulate`, `./cetras mcp`, `./cetras migrate`, CI, and reproducible MIT starter-kit packaging. Original NTSC physical console testing remains open; see [HANDOFF.md](HANDOFF.md) and [ROADMAP.md](ROADMAP.md). The `v0.3.1` download links above predate these additions.
 
 ![Select your crew](docs/screens/crew-title.png) ![Marcel and Camille in action](docs/screens/crew-boss.png)
 
@@ -26,7 +28,7 @@ These are emulator captures. [Browse the cartridges and controls](docs/demos.md)
 
 Follow a rescue from a [district file](games/liberation/patches/paris-montmartre.json) into [native gameplay](engine/main.c). Inspect [Mode 7 flight](tools/lab/reef.py), [train reflections](tools/lab/terminal.py) or a [software triangle renderer](engine/facets.asm). The projects include accepted art inputs, music, controller routes and build recipes.
 
-After setup, try one example or compare the twelve downloadable cartridges and the three source previews with their recorded hashes.
+After setup, try one example or compare all 17 source recipes (the 12 published `v0.3.1` cartridges plus Sunken Crown and Libération 0.17–0.20) with their recorded hashes.
 
 ```sh
 ./tools/build-examples liberation --check
@@ -37,7 +39,7 @@ After setup, try one example or compare the twelve downloadable cartridges and t
 
 ## Build your first cartridge
 
-Early developer preview. The tested host is an Apple Silicon Mac with Python 3.9, pip and Xcode Command Line Tools. The installer also targets Linux x86-64, where execution still needs verification. Use a directory without spaces. Native Windows support is pending.
+Developer preview verified in CI on **macOS Apple Silicon** and **Linux x86-64** (Python 3.9–3.12, GNU Make, host C preprocessor). **Windows** runs the offline unit, schema, migration, and packaging test suite in CI, while native Windows ROM toolchain execution remains pending. Use a directory without spaces.
 
 ```sh
 git clone https://github.com/rnaud/cetras.git
@@ -59,6 +61,7 @@ Setup downloads pinned dependencies into a local cache. After setup, normal buil
 | [Relay](templates/scene/game.json) | `./cetras new games/relay --template scene --title RELAY` | Entities, collision, events, objectives, camera and co-op rules |
 | [Circuit](templates/circuit/game.json) | `./cetras new games/puzzle --template circuit --title CIRCUIT` | Puzzle boards, switch rules, indexed art and music |
 | [Volt Vault](templates/native/src/main.c) | `./cetras new games/vault --template native --title "VOLT VAULT"` | Your own frame loop, registers, DMA, C and [65816 assembly](templates/native/src/burst.asm) |
+| [Genre starters](tools/starters.py) | `./cetras new games/front --template rungun --title "IRON FRONT"` | 7 reusable presets: `shmup`, `rungun`, `platformer`, `topdown`, `racing`, `rpg`, and `fighter` |
 
 You can also extend the shared loop with project hooks. Review third-party source before building it.
 
@@ -79,6 +82,6 @@ Commands return JSON. Failed checks exit nonzero. Replays can report game state,
 
 ## Scope and credits
 
-This release includes the engine, three editable starters, the SNES port of Libération 0.15 and eleven playable graphics studies. The target is a stock NTSC SNES. Checks so far use emulation. Physical cartridge timing and save retention remain unverified.
+This repository includes the engine, three base starters plus six reusable genre starters, Libération 0.15–0.20, Sunken Crown, and eleven playable graphics studies. The target is a stock NTSC SNES. Checks so far use emulation. Physical cartridge timing and save retention remain unverified.
 
 The CETRAS engine and original starter code use the [MIT License](LICENSE). The example game projects, art, soundtracks and screenshots are published for study and are separate from the engine license. See [example scope and credits](docs/examples.md#scope-and-credits). The ROM downloads include the OpenSNES and PVSnesLib notices. The installer fetches [OpenSNES](https://github.com/k0b3n4irb/opensnes), [PVSnesLib](https://github.com/alekmaul/pvsneslib), [Luna](https://github.com/k0b3n4irb/luna) and [other pinned dependencies](tools/dependencies.json) under their respective licenses.

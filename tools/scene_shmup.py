@@ -1,8 +1,52 @@
-"""Horizontal R-Type shmup compiler for scene projects (waves, bosses, charge beam, explosions)."""
+"""Horizontal R-Type arcade shmup compiler for scene projects (formations, terrain blocks, Force Pod, bosses, stereo SFX)."""
+
+WAVE_KINDS = {
+    "weaver": 0,
+    "jelly": 0,
+    "striker": 1,
+    "nautilus": 1,
+    "powerup": 2,
+    "pod": 2,
+    "turret": 3,
+    "mine": 3,
+    "diver": 4,
+    "dart": 4,
+    "block": 5,
+    "reef": 5,
+}
+
+BOSS_KINDS = {
+    "spread": 0,
+    "leviathan": 0,
+    "swoop": 1,
+    "manta": 1,
+    "barrage": 2,
+    "kraken": 2,
+}
 
 
 def has_shmup(game):
     return bool(game.get("scene", {}).get("shmup"))
+
+
+def _expand_waves(waves):
+    """Expand squadron formation entries (count/gap/dy) into sorted individual spawns."""
+    out = []
+    for idx, w in enumerate(waves):
+        count = w.get("count", 1)
+        gap = w.get("gap", 16)
+        dy = w.get("dy", 0)
+        base_f = w["frame"]
+        base_y = w["y"]
+        kind = WAVE_KINDS[w["kind"]]
+        hp = w.get("hp", 4 if kind in (3, 5) else 2)
+        spd = w.get("speed", 1 if kind in (3, 5) else 2)
+        fire = w.get("fire_rate", 0)
+        for n in range(count):
+            y = max(48, min(176, base_y + n * dy))
+            out.append((base_f + n * gap, idx, n, kind, y, hp, spd, fire))
+    out.sort(key=lambda item: (item[0], item[1], item[2]))
+    return out
 
 
 def describe(game):
@@ -11,7 +55,11 @@ def describe(game):
         return None
     stages = spec["stages"]
     return dict(
-        version=1,
+        version=2,
+        stage_label=spec.get("stage_label", "DEPTH"),
+        player_speed=spec.get("player_speed", 2),
+        charge_ticks=spec.get("charge_ticks", 20),
+        wave_damage=spec.get("wave_damage", 4),
         stages=[
             dict(
                 id=st["id"],
@@ -21,6 +69,7 @@ def describe(game):
                 boss_hp=st["boss"]["hp"],
                 boss_kind=st["boss"]["kind"],
                 waves=len(st["waves"]),
+                spawns=len(_expand_waves(st["waves"])),
             )
             for st in stages
         ],
@@ -34,7 +83,14 @@ def declarations(game):
         return
     stages = spec["stages"]
     yield "#define HAS_SCENE_SHMUP 1"
+    yield "#define HAS_ARCADE_SFX 1"
     yield f"#define SHMUP_STAGES {len(stages)}"
+    if "player_speed" in spec:
+        yield f"#define SHMUP_PLAYER_SPEED {spec['player_speed']}"
+    if "charge_ticks" in spec:
+        yield f"#define SHMUP_CHARGE_TICKS {spec['charge_ticks']}"
+    if "wave_damage" in spec:
+        yield f"#define SHMUP_WAVE_DMG {spec['wave_damage']}"
     if game["scene"].get("saves"):
         yield "#define HAS_SCENE_SAVES 1"
     if game["scene"].get("hud_frame"):
@@ -55,26 +111,23 @@ def declarations(game):
     w_speed = []
     w_fire = []
 
-    kind_map = {"jelly": 0, "nautilus": 1, "pod": 2}
-    boss_map = {"leviathan": 0, "manta": 1, "kraken": 2}
-
     for st in stages:
         st_wave_base.append(len(w_time))
-        waves = st["waves"]
-        st_wave_count.append(len(waves))
+        expanded = _expand_waves(st["waves"])
+        st_wave_count.append(len(expanded))
         b = st["boss"]
         st_boss_hp.append(b["hp"])
-        st_boss_kind.append(boss_map[b["kind"]])
+        st_boss_kind.append(BOSS_KINDS[b["kind"]])
         st_boss_speed.append(b.get("speed", 1))
         st_boss_rate.append(b.get("fire_rate", 48))
         st_water.append(st.get("water_line", game["scene"].get("graphics", {}).get("water", {}).get("line", 44)))
-        for w in waves:
-            w_time.append(w["frame"])
-            w_kind.append(kind_map[w["kind"]])
-            w_y.append(w["y"])
-            w_hp.append(w.get("hp", 2))
-            w_speed.append(w.get("speed", 2))
-            w_fire.append(w.get("fire_rate", 0))
+        for frame, _, _, kind, y, hp, spd, fire in expanded:
+            w_time.append(frame)
+            w_kind.append(kind)
+            w_y.append(y)
+            w_hp.append(hp)
+            w_speed.append(spd)
+            w_fire.append(fire)
 
     yield f"#define SHMUP_TOTAL_WAVES {len(w_time)}"
     for name, vals in (

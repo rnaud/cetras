@@ -587,6 +587,10 @@ def main(a):
             check_game(game)
             a.directory.mkdir(parents=True, exist_ok=False)
             shutil.copytree(ROOT / "templates/circuit/art", a.directory / "art")
+            if a.template == "shmup":
+                shutil.copyfile(ROOT / "templates/scene/art/shmup_starter.json", a.directory / "art/shmup_starter.json")
+            elif a.template == "rungun":
+                shutil.copyfile(ROOT / "templates/scene/art/rungun_starter.json", a.directory / "art/rungun_starter.json")
             shutil.copyfile(ROOT / "templates/scene/ART.md", a.directory / "ART.md")
             (a.directory / "replays").mkdir()
             for rname, rdata in replays.items():
@@ -722,11 +726,38 @@ def main(a):
         finally:
             os.close(lock)
         return result
+    def _sync_desktop(rom_path):
+        try:
+            desk = Path.home() / "Desktop" / "CETRAS-ROMs"
+            if not desk.is_dir() or not rom_path:
+                return
+            rel = a.project.resolve().relative_to((ROOT / "games").resolve())
+            slug = rel.parts[0]
+            if slug == "liberation":
+                pstem = Path(getattr(a, "patch", "") or "").stem
+                fname = {
+                    "paris-timing": "Liberation-0.20.sfc",
+                    "paris-crew": "Liberation-0.19-Crew.sfc",
+                    "paris-tour": "Liberation-0.15.sfc",
+                }.get(pstem, "Liberation.sfc")
+            else:
+                fname = {
+                    "sunken-crown": "Sunken-Crown.sfc",
+                    "iron-front": "Iron-Front.sfc",
+                    "nightmail": "Nightmail.sfc",
+                }.get(slug, f"{slug}.sfc")
+            shutil.copyfile(rom_path, desk / fname)
+        except Exception:
+            pass
+
     def compile_rom(use_pv):
         if not bundle:
-            return build(game, blobs, use_pv, src=src)
-        output = build(game, blobs, use_pv, bundle)
-        output["campaign"] = dict(bundle.report, linked=True)
+            output = build(game, blobs, use_pv, src=src)
+        else:
+            output = build(game, blobs, use_pv, bundle)
+            output["campaign"] = dict(bundle.report, linked=True)
+        if not use_pv and output.get("rom"):
+            _sync_desktop(output["rom"])
         return output
 
     pv = getattr(a, "sdk", None) == "pv"

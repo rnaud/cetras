@@ -100,7 +100,7 @@ u16 telemetry[77];
 u16 hoist_phase, riders, deck_visible, deck_y, can_board;
 s16 deck20, old_deck20;
 #elif defined(HAS_SCENE)
-#if defined(HAS_SCENE_WORLD) || defined(HAS_SCENE_SHMUP)
+#if defined(HAS_SCENE_WORLD) || defined(HAS_SCENE_SHMUP) || defined(HAS_SCENE_RUNGUN)
 u16 telemetry[106];
 u16 scene_level, scene_upgrades, scene_shots_fired;
 #else
@@ -112,6 +112,11 @@ static void sh_reset(void);
 static void sh_step(void);
 static void sh_draw(void);
 static void sh_vblank(void);
+#elif defined(HAS_SCENE_RUNGUN)
+static void rg_reset(void);
+static void rg_step(void);
+static void rg_draw(void);
+static void rg_vblank(void);
 #elif defined(HAS_SCENE_WORLD)
 s16 scene_x[10], scene_y[10];
 u16 scene_phase[10], scene_left[10];
@@ -145,8 +150,8 @@ u16 scroll_street, scroll_sky;
 #endif
 #ifdef HAS_SCENE
 #define FIRST_CACHED 12
-#if defined(HAS_SCENE_SHMUP)
-#define OBJECTS 62
+#if defined(HAS_SCENE_SHMUP) || defined(HAS_SCENE_RUNGUN)
+#define OBJECTS 108
 #elif defined(HAS_SCENE_FX) || defined(HAS_SCENE_WORLD)
 #ifdef HAS_SCENE_WEAPON
 #define OBJECTS 44
@@ -257,8 +262,8 @@ s16 guard, impact, facing;
 #define CAR_OAM 20
 #define RESCUE_DOT(i) (112 + (i))
 #define LARGE(i) ((i) == 8 || (i) == 9 || ((i) >= 18 && (i) <= 21) || (i) == 27 || EXTRA_LARGE(i))
-#elif defined(HAS_SCENE_SHMUP)
-#define LARGE(i) ((i) < 17)
+#elif defined(HAS_SCENE_SHMUP) || defined(HAS_SCENE_RUNGUN)
+#define LARGE(i) ((i) < 24)
 #elif defined(HAS_SCENE)
 #define LARGE(i) ((i) == 4 || (i) == 5 || ((i) >= 10 && (i) < 20))
 #elif defined(HAS_CIRCUIT)
@@ -391,6 +396,36 @@ static void note(u16 pitch, u16 volume) {
         audioPlaySampleEx(0, volume, AUDIO_PAN_CENTER, pitch);
 #endif
 }
+
+#ifdef HAS_ARCADE_SFX
+#define SFX_BOOM  4
+#define SFX_ZAP   5
+#define SFX_CLANG 6
+#define SFX_ROAR  7
+static u16 shake_ticks, shake_mag, hitstop_ticks;
+
+static void add_shake(u16 dur, u16 mag) {
+    if (dur > shake_ticks) shake_ticks = dur;
+    if (mag > shake_mag) shake_mag = mag;
+}
+
+static void add_hitstop(u16 dur) {
+    if (dur > hitstop_ticks) hitstop_ticks = dur;
+}
+
+static void sfx_play(u16 voice, u16 sample, u16 pitch, u16 volume, s16 screen_x) {
+#ifndef PV
+    u16 pan;
+    if (!sound || !pitch)
+        return;
+    pan = screen_x <= 16 ? 2 : (screen_x >= 240 ? 13 : (u16)(1 + (screen_x >> 4)));
+    if (pan > 14) pan = 14;
+    audioPlaySampleOn((u8)voice, (u8)sample, (u8)volume, (u8)pan, pitch);
+#else
+    (void)voice; (void)sample; (void)pitch; (void)volume; (void)screen_x;
+#endif
+}
+#endif
 
 #ifdef CREWPAL_SIZE
 #include "crew.h"
@@ -533,6 +568,11 @@ static void reset_stage(void) {
 #ifdef HAS_SCENE
 #ifdef HAS_SCENE_SHMUP
     sh_reset();
+#ifdef HAS_SCENE_FX
+    scene_fx_reset();
+#endif
+#elif defined(HAS_SCENE_RUNGUN)
+    rg_reset();
 #ifdef HAS_SCENE_FX
     scene_fx_reset();
 #endif
@@ -742,10 +782,13 @@ static void move_actor(Actor *p, u16 pad) {
 #ifdef HAS_SCENE_SHMUP
 #include "scene_shmup.h"
 #endif
+#ifdef HAS_SCENE_RUNGUN
+#include "scene_rungun.h"
+#endif
 #ifdef HAS_SCENE_FX
 #include "scene_fx.h"
 #endif
-#ifdef HAS_SCENE_WORLD
+#if defined(HAS_SCENE_WORLD) && !defined(HAS_SCENE_SHMUP) && !defined(HAS_SCENE_RUNGUN)
 #include "scene_world.h"
 #endif
 #elif defined(HAS_CIRCUIT)
@@ -1212,8 +1255,15 @@ static void step(void) {
 #ifdef HAS_SCENE_SHMUP
         if (sh_saved && ((pad_keys[0] & KEY_X) || (pad_keys[1] & KEY_X))) {
             sh_power = sh_saved_power;
+            if (sh_power) sh_pod_state = 1;
             scene_upgrades = sh_power ? 15 : 0;
             sh_load_stage(sh_saved_stage);
+        }
+#elif defined(HAS_SCENE_RUNGUN)
+        if (rg_saved && ((pad_keys[0] & KEY_X) || (pad_keys[1] & KEY_X))) {
+            rg_weapon = rg_saved_weapon;
+            scene_upgrades = rg_weapon;
+            rg_load_stage(rg_saved_stage);
         }
 #else
         if (sc_saved && ((pad_keys[0] & KEY_X) || (pad_keys[1] & KEY_X))) {
@@ -1458,6 +1508,12 @@ static void step(void) {
     scene_fx_step();
 #endif
     return;
+#elif defined(HAS_SCENE_RUNGUN)
+    rg_step();
+#ifdef HAS_SCENE_FX
+    scene_fx_step();
+#endif
+    return;
 #endif
     move_actor(&players[0], pad_keys[0]);
     if (active == 2)
@@ -1581,7 +1637,7 @@ static void step(void) {
         camera = previous;
 #endif
 #ifdef HAS_SCENE
-#ifdef HAS_SCENE_SHMUP
+#if defined(HAS_SCENE_SHMUP) || defined(HAS_SCENE_RUNGUN)
 #elif defined(HAS_SCENE_WORLD)
     sc_world_step(leader);
 #else
@@ -1838,6 +1894,16 @@ static void render(void) {
     telemetry[2] = players[1].x;
     telemetry[3] = players[1].y20 / 20;
     goto record_state;
+#elif defined(HAS_SCENE_RUNGUN)
+    rg_draw();
+#ifdef HAS_SCENE_FX
+    scene_fx_draw();
+#endif
+    telemetry[0] = players[0].x;
+    telemetry[1] = players[0].y20 / 20;
+    telemetry[2] = players[1].x;
+    telemetry[3] = players[1].y20 / 20;
+    goto record_state;
 #endif
 #ifdef HAS_ROAD
     telemetry[121] = 0;
@@ -2009,7 +2075,7 @@ static void render(void) {
     if (blanked == 1)
         goto record_state;
 #ifdef HAS_SCENE
-#ifdef HAS_SCENE_SHMUP
+#if defined(HAS_SCENE_SHMUP) || defined(HAS_SCENE_RUNGUN)
 #elif defined(HAS_SCENE_WORLD)
     sc_world_draw();
 #else
@@ -2300,6 +2366,13 @@ record_state:
  * Only the edge entering the next viewport can require an upload. */
 static void prepare_scroll(void) {
     u16 left, n;
+#if defined(HAS_SCENE_SHMUP) || defined(HAS_SCENE_RUNGUN)
+    /* Hardware wraps 512px SC_64x32 BG1/BG2 tilemaps seamlessly forever without DMA blanks. */
+    horizon = room ? 0 : (camera >> 1);
+    telemetry[48] = horizon & 255;
+    map_dest = 0;
+    return;
+#endif
     left = camera >> 3;
 #ifdef SCENE_SKY_SHIFT
     horizon = room ? 0 : (camera >> SCENE_SKY_SHIFT);
@@ -2380,7 +2453,7 @@ static void swap_room(void) {
 #ifdef HAS_MOTION
 /* Each 32x32 frame has four 128-byte strips in the 16-tile-wide OBJ atlas.
  * The cache survives restarts, so a later win must select its actual frame. */
-#ifndef HAS_SCENE_SHMUP
+#if !defined(HAS_SCENE_SHMUP) && !defined(HAS_SCENE_RUNGUN)
 static void swap_pose(u8 *src, u16 dest) {
     dmaCopyVram(src, dest, 128);
     dmaCopyVram(src + 128, dest + 256, 128);
@@ -2764,6 +2837,8 @@ int main(void) {
 #ifdef HAS_SCENE_SAVES
 #ifdef HAS_SCENE_SHMUP
     sh_read_saves();
+#elif defined(HAS_SCENE_RUNGUN)
+    rg_read_saves();
 #else
     sc_read_saves();
 #endif
@@ -2783,6 +2858,8 @@ int main(void) {
 #ifdef HAS_SCENE_SAVES
 #ifdef HAS_SCENE_SHMUP
     sh_read_saves();
+#elif defined(HAS_SCENE_RUNGUN)
+    rg_read_saves();
 #else
     sc_read_saves();
 #endif
@@ -2797,6 +2874,18 @@ int main(void) {
     if (!sound || !load_score()) {
         audio_faults = 1;
         sound = 0;
+    }
+#endif
+#ifdef HAS_ARCADE_SFX
+    if (sound) {
+        if (audioLoadSample(SFX_BOOM, ct_sfxboom, SFXBOOM_SIZE, 0) != AUDIO_OK ||
+            audioLoadSample(SFX_ZAP, ct_sfxzap, SFXZAP_SIZE, 0) != AUDIO_OK ||
+            audioLoadSample(SFX_CLANG, ct_sfxclang, SFXCLANG_SIZE, 0) != AUDIO_OK ||
+            audioLoadSample(SFX_ROAR, ct_sfxroar, SFXROAR_SIZE, 0) != AUDIO_OK) {
+#ifdef HAS_SCORE
+            audio_faults++;
+#endif
+        }
     }
 #endif
     oamInit(OBJ_SIZE8_L32, 3);
@@ -2920,13 +3009,15 @@ int main(void) {
 #endif
 #ifdef HAS_SCENE_SHMUP
         sh_vblank();
+#elif defined(HAS_SCENE_RUNGUN)
+        rg_vblank();
 #elif defined(HAS_SCENE_WORLD)
         sc_world_vblank();
 #endif
 #ifdef HAS_FRAME_METER
         meter_commit();
 #endif
-#if defined(HAS_MOTION) && !defined(HAS_SCENE_SHMUP)
+#if defined(HAS_MOTION) && !defined(HAS_SCENE_SHMUP) && !defined(HAS_SCENE_RUNGUN)
         commit_poses();
 #ifdef HAS_CONVOY
 #ifdef SIGNALS_SIZE
@@ -2960,8 +3051,26 @@ int main(void) {
         scroll_street = camera;
         scroll_sky = horizon;
 #else
+#ifdef HAS_ARCADE_SFX
+        if (shake_ticks && !title && !paused) {
+            s16 sx = (shake_ticks & 1) ? (s16)shake_mag : -(s16)shake_mag;
+            s16 sy = (shake_ticks & 2) ? (s16)shake_mag : -(s16)shake_mag;
+            shake_ticks--;
+            if (!shake_ticks) shake_mag = 0;
+            bgSetScrollX(0, (u16)(camera + sx));
+            bgSetScrollX(1, (u16)(horizon + (sx >> 1)));
+            bgSetScrollY(0, (u16)sy);
+            bgSetScrollY(1, (u16)(sy >> 1));
+        } else {
+            bgSetScrollX(0, camera);
+            bgSetScrollX(1, horizon);
+            bgSetScrollY(0, 0);
+            bgSetScrollY(1, 0);
+        }
+#else
         bgSetScrollX(0, camera);
         bgSetScrollX(1, horizon);
+#endif
 #endif
     }
     return 0;

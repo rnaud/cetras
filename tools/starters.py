@@ -3,7 +3,7 @@ from copy import deepcopy
 import json
 from pathlib import Path
 
-GENRES = ("platformer", "shmup", "topdown", "racing", "rpg", "fighter")
+GENRES = ("platformer", "shmup", "rungun", "topdown", "racing", "rpg", "fighter")
 
 
 def _base_scene(root):
@@ -69,28 +69,87 @@ def build_preset(root, genre, title):
 
     if genre == "shmup":
         game["district"] = "STAR SWEEP"
-        game["distance"] = 256
-        game["sections"]["pages"] = [game["sections"]["pages"][0]]
+        game["distance"] = 512
+        game["art"]["shmup_pack"] = "shmup_starter"
         game["scene"].update(
-            instruction="PRESS Y TO FIRE AT WAVES",
-            camera={"mode": "locked", "lock_x": 0},
-            combat={"enabled": True},
-            graphics={"particles": {"kind": "sparks", "count": 4, "speed_x": -2, "speed_y": 0, "palette": 4}},
+            instruction="HOLD Y WAVE  B FIRE",
+            hud_frame=True,
+            saves=True,
+            graphics={
+                "parallax": {"sky_shift": 2},
+                "particles": {"kind": "sparks", "count": 4, "speed_x": -2, "speed_y": 0, "palette": 4},
+            },
             objective={"collect": 1, "finish": "instant"},
-            entities=[
-                _ent("scout", 148, 174, "stomp", frame="off", pal=5, counts=True),
-                _ent("wing", 210, 174, "stomp", frame="off", pal=3, after="scout"),
-            ],
+            entities=[_ent("beacon", 240, 174, "take", pal=2)],
+            shmup={
+                "stage_label": "STAGE",
+                "clear_label": "ALL SECTORS",
+                "clear_title": "SECTOR CLEAR",
+                "clear_subtitle": "GALAXY SAFE",
+                "clear_banner": "MISSION COMPLETE",
+                "clear_perfect": "ACE PILOT",
+                "clear_good": "FLEET CLEARED",
+                "player_speed": 2,
+                "charge_ticks": 16,
+                "wave_damage": 4,
+                "stages": [
+                    {
+                        "id": "orbit",
+                        "name": "ORBIT BELT",
+                        "dialogue": "CLEAR DRONES AND CRUISER",
+                        "tint": {"rgb": "182850", "percent": 25},
+                        "waves": [
+                            {"frame": 16, "kind": "weaver", "y": 112, "hp": 2, "speed": 3, "fire_rate": 0},
+                            {"frame": 42, "kind": "powerup", "y": 112, "hp": 1, "speed": 3, "fire_rate": 0},
+                            {"frame": 68, "kind": "striker", "y": 112, "hp": 2, "speed": 3, "fire_rate": 48},
+                        ],
+                        "boss": {
+                            "name": "IRON CRUISER",
+                            "kind": "spread",
+                            "hp": 12,
+                            "speed": 1,
+                            "fire_rate": 46,
+                        },
+                    },
+                    {
+                        "id": "nebula",
+                        "name": "RED NEBULA",
+                        "dialogue": "INTERCEPT CARRIER FLEET",
+                        "tint": {"rgb": "481834", "percent": 32},
+                        "waves": [
+                            {"frame": 16, "kind": "weaver", "y": 112, "hp": 2, "speed": 3, "fire_rate": 0},
+                            {"frame": 46, "kind": "striker", "y": 112, "hp": 2, "speed": 3, "fire_rate": 44},
+                        ],
+                        "boss": {
+                            "name": "WING CARRIER",
+                            "kind": "swoop",
+                            "hp": 14,
+                            "speed": 1,
+                            "fire_rate": 44,
+                        },
+                    },
+                ],
+            },
         )
+        # Verified 2-stage winning playthrough: rapid fire + Force Pod + charged Wave Cannon + both 64x64 bosses!
+        p1 = [{"frame": 40, "buttons": ["start"]}, {"frame": 41, "buttons": []}]
+        for f in range(52, 600, 12):
+            p1.append({"frame": f, "buttons": ["b"]})
+            p1.append({"frame": f + 2, "buttons": []})
+        # Charge & release Wave Cannon during Boss 1
+        p1.extend([
+            {"frame": 230, "buttons": ["y"]},
+            {"frame": 252, "buttons": []},
+        ])
+        p1.sort(key=lambda step: step["frame"])
         replay = {
-            "frames": 110,
-            "p1": [
-                {"frame": 40, "buttons": ["start"]},
-                {"frame": 42, "buttons": ["y"]},
-                {"frame": 43, "buttons": []},
-            ],
+            "frames": 620,
+            "p1": p1,
             "p2": [],
-            "checks": [{"frame": 90, "state": {"shots_fired": 1, "taken": 1, "clear": 1}}],
+            "checks": [
+                {"frame": 320, "state": {"level": 1, "upgrades": 15, "saved": 1, "clear": 0}},
+                {"frame": 610, "state": {"clear": 1, "level": 1, "events": 3, "saved": 1}},
+            ],
         }
         return game, {"play.json": replay}
 
@@ -179,6 +238,134 @@ def build_preset(root, genre, title):
             ],
             "p2": [],
             "checks": [{"frame": 160, "state": {"level": 1, "upgrades": 8, "saved": 1, "clear": 1}}],
+        }
+        return game, {"play.json": replay}
+
+    if genre == "rungun":
+        game["district"] = "DOCKYARD"
+        game["distance"] = 512
+        game["art"]["rungun_pack"] = "rungun_starter"
+        game["scene"].update(
+            instruction="Y FIRE B JUMP X BOMB L AIM",
+            hud_frame=True,
+            saves=True,
+            graphics={
+                "parallax": {"sky_shift": 2},
+                "particles": {"kind": "sparks", "count": 3, "speed_x": -1, "speed_y": 0, "palette": 4},
+            },
+            objective={"collect": 1, "finish": "instant"},
+            entities=[_ent("beacon", 240, 174, "take", pal=2)],
+            rungun={
+                "stage_label": "STAGE",
+                "clear_label": "ALL SECTORS",
+                "clear_title": "MISSION WON",
+                "clear_subtitle": "FRONT CLEAR",
+                "clear_banner": "MISSION COMPLETE",
+                "clear_perfect": "ELITE COMMANDO",
+                "clear_good": "SECTOR LIBERATED",
+                "stages": [
+                    {
+                        "id": "dockyard",
+                        "name": "DOCKYARD",
+                        "dialogue": "BLAST CRATES FOR SPREAD GUN",
+                        "length": 640,
+                        "tint": {"rgb": "18243c", "percent": 32},
+                        "platforms": [[150, 250, 146], [340, 440, 138]],
+                        "spawns": [
+                            {"x": 164, "y": 186, "kind": "crate",     "hp": 2, "drop": "spread"},
+                            {"x": 220, "y": 186, "kind": "trooper",   "hp": 2, "fire_rate": 54},
+                            {"x": 244, "y": 146, "kind": "sniper",    "hp": 2, "fire_rate": 62},
+                            {"x": 310, "y": 186, "kind": "grenadier", "hp": 2, "fire_rate": 68},
+                            {"x": 384, "y": 186, "kind": "crate",     "hp": 2, "drop": "grenades"},
+                            {"x": 456, "y": 186, "kind": "tank",      "hp": 6, "fire_rate": 58},
+                        ],
+                        "boss": {
+                            "name": "IRON RAIL-TANK",
+                            "kind": "tank",
+                            "hp": 20,
+                            "speed": 1,
+                            "fire_rate": 46,
+                        },
+                    },
+                    {
+                        "id": "sky_bridge",
+                        "name": "SKY BRIDGE",
+                        "dialogue": "AIM UP-RIGHT FOR GUNSHIP",
+                        "length": 640,
+                        "tint": {"rgb": "341a2e", "percent": 34},
+                        "platforms": [[140, 240, 148], [320, 430, 140]],
+                        "spawns": [
+                            {"x": 168, "y": 186, "kind": "crate",     "hp": 2, "drop": "heavy"},
+                            {"x": 228, "y": 186, "kind": "trooper",   "hp": 2, "fire_rate": 52},
+                            {"x": 304, "y": 186, "kind": "crate",     "hp": 2, "drop": "heart"},
+                            {"x": 350, "y": 186, "kind": "grenadier", "hp": 2, "fire_rate": 64},
+                            {"x": 412, "y": 140, "kind": "sniper",    "hp": 2, "fire_rate": 58},
+                            {"x": 468, "y": 186, "kind": "trooper",   "hp": 2, "fire_rate": 52},
+                        ],
+                        "boss": {
+                            "name": "SKY GUNSHIP",
+                            "kind": "gunship",
+                            "hp": 22,
+                            "speed": 1,
+                            "fire_rate": 44,
+                        },
+                    },
+                ],
+            },
+        )
+        # Active 2-stage winning Contra/Metal Slug playthrough:
+        # Stage 1 (frames 40..374): march right, smash Spread crate & Tankette, destroy Iron Rail-Tank!
+        p1 = [{"frame": 40, "buttons": ["start"]}, {"frame": 41, "buttons": []}]
+        f = 46
+        while f < 340:
+            if f < 280:
+                if f in (216, 246):
+                    p1.append({"frame": f, "buttons": ["x", "right"]})
+                    p1.append({"frame": f + 2, "buttons": ["right"]})
+                    f += 8
+                else:
+                    p1.append({"frame": f, "buttons": ["right", "y"]})
+                    p1.append({"frame": f + 4, "buttons": ["right"]})
+                    f += 10
+            else:
+                if f in (306, 326):
+                    p1.append({"frame": f, "buttons": ["x"]})
+                    p1.append({"frame": f + 2, "buttons": []})
+                    f += 8
+                else:
+                    p1.append({"frame": f, "buttons": ["y"]})
+                    p1.append({"frame": f + 4, "buttons": []})
+                    f += 10
+        # Stage 2 (starts at frame 375): march right firing rapid Heavy MG, jump bullets, then L-lock UP+RIGHT at Sky Gunship!
+        f = 380
+        while f < 940:
+            if f < 620:
+                if f in (430, 480, 530, 580):
+                    p1.append({"frame": f, "buttons": ["right", "b", "y"]})
+                    p1.append({"frame": f + 6, "buttons": ["right", "y"]})
+                    f += 8
+                else:
+                    p1.append({"frame": f, "buttons": ["right", "y"]})
+                    p1.append({"frame": f + 3, "buttons": ["right"]})
+                    f += 6
+            else:
+                # Contra III L aim-lock UP+RIGHT diagonal fire into the swooping Sky Gunship!
+                if f in (690, 750, 810):
+                    p1.append({"frame": f, "buttons": ["left", "y"]})
+                    p1.append({"frame": f + 8, "buttons": []})
+                    f += 10
+                else:
+                    p1.append({"frame": f, "buttons": ["l", "up", "right", "y"]})
+                    p1.append({"frame": f + 3, "buttons": ["l", "up", "right"]})
+                    f += 6
+        replay = {
+            "frames": 960,
+            "p1": p1,
+            "p2": [],
+            "checks": [
+                {"frame": 385, "state": {"level": 1, "saved": 1, "events": 1, "clear": 0}},
+                {"frame": 940, "state": {"clear": 1, "level": 1, "events": 3, "saved": 1}},
+            ],
         }
         return game, {"play.json": replay}
 

@@ -9,7 +9,7 @@ from PIL import Image
 from contract import pages
 import scene
 from motion import map_pose, runtime_frames
-from score import music_bank
+from score import arcade_sfx_bank, music_bank
 from pixels import Sheet
 from streampack import COLUMN_BYTES, MAP_BYTES, SLOTS, compact
 
@@ -658,8 +658,9 @@ def _ornate_hud_sheet(is_shmup=False):
 def overlay(game, proceed=None):
     hud_frame = bool(game.get("scene", {}).get("hud_frame"))
     is_shmup = bool(game.get("scene", {}).get("shmup"))
+    is_rungun = bool(game.get("scene", {}).get("rungun"))
     if hud_frame:
-        sheet = _ornate_hud_sheet(is_shmup=is_shmup)
+        sheet = _ornate_hud_sheet(is_shmup=(is_shmup or is_rungun))
         title = game["title"].split()[0][:10]
         panel_chars = PANEL_CHARS
     else:
@@ -754,7 +755,9 @@ def overlay(game, proceed=None):
                 else:
                     framed_line(19, game["scene"]["instruction"], pal=0)
                 if is_shmup:
-                    framed_line(21, "D-PAD FLY  Y SHOT  WAVE", pal=0)
+                    framed_line(21, "B FIRE  Y WAVE  L POD", pal=0)
+                elif is_rungun:
+                    framed_line(21, "B JUMP Y FIRE X BOMB L AIM", pal=0)
                 else:
                     framed_line(21, "B JUMP  Y HARPOON  UP USE", pal=0)
                 framed_line(23, game["scene"]["instruction"], pal=0)
@@ -802,24 +805,27 @@ def overlay(game, proceed=None):
             grid[0, 3], grid[3, 3] = 0x2400 | 4, 0xA400 | 4
             grid[1, 3] = grid[2, 3] = 0x2400 | 3
             if mode in ("clear", "perfect"):
+                arc_cfg = game.get("scene", {}).get("shmup" if is_shmup else "rungun", {}) if (is_shmup or is_rungun) else {}
                 framed_line(1, game["title"][:12].ljust(12), 4, pal=1)
-                framed_line(2, "ALL DEPTHS", 4, pal=0)
+                framed_line(2, arc_cfg.get("clear_label", "ALL STAGES" if is_rungun else "ALL DEPTHS")[:11], 4, pal=0)
                 grid[0, 16], grid[3, 16] = 0x2400 | 4, 0xA400 | 4
                 grid[1, 16] = grid[2, 16] = 0x2400 | 3
-                framed_line(1, "VOYAGE CLEAR", 18, pal=1)
-                framed_line(2, "CROWN SECURE", 18, pal=2)
+                framed_line(1, arc_cfg.get("clear_title", "MISSION WON" if is_rungun else "VOYAGE CLEAR")[:12], 18, pal=1)
+                framed_line(2, arc_cfg.get("clear_subtitle", "FRONT CLEAR" if is_rungun else "CROWN SECURE")[:12], 18, pal=2)
             else:
-                if is_shmup:
-                    n_lvls = len(game["scene"]["shmup"]["stages"])
-                    framed_line(1, game["scene"]["shmup"]["stages"][0]["name"][:11].ljust(11), 4, pal=1)
-                    framed_line(2, f"DEPTH 1-{n_lvls}".ljust(11), 4, pal=0)
+                if is_shmup or is_rungun:
+                    arc_cfg = game["scene"]["shmup" if is_shmup else "rungun"]
+                    n_lvls = len(arc_cfg["stages"])
+                    stage_lbl = arc_cfg.get("stage_label", "STAGE" if is_rungun else "DEPTH")
+                    framed_line(1, arc_cfg["stages"][0]["name"][:11].ljust(11), 4, pal=1)
+                    framed_line(2, f"{stage_lbl} 1-{n_lvls}".ljust(11)[:11], 4, pal=0)
                     grid[0, 15], grid[3, 15] = 0x2400 | 4, 0xA400 | 4
                     grid[1, 15] = grid[2, 15] = 0x2400 | 3
                     framed_line(1, "LIFE", 16, pal=1)
                     grid[2, 16:20] = 0x0C00 | 10
                     grid[0, 20], grid[3, 20] = 0x2400 | 4, 0xA400 | 4
                     grid[1, 20] = grid[2, 20] = 0x2400 | 3
-                    framed_line(1, "WAVE", 21, pal=2)
+                    framed_line(1, "BOMB" if is_rungun else "WAVE", 21, pal=2)
                     grid[2, 21:25] = 0x2C00 | 18
                     grid[0, 25], grid[3, 25] = 0x2400 | 4, 0xA400 | 4
                     grid[1, 25] = grid[2, 25] = 0x2400 | 3
@@ -896,9 +902,15 @@ def overlay(game, proceed=None):
 
             if "scene" in game:
                 if hud_frame:
+                    arc_cfg = game.get("scene", {}).get("shmup" if is_shmup else "rungun", {}) if (is_shmup or is_rungun) else {}
                     grid[5, 5] = grid[5, 26] = grid[12, 5] = grid[12, 26] = 0x2800 | 15
-                    panel(6, "VOYAGE COMPLETE", gold=True)
-                    panel(8, "PERFECT DIVE" if mode == "perfect" else "CROWN RECLAIMED")
+                    panel(6, arc_cfg.get("clear_banner", "MISSION COMPLETE" if is_rungun else "VOYAGE COMPLETE"), gold=True)
+                    panel(
+                        8,
+                        arc_cfg.get("clear_perfect", "ELITE COMMANDO" if is_rungun else "PERFECT DIVE")
+                        if mode == "perfect"
+                        else arc_cfg.get("clear_good", "SECTOR LIBERATED" if is_rungun else "CROWN RECLAIMED"),
+                    )
                     panel(10, "GRADE S" if mode == "perfect" else "GRADE A", gold=True)
                     grid[25:28, :] = 0x2000 | 127
                     grid[25, 1:31] = 0x2000 | 5
@@ -964,7 +976,7 @@ def chime():
     return bytes(stream)
 
 
-def pack_street(blobs, panels):
+def pack_street(blobs, panels, mirror_loop=False):
     """A column occupies one of 33 tile slots and one of 64 map columns."""
     maps = np.zeros((2, 32, 32), dtype="<u2")
     patterns = []
@@ -990,6 +1002,9 @@ def pack_street(blobs, panels):
         + patterns[0]
         + (patterns[1][:COLUMN_BYTES] if len(patterns) > 1 else bytes(COLUMN_BYTES))
     )
+    if mirror_loop:
+        # Seamlessly H-mirror screen 0 into screen 1 of the 64x32 BG1 map (continuous at x=256 & x=512!)
+        maps[1] = np.where(maps[0, :, ::-1], maps[0, :, ::-1] ^ 0x4000, 0)
     blobs["streetmap"] = maps.tobytes()
     unique = {patterns[0]: 0}
     for i, pattern in enumerate(patterns[1:], 1):
@@ -1474,7 +1489,7 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False)
         for (p_idx, rr, cc), q in zip(plat_slots, q_tiles):
             px, _ = panels[p_idx]
             px[48 + rr * 8 : 48 + rr * 8 + 8, cc * 8 : cc * 8 + 8] = q
-    pack_street(blobs, panels)
+    pack_street(blobs, panels, mirror_loop=bool("scene" in game and ("shmup" in game["scene"] or "rungun" in game["scene"])))
     if game.get("sections", {}).get("tile_storage") == "shared":
         compact(blobs)
     room = game.get("sections", {}).get("room")
@@ -1490,7 +1505,7 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False)
                             for shift, v in zip((0, 5, 10), bytes.fromhex(tint["rgb"])))
     prompts = ["RESCUE LEFT", "HOLD UP"]
     if "scene" in game:
-        prompts = ["", "", "PAUSED"] if "shmup" in game["scene"] else ["GO RIGHT", "START RETRY", "PAUSED"]
+        prompts = ["", "", "PAUSED"] if ("shmup" in game["scene"] or "rungun" in game["scene"]) else ["GO RIGHT", "START RETRY", "PAUSED"]
         prompts.extend(rule["text"] for rule in game["scene"].get("prompts", []))
     if "circuit" in game:
         prompts = ["GO RIGHT", "LIGHT ALL"]
@@ -1641,35 +1656,102 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False)
         sp_data = json.loads(sp_path.read_text())
         def _decode_rows(rows):
             return np.array([[0 if c == "." else int(c, 16) for c in r] for r in rows], dtype=np.uint8)
+        def _pick(mapping, *keys):
+            for k in keys:
+                if k in mapping:
+                    return mapping[k]
+            raise ValueError(f"$.art.shmup_pack: missing sprite/palette key (expected one of {keys})")
         sp_pals = sp_data["palettes"]
-        colors[129:144] = palette([bytes.fromhex(c) for c in sp_pals["p1"]])
-        colors[145:160] = palette([bytes.fromhex(c) for c in sp_pals["p2"]])
-        colors[161:176] = palette([bytes.fromhex(c) for c in sp_pals["weapon"]])
-        colors[177:192] = palette([bytes.fromhex(c) for c in sp_pals["bio"]])
-        colors[225:240] = palette([bytes.fromhex(c) for c in sp_pals["mech"]])
-        colors[241:256] = palette([bytes.fromhex(c) for c in sp_pals["fx"]])
+        colors[129:144] = palette([bytes.fromhex(c) for c in _pick(sp_pals, "p1")])
+        colors[145:160] = palette([bytes.fromhex(c) for c in _pick(sp_pals, "p2")])
+        colors[161:176] = palette([bytes.fromhex(c) for c in _pick(sp_pals, "weapon")])
+        colors[177:192] = palette([bytes.fromhex(c) for c in _pick(sp_pals, "enemy0", "bio")])
+        colors[225:240] = palette([bytes.fromhex(c) for c in _pick(sp_pals, "enemy1", "mech")])
+        colors[241:256] = palette([bytes.fromhex(c) for c in _pick(sp_pals, "fx")])
         sp_spr = sp_data["sprites"]
-        for slot, name in (
-            (0, "sub0"), (1, "sub1"), (2, "wave"),
-            (3, "exp0"), (4, "exp1"), (5, "exp2"),
-            (6, "jelly"), (7, "nautilus"), (8, "pod"), (9, "crown"),
+        for slot, keys in (
+            (0, ("hero0", "sub0")), (1, ("hero1", "sub1")), (2, ("wave",)),
+            (3, ("exp0",)), (4, ("exp1",)), (5, ("exp2",)),
+            (6, ("enemy0", "weaver", "jelly")),
+            (7, ("enemy1", "striker", "nautilus")),
+            (8, ("powerup", "pod")),
+            (9, ("relic", "crown")),
         ):
-            put(slot, _decode_rows(sp_spr[name]))
-        for base_slot, bname in ((10, "boss1"), (14, "boss2"), (18, "boss3")):
-            b64 = _decode_rows(sp_spr[bname])
+            put(slot, _decode_rows(_pick(sp_spr, *keys)))
+        boss_fallback = _pick(sp_spr, "boss1", "boss_spread")
+        for base_slot, keys in (
+            (10, ("boss1", "boss_spread")),
+            (14, ("boss2", "boss_swoop")),
+            (18, ("boss3", "boss_barrage")),
+        ):
+            raw_boss = next((sp_spr[k] for k in keys if k in sp_spr), boss_fallback)
+            b64 = _decode_rows(raw_boss)
             put(base_slot + 0, b64[0:32, 0:32])
             put(base_slot + 1, b64[0:32, 32:64])
             put(base_slot + 2, b64[32:64, 0:32])
             put(base_slot + 3, b64[32:64, 32:64])
         # Slot 22 (y=160..192, x=64..96): custom 8x8 bullet tiles!
         bullets = np.zeros((32, 32), dtype=np.uint8)
-        bullets[0:8, 0:16]   = _decode_rows(sp_spr["torp16"])
-        bullets[0:8, 16:32]  = _decode_rows(sp_spr["twin16"])
-        bullets[8:24, 0:16]  = _decode_rows(sp_spr["orb16"])
-        bullets[8:16, 16:24] = _decode_rows(sp_spr["orb8"])
-        bullets[8:16, 24:32] = _decode_rows(sp_spr["podshot"])
+        bullets[0:8, 0:16]   = _decode_rows(_pick(sp_spr, "shot16", "torp16"))
+        bullets[0:8, 16:32]  = _decode_rows(_pick(sp_spr, "twin16"))
+        bullets[8:24, 0:16]  = _decode_rows(_pick(sp_spr, "orb16"))
+        bullets[8:16, 16:24] = _decode_rows(_pick(sp_spr, "orb8"))
+        bullets[8:16, 24:32] = _decode_rows(_pick(sp_spr, "spread8", "podshot"))
         put(22, bullets)
-        stages = game["scene"]["shmup"]["stages"]
+        # Optional extended arcade slots 23..25 (turret/mine, diver/dart, destructible terrain block/reef)
+        if any(k in sp_spr for k in ("turret", "mine")):
+            put(23, _decode_rows(_pick(sp_spr, "turret", "mine")))
+        else:
+            # Crisp armored spiked sea-mine / turret built from enemy1 palette
+            mine = np.zeros((32, 32), dtype=np.uint8)
+            for yy in range(32):
+                for xx in range(32):
+                    dx, dy = xx - 15.5, yy - 15.5
+                    r = math.hypot(dx, dy)
+                    if r <= 11.0:
+                        mine[yy, xx] = 1 if r >= 9.6 else (14 if r <= 3.0 else (11 if r <= 5.5 else (6 if dx + dy < -2 else (4 if dx + dy < 4 else 2))))
+                    elif (abs(dx) <= 2.2 or abs(dy) <= 2.2 or abs(abs(dx) - abs(dy)) <= 1.8) and r <= 14.5:
+                        mine[yy, xx] = 1 if r >= 13.5 else 5
+            put(23, mine)
+        if any(k in sp_spr for k in ("diver", "dart")):
+            put(24, _decode_rows(_pick(sp_spr, "diver", "dart")))
+        else:
+            # Sleek fast-swooping dart fighter
+            dart = np.zeros((32, 32), dtype=np.uint8)
+            for yy in range(4, 28):
+                dy = abs(yy - 15.5)
+                x0 = int(3 + dy * 1.4)
+                x1 = int(28 - dy * 0.3)
+                if x0 < x1:
+                    dart[yy, x0:x1] = 4 if dy > 6 else 6
+                    dart[yy, x0] = 1
+                    dart[yy, x1 - 1] = 1
+            dart[13:19, 10:18] = 12
+            dart[14:18, 11:16] = 15
+            put(24, dart)
+        if any(k in sp_spr for k in ("block", "reef")):
+            put(25, _decode_rows(_pick(sp_spr, "block", "reef")))
+        else:
+            # Solid beveled ancient ruin / coral barricade block with crack lines
+            blk = np.zeros((32, 32), dtype=np.uint8)
+            blk[1:31, 1:31] = 3
+            blk[2:30, 2:30] = 4
+            blk[2:5, 2:30] = 6
+            blk[2:30, 2:5] = 5
+            blk[27:30, 2:30] = 2
+            blk[2:30, 27:30] = 2
+            # Brick mortar & glowing fissure seams
+            blk[15:17, 2:30] = 1
+            blk[2:16, 15:17] = 1
+            blk[16:30, 9:11] = 1
+            blk[16:30, 22:24] = 1
+            blk[1:31, 1] = blk[1:31, 30] = blk[1, 1:31] = blk[30, 1:31] = 1
+            blk[7:11, 7:11] = 12
+            blk[20:24, 15:19] = 12
+            put(25, blk)
+        shmup_cfg = game["scene"]["shmup"]
+        stages = shmup_cfg["stages"]
+        stage_lbl = shmup_cfg.get("stage_label", "DEPTH")
         n_st = len(stages)
         def _sh_word(c, pal=0):
             attr = 0x2000 | (pal << 10)
@@ -1685,7 +1767,7 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False)
             for idx, st in enumerate(stages, 1)
             for w in (
                 [_sh_word(c, 1) for c in st["name"].ljust(11)[:11]]
-                + [_sh_word(c, 0) for c in f"DEPTH {idx}-{n_st}".ljust(11)[:11]]
+                + [_sh_word(c, 0) for c in f"{stage_lbl} {idx}-{n_st}".ljust(11)[:11]]
             )
         ])
         dlgs = [st["dialogue"] for st in stages] + [f"WARNING - {st['boss']['name']}" for st in stages]
@@ -1708,6 +1790,84 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False)
                         ((((lv_colors[ci] >> sh) & 31) * (100 - mix) + (ch >> 3) * mix + 50) // 100) << sh
                         for sh, ch in zip((0, 5, 10), target)
                     )
+            pal_bytes.extend(words(lv_colors))
+        blobs["lvlpal"] = bytes(pal_bytes)
+    elif "scene" in game and "rungun" in game["scene"]:
+        # Load resident Contra/Metal Slug run-and-gun sprite pack into OBJ VRAM slots 0..25!
+        sp_path = root / (art["rungun_pack"] + ".json")
+        sp_data = json.loads(sp_path.read_text())
+        def _rg_rows(rows):
+            return np.array([[0 if c == "." else int(c, 16) for c in r] for r in rows], dtype=np.uint8)
+        sp_pals = sp_data["palettes"]
+        colors[129:144] = palette([bytes.fromhex(c) for c in sp_pals["p1"]])
+        colors[145:160] = palette([bytes.fromhex(c) for c in sp_pals["p2"]])
+        colors[161:176] = palette([bytes.fromhex(c) for c in sp_pals["weapon"]])
+        colors[177:192] = palette([bytes.fromhex(c) for c in sp_pals["enemy0"]])
+        colors[225:240] = palette([bytes.fromhex(c) for c in sp_pals["enemy1"]])
+        colors[241:256] = palette([bytes.fromhex(c) for c in sp_pals["fx"]])
+        sp_spr = sp_data["sprites"]
+        for slot, name in (
+            (0, "hero0"), (1, "hero1"), (2, "hero2"),
+            (3, "exp0"), (4, "exp1"), (5, "exp2"),
+            (6, "trooper"), (7, "grenadier"), (8, "sniper"), (9, "tankette"),
+            (23, "crate"), (24, "pickup"), (25, "slash"),
+        ):
+            put(slot, _rg_rows(sp_spr[name]))
+        b_fb = sp_spr["boss1"]
+        for base_slot, bname in ((10, "boss1"), (14, "boss2"), (18, "boss3")):
+            b64 = _rg_rows(sp_spr.get(bname, b_fb))
+            put(base_slot + 0, b64[0:32, 0:32])
+            put(base_slot + 1, b64[0:32, 32:64])
+            put(base_slot + 2, b64[32:64, 0:32])
+            put(base_slot + 3, b64[32:64, 32:64])
+        bullets = np.zeros((32, 32), dtype=np.uint8)
+        bullets[0:8, 0:16]   = _rg_rows(sp_spr["shot16"])
+        bullets[0:8, 16:32]  = _rg_rows(sp_spr["twin16"])
+        bullets[8:24, 0:16]  = _rg_rows(sp_spr["orb16"])
+        bullets[8:16, 16:24] = _rg_rows(sp_spr["orb8"])
+        bullets[8:16, 24:32] = _rg_rows(sp_spr["spread8"])
+        put(22, bullets)
+        rg_cfg = game["scene"]["rungun"]
+        stages = rg_cfg["stages"]
+        stage_lbl = rg_cfg.get("stage_label", "STAGE")
+        n_st = len(stages)
+        def _rg_word(c, pal=0):
+            attr = 0x2000 | (pal << 10)
+            if c in PANEL_CHARS:
+                return attr | (91 + PANEL_CHARS.index(c))
+            if c == "-":
+                return attr | 17
+            if c == ".":
+                return attr | 44
+            return attr | 127
+        blobs["lvlhud"] = words([
+            w
+            for idx, st in enumerate(stages, 1)
+            for w in (
+                [_rg_word(c, 1) for c in st["name"].ljust(11)[:11]]
+                + [_rg_word(c, 0) for c in f"{stage_lbl} {idx}-{n_st}".ljust(11)[:11]]
+            )
+        ])
+        dlgs = [st["dialogue"] for st in stages] + [f"WARNING - {st['boss']['name']}" for st in stages]
+        blobs["lvldlg"] = words([
+            _rg_word(c, 1 if idx >= n_st else 0)
+            for idx, txt in enumerate(dlgs)
+            for c in txt.center(28)[:28]
+        ])
+        # Cool/desaturate BG palettes slightly per stage so bright outlined heroes & bullets pop cleanly!
+        pal_bytes = bytearray()
+        for st in stages:
+            lv_colors = list(colors[:128])
+            tint = st.get("tint", {"rgb": "182238", "percent": 28})
+            mix = tint.get("percent", 28)
+            target = bytes.fromhex(tint["rgb"])
+            for ci in range(32, 128):
+                if ci % 16 == 0:
+                    continue
+                lv_colors[ci] = sum(
+                    ((((lv_colors[ci] >> sh) & 31) * (100 - mix) + (ch >> 3) * mix + 50) // 100) << sh
+                    for sh, ch in zip((0, 5, 10), target)
+                )
             pal_bytes.extend(words(lv_colors))
         blobs["lvlpal"] = bytes(pal_bytes)
     elif "scene" in game:
@@ -2185,6 +2345,8 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False)
     blobs["tone"] = chime()
     if "score" in game:
         blobs.update(music_bank(game["score"]))
+    if "scene" in game and ("shmup" in game["scene"] or "rungun" in game["scene"]):
+        blobs.update(arcade_sfx_bank())
     bounds = sorted(VRAM.values()) + [0x8000]
     for label, start in VRAM.items():
         end = bounds[bounds.index(start) + 1]

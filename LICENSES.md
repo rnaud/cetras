@@ -7,8 +7,8 @@ CETRAS separates the open-source engine and starter templates from example game 
 Licensed under the [MIT License](LICENSE):
 
 - `cetras`, `engine/`, `tools/` (excluding `tools/lab/` example art), `skills/`, `tests/`
-- All starter templates under `templates/` (`scene`, `circuit`, `native`) and genre starter presets in `tools/starters.py`
-- The Milestone 1.0 independent production game `games/sunken-crown/` (including its original procedurally generated indexed pixel art and soundtrack)
+- All starter templates under `templates/` (`scene`, `circuit`, `native`, including `templates/scene/art/shmup_starter.json` and `templates/scene/art/rungun_starter.json`) and genre starter presets in `tools/starters.py`
+- The Milestone 1.0 flagship examples `games/sunken-crown/` (original code, soundtrack, and art with provenance recorded in `games/sunken-crown/ART.md` and `art-bible.json`) and `games/iron-front/` (original MIT-licensed run-and-gun code, art, and soundtrack)
 
 ## 2. Example Games & Graphics Studies (Study Rights Separate)
 

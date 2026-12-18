@@ -18,6 +18,7 @@ import circuit
 import scene
 import scene_fx
 import scene_world
+import scene_rungun
 import scene_shmup
 import project_code
 import convoy
@@ -104,7 +105,7 @@ def asset_layout(data, symbols, blobs, pv):
     }
     layout = {}
     for key, blob in streampack.asset_items(blobs):
-        if pv and key in ("tone", *LANES) and key not in positions:
+        if pv and key in ("tone", *LANES, "sfxboom", "sfxzap", "sfxclang", "sfxroar") and key not in positions:
             # PVSnesLib drops unused BRR samples. Its silent scheduler still
             # reads the phrase commands, so those bytes remain mandatory.
             continue
@@ -334,6 +335,9 @@ def emit(d, game, blobs, pv, bundle=None):
         if scene_shmup.has_shmup(game):
             shutil.copyfile(ROOT / "engine/scene_shmup.h", d / "scene_shmup.h")
             header.extend(scene_shmup.declarations(game))
+        if scene_rungun.has_rungun(game):
+            shutil.copyfile(ROOT / "engine/scene_rungun.h", d / "scene_rungun.h")
+            header.extend(scene_rungun.declarations(game))
         elif scene_world.has_world(game):
             shutil.copyfile(ROOT / "engine/scene_world.h", d / "scene_world.h")
             header.extend(scene_world.declarations(game))

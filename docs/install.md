@@ -1,12 +1,12 @@
-# CETRAS Creator Kit 0.3.1
+# CETRAS Creator Kit
 
-The public preview includes the engine and three editable starter projects. No API key or paid service is needed. Download games separately from the [release page](https://github.com/rnaud/cetras/releases/tag/v0.3.1).
+The creator kit includes the engine, three base starters (`scene`, `circuit`, `native`), and six genre starter presets (`platformer`, `shmup`, `topdown`, `racing`, `rpg`, `fighter`). No API key or paid service is needed. Build a reproducible offline kit archive from `main` with `python3 tools/package_kit.py`, or download the earlier `v0.3.1` archives from the [release page](https://github.com/rnaud/cetras/releases/tag/v0.3.1).
 
 ## Install
 
-Use a directory without spaces, CPython 3.9–3.12 with pip, GNU Make and a host C preprocessor. The download step also needs curl. On Apple Silicon use the Xcode command line tools. The Linux target is x86-64 with glibc. Native Windows and Intel macOS are not installer targets.
+Use a directory without spaces, CPython 3.9–3.12 with pip, GNU Make and a host C preprocessor. The download step also needs curl. **macOS Apple Silicon** (Xcode Command Line Tools) and **Linux x86-64** (glibc) are both verified in GitHub Actions CI. **Windows** runs the offline unit, schema, migration, and packaging suite in CI; native Windows ROM compilation and Intel macOS are not installer targets yet.
 
-Extract the archive with unzip. Run commands inside the extracted cetras-0.3.1 directory. The default cache is .cache inside the kit. Set DEV_BUILD to an absolute writable path without spaces to change it. Set DEV_REVIEW for large captures.
+Extract a kit archive with unzip and run commands inside the extracted directory (or directly from a git checkout). The default cache is `.cache` inside the kit. Set `DEV_BUILD` to an absolute writable path without spaces to change it. Set `DEV_REVIEW` for large captures.
 
 ```sh
 ./tools/setup --video
@@ -40,7 +40,9 @@ For projects with a linked street patrol campaign, `repair-sprites CASE ... --pr
 
 ## Create and change a game
 
-Use --template scene for the two-player Relay action game, circuit for the lamp puzzle, or native for Volt Vault with a project-owned C loop and assembly. Always pass --project when editing. In the kit, new defaults to scene and the default inspection project is the bundled Circuit example. Use `./cetras demos list` to browse the graphics lab and `./tools/build-examples --list` to see all twelve release recipes.
+Use `--template scene` for the two-player Relay action game, `circuit` for the lamp puzzle, `native` for Volt Vault with a project-owned C loop and assembly, or any of the six shared-system genre starters (`platformer`, `shmup`, `topdown`, `racing`, `rpg`, `fighter`). Always pass `--project` when editing. In the kit, `new` defaults to `scene` and the default inspection project is the bundled Circuit example. Use `./cetras demos list` to browse the graphics lab and `./tools/build-examples --list` to see all 17 example recipes.
+
+Additional CLI workflows on `main` include `./cetras simulate` (deterministic controller-route synthesis), `./cetras art-bible` (offline 4bpp palette/tile acceptance), `./cetras migrate` (versioned schema upgrades), and `./cetras mcp` (zero-dependency stdio JSON-RPC 2.0 adapter).
 
 ```sh
 ./cetras schema scene

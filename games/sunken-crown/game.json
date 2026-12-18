@@ -815,178 +815,97 @@
     ],
     "hud_frame": true,
     "shmup": {
+      "player_speed": 2,
+      "charge_ticks": 18,
+      "wave_damage": 5,
       "stages": [
         {
           "id": "coral_shelf",
           "name": "CORAL SHELF",
-          "dialogue": "BLAST REEF FOES AND GRAB POD",
+          "dialogue": "B FIRE  Y WAVE  L LAUNCH POD",
           "water_line": 48,
           "waves": [
-            {
-              "frame": 16,
-              "kind": "jelly",
-              "y": 96,
-              "hp": 1,
-              "speed": 2,
-              "fire_rate": 0
-            },
-            {
-              "frame": 34,
-              "kind": "jelly",
-              "y": 124,
-              "hp": 1,
-              "speed": 2,
-              "fire_rate": 0
-            },
-            {
-              "frame": 56,
-              "kind": "nautilus",
-              "y": 112,
-              "hp": 2,
-              "speed": 2,
-              "fire_rate": 40
-            },
-            {
-              "frame": 88,
-              "kind": "pod",
-              "y": 112,
-              "hp": 1,
-              "speed": 2,
-              "fire_rate": 0
-            },
-            {
-              "frame": 118,
-              "kind": "jelly",
-              "y": 82,
-              "hp": 1,
-              "speed": 2,
-              "fire_rate": 46
-            },
-            {
-              "frame": 128,
-              "kind": "nautilus",
-              "y": 134,
-              "hp": 2,
-              "speed": 2,
-              "fire_rate": 38
-            }
+            {"frame": 16,  "kind": "jelly",    "y": 82,  "hp": 1, "speed": 2, "fire_rate": 0,  "count": 4, "gap": 16, "dy": 14},
+            {"frame": 92,  "kind": "nautilus", "y": 116, "hp": 2, "speed": 2, "fire_rate": 46, "count": 2, "gap": 24, "dy": -24},
+            {"frame": 146, "kind": "pod",      "y": 112, "hp": 1, "speed": 2, "fire_rate": 0},
+            {"frame": 184, "kind": "reef",     "y": 64,  "hp": 4, "speed": 1, "fire_rate": 0},
+            {"frame": 184, "kind": "reef",     "y": 112, "hp": 3, "speed": 1, "fire_rate": 0},
+            {"frame": 184, "kind": "reef",     "y": 160, "hp": 4, "speed": 1, "fire_rate": 0},
+            {"frame": 236, "kind": "mine",     "y": 156, "hp": 3, "speed": 1, "fire_rate": 48},
+            {"frame": 252, "kind": "dart",     "y": 72,  "hp": 2, "speed": 3, "fire_rate": 44, "count": 3, "gap": 22, "dy": 22},
+            {"frame": 334, "kind": "jelly",    "y": 146, "hp": 1, "speed": 2, "fire_rate": 52, "count": 4, "gap": 14, "dy": -16},
+            {"frame": 412, "kind": "reef",     "y": 84,  "hp": 3, "speed": 1, "fire_rate": 0},
+            {"frame": 412, "kind": "mine",     "y": 134, "hp": 3, "speed": 1, "fire_rate": 46},
+            {"frame": 456, "kind": "nautilus", "y": 96,  "hp": 2, "speed": 2, "fire_rate": 40, "count": 2, "gap": 22, "dy": 36}
           ],
           "boss": {
             "name": "CORAL LEVIATHAN",
             "kind": "leviathan",
-            "hp": 14,
+            "hp": 26,
             "speed": 1,
-            "fire_rate": 44
+            "fire_rate": 42
           }
         },
         {
           "id": "kelp_trench",
           "name": "KELP TRENCH",
-          "dialogue": "CHARGE WAVE FOR MANTA BOSS",
+          "dialogue": "THREAD REEFS AND LAUNCH POD",
           "water_line": 42,
           "tint": {
             "rgb": "085848",
             "percent": 32
           },
           "waves": [
-            {
-              "frame": 18,
-              "kind": "nautilus",
-              "y": 92,
-              "hp": 2,
-              "speed": 2,
-              "fire_rate": 38
-            },
-            {
-              "frame": 34,
-              "kind": "jelly",
-              "y": 132,
-              "hp": 1,
-              "speed": 2,
-              "fire_rate": 44
-            },
-            {
-              "frame": 62,
-              "kind": "nautilus",
-              "y": 114,
-              "hp": 2,
-              "speed": 3,
-              "fire_rate": 36
-            },
-            {
-              "frame": 86,
-              "kind": "jelly",
-              "y": 84,
-              "hp": 1,
-              "speed": 2,
-              "fire_rate": 42
-            },
-            {
-              "frame": 100,
-              "kind": "nautilus",
-              "y": 140,
-              "hp": 2,
-              "speed": 2,
-              "fire_rate": 38
-            }
+            {"frame": 16,  "kind": "dart",     "y": 80,  "hp": 2, "speed": 3, "fire_rate": 42, "count": 3, "gap": 18, "dy": 24},
+            {"frame": 84,  "kind": "reef",     "y": 64,  "hp": 4, "speed": 1, "fire_rate": 0},
+            {"frame": 84,  "kind": "reef",     "y": 96,  "hp": 3, "speed": 1, "fire_rate": 0},
+            {"frame": 102, "kind": "mine",     "y": 152, "hp": 3, "speed": 1, "fire_rate": 44},
+            {"frame": 148, "kind": "pod",      "y": 112, "hp": 1, "speed": 2, "fire_rate": 0},
+            {"frame": 186, "kind": "reef",     "y": 132, "hp": 3, "speed": 1, "fire_rate": 0},
+            {"frame": 186, "kind": "reef",     "y": 164, "hp": 4, "speed": 1, "fire_rate": 0},
+            {"frame": 204, "kind": "nautilus", "y": 82,  "hp": 3, "speed": 2, "fire_rate": 38, "count": 2, "gap": 24, "dy": 28},
+            {"frame": 274, "kind": "jelly",    "y": 68,  "hp": 2, "speed": 2, "fire_rate": 46, "count": 5, "gap": 14, "dy": 20},
+            {"frame": 364, "kind": "mine",     "y": 72,  "hp": 3, "speed": 1, "fire_rate": 42},
+            {"frame": 364, "kind": "mine",     "y": 156, "hp": 3, "speed": 1, "fire_rate": 42},
+            {"frame": 404, "kind": "dart",     "y": 112, "hp": 2, "speed": 3, "fire_rate": 38, "count": 3, "gap": 20, "dy": -14}
           ],
           "boss": {
             "name": "ABYSSAL MANTA",
             "kind": "manta",
-            "hp": 18,
+            "hp": 34,
             "speed": 2,
-            "fire_rate": 40
+            "fire_rate": 38
           }
         },
         {
           "id": "crown_vault",
           "name": "CROWN VAULT",
-          "dialogue": "DEFEAT KRAKEN FOR THE CROWN",
+          "dialogue": "BREACH RUINS FOR THE CROWN",
           "water_line": 38,
           "tint": {
             "rgb": "121c58",
             "percent": 36
           },
           "waves": [
-            {
-              "frame": 18,
-              "kind": "nautilus",
-              "y": 88,
-              "hp": 2,
-              "speed": 3,
-              "fire_rate": 36
-            },
-            {
-              "frame": 32,
-              "kind": "nautilus",
-              "y": 138,
-              "hp": 2,
-              "speed": 3,
-              "fire_rate": 36
-            },
-            {
-              "frame": 60,
-              "kind": "jelly",
-              "y": 112,
-              "hp": 2,
-              "speed": 2,
-              "fire_rate": 38
-            },
-            {
-              "frame": 84,
-              "kind": "nautilus",
-              "y": 104,
-              "hp": 2,
-              "speed": 3,
-              "fire_rate": 34
-            }
+            {"frame": 16,  "kind": "nautilus", "y": 78,  "hp": 3, "speed": 2, "fire_rate": 36, "count": 3, "gap": 20, "dy": 28},
+            {"frame": 92,  "kind": "reef",     "y": 64,  "hp": 4, "speed": 1, "fire_rate": 0},
+            {"frame": 92,  "kind": "reef",     "y": 112, "hp": 4, "speed": 1, "fire_rate": 0},
+            {"frame": 92,  "kind": "reef",     "y": 160, "hp": 4, "speed": 1, "fire_rate": 0},
+            {"frame": 122, "kind": "mine",     "y": 88,  "hp": 4, "speed": 1, "fire_rate": 40},
+            {"frame": 122, "kind": "mine",     "y": 138, "hp": 4, "speed": 1, "fire_rate": 40},
+            {"frame": 184, "kind": "pod",      "y": 112, "hp": 1, "speed": 2, "fire_rate": 0},
+            {"frame": 218, "kind": "dart",     "y": 70,  "hp": 2, "speed": 3, "fire_rate": 36, "count": 4, "gap": 18, "dy": 24},
+            {"frame": 310, "kind": "jelly",    "y": 154, "hp": 2, "speed": 2, "fire_rate": 40, "count": 4, "gap": 14, "dy": -20},
+            {"frame": 384, "kind": "reef",     "y": 96,  "hp": 4, "speed": 1, "fire_rate": 0},
+            {"frame": 384, "kind": "reef",     "y": 128, "hp": 4, "speed": 1, "fire_rate": 0},
+            {"frame": 414, "kind": "nautilus", "y": 82,  "hp": 3, "speed": 3, "fire_rate": 34, "count": 2, "gap": 22, "dy": 38}
           ],
           "boss": {
             "name": "KRAKEN KING",
             "kind": "kraken",
-            "hp": 22,
+            "hp": 42,
             "speed": 1,
-            "fire_rate": 38
+            "fire_rate": 36
           }
         }
       ]

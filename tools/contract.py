@@ -372,6 +372,7 @@ SCENE["properties"]["art"]["properties"]["title_banner"] = ART
 SCENE["properties"]["art"]["properties"]["platform"] = ART
 SCENE["properties"]["art"]["properties"]["weapon"] = ART
 SCENE["properties"]["art"]["properties"]["shmup_pack"] = ART
+SCENE["properties"]["art"]["properties"]["rungun_pack"] = ART
 SCENE["properties"]["scene"]["properties"]["components"] = COMPONENTS
 SCENE["properties"]["scene"]["properties"]["rules"] = SCENE_RULES
 SCENE["properties"]["scene"]["properties"]["camera"] = SCENE_CAMERA
@@ -469,12 +470,15 @@ SCENE_SHMUP_WAVE = {
     "type": "object",
     "required": ["frame", "kind", "y"],
     "properties": {
-        "frame": number(1, 4000),
-        "kind": {"enum": ["jelly", "nautilus", "pod"]},
-        "y": number(52, 174),
-        "hp": number(1, 16),
+        "frame": number(1, 6000),
+        "kind": {"enum": ["weaver", "striker", "powerup", "turret", "diver", "block", "jelly", "nautilus", "pod", "mine", "dart", "reef"]},
+        "y": number(48, 178),
+        "hp": number(1, 24),
         "speed": number(1, 5),
         "fire_rate": number(0, 120),
+        "count": number(1, 8),
+        "gap": number(6, 90),
+        "dy": number(-40, 40),
     },
     "additionalProperties": False,
 }
@@ -483,8 +487,8 @@ SCENE_SHMUP_BOSS = {
     "required": ["name", "kind", "hp"],
     "properties": {
         "name": string("^[A-Z0-9][A-Z0-9 .-]{0,27}$"),
-        "kind": {"enum": ["leviathan", "manta", "kraken"]},
-        "hp": number(4, 120),
+        "kind": {"enum": ["spread", "swoop", "barrage", "leviathan", "manta", "kraken"]},
+        "hp": number(4, 160),
         "speed": number(1, 4),
         "fire_rate": number(16, 120),
     },
@@ -499,7 +503,7 @@ SCENE_SHMUP_STAGE = {
         "dialogue": string("^[A-Z0-9][A-Z0-9 .-]{0,27}$"),
         "water_line": number(32, 216),
         "tint": obj(rgb=string("^[0-9a-f]{6}$"), percent=number(0, 80)),
-        "waves": array(SCENE_SHMUP_WAVE, 1, 32),
+        "waves": array(SCENE_SHMUP_WAVE, 1, 64),
         "boss": SCENE_SHMUP_BOSS,
     },
     "additionalProperties": False,
@@ -509,6 +513,72 @@ SCENE["properties"]["scene"]["properties"]["shmup"] = {
     "required": ["stages"],
     "properties": {
         "stages": array(SCENE_SHMUP_STAGE, 1, 6),
+        "stage_label": string("^[A-Z][A-Z0-9 .-]{0,6}$"),
+        "clear_label": string("^[A-Z][A-Z0-9 .-]{0,11}$"),
+        "clear_title": string("^[A-Z][A-Z0-9 .-]{0,11}$"),
+        "clear_subtitle": string("^[A-Z][A-Z0-9 .-]{0,11}$"),
+        "clear_banner": string("^[A-Z][A-Z0-9 .-]{0,17}$"),
+        "clear_perfect": string("^[A-Z][A-Z0-9 .-]{0,17}$"),
+        "clear_good": string("^[A-Z][A-Z0-9 .-]{0,17}$"),
+        "player_speed": number(1, 4),
+        "charge_ticks": number(8, 48),
+        "wave_damage": number(1, 12),
+    },
+    "additionalProperties": False,
+}
+SCENE_RUNGUN_SPAWN = {
+    "type": "object",
+    "required": ["x", "kind"],
+    "properties": {
+        "x": number(140, 2400),
+        "y": number(72, 188),
+        "kind": {"enum": ["trooper", "grenadier", "sniper", "tank", "crate", "pickup"]},
+        "hp": number(1, 24),
+        "fire_rate": number(0, 120),
+        "drop": {"enum": ["none", "spread", "heavy", "grenades", "heart"]},
+    },
+    "additionalProperties": False,
+}
+SCENE_RUNGUN_BOSS = {
+    "type": "object",
+    "required": ["name", "kind", "hp"],
+    "properties": {
+        "name": string("^[A-Z0-9][A-Z0-9 .-]{0,27}$"),
+        "kind": {"enum": ["tank", "gunship", "mech"]},
+        "hp": number(6, 160),
+        "speed": number(1, 4),
+        "fire_rate": number(18, 120),
+    },
+    "additionalProperties": False,
+}
+SCENE_RUNGUN_PLAT = array(number(0, 2400), 3, 3)
+SCENE_RUNGUN_STAGE = {
+    "type": "object",
+    "required": ["id", "name", "dialogue", "spawns", "boss"],
+    "properties": {
+        "id": ART,
+        "name": string("^[A-Z][A-Z0-9 .-]{0,10}$"),
+        "dialogue": string("^[A-Z0-9][A-Z0-9 .-]{0,27}$"),
+        "length": number(384, 2400),
+        "tint": obj(rgb=string("^[0-9a-f]{6}$"), percent=number(0, 80)),
+        "platforms": array(SCENE_RUNGUN_PLAT, 0, 16),
+        "spawns": array(SCENE_RUNGUN_SPAWN, 1, 48),
+        "boss": SCENE_RUNGUN_BOSS,
+    },
+    "additionalProperties": False,
+}
+SCENE["properties"]["scene"]["properties"]["rungun"] = {
+    "type": "object",
+    "required": ["stages"],
+    "properties": {
+        "stages": array(SCENE_RUNGUN_STAGE, 1, 6),
+        "stage_label": string("^[A-Z][A-Z0-9 .-]{0,6}$"),
+        "clear_label": string("^[A-Z][A-Z0-9 .-]{0,11}$"),
+        "clear_title": string("^[A-Z][A-Z0-9 .-]{0,11}$"),
+        "clear_subtitle": string("^[A-Z][A-Z0-9 .-]{0,11}$"),
+        "clear_banner": string("^[A-Z][A-Z0-9 .-]{0,17}$"),
+        "clear_perfect": string("^[A-Z][A-Z0-9 .-]{0,17}$"),
+        "clear_good": string("^[A-Z][A-Z0-9 .-]{0,17}$"),
     },
     "additionalProperties": False,
 }

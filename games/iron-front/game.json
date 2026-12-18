@@ -1,0 +1,925 @@
+{
+  "format": 1,
+  "title": "IRON FRONT",
+  "district": "DOCKYARD",
+  "distance": 512,
+  "movement": {
+    "speed": 2,
+    "jump": 66,
+    "gravity": 3,
+    "buffer": 5,
+    "grace": 3
+  },
+  "melody": [
+    60,
+    64,
+    67,
+    72,
+    69,
+    67,
+    64,
+    55
+  ],
+  "art": {
+    "sky": "grid",
+    "street": "hall",
+    "ground": "deck",
+    "objects": "button",
+    "rungun_pack": "rungun_starter"
+  },
+  "animation": {
+    "version": 1,
+    "height": 40,
+    "idle_ticks": 18,
+    "win_ticks": 16,
+    "land_ticks": 4,
+    "p1": {
+      "source_palette": [
+        "111936",
+        "255693",
+        "2093cd",
+        "47dedc",
+        "fbe9ae",
+        "f9ab44",
+        "fc693a",
+        "fceacb",
+        "9268b1",
+        "692665",
+        "462144",
+        "303357",
+        "86d4dd",
+        "ffffff",
+        "443022"
+      ],
+      "idle": [
+        {
+          "atlas": "robot",
+          "frame": "idle0"
+        },
+        {
+          "atlas": "robot",
+          "frame": "idle1"
+        },
+        {
+          "atlas": "robot",
+          "frame": "idle2"
+        }
+      ],
+      "run": [
+        {
+          "atlas": "robot",
+          "frame": "run0"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run1"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run2"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run3"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run4"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run5"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run6"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run7"
+        }
+      ],
+      "jump": [
+        {
+          "atlas": "robot",
+          "frame": "jump0"
+        },
+        {
+          "atlas": "robot",
+          "frame": "jump1"
+        },
+        {
+          "atlas": "robot",
+          "frame": "jump2"
+        }
+      ],
+      "land": [
+        {
+          "atlas": "robot",
+          "frame": "land0"
+        }
+      ],
+      "win": [
+        {
+          "atlas": "robot",
+          "frame": "win0"
+        },
+        {
+          "atlas": "robot",
+          "frame": "win1"
+        }
+      ]
+    },
+    "p2": {
+      "source_palette": [
+        "141131",
+        "86295f",
+        "de466b",
+        "ff9170",
+        "ffda74",
+        "f9ab44",
+        "97f7f4",
+        "fceacb",
+        "9268b1",
+        "692665",
+        "462144",
+        "303357",
+        "86d4dd",
+        "ffffff",
+        "443022"
+      ],
+      "idle": [
+        {
+          "atlas": "robot",
+          "frame": "idle0"
+        },
+        {
+          "atlas": "robot",
+          "frame": "idle1"
+        },
+        {
+          "atlas": "robot",
+          "frame": "idle2"
+        }
+      ],
+      "run": [
+        {
+          "atlas": "robot",
+          "frame": "run0"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run1"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run2"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run3"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run4"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run5"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run6"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run7"
+        }
+      ],
+      "jump": [
+        {
+          "atlas": "robot",
+          "frame": "jump0"
+        },
+        {
+          "atlas": "robot",
+          "frame": "jump1"
+        },
+        {
+          "atlas": "robot",
+          "frame": "jump2"
+        }
+      ],
+      "land": [
+        {
+          "atlas": "robot",
+          "frame": "land0"
+        }
+      ],
+      "win": [
+        {
+          "atlas": "robot",
+          "frame": "win0"
+        },
+        {
+          "atlas": "robot",
+          "frame": "win1"
+        }
+      ]
+    }
+  },
+  "palettes": {
+    "p1": [
+      "111936",
+      "255693",
+      "2093cd",
+      "47dedc",
+      "fbe9ae",
+      "f9ab44",
+      "fc693a",
+      "fceacb",
+      "9268b1",
+      "692665",
+      "462144",
+      "303357",
+      "86d4dd",
+      "ffffff",
+      "443022"
+    ],
+    "p2": [
+      "141131",
+      "86295f",
+      "de466b",
+      "ff9170",
+      "ffda74",
+      "f9ab44",
+      "97f7f4",
+      "fceacb",
+      "9268b1",
+      "692665",
+      "462144",
+      "303357",
+      "86d4dd",
+      "ffffff",
+      "443022"
+    ]
+  },
+  "sections": {
+    "version": 1,
+    "pages": [
+      {
+        "name": "FUSE ROOM",
+        "shift": 0,
+        "platforms": [],
+        "exit": "open",
+        "material": "timber",
+        "scenery": []
+      },
+      {
+        "name": "REACTOR",
+        "shift": 0,
+        "platforms": [],
+        "exit": "open",
+        "material": "timber",
+        "scenery": []
+      }
+    ]
+  },
+  "scene": {
+    "version": 1,
+    "camera_lead": 108,
+    "hearts": 2,
+    "instruction": "Y FIRE B JUMP X BOMB L AIM",
+    "objective": {
+      "collect": 1,
+      "finish": "instant"
+    },
+    "entities": [
+      {
+        "id": "beacon",
+        "x": 240,
+        "y": 174,
+        "collider": {
+          "layer": "team",
+          "half_width": 8,
+          "half_height": 8
+        },
+        "phases": [
+          {
+            "ticks": 24,
+            "dx": 0,
+            "dy": 0,
+            "frame": "on",
+            "effect": "take",
+            "palette": 2
+          }
+        ]
+      }
+    ],
+    "hud_frame": true,
+    "saves": true,
+    "graphics": {
+      "parallax": {
+        "sky_shift": 2
+      },
+      "particles": {
+        "kind": "sparks",
+        "count": 3,
+        "speed_x": -1,
+        "speed_y": 0,
+        "palette": 4
+      }
+    },
+    "rungun": {
+      "stage_label": "STAGE",
+      "clear_label": "ALL SECTORS",
+      "clear_title": "MISSION WON",
+      "clear_subtitle": "FRONT CLEAR",
+      "clear_banner": "MISSION COMPLETE",
+      "clear_perfect": "ELITE COMMANDO",
+      "clear_good": "SECTOR LIBERATED",
+      "stages": [
+        {
+          "id": "dockyard",
+          "name": "DOCKYARD",
+          "dialogue": "SMASH CRATES FOR SPREAD GUN",
+          "length": 680,
+          "tint": {
+            "rgb": "18243c",
+            "percent": 32
+          },
+          "platforms": [
+            [
+              150,
+              250,
+              146
+            ],
+            [
+              340,
+              440,
+              138
+            ]
+          ],
+          "spawns": [
+            {
+              "x": 164,
+              "y": 186,
+              "kind": "crate",
+              "hp": 2,
+              "drop": "spread"
+            },
+            {
+              "x": 220,
+              "y": 186,
+              "kind": "trooper",
+              "hp": 2,
+              "fire_rate": 52
+            },
+            {
+              "x": 248,
+              "y": 146,
+              "kind": "sniper",
+              "hp": 2,
+              "fire_rate": 60
+            },
+            {
+              "x": 318,
+              "y": 186,
+              "kind": "grenadier",
+              "hp": 2,
+              "fire_rate": 66
+            },
+            {
+              "x": 388,
+              "y": 186,
+              "kind": "crate",
+              "hp": 2,
+              "drop": "heart"
+            },
+            {
+              "x": 456,
+              "y": 186,
+              "kind": "tank",
+              "hp": 6,
+              "fire_rate": 56
+            },
+            {
+              "x": 510,
+              "y": 186,
+              "kind": "crate",
+              "hp": 2,
+              "drop": "grenades"
+            }
+          ],
+          "boss": {
+            "name": "IRON RAIL-TANK",
+            "kind": "tank",
+            "hp": 22,
+            "speed": 1,
+            "fire_rate": 46
+          }
+        },
+        {
+          "id": "sky_bridge",
+          "name": "SKY BRIDGE",
+          "dialogue": "HOLD L AIM UP-RIGHT GUNSHIP",
+          "length": 680,
+          "tint": {
+            "rgb": "341a2e",
+            "percent": 34
+          },
+          "platforms": [
+            [
+              140,
+              240,
+              148
+            ],
+            [
+              320,
+              430,
+              140
+            ]
+          ],
+          "spawns": [
+            {
+              "x": 168,
+              "y": 186,
+              "kind": "crate",
+              "hp": 2,
+              "drop": "heavy"
+            },
+            {
+              "x": 232,
+              "y": 186,
+              "kind": "trooper",
+              "hp": 2,
+              "fire_rate": 50
+            },
+            {
+              "x": 304,
+              "y": 186,
+              "kind": "crate",
+              "hp": 2,
+              "drop": "heart"
+            },
+            {
+              "x": 356,
+              "y": 186,
+              "kind": "grenadier",
+              "hp": 2,
+              "fire_rate": 60
+            },
+            {
+              "x": 416,
+              "y": 140,
+              "kind": "sniper",
+              "hp": 2,
+              "fire_rate": 54
+            },
+            {
+              "x": 476,
+              "y": 186,
+              "kind": "trooper",
+              "hp": 2,
+              "fire_rate": 48
+            }
+          ],
+          "boss": {
+            "name": "SKY GUNSHIP",
+            "kind": "gunship",
+            "hp": 24,
+            "speed": 1,
+            "fire_rate": 44
+          }
+        },
+        {
+          "id": "citadel",
+          "name": "CITADEL",
+          "dialogue": "DESTROY DREAD MECH CORE",
+          "length": 680,
+          "tint": {
+            "rgb": "2c1414",
+            "percent": 36
+          },
+          "platforms": [
+            [
+              140,
+              240,
+              146
+            ],
+            [
+              330,
+              440,
+              138
+            ]
+          ],
+          "spawns": [
+            {
+              "x": 164,
+              "y": 186,
+              "kind": "crate",
+              "hp": 2,
+              "drop": "spread"
+            },
+            {
+              "x": 224,
+              "y": 186,
+              "kind": "trooper",
+              "hp": 2,
+              "fire_rate": 46
+            },
+            {
+              "x": 292,
+              "y": 186,
+              "kind": "crate",
+              "hp": 2,
+              "drop": "heart"
+            },
+            {
+              "x": 346,
+              "y": 186,
+              "kind": "grenadier",
+              "hp": 2,
+              "fire_rate": 56
+            },
+            {
+              "x": 408,
+              "y": 138,
+              "kind": "sniper",
+              "hp": 2,
+              "fire_rate": 52
+            },
+            {
+              "x": 468,
+              "y": 186,
+              "kind": "tank",
+              "hp": 6,
+              "fire_rate": 50
+            },
+            {
+              "x": 516,
+              "y": 186,
+              "kind": "crate",
+              "hp": 2,
+              "drop": "grenades"
+            }
+          ],
+          "boss": {
+            "name": "DREAD MECH",
+            "kind": "mech",
+            "hp": 28,
+            "speed": 1,
+            "fire_rate": 42
+          }
+        }
+      ]
+    }
+  },
+  "score": {
+    "version": 1,
+    "levels": [
+      38,
+      44,
+      24
+    ],
+    "street": {
+      "beats": 4,
+      "ticks": 12,
+      "order": [
+        0,
+        1,
+        0,
+        2
+      ],
+      "bars": [
+        {
+          "reed": [
+            64,
+            0,
+            67,
+            69,
+            71,
+            0,
+            69,
+            67
+          ],
+          "bass": [
+            40,
+            40,
+            47,
+            40,
+            43,
+            43,
+            45,
+            47
+          ],
+          "brush": [
+            1,
+            3,
+            2,
+            3,
+            1,
+            3,
+            2,
+            3
+          ]
+        },
+        {
+          "reed": [
+            69,
+            0,
+            71,
+            74,
+            76,
+            0,
+            74,
+            71
+          ],
+          "bass": [
+            45,
+            45,
+            52,
+            45,
+            47,
+            47,
+            50,
+            52
+          ],
+          "brush": [
+            1,
+            3,
+            2,
+            3,
+            1,
+            2,
+            2,
+            3
+          ]
+        },
+        {
+          "reed": [
+            76,
+            74,
+            71,
+            69,
+            67,
+            66,
+            64,
+            0
+          ],
+          "bass": [
+            48,
+            48,
+            47,
+            47,
+            45,
+            45,
+            47,
+            47
+          ],
+          "brush": [
+            1,
+            2,
+            1,
+            2,
+            1,
+            3,
+            2,
+            2
+          ]
+        }
+      ]
+    },
+    "room": {
+      "beats": 4,
+      "ticks": 14,
+      "order": [
+        0,
+        0
+      ],
+      "bars": [
+        {
+          "reed": [
+            64,
+            -1,
+            67,
+            -1,
+            71,
+            -1,
+            69,
+            0
+          ],
+          "bass": [
+            40,
+            -1,
+            47,
+            -1,
+            43,
+            -1,
+            45,
+            0
+          ],
+          "brush": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    "drive": {
+      "beats": 4,
+      "ticks": 11,
+      "order": [
+        0,
+        1
+      ],
+      "bars": [
+        {
+          "reed": [
+            67,
+            71,
+            74,
+            76,
+            74,
+            71,
+            69,
+            67
+          ],
+          "bass": [
+            43,
+            43,
+            47,
+            43,
+            45,
+            45,
+            47,
+            50
+          ],
+          "brush": [
+            1,
+            3,
+            2,
+            3,
+            1,
+            3,
+            2,
+            3
+          ]
+        },
+        {
+          "reed": [
+            71,
+            74,
+            76,
+            79,
+            76,
+            74,
+            71,
+            69
+          ],
+          "bass": [
+            47,
+            47,
+            50,
+            47,
+            48,
+            48,
+            50,
+            52
+          ],
+          "brush": [
+            1,
+            2,
+            2,
+            3,
+            1,
+            2,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    "boss": {
+      "beats": 4,
+      "ticks": 10,
+      "order": [
+        0,
+        1
+      ],
+      "bars": [
+        {
+          "reed": [
+            64,
+            65,
+            64,
+            67,
+            64,
+            69,
+            67,
+            65
+          ],
+          "bass": [
+            40,
+            40,
+            41,
+            40,
+            40,
+            43,
+            41,
+            40
+          ],
+          "brush": [
+            1,
+            2,
+            1,
+            2,
+            1,
+            2,
+            2,
+            2
+          ]
+        },
+        {
+          "reed": [
+            71,
+            70,
+            69,
+            67,
+            69,
+            71,
+            74,
+            71
+          ],
+          "bass": [
+            47,
+            47,
+            46,
+            46,
+            45,
+            45,
+            47,
+            47
+          ],
+          "brush": [
+            1,
+            2,
+            1,
+            2,
+            1,
+            1,
+            2,
+            2
+          ]
+        }
+      ]
+    },
+    "clear": {
+      "beats": 4,
+      "ticks": 12,
+      "order": [
+        0
+      ],
+      "bars": [
+        {
+          "reed": [
+            64,
+            67,
+            71,
+            76,
+            74,
+            76,
+            79,
+            0
+          ],
+          "bass": [
+            40,
+            43,
+            47,
+            52,
+            50,
+            52,
+            55,
+            0
+          ],
+          "brush": [
+            1,
+            3,
+            2,
+            1,
+            2,
+            1,
+            2,
+            0
+          ]
+        }
+      ]
+    }
+  }
+}
