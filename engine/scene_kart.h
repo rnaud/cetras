@@ -450,9 +450,15 @@ static void kt_step(void) {
 
         if ((pad & (KEY_L | KEY_R)) && kt_spd > 24 && (pad & (KEY_LEFT | KEY_RIGHT))) {
             if (!kt_drift) kt_drift_dir = (pad & KEY_RIGHT) ? 1 : 2;
-            if (kt_drift < 40) kt_drift++;
+            if (kt_drift < 60) kt_drift++;
         } else {
-            if (kt_drift >= 20) {
+            if (kt_drift >= 46) {
+                /* Tier-2 Cyan Overdrive Surge! */
+                kt_boost = 54;
+                scene_events++;
+                kt_sfx(5, SFX_ROAR, 0x1580, 124, 128);
+            } else if (kt_drift >= 20) {
+                /* Tier-1 Amber Mini-Turbo! */
                 kt_boost = 34;
                 scene_events++;
                 kt_sfx(5, SFX_ROAR, 0x1200, 112, 128);
@@ -804,8 +810,10 @@ static void kt_draw(void) {
             kt_oam(oam++, 112 + ((kt_tick & 2) ? 1 : -1), py_scr + 12,
                    KT_T_FLAME32, 4, 1, (kt_tick & 2) ? 0x40 : 0);
         } else if (kt_drift > 4) {
+            /* Amber sparks at Tier 1 (20f), flashing electric-cyan Overdrive sparks at Tier 2 (46f)! */
+            u16 spal = kt_drift >= 46 ? ((kt_tick & 2) ? 5 : 4) : (kt_drift >= 20 ? 4 : 7);
             kt_oam(oam++, (kt_drift_dir == 1) ? 104 : 136, py_scr + 16,
-                   KT_T_STAR, kt_drift >= 20 ? 4 : 7, 0, 0);
+                   KT_T_STAR, spal, 0, 0);
         }
 
         /* OAM 2: HUD Held Item Badge */

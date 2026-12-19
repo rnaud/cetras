@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "SUNSTONE KEEP",
-  "district": "EMERALD GLADE",
+  "district": "SUNSTONE SANDS",
   "distance": 256,
   "movement": {
     "speed": 2,
@@ -284,7 +284,7 @@
     "version": 1,
     "camera_lead": 108,
     "hearts": 2,
-    "instruction": "Y SWORD X BOOMERANG L SHIELD",
+    "instruction": "Y SCIMITAR  X PRISM  A BOMB",
     "objective": {
       "collect": 1,
       "finish": "instant"
@@ -331,8 +331,8 @@
       "rooms": [
         {
           "id": "glade",
-          "name": "GLADE",
-          "dialogue": "GET BOOMERANG AND GO NORTH",
+          "name": "SUN COURT",
+          "dialogue": "X PRISM STUN  Y SHATTER CRIT",
           "theme": "overworld",
           "exits": {
             "north": 1,
@@ -537,7 +537,7 @@
         },
         {
           "id": "river_bank",
-          "name": "RIVER BANK",
+          "name": "OASIS BANK",
           "dialogue": "CROSS RIVER TO MIRROR HALL",
           "theme": "overworld",
           "exits": {
@@ -690,7 +690,7 @@
         },
         {
           "id": "moss_grove",
-          "name": "MOSS GROVE",
+          "name": "DUNE GROVE",
           "dialogue": "SLASH BUSHES FOR GEMS",
           "theme": "overworld",
           "exits": {
@@ -761,7 +761,8 @@
           ]
         }
       ]
-    }
+    },
+    "hud_style": "desert_tablet"
   },
   "score": {
     "version": 1,

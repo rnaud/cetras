@@ -581,7 +581,8 @@
           }
         }
       ]
-    }
+    },
+    "hud_style": "steel_tactical"
   },
   "score": {
     "version": 1,

@@ -1055,7 +1055,8 @@ def _extract_kt_cell(sheet_rgba, rows, cols, r_idx, c_idx, tw, th, pad=0, align_
 
 
 def _map_nb3_kart_to_team_indices(rgba_arr):
-    """Map red NB3 Formula kart RGBA into team-recolorable kart_pal indices (1..15) so all 4 racers get team livery!"""
+    """Map Dieselpunk Brass/Crimson Sky-Skiff RGBA into team-recolorable kart_pal indices (1..15)
+    while preserving glowing turquoise plasma jet-exhaust (indices 11..13) and brass trim!"""
     h, w, _ = rgba_arr.shape
     out = np.zeros((h, w), dtype=np.uint8)
     r = rgba_arr[:, :, 0].astype(np.int32)
@@ -1063,16 +1064,20 @@ def _map_nb3_kart_to_team_indices(rgba_arr):
     b = rgba_arr[:, :, 2].astype(np.int32)
     a = rgba_arr[:, :, 3]
     lum = (r * 3 + g * 6 + b) // 10
-    is_red = (r - g > 38) & (r - b > 38) & (r > 70)
+    is_red = (r - g > 30) & (r - b > 30) & (r > 70)
+    is_cyan = (b > r + 24) & (g > r + 18) & (b > 110)
     for y in range(h):
         for x in range(w):
             if a[y, x] < 128:
                 continue
-            if is_red[y, x]:
-                # Team livery chassis & helmet stripe (auto-recolors Red/Blue/Green/Gold across OAM pals 0..3!)
-                if r[y, x] < 145:
+            if is_cyan[y, x]:
+                # Glowing turquoise twin-turbine plasma exhaust!
+                out[y, x] = 15 if lum[y, x] > 218 else (12 if lum[y, x] > 165 else 11)
+            elif is_red[y, x]:
+                # Team livery fuselage panels (recolors Crimson/Cobalt/Emerald/Gold across OAM pals 0..3!)
+                if r[y, x] < 140:
                     out[y, x] = 4
-                elif r[y, x] < 208:
+                elif r[y, x] < 200:
                     out[y, x] = 5
                 else:
                     out[y, x] = 6
@@ -1081,15 +1086,15 @@ def _map_nb3_kart_to_team_indices(rgba_arr):
                 if L < 34:
                     out[y, x] = 1   # crisp ink outline
                 elif L < 72:
-                    out[y, x] = 2   # dark slick tires / visor
-                elif L < 118:
-                    out[y, x] = 3   # mid gray tire / engine block
-                elif L < 176:
-                    out[y, x] = 8   # metallic chrome exhaust & rims
+                    out[y, x] = 2   # dark leather / turbine grille
+                elif L < 122:
+                    out[y, x] = 3   # antique bronze shadow
+                elif L < 178:
+                    out[y, x] = 8   # brushed brass wing-fins
                 elif L < 224:
-                    out[y, x] = 7   # off-white racing helmet & suit
+                    out[y, x] = 7   # sunlit cream-brass highlight
                 else:
-                    out[y, x] = 15  # bright white specular highlight
+                    out[y, x] = 15  # bright specular highlight
     return out
 
 
@@ -1119,40 +1124,35 @@ def _quantize_kt_group(arr_list):
 
 
 def build_kart_actors_nb3(sprites_path, tracks=None):
-    """Quantize a 4x2 Nano Banana 3 racing sprite sheet into OBJ_SIZE16_L32 sheet + 8 CGRAM palettes."""
+    """Quantize a 4x2 Nano Banana 3 Dieselpunk Sky-Skiff sprite sheet into OBJ_SIZE16_L32 sheet + 8 CGRAM palettes."""
     from PIL import Image
     obj, pals = build_kart_actors(tracks=tracks)
     sheet = _chroma_key_magenta_kt(Image.open(sprites_path))
 
-    # Top row: 4 matching Formula kart poses (straight, slight turn, hard drift, spin-out)
+    # Top row: 4 matching Sky-Skiff poses (straight, bank left, bank right, spin tumble)
     for col in range(4):
         k32 = _extract_kt_cell(sheet, 2, 4, 0, col, 32, 32, pad=0, align_bottom=True)
         obj[0:32, col * 32 : (col + 1) * 32] = _map_nb3_kart_to_team_indices(k32)
 
-    # Mid-distance 16x16 & distant horizon kart scales from NB3 straight/turn poses
-    obj[64:80, 0:16]  = _map_nb3_kart_to_team_indices(_extract_kt_cell(sheet, 2, 4, 0, 0, 16, 16, pad=0, align_bottom=True))
+    # Bottom row Cols 0..1: Dedicated medium & far distance Sky-Skiff scales!
+    obj[64:80, 0:16]  = _map_nb3_kart_to_team_indices(_extract_kt_cell(sheet, 2, 4, 1, 0, 16, 16, pad=0, align_bottom=True))
     obj[64:80, 16:32] = _map_nb3_kart_to_team_indices(_extract_kt_cell(sheet, 2, 4, 0, 1, 16, 16, pad=0, align_bottom=True))
-    obj[64:80, 32:48] = _map_nb3_kart_to_team_indices(_extract_kt_cell(sheet, 2, 4, 0, 0, 16, 16, pad=3, align_bottom=True))
+    obj[64:80, 32:48] = _map_nb3_kart_to_team_indices(_extract_kt_cell(sheet, 2, 4, 1, 1, 16, 16, pad=2, align_bottom=True))
 
-    # Bottom row Col 0: Lush evergreen pine tree (32x32 + 16x16 -> Pal 6)
-    tree32 = _extract_kt_cell(sheet, 2, 4, 1, 0, 32, 32, pad=0, align_bottom=True)
-    tree16 = _extract_kt_cell(sheet, 2, 4, 1, 0, 16, 16, pad=0, align_bottom=True)
-    pal6_w, [t32_idx, t16_idx] = _quantize_kt_group([tree32, tree16])
-    obj[32:64, 0:32]   = t32_idx
-    obj[32:64, 96:128] = t32_idx
-    obj[64:80, 112:128] = t16_idx
-    pals[96:112] = pal6_w
-
-    # Bottom row Cols 1..3: Golden '?' Cube, Spiked Crimson Shell, Gold Trophy (-> Pal 5)
-    cube16   = _extract_kt_cell(sheet, 2, 4, 1, 1, 16, 16, pad=0)
-    shell16  = _extract_kt_cell(sheet, 2, 4, 1, 2, 16, 16, pad=0)
-    trophy32 = _extract_kt_cell(sheet, 2, 4, 1, 3, 32, 32, pad=0, align_bottom=True)
-    pal5_w, [cb_idx, sh_idx, tr_idx] = _quantize_kt_group([cube16, shell16, trophy32])
+    # Bottom row Cols 2..3: Brass & Cyan Aether Prism Cube + Electric-Gold EMP-Pulse Orb (-> Pal 5)
+    cube16 = _extract_kt_cell(sheet, 2, 4, 1, 2, 16, 16, pad=0)
+    emp16  = _extract_kt_cell(sheet, 2, 4, 1, 3, 16, 16, pad=0)
+    pal5_w, [cb_idx, em_idx] = _quantize_kt_group([cube16, emp16])
     obj[64:80, 48:64] = cb_idx
-    obj[64:80, 64:80] = sh_idx
-    obj[80:96, 16:32] = sh_idx
-    obj[32:64, 64:96] = tr_idx
+    obj[64:80, 64:80] = em_idx
+    obj[80:96, 16:32] = em_idx
     pals[80:96] = pal5_w
+
+    # Enhance turquoise thruster glow indices (11..12) across all 4 Sky-Skiff team palettes!
+    for p_i in range(4):
+        pals[p_i * 16 + 11] = _bgr555(36, 188, 224)
+        pals[p_i * 16 + 12] = _bgr555(132, 248, 255)
+        pals[p_i * 16 + 8]  = _bgr555(204, 152, 68)  # brushed brass stabilizer fins
 
     return obj, pals
 

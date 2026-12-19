@@ -198,23 +198,35 @@ def build_platformer_tiles(tileset_path=None):
         ])
     else:
         from PIL import Image
-        sheet = _chroma_key_magenta(Image.open(tileset_path))
+        raw_im = Image.open(tileset_path).convert("RGBA")
+        # Support either pure-black (#000000) or magenta (#FF00FF) tile sheet backgrounds!
+        arr_full = np.asarray(raw_im, dtype=np.int32).copy()
+        corner = arr_full[4, 4, :3]
+        if corner[0] < 24 and corner[1] < 24 and corner[2] < 24:
+            is_bg = (arr_full[:, :, 0] < 16) & (arr_full[:, :, 1] < 16) & (arr_full[:, :, 2] < 16)
+            arr_full[is_bg, 3] = 0
+            sheet = Image.fromarray(arr_full.astype(np.uint8))
+        else:
+            sheet = _chroma_key_magenta(raw_im)
         W, H = sheet.size
         cells = []
         for r in range(2):
             for c in range(4):
                 x0, x1 = (c * W) // 4, ((c + 1) * W) // 4
                 y0, y1 = (r * H) // 2, ((r + 1) * H) // 2
+                cell = sheet.crop((x0, y0, x1, y1))
+                bb = cell.getbbox()
                 if r == 0 and c in (0, 1):
-                    # Opaque solid floor & wall blocks: exact edge-to-edge fill!
-                    mx, my = max(1, (x1 - x0) // 64), max(1, (y1 - y0) // 64)
-                    sub = sheet.crop((x0 + mx, y0 + my, x1 - mx, y1 - my)).resize((16, 16), Image.Resampling.LANCZOS)
+                    # Opaque solid cavern stone & amethyst wall blocks: crop to tile artwork & fill 16x16 edge-to-edge!
+                    sub = cell.crop(bb) if bb else cell
+                    sub = sub.resize((16, 16), Image.Resampling.LANCZOS)
                     arr = np.asarray(sub, dtype=np.uint8).copy()
                     arr[:, :, 3] = 255
                     cells.append(arr)
                 elif r == 0 and c == 2:
-                    # 45-degree ascending slope: exact 16x16 resize preserving magenta alpha above diagonal!
-                    sub = sheet.crop((x0, y0, x1, y1)).resize((16, 16), Image.Resampling.LANCZOS)
+                    # 45-degree ascending crystal ramp: crop to artwork, keep crisp 45-deg silhouette!
+                    sub = cell.crop(bb) if bb else cell
+                    sub = sub.resize((16, 16), Image.Resampling.LANCZOS)
                     arr = np.asarray(sub, dtype=np.uint8).copy()
                     for yy in range(16):
                         for xx in range(16):
@@ -224,17 +236,15 @@ def build_platformer_tiles(tileset_path=None):
                                 arr[yy, xx, 3] = 255
                     cells.append(arr)
                 elif r == 0 and c == 3:
-                    # Floating girder bridge: stretch full width 16px across top 7px!
-                    sub = sheet.crop((x0, y0, x1, y1))
-                    bb = sub.getbbox()
-                    sub = sub.crop(bb).resize((16, 7), Image.Resampling.LANCZOS) if bb else sub.resize((16, 7))
+                    # Floating glowing mushroom-cap bridge: stretch full width 16px across top 9px!
+                    sub = cell.crop(bb).resize((16, 9), Image.Resampling.LANCZOS) if bb else cell.resize((16, 9))
                     arr = np.zeros((16, 16, 4), dtype=np.uint8)
-                    arr[0:7, 0:16] = np.asarray(sub, dtype=np.uint8)
+                    arr[0:9, 0:16] = np.asarray(sub, dtype=np.uint8)
                     cells.append(arr)
                 else:
                     align_b = (r == 1 and c in (0, 1, 2))
                     cells.append(_extract_cell(sheet, 2, 4, r, c, 16, 16, pad=0, align_bottom=align_b))
-        pal_w, _, idx_list = _quantize_rgba_group(cells, extra_colors=[(72, 232, 255), (255, 208, 48), (244, 60, 68)])
+        pal_w, _, idx_list = _quantize_rgba_group(cells, extra_colors=[(72, 236, 224), (255, 208, 64), (228, 56, 84)])
         meta = [np.zeros((16, 16), dtype=np.uint8)] + idx_list + [idx_list[2][:, ::-1].copy()]
 
     blocks = []

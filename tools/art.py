@@ -317,7 +317,7 @@ def _bgr555(r, g, b):
     return ((b >> 3) << 10) | ((g >> 3) << 5) | (r >> 3)
 
 
-def _ornate_hud_sheet(is_shmup=False, hud_portrait_path=None):
+def _ornate_hud_sheet(is_shmup=False, hud_portrait_path=None, hud_style="classic"):
     """Authentic 1993-1994 SNES 2bpp 3-tone beveled brass & Atlantean HUD tileset."""
     import marquee
 
@@ -677,11 +677,15 @@ def _ornate_hud_sheet(is_shmup=False, hud_portrait_path=None):
         "11111111",
         "11111111",
     ])
+    if hud_style and hud_style != "classic":
+        import hud_themes
+        hud_themes.apply_hud_theme_tiles(draw_art, hud_style)
     return sheet
 
 
 def overlay(game, proceed=None, root=None):
     hud_frame = bool(game.get("scene", {}).get("hud_frame"))
+    hud_style = game.get("scene", {}).get("hud_style", "classic")
     is_shmup = bool(game.get("scene", {}).get("shmup"))
     is_rungun = bool(game.get("scene", {}).get("rungun"))
     is_topdown = bool(game.get("scene", {}).get("topdown"))
@@ -697,6 +701,7 @@ def overlay(game, proceed=None, root=None):
         sheet = _ornate_hud_sheet(
             is_shmup=(is_shmup or is_rungun or is_topdown or is_kart or is_fighter or is_platformer),
             hud_portrait_path=portrait_path,
+            hud_style=hud_style,
         )
         title = game["title"].split()[0][:10]
         panel_chars = PANEL_CHARS
@@ -877,27 +882,27 @@ def overlay(game, proceed=None, root=None):
                 if is_fighter:
                     arc_cfg = game["scene"]["fighter"]
                     seq_list = arc_cfg["stages"]
-                    n_lvls = len(seq_list)
-                    stage_lbl = arc_cfg.get("stage_label", "MATCH")
-                    framed_line(1, seq_list[0]["name"][:11].ljust(11), 4, pal=1)
-                    framed_line(2, f"{stage_lbl} 1-{n_lvls}".ljust(11)[:11], 4, pal=0)
-                    grid[0, 15], grid[3, 15] = 0x2400 | 4, 0xA400 | 4
-                    grid[1, 15] = grid[2, 15] = 0x2400 | 3
-                    framed_line(1, "P1", 17, pal=1)
-                    grid[2, 16:20] = 0x2400 | 19
-                    grid[0, 20], grid[3, 20] = 0x2400 | 4, 0xA400 | 4
-                    grid[1, 20] = grid[2, 20] = 0x2400 | 3
-                    framed_line(1, "SUPR", 21, pal=2)
-                    grid[2, 21:25] = 0x2C00 | 18
-                    grid[0, 25], grid[3, 25] = 0x2400 | 4, 0xA400 | 4
-                    grid[1, 25] = grid[2, 25] = 0x2400 | 3
-                    framed_line(1, "FOE", 27, pal=1)
-                    grid[2, 26:31] = 0x2400 | 19
+                    # Authentic Arcade Fighting Top Bar: Twin 9-tile solid life bars + Center 99 Clock + Overclock!
+                    framed_line(1, "SOLAR", 4, pal=1)
+                    grid[2, 4:13] = 0x2400 | 19
+                    grid[0, 13], grid[3, 13] = 0x2400 | 4, 0xA400 | 4
+                    grid[1, 13] = grid[2, 13] = 0x2400 | 3
+                    framed_line(1, "TIME", 14, pal=0)
+                    framed_line(2, "99", 15, pal=1)
+                    grid[0, 18], grid[3, 18] = 0x2400 | 4, 0xA400 | 4
+                    grid[1, 18] = grid[2, 18] = 0x2400 | 3
+                    opp_name = seq_list[0].get("opponent", "FOE")[:8].rjust(8)
+                    framed_line(1, opp_name, 19, pal=2)
+                    grid[2, 19:28] = 0x2400 | 19
+                    grid[0, 28], grid[3, 28] = 0x2400 | 4, 0xA400 | 4
+                    grid[1, 28] = grid[2, 28] = 0x2400 | 3
+                    framed_line(1, "OC", 29, pal=2)
+                    grid[2, 29:31] = 0x2C00 | 18
                 elif is_platformer:
                     arc_cfg = game["scene"]["platformer"]
                     seq_list = arc_cfg["stages"]
                     n_lvls = len(seq_list)
-                    stage_lbl = arc_cfg.get("stage_label", "ZONE")
+                    stage_lbl = arc_cfg.get("stage_label", "CAVERN")
                     framed_line(1, seq_list[0]["name"][:11].ljust(11), 4, pal=1)
                     framed_line(2, f"{stage_lbl} 1-{n_lvls}".ljust(11)[:11], 4, pal=0)
                     grid[0, 15], grid[3, 15] = 0x2400 | 4, 0xA400 | 4
@@ -906,11 +911,11 @@ def overlay(game, proceed=None, root=None):
                     grid[2, 16:20] = 0x0C00 | 10
                     grid[0, 20], grid[3, 20] = 0x2400 | 4, 0xA400 | 4
                     grid[1, 20] = grid[2, 20] = 0x2400 | 3
-                    framed_line(1, "DASH", 21, pal=2)
+                    framed_line(1, "BLNK", 21, pal=2)
                     grid[2, 21:25] = 0x2800 | 19
                     grid[0, 25], grid[3, 25] = 0x2400 | 4, 0xA400 | 4
                     grid[1, 25] = grid[2, 25] = 0x2400 | 3
-                    framed_line(1, "CORE", 26, pal=1)
+                    framed_line(1, "GEMS", 26, pal=1)
                     grid[2, 26:31] = 0x2000 | 127
                 elif is_kart:
                     arc_cfg = game["scene"]["kart"]
@@ -932,15 +937,15 @@ def overlay(game, proceed=None, root=None):
                     framed_line(2, f"{stage_lbl} 1-{n_lvls}".ljust(11)[:11], 4, pal=0)
                     grid[0, 15], grid[3, 15] = 0x2400 | 4, 0xA400 | 4
                     grid[1, 15] = grid[2, 15] = 0x2400 | 3
-                    framed_line(1, "LIFE", 16, pal=1)
+                    framed_line(1, "SOUL" if is_topdown else ("VITA" if is_rungun else "HULL"), 16, pal=1)
                     grid[2, 16:20] = 0x0C00 | 10
                     grid[0, 20], grid[3, 20] = 0x2400 | 4, 0xA400 | 4
                     grid[1, 20] = grid[2, 20] = 0x2400 | 3
-                    framed_line(1, "GEAR" if is_topdown else ("BOMB" if is_rungun else "WAVE"), 21, pal=2)
+                    framed_line(1, "ALCH" if is_topdown else ("ORD" if is_rungun else "WAVE"), 21, pal=2)
                     grid[2, 21:25] = 0x2000 | 127 if is_topdown else (0x2C00 | 18)
                     grid[0, 25], grid[3, 25] = 0x2400 | 4, 0xA400 | 4
                     grid[1, 25] = grid[2, 25] = 0x2400 | 3
-                    framed_line(1, "GEMS" if is_topdown else "BOSS", 26, pal=1)
+                    framed_line(1, "RELC" if is_topdown else "BOSS", 26, pal=1)
                     grid[2, 26:31] = 0x2000 | 127 if is_topdown else (0x2C00 | 18)
                 else:
                     # Stage nameplate (cols 4..14, 11 chars)
@@ -1346,18 +1351,8 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False,
     colors = [0] * 256
     colors[:8] = [0, 0x2085, 0x7FFF, 0, 0, 0x2085, 0x373F, 0]
     if game.get("scene", {}).get("hud_frame"):
-        # BG3 palettes 0..3 (CGRAM 0..15) are exclusive to BG3 (never touched by BG2 sky banks 1..2).
-        slate = _bgr555(12, 22, 38)
-        colors[:16] = [
-            # Pal 0: Deep abyssal slate + cool stone-silver bevel + bright pearl white
-            slate, slate, _bgr555(124, 168, 196), _bgr555(248, 252, 255),
-            # Pal 1: Seamless slate + warm antique brass + gleaming bright gold
-            0, slate, _bgr555(184, 124, 44), _bgr555(248, 232, 96),
-            # Pal 2: Seamless slate + ocean cyan + glowing Atlantean aqua highlight
-            0, slate, _bgr555(36, 152, 208), _bgr555(136, 248, 255),
-            # Pal 3: Seamless slate + dark recessed socket shadow + muted bronze-ruby rim
-            0, slate, _bgr555(44, 58, 76), _bgr555(124, 56, 68),
-        ]
+        import hud_themes
+        colors[:16] = hud_themes.hud_palette16(game.get("scene", {}).get("hud_style", "classic"))
     if "vehicle" in game:
         colors[9:11] = [0x2085, 0x3BEA]
 
@@ -2237,8 +2232,7 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False,
             w
             for idx, st in enumerate(stages, 1)
             for w in (
-                [_ft_word(c, 1) for c in st["name"].ljust(11)[:11]]
-                + [_ft_word(c, 0) for c in f"VS {st['opponent']}".ljust(11)[:11]]
+                [_ft_word(c, 2) for c in st["opponent"][:8].rjust(8)]
             )
         ])
         dlgs = [st["dialogue"] for st in stages] + [

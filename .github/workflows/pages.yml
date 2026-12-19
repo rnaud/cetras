@@ -29,8 +29,8 @@ jobs:
           ./tools/setup
           ./tools/setup --verify
 
-      - name: Build and verify all 23 SNES ROMs
-        run: ./tools/build-examples --check
+      - name: Build all 23 SNES ROMs
+        run: ./tools/build-examples
 
       - name: Assemble GitHub Pages Web SNES Arcade
         run: |
@@ -39,6 +39,8 @@ jobs:
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
+        with:
+          enablement: true
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

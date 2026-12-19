@@ -162,9 +162,9 @@ def compile_stage_bg(bg_path, hud_colors16):
 
 
 def _map_fighter_semantic(rgba_arr):
-    """Map white-and-crimson NB3 martial artist RGBA into team-recolorable 1..15 semantic indices!
-    1=outline, 2=dark hair, 3..5=warm skin ramp, 6..9=gi cloth ramp (recolorable per fighter!),
-    10..12=headband/belt/gloves accent (recolorable!), 13..15=energy glow/white highlight."""
+    """Map Ivory-Porcelain & Brass Clockwork Automaton RGBA into team-recolorable 1..15 semantic indices!
+    1=outline, 2..5=burnished brass/bronze gearwork, 6..9=porcelain armor plates (recolorable per rival!),
+    10..12=crimson coat/trim (recolorable!), 13..15=blazing solar core & prism energy glow."""
     h, w, _ = rgba_arr.shape
     out = np.zeros((h, w), dtype=np.uint8)
     r = rgba_arr[:, :, 0].astype(np.int32)
@@ -177,39 +177,38 @@ def _map_fighter_semantic(rgba_arr):
             if a[y, x] < 128:
                 continue
             R, G, B, L = int(r[y, x]), int(g[y, x]), int(b[y, x]), int(lum[y, x])
-            if L < 36:
+            if L < 38:
                 out[y, x] = 1  # crisp ink outline
-            elif B > R + 35 and B > 110:
-                # Blue energy spark (blast pose)
-                out[y, x] = 15 if L > 185 else 14
+            elif R > 228 and G > 175 and (R - B) > 55:
+                # Blazing solar core / golden prism flame glow
+                out[y, x] = 15 if L > 225 else (14 if L > 192 else 13)
             elif R > G + 42 and R > B + 42 and R > 95:
-                # Crimson headband / gloves / belt (team accent!)
-                if R > 215 and G > 140:
-                    out[y, x] = 14  # flame highlight on uppercut
+                # Crimson coat-tail lining / flame aura accent (recolorable per rival!)
+                if R > 215 and G > 130:
+                    out[y, x] = 13
                 elif R < 145:
                     out[y, x] = 10
-                elif R < 200:
+                elif R < 198:
                     out[y, x] = 11
                 else:
                     out[y, x] = 12
-            elif R > B + 28 and G > B + 10 and R > 115 and G < 215:
-                # Warm skin / tanned muscle ramp (preserved across all fighter palettes!)
-                if L < 105:
+            elif R > B + 28 and G > B + 12 and R > 95:
+                # Burnished brass / antique gold joints & trim
+                if L < 84:
+                    out[y, x] = 2
+                elif L < 128:
                     out[y, x] = 3
-                elif L < 155:
+                elif L < 176:
                     out[y, x] = 4
                 else:
                     out[y, x] = 5
-            elif L < 74 and (R >= B):
-                # Dark brown hair
-                out[y, x] = 2
             else:
-                # Neutral/cream Gi cloth ramp (recolorable White / Cobalt / Emerald / Crimson!)
-                if L < 115:
+                # Ivory porcelain armor plates (recolorable Ivory / Cobalt / Verdigris / Obsidian!)
+                if L < 105:
                     out[y, x] = 6
-                elif L < 168:
+                elif L < 164:
                     out[y, x] = 7
-                elif L < 216:
+                elif L < 214:
                     out[y, x] = 8
                 else:
                     out[y, x] = 9

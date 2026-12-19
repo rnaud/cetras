@@ -6,19 +6,21 @@
 
 | Recipe | Command | Verified SHA-256 | Hardware tested |
 |---|---|---|---|
-| Solar Strike (`games/solar-strike`) | `./tools/build-examples solar-strike --check` | `0f345ea50e16f833ae2d48ccd61cdcfdda68e994cd2f48e800ee6960cd6aefaf` | No (emulator-verified only) |
-| Cobalt Dash (`games/cobalt-dash`) | `./tools/build-examples cobalt-dash --check` | `43b0e3082b4f56dba3d6abd8fb0fce299aeaaa3d02e5c578697b6f666dd28414` | No (emulator-verified only) |
-| Apex Circuit 2.0 (`games/apex-circuit`) | `./tools/build-examples apex-circuit --check` | `9624d172cc0b4c57e7727b7b7a05d28a5df4ecf0b28fe9b34bc1bf8981346e73` | No (emulator-verified only) |
-| Iron Front 2.0 (`games/iron-front`) | `./tools/build-examples iron-front --check` | `700cf37e7cdb9729792f5cab0fa139b6973c396628ae7a2d696a7bce432a2554` | No (emulator-verified only) |
-| Sunstone Keep 2.0 (`games/sunstone-keep`) | `./tools/build-examples sunstone-keep --check` | `4989d75b1341a0f7908dd01263f0d4e4e9f89b1ca26b3ad9c6085b5ae45d1b1b` | No (emulator-verified only) |
-| Sunken Crown 2.6 (`games/sunken-crown`) | `./tools/build-examples sunken-crown --check` | `12147a406640319b2fbdd6760a14f7ead4fed9b9a51cfec32961b09e06b09a57` | No (emulator-verified only) |
+| Solar Strike (`games/solar-strike`, Clockwork Automaton Fighter) | `./tools/build-examples solar-strike --check` | `37137d89b43b87892d91ba1c9a2c5999f00b0b28cc7abd24e5ab94b2e523fb02` | No (emulator-verified only) |
+| Cobalt Dash (`games/cobalt-dash`, Cavern Acrobat Platformer) | `./tools/build-examples cobalt-dash --check` | `92ee73d6dcf092676aa98c80bc61290ba4ed6b8ebd16ec2ce617d06a4515f0a3` | No (emulator-verified only) |
+| Apex Circuit (`games/apex-circuit`, Mode 7 Sky-Skiff Racer) | `./tools/build-examples apex-circuit --check` | `c66d22cfad85597df26138cf05dcefac84bbab36c671284dac1b777708566116` | No (emulator-verified only) |
+| Iron Front (`games/iron-front`, Industrial Run-and-Gun) | `./tools/build-examples iron-front --check` | `b3d2fb6de22349a4cadd0d5f779b2a37e816ded7372567544b9987265a991cc6` | No (emulator-verified only) |
+| Sunstone Keep (`games/sunstone-keep`, Desert Alchemist RPG) | `./tools/build-examples sunstone-keep --check` | `7ee6568cdd05a1557510e9d3a3b53710b1b096b043701d5e859d0987a2471132` | No (emulator-verified only) |
+| Sunken Crown (`games/sunken-crown`, Bathysphere Shmup) | `./tools/build-examples sunken-crown --check` | `0207bc697e8c101a433666648d15568d119c68b4569a02e2fb72e3667bb4b07d` | No (emulator-verified only) |
 | Libération 0.21 (`paris-overhaul.json`) | `./tools/build-examples liberation-overhaul --check` | `c39381c3673276aa971171babf61665f15a32a33f229a50002801fed2d02d9c8` | No (emulator-verified only) |
 | Aurora Run 0.3 (`tools/lab/vector.c`) | `./tools/build-examples aurora-run --check` | `79f8ab1894650703c1f08a3019a05d50346f8aca01c621a543952601404086c7` | No (emulator-verified only) |
 | Libération 0.20 (`paris-timing.json`) | `./tools/build-examples liberation-timing --check` | `2995bc469a496eb3fb85a297e05e7a748ce2892e49f1721a7e6caa546b6fda73` | No (emulator-verified only) |
 
-All five earlier Libération recipes (`liberation`, `liberation-arcade`, `liberation-album`, `liberation-crew`, `liberation-timing`) and Sunken Crown 2.6 rebuild bit-for-bit unchanged.
+All five earlier Libération recipes (`liberation`, `liberation-arcade`, `liberation-album`, `liberation-crew`, `liberation-timing`) rebuild bit-for-bit unchanged.
 
 ## Completed milestones
+
+- **6 Bespoke Per-Game HUDs & Original Worlds (`tools/hud_themes.py`, 21 new Nano Banana 3 assets):** Every showcase cartridge ships its own unique HUD palette, custom 2bpp border/corner/gauge geometry, and original theme: `clockwork_duel` (Solar Strike: Clockwork Automatons + twin solid life bars + 99s golden clock + Just-Frame Parry + 3-hit chain cancels), `crystal_cavern` (Cobalt Dash: Moth-Cloaked Cave Acrobat + live 4-orb Phase-Blink gauge + Mid-Air Double-Jump + Coyote Time + Phase-Blink i-frames), `diesel_cockpit` (Apex Circuit: Twin-Turbine Brass Sky-Skiffs + checkered copper rails + 2-tier Drift Surge + live minimap), `desert_tablet` (Sunstone Keep: Gold-Masked Desert Nomad Alchemist + carved sandstone & lapis HUD + Elemental Alchemy 2× Shatter Crits + Winged Obsidian Sphinx), `steel_tactical` (Iron Front: olive-drab & caution-stripe rails), and `brass_sonar` (Sunken Crown: sea-teal & double-piped brass bulkhead).
 
 - **GitHub Pages Playable Web SNES Arcade (`docs/play/`, `tools/build-pages`, `.github/workflows/pages.yml`):** Static web arcade powered by open-source EmulatorJS (Snes9x WebAssembly) hosting all 23 freshly built `.sfc` cartridges, per-game SNES control guides, Nano Banana 3 cover thumbnails, gamepad + keyboard support, fullscreen, URL deep-linking, and direct `.sfc` downloads.
 - **1v1 Arcade Fighter Runtime & Solar Strike (`engine/scene_fighter.h`, `tools/scene_fighter.py`, `tools/fighter_art.py`, `games/solar-strike/`, `tests/test_fighter.py`):** 60 fps SNES fighting engine with 48×48 8-pose Nano Banana 3 fighters, balanced RGB-distance 3-band arena tile quantization (Sunset Dojo / Neon Rooftop / Volcano Shrine), jab/kick/Solar Wave/uppercut/Super combos, hold-back Guard + chip sparks, hitstop & shake, Best-of-3 rounds, 2P VS + CPU Arcade ladder, stereo BRR SFX, SPC700 score, and SRAM saves (`max_wait_scanline: 87`, `0` skipped, `strict: true`).

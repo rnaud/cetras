@@ -70,6 +70,7 @@ static u16 ft_face[2];   /* 0 = facing right, 1 = facing left */
 static u16 ft_hp[2], ft_hp_max[2], ft_super[2], ft_wins[2];
 static u16 ft_state[2];  /* 0=idle, 1=walk, 2=crouch, 3=jump, 4=punch, 5=kick, 6=wave, 7=uppercut, 8=hitstun, 9=ko */
 static u16 ft_st_tick[2], ft_hit_done[2], ft_flash[2], ft_prev_pad[2], ft_block[2];
+static u16 ft_parry[2], ft_buf[2], ft_buf_t[2];
 
 /* Energy Wave projectiles (one per fighter) */
 static u16 ft_pr_live[2], ft_pr_super[2];
@@ -165,6 +166,9 @@ static void ft_start_round(void) {
         ft_hit_done[i] = 0;
         ft_flash[i] = 0;
         ft_block[i] = 0;
+        ft_parry[i] = 0;
+        ft_buf[i] = 0;
+        ft_buf_t[i] = 0;
         ft_pr_live[i] = 0;
         ft_pr_super[i] = 0;
         players[i].x = ft_x[i];
@@ -213,7 +217,29 @@ static void ft_draw(void) {
 }
 
 static void ft_apply_hit(u16 def, u16 atk, u16 dmg, s16 push, u16 heavy) {
-    u16 blocked = ft_block[def] && ft_y[def] >= FT_FLOOR && ft_state[def] != 8 && ft_state[def] != 9;
+    u16 blocked;
+    /* Just-Frame Clockwork Parry (L/R): 0 damage, +6 Overclock Super, 14f counter stun on attacker! */
+    if (ft_parry[def] && ft_state[def] != 8 && ft_state[def] != 9) {
+        ft_parry[def] = 0;
+        if (ft_super[def] < 16) {
+            ft_super[def] += 6;
+            if (ft_super[def] > 16) ft_super[def] = 16;
+        }
+        ft_state[atk] = 8;
+        ft_st_tick[atk] = 14;
+        ft_vx[atk] = ft_face[def] ? -4 : 4;
+        ft_fx_kind = 1;
+        ft_fx_x = (ft_x[0] + ft_x[1]) >> 1;
+        ft_fx_y = ft_y[def] - 28;
+        ft_fx_tick = 14;
+        ft_bar_dirty = 1;
+#ifdef HAS_ARCADE_SFX
+        add_hitstop(4);
+#endif
+        ft_sfx(4, SFX_CLANG, 0x1E00, 122, ft_fx_x);
+        return;
+    }
+    blocked = ft_block[def] && ft_y[def] >= FT_FLOOR && ft_state[def] != 8 && ft_state[def] != 9;
     if (blocked) {
         u16 chip = dmg > 2 ? 1 : 0;
         if (ft_hp[def] > chip + 1) ft_hp[def] -= chip;
@@ -290,6 +316,74 @@ static u16 ft_cpu_pad(void) {
         ft_ai_cd = 38 - (ai << 2);
     }
     return pad;
+}
+
+static void ft_finish_frame(void) {
+    u16 i;
+    {
+        u16 hide = (title || clear || blanked || ft_bg_phase) ? 1 : 0;
+        if (!hide) {
+            for (i = 0; i < 2; i++) {
+                u16 pose = 0;
+                u16 pal = ft_flash[i] ? 7 : (i == 0 ? 0 : ft_st_pal[ft_stage]);
+                if (ft_state[i] == 1) pose = (ticks & 8) ? 1 : 0;
+                else if (ft_state[i] == 2 || ft_state[i] == 8 || ft_state[i] == 9) pose = 2;
+                else if (ft_state[i] == 3) pose = 3;
+                else if (ft_state[i] >= 4 && ft_state[i] <= 7) pose = ft_state[i];
+                ft_draw_fighter(i * 6, ft_x[i], ft_y[i], pose, pal, ft_face[i] ? 0x40 : 0);
+            }
+            for (i = 0; i < 2; i++) {
+                if (ft_pr_live[i]) {
+                    u16 ppal = ft_pr_super[i] ? 6 : (i == 0 ? 4 : 5);
+                    ft_oam(12 + i, ft_pr_x[i] - 16, ft_pr_y[i] - 16,
+                           ft_pr_super[i] ? 396 : 384, ppal, 1, ft_pr_vx[i] < 0 ? 0x40 : 0);
+                } else {
+                    oamMemory[((12 + i) << 2) + 1] = 224;
+                }
+            }
+            if (ft_fx_tick) {
+                ft_oam(14, ft_fx_x - 16, ft_fx_y - 16,
+                       ft_fx_kind ? 392 : 388, ft_fx_kind ? 5 : 6, 1, (ft_fx_tick & 2) ? 0x40 : 0);
+            } else {
+                oamMemory[(14 << 2) + 1] = 224;
+            }
+            for (i = 15; i < 32; i++) oamMemory[(i << 2) + 1] = 224;
+        } else {
+            for (i = 0; i < 32; i++) oamMemory[(i << 2) + 1] = 224;
+        }
+    }
+#ifndef PV
+    oam_update_flag = 1;
+#endif
+    if (ft_bar_dirty) {
+        u16 s0 = 0, s1 = 0, v0 = ft_hp[0] * 9, v1 = ft_hp[1] * 9;
+        if (ft_hp[0]) {
+            s0 = 1;
+            while (s0 < 9 && v0 > ft_hp_max[0]) { v0 -= ft_hp_max[0]; s0++; }
+        }
+        if (ft_hp[1]) {
+            s1 = 1;
+            while (s1 < 9 && v1 > ft_hp_max[1]) { v1 -= ft_hp_max[1]; s1++; }
+        }
+        ft_seg0 = s0;
+        ft_seg1 = s1;
+        ft_sseg = ft_super[0] >= 16 ? 2 : (ft_super[0] >= 8 ? 1 : 0);
+    }
+    ft_sfx_flush();
+    telemetry[66] = scene_events;
+    telemetry[67] = ft_hp[1];
+    telemetry[68] = scene_taken;
+    telemetry[69] = ft_wins[0];
+    telemetry[70] = active;
+    telemetry[71] = ft_gameover;
+    telemetry[102] = ft_stage;
+    telemetry[103] = scene_upgrades;
+#ifdef HAS_SCENE_SAVES
+    telemetry[104] = ft_saved;
+#else
+    telemetry[104] = 0;
+#endif
+    telemetry[105] = scene_shots_fired;
 }
 
 static void ft_step(void) {
@@ -395,6 +489,21 @@ static void ft_step(void) {
         fresh = pad & ~ft_prev_pad[i];
         ft_prev_pad[i] = pad;
         if (ft_flash[i]) ft_flash[i]--;
+        if (ft_parry[i]) ft_parry[i]--;
+        if (ft_buf_t[i]) {
+            ft_buf_t[i]--;
+            if (!ft_buf_t[i]) ft_buf[i] = 0;
+        }
+        if (fresh & (KEY_A | KEY_X | KEY_B | KEY_Y | KEY_L | KEY_R)) {
+            ft_buf[i] = fresh & (KEY_A | KEY_X | KEY_B | KEY_Y | KEY_L | KEY_R);
+            ft_buf_t[i] = 6;
+        }
+        /* Just-Frame Parry trigger on L or R when neutral/crouching */
+        if (ft_state[i] <= 2 && ft_y[i] >= FT_FLOOR && (fresh & (KEY_L | KEY_R))) {
+            ft_parry[i] = 10;
+            ft_state[i] = 2;
+            ft_sfx(4, SFX_CLANG, 0x1700, 74, ft_x[i]);
+        }
 
         /* Holding AWAY from opponent enables Guard/Block */
         ft_block[i] = 0;
@@ -406,6 +515,15 @@ static void ft_step(void) {
         if (ft_state[i] >= 4) {
             /* Active attack or hitstun state */
             if (ft_st_tick[i]) ft_st_tick[i]--;
+            /* Hit-Confirm 3-Hit Chain Cancel: Jab(Y) -> Kick(B) -> Wave(X) / Uppercut(A)! */
+            if (ft_hit_done[i] && (ft_state[i] == 4 || ft_state[i] == 5) && ft_y[i] >= FT_FLOOR) {
+                if ((ft_state[i] == 4 && (fresh & KEY_B)) || (fresh & (KEY_X | KEY_A))) {
+                    ft_st_tick[i] = 0;
+                    ft_state[i] = 0;
+                    ft_buf[i] = fresh & (KEY_B | KEY_X | KEY_A);
+                    ft_buf_t[i] = 4;
+                }
+            }
             if (ft_state[i] == 4 || ft_state[i] == 5 || ft_state[i] == 7) {
                 /* Active strike window */
                 if (!ft_hit_done[i] && ft_st_tick[i] >= 4 && ft_st_tick[i] <= 12) {
@@ -440,11 +558,13 @@ static void ft_step(void) {
                 ft_state[i] = (ft_y[i] < FT_FLOOR) ? 3 : 0;
             }
         } else {
-            /* Neutral / Walk / Crouch / Jump */
+            /* Neutral / Walk / Crouch / Jump (with 6-frame attack input buffer!) */
+            u16 trig = fresh | (ft_buf_t[i] ? ft_buf[i] : 0);
             if (ft_y[i] >= FT_FLOOR) {
-                if (fresh & KEY_A) {
+                if (trig & KEY_A) {
                     /* Rising Solar Uppercut (or Mega Super Uppercut when Super full!) */
                     u16 is_sup = (ft_super[i] >= 16);
+                    ft_buf[i] = ft_buf_t[i] = 0;
                     if (is_sup) { ft_super[i] = 0; ft_bar_dirty = 1; }
                     ft_state[i] = 7;
                     ft_st_tick[i] = 20;
@@ -453,18 +573,21 @@ static void ft_step(void) {
                     ft_vx[i] = ft_face[i] ? -2 : 2;
                     scene_shots_fired++;
                     ft_sfx(3, SFX_ROAR, is_sup ? 0x1400 : 0x1100, 118, ft_x[i]);
-                } else if (fresh & KEY_X) {
+                } else if (trig & KEY_X) {
+                    ft_buf[i] = ft_buf_t[i] = 0;
                     ft_state[i] = 6;
                     ft_st_tick[i] = 18;
                     ft_hit_done[i] = 0;
                     ft_vx[i] = 0;
-                } else if (fresh & KEY_B) {
+                } else if (trig & KEY_B) {
+                    ft_buf[i] = ft_buf_t[i] = 0;
                     ft_state[i] = 5;
                     ft_st_tick[i] = 16;
                     ft_hit_done[i] = 0;
                     ft_vx[i] = 0;
                     ft_sfx(3, SFX_ZAP, 0x0E00, 86, ft_x[i]);
-                } else if (fresh & KEY_Y) {
+                } else if (trig & KEY_Y) {
+                    ft_buf[i] = ft_buf_t[i] = 0;
                     ft_state[i] = 4;
                     ft_st_tick[i] = 12;
                     ft_hit_done[i] = 0;
@@ -573,74 +696,7 @@ static void ft_step(void) {
     }
 
 draw_all:
-    {
-        u16 hide = (title || clear || blanked || ft_bg_phase) ? 1 : 0;
-        if (!hide) {
-            for (i = 0; i < 2; i++) {
-                u16 pose = 0;
-                u16 pal = ft_flash[i] ? 7 : (i == 0 ? 0 : ft_st_pal[ft_stage]);
-                if (ft_state[i] == 1) pose = (ticks & 8) ? 1 : 0;
-                else if (ft_state[i] == 2 || ft_state[i] == 8 || ft_state[i] == 9) pose = 2;
-                else if (ft_state[i] == 3) pose = 3;
-                else if (ft_state[i] >= 4 && ft_state[i] <= 7) pose = ft_state[i];
-                ft_draw_fighter(i * 6, ft_x[i], ft_y[i], pose, pal, ft_face[i] ? 0x40 : 0);
-            }
-            /* OAM 12..13: Energy Wave Projectiles */
-            for (i = 0; i < 2; i++) {
-                if (ft_pr_live[i]) {
-                    u16 ppal = ft_pr_super[i] ? 6 : (i == 0 ? 4 : 5);
-                    ft_oam(12 + i, ft_pr_x[i] - 16, ft_pr_y[i] - 16,
-                           ft_pr_super[i] ? 396 : 384, ppal, 1, ft_pr_vx[i] < 0 ? 0x40 : 0);
-                } else {
-                    oamMemory[((12 + i) << 2) + 1] = 224;
-                }
-            }
-            /* OAM 14: Impact / Guard Spark */
-            if (ft_fx_tick) {
-                ft_oam(14, ft_fx_x - 16, ft_fx_y - 16,
-                       ft_fx_kind ? 392 : 388, ft_fx_kind ? 5 : 6, 1, (ft_fx_tick & 2) ? 0x40 : 0);
-            } else {
-                oamMemory[(14 << 2) + 1] = 224;
-            }
-            for (i = 15; i < 32; i++) oamMemory[(i << 2) + 1] = 224;
-        } else {
-            for (i = 0; i < 32; i++) oamMemory[(i << 2) + 1] = 224;
-        }
-    }
-#ifndef PV
-    oam_update_flag = 1;
-#endif
-    /* Precompute HUD gauge segments outside VBlank (zero division in VBlank!) */
-    if (ft_bar_dirty) {
-        u16 s0 = 0, s1 = 0, v0 = ft_hp[0] * 4, v1 = ft_hp[1] * 5;
-        if (ft_hp[0]) {
-            s0 = 1;
-            while (s0 < 4 && v0 > ft_hp_max[0]) { v0 -= ft_hp_max[0]; s0++; }
-        }
-        if (ft_hp[1]) {
-            s1 = 1;
-            while (s1 < 5 && v1 > ft_hp_max[1]) { v1 -= ft_hp_max[1]; s1++; }
-        }
-        ft_seg0 = s0;
-        ft_seg1 = s1;
-        ft_sseg = ft_super[0] >> 2;
-        if (ft_sseg > 4) ft_sseg = 4;
-    }
-    ft_sfx_flush();
-    telemetry[66] = scene_events;
-    telemetry[67] = ft_hp[1];
-    telemetry[68] = scene_taken;
-    telemetry[69] = ft_wins[0];
-    telemetry[70] = active;
-    telemetry[71] = ft_gameover;
-    telemetry[102] = ft_stage;
-    telemetry[103] = scene_upgrades;
-#ifdef HAS_SCENE_SAVES
-    telemetry[104] = ft_saved;
-#else
-    telemetry[104] = 0;
-#endif
-    telemetry[105] = scene_shots_fired;
+    ft_finish_frame();
 }
 
 static void resume_screen(void);
@@ -674,8 +730,7 @@ static void ft_vblank(void) {
     if (ft_hud_dirty) {
         ft_hud_dirty = 0;
 #ifdef LVLHUD_SIZE
-        dmaCopyVram(ct_lvlhud + ft_stage * 44, HUDMAP_ADDR + 32 + 4, 22);
-        dmaCopyVram(ct_lvlhud + ft_stage * 44 + 22, HUDMAP_ADDR + 64 + 4, 22);
+        dmaCopyVram(ct_lvlhud + ft_stage * 16, HUDMAP_ADDR + 32 + 19, 16);
 #endif
 #ifdef LVLPAL_SIZE
         dmaCopyCGram(ct_lvlpal + ft_stage * 256, 0, 256);
@@ -688,25 +743,37 @@ static void ft_vblank(void) {
 #endif
     }
     if (ft_bar_dirty) {
+        u16 t10 = 0, t1 = ft_timer;
         ft_bar_dirty = 0;
+        while (t1 >= 10) { t1 -= 10; t10++; }
         REG_VMAIN = 0x80;
-        REG_VMADDL = (HUDMAP_ADDR + 64 + 16) & 255;
-        REG_VMADDH = (HUDMAP_ADDR + 64 + 16) >> 8;
-        for (k = 0; k < 4; k++) {
-            REG_VMDATAL = (k < ft_seg0) ? 19 : 18;
-            REG_VMDATAH = (k < ft_seg0) ? 0x24 : 0x2C;
+        /* P1 9-tile solid life bar (row 2, cols 4..12 — drains inward toward center!) */
+        REG_VMADDL = (HUDMAP_ADDR + 64 + 4) & 255;
+        REG_VMADDH = (HUDMAP_ADDR + 64 + 4) >> 8;
+        for (k = 0; k < 9; k++) {
+            u16 lit = (k >= 9 - ft_seg0);
+            REG_VMDATAL = lit ? 19 : 18;
+            REG_VMDATAH = lit ? 0x24 : 0x2C;
         }
-        REG_VMADDL = (HUDMAP_ADDR + 64 + 21) & 255;
-        REG_VMADDH = (HUDMAP_ADDR + 64 + 21) >> 8;
-        for (k = 0; k < 4; k++) {
+        /* Live 2-digit 99s golden countdown clock (row 2, cols 15..16) */
+        REG_VMADDL = (HUDMAP_ADDR + 64 + 15) & 255;
+        REG_VMADDH = (HUDMAP_ADDR + 64 + 15) >> 8;
+        REG_VMDATAL = (u8)(117 + t10); REG_VMDATAH = 0x24;
+        REG_VMDATAL = (u8)(117 + t1);  REG_VMDATAH = 0x24;
+        /* FOE 9-tile solid life bar (row 2, cols 19..27 — drains inward toward center!) */
+        REG_VMADDL = (HUDMAP_ADDR + 64 + 19) & 255;
+        REG_VMADDH = (HUDMAP_ADDR + 64 + 19) >> 8;
+        for (k = 0; k < 9; k++) {
+            u16 lit = (k < ft_seg1);
+            REG_VMDATAL = lit ? 19 : 18;
+            REG_VMDATAH = lit ? 0x24 : 0x2C;
+        }
+        /* Overclock Super Gauge (row 2, cols 29..30) */
+        REG_VMADDL = (HUDMAP_ADDR + 64 + 29) & 255;
+        REG_VMADDH = (HUDMAP_ADDR + 64 + 29) >> 8;
+        for (k = 0; k < 2; k++) {
             REG_VMDATAL = (k < ft_sseg) ? 19 : 18;
             REG_VMDATAH = (k < ft_sseg) ? 0x28 : 0x2C;
-        }
-        REG_VMADDL = (HUDMAP_ADDR + 64 + 26) & 255;
-        REG_VMADDH = (HUDMAP_ADDR + 64 + 26) >> 8;
-        for (k = 0; k < 5; k++) {
-            REG_VMDATAL = (k < ft_seg1) ? 19 : 18;
-            REG_VMDATAH = (k < ft_seg1) ? 0x24 : 0x2C;
         }
     }
 }

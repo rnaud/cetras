@@ -875,36 +875,95 @@ def build_bg_tiles_nb3(tileset_path):
     from PIL import Image, ImageEnhance
     im = ImageEnhance.Contrast(Image.open(tileset_path).convert("RGB")).enhance(1.16)
     W, H = im.size
-    tiles_rgb = []
-    for r in range(3):
-        for c in range(4):
-            x0, x1 = (c * W) // 4, ((c + 1) * W) // 4
-            y0, y1 = (r * H) // 3, ((r + 1) * H) // 3
-            # Trim dark corner borders on floor/grass cell (0,0) so it tiles seamlessly without grid spots!
-            if r == 0 and c == 0:
-                mx, my = (x1 - x0) // 6, (y1 - y0) // 6
-            else:
-                mx, my = max(1, (x1 - x0) // 64), max(1, (y1 - y0) // 64)
-            cell = im.crop((x0 + mx, y0 + my, x1 - mx, y1 - my)).resize((16, 16), Image.Resampling.LANCZOS)
-            arr = np.asarray(cell, dtype=np.uint8).copy()
-            # Keep background grass border of prop tiles (bush/switch/chest/torch) seamless with grass tile 0
-            if (r, c) in ((0, 3), (1, 0), (1, 1), (2, 0), (2, 1), (2, 2)):
-                g0 = tiles_rgb[0]
-                arr[0, :] = g0[0, :]
-                arr[15, :] = g0[15, :]
-                arr[:, 0] = g0[:, 0]
-                arr[:, 15] = g0[:, 15]
-            tiles_rgb.append(arr)
+    is_4x2 = (W / max(1, H)) > 1.55
 
-    # Quantize all 12 tiles jointly onto a single cohesive 15-color overworld palette
+    if is_4x2:
+        # 4x2 Desert Nomad Alchemist Temple tileset:
+        # (0,0) sandstone floor, (0,1) lapis-gold temple wall, (0,2) oasis water, (0,3) clay spice-urns,
+        # (1,0) basalt tomb floor, (1,1) gilded chest, (1,2) crystal switch pedestal, (1,3) cracked bombable wall!
+        def crop_cell(r, c, trim=64):
+            x0, x1 = (c * W) // 4, ((c + 1) * W) // 4
+            y0, y1 = (r * H) // 2, ((r + 1) * H) // 2
+            mx, my = max(1, (x1 - x0) // trim), max(1, (y1 - y0) // trim)
+            return np.asarray(im.crop((x0 + mx, y0 + my, x1 - mx, y1 - my)).resize((16, 16), Image.Resampling.LANCZOS), dtype=np.uint8).copy()
+
+        t_floor   = crop_cell(0, 0, trim=8)
+        t_wall    = crop_cell(0, 1, trim=48)
+        t_water   = crop_cell(0, 2, trim=48)
+        t_urns    = crop_cell(0, 3, trim=48)
+        t_tomb    = crop_cell(1, 0, trim=16)
+        t_chest   = crop_cell(1, 1, trim=48)
+        t_switch  = crop_cell(1, 2, trim=48)
+        t_cracked = crop_cell(1, 3, trim=48)
+
+        t_sw_off = t_switch.copy()
+        is_blue = (t_sw_off[:, :, 2].astype(int) > t_sw_off[:, :, 0].astype(int) + 25)
+        t_sw_off[is_blue] = np.clip(np.stack([t_sw_off[is_blue, 2], t_sw_off[is_blue, 1] // 2, t_sw_off[is_blue, 0]], axis=-1), 0, 255).astype(np.uint8)
+
+        t_door = t_wall.copy()
+        t_door[2:14, 2:14] = [78, 48, 22]
+        t_door[3:13, 3:13] = [148, 102, 36]
+        t_door[6:11, 6:10] = [248, 208, 72]
+        t_door[7:10, 7:9]  = [24, 18, 14]
+
+        t_gate = t_floor.copy()
+        for bx in (2, 6, 10, 13):
+            t_gate[1:15, bx : bx + 2] = [184, 156, 88]
+        t_gate[4:6, 1:15] = [120, 96, 52]
+        t_gate[10:12, 1:15] = [120, 96, 52]
+
+        t_chest_open = t_chest.copy()
+        t_chest_open[4:9, 4:12] = [28, 22, 18]
+
+        t_brazier = t_floor.copy()
+        t_brazier[3:13, 4:12] = [128, 86, 40]
+        t_brazier[4:10, 5:11] = [248, 176, 48]
+        t_brazier[5:8, 6:10]  = [255, 240, 144]
+
+        tiles_rgb = [
+            t_floor,      # 0: Sandstone floor
+            t_wall,       # 1: Lapis-gold temple wall
+            t_water,      # 2: Turquoise oasis water
+            t_urns,       # 3: Cuttable clay spice-urns
+            t_sw_off,     # 4: Crystal switch OFF (amber/ruby)
+            t_switch,     # 5: Crystal switch ON (cerulean)
+            t_door,       # 6: Locked bronze temple door
+            t_gate,       # 7: Barred brass gate
+            t_chest,      # 8: Gilded lapis treasure chest CLOSED
+            t_chest_open, # 9: Treasure chest OPEN
+            t_brazier,    # 10: Temple fire-brazier pillar
+            t_tomb,       # 11: Sunken indigo-basalt floor
+            t_cracked,    # 12: Real NB3 cracked sandstone bombable wall!
+        ]
+    else:
+        tiles_rgb = []
+        for r in range(3):
+            for c in range(4):
+                x0, x1 = (c * W) // 4, ((c + 1) * W) // 4
+                y0, y1 = (r * H) // 3, ((r + 1) * H) // 3
+                if r == 0 and c == 0:
+                    mx, my = (x1 - x0) // 6, (y1 - y0) // 6
+                else:
+                    mx, my = max(1, (x1 - x0) // 64), max(1, (y1 - y0) // 64)
+                cell = im.crop((x0 + mx, y0 + my, x1 - mx, y1 - my)).resize((16, 16), Image.Resampling.LANCZOS)
+                arr = np.asarray(cell, dtype=np.uint8).copy()
+                if (r, c) in ((0, 3), (1, 0), (1, 1), (2, 0), (2, 1), (2, 2)):
+                    g0 = tiles_rgb[0]
+                    arr[0, :] = g0[0, :]
+                    arr[15, :] = g0[15, :]
+                    arr[:, 0] = g0[:, 0]
+                    arr[:, 15] = g0[:, 15]
+                tiles_rgb.append(arr)
+
+    # Quantize all tiles jointly onto a single cohesive 15-color overworld palette
     stack = np.vstack([t.reshape(-1, 3) for t in tiles_rgb])
     strip = Image.fromarray(stack.reshape(1, -1, 3))
     q = strip.quantize(colors=12, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
     raw = q.getpalette()[: 12 * 3]
     ow_rgb = (
-        [(16, 20, 18)]
+        [(18, 16, 16)]
         + [(raw[i], raw[i + 1], raw[i + 2]) for i in range(0, len(raw), 3)]
-        + [(64, 216, 255), (255, 196, 48)]  # crisp cyan crystal & bright gold/flame anchors
+        + [(64, 216, 255), (255, 196, 48)]
     )
     ow_rgb = [((r >> 3) * 255 // 31, (g >> 3) * 255 // 31, (b >> 3) * 255 // 31) for r, g, b in ow_rgb[:15]]
     pal_np = np.array(ow_rgb, dtype=np.int32)
@@ -918,43 +977,43 @@ def build_bg_tiles_nb3(tileset_path):
         mapped.append(m)
         blocks.extend([m[0:8, 0:8], m[0:8, 8:16], m[8:16, 0:8], m[8:16, 8:16]])
 
-    # Metatile 12: Cracked Bombable Masonry Wall (wall tile 1 + crisp jagged blast fissure!)
-    m12 = mapped[1].copy()
-    for yy, xx in ((2, 6), (3, 7), (4, 7), (5, 8), (6, 9), (7, 8), (8, 7), (9, 8), (10, 9), (11, 10), (12, 9), (13, 10)):
-        m12[yy, xx] = 1
-        m12[yy, min(14, xx + 1)] = 1
-    m12[7, 6] = m12[8, 6] = m12[5, 9] = m12[6, 10] = 1
-    blocks.extend([m12[0:8, 0:8], m12[0:8, 8:16], m12[8:16, 0:8], m12[8:16, 8:16]])
+    if len(mapped) == 12:
+        m12 = mapped[1].copy()
+        for yy, xx in ((2, 6), (3, 7), (4, 7), (5, 8), (6, 9), (7, 8), (8, 7), (9, 8), (10, 9), (11, 10), (12, 9), (13, 10)):
+            m12[yy, xx] = 1
+            m12[yy, min(14, xx + 1)] = 1
+        m12[7, 6] = m12[8, 6] = m12[5, 9] = m12[6, 10] = 1
+        blocks.extend([m12[0:8, 0:8], m12[0:8, 8:16], m12[8:16, 0:8], m12[8:16, 8:16]])
 
-    # Metatile 13: Friendly Village Elder / Bomb Shop Pedestal (gold-robed sage on grass floor!)
+    # Metatile 13: Friendly Desert Alchemist Elder / Bomb Sage Pedestal
     m13 = mapped[0].copy()
     m13[2:14, 3:13] = 1
-    m13[3:8, 5:11] = 14   # glowing golden sage hood / lantern
+    m13[3:8, 5:11] = 14
     m13[5, 6] = m13[5, 9] = 1
-    m13[8:13, 4:12] = 15  # bright gold/amber cloak
-    m13[9:12, 6:10] = 14  # cyan/gold sigil
+    m13[8:13, 4:12] = 15
+    m13[9:12, 6:10] = 14
     blocks.extend([m13[0:8, 0:8], m13[0:8, 8:16], m13[8:16, 0:8], m13[8:16, 8:16]])
 
     def _regrade(rgb_list, mode):
         out = [0]
         for r, g, b in rgb_list:
             lum = (r * 3 + g * 6 + b) // 10
-            is_green = (g >= r + 10) and (g >= b + 6)
+            is_sand = (r >= b + 16) and (g >= b + 6)
             is_stone = (abs(r - g) < 28) and (abs(g - b) < 34) and (r < 210)
             if mode == "overworld":
                 nr, ng, nb = r, g, b
             elif mode == "dungeon":
-                if is_green:
-                    nr, ng, nb = int(lum * 0.48), int(lum * 0.62), min(255, int(lum * 0.92 + 12))
+                if is_sand:
+                    nr, ng, nb = int(lum * 0.44), int(lum * 0.56), min(255, int(lum * 0.92 + 16))
                 elif is_stone:
-                    nr, ng, nb = int(r * 0.78), int(g * 0.86), min(255, int(b * 1.15 + 14))
+                    nr, ng, nb = int(r * 0.72), int(g * 0.82), min(255, int(b * 1.18 + 14))
                 else:
                     nr, ng, nb = r, g, b
-            else:  # sanctum: royal crimson-indigo stone + blazing gold & cyan
-                if is_green:
-                    nr, ng, nb = min(255, int(lum * 0.72 + 14)), int(lum * 0.36), min(255, int(lum * 0.88 + 18))
+            else:
+                if is_sand:
+                    nr, ng, nb = min(255, int(lum * 0.86 + 16)), int(lum * 0.36), min(255, int(lum * 0.58 + 18))
                 elif is_stone:
-                    nr, ng, nb = min(255, int(r * 0.92 + 10)), int(g * 0.68), min(255, int(b * 1.05 + 18))
+                    nr, ng, nb = min(255, int(r * 0.90 + 10)), int(g * 0.62), min(255, int(b * 0.96 + 16))
                 else:
                     nr, ng, nb = r, g, b
             out.append(_rgb_to_bgr555(max(0, min(255, nr)), max(0, min(255, ng)), max(0, min(255, nb))))
@@ -965,9 +1024,8 @@ def build_bg_tiles_nb3(tileset_path):
 
 
 def build_obj_sheet_and_palettes_nb3(sprites_path):
-    """Quantize a 4x3 Nano Banana 3 RPG sprite sheet PNG into OBJ_SIZE8_L16 sheet + 8 CGRAM palettes."""
+    """Quantize a 4x2 (Desert Nomad) or 4x3 Nano Banana 3 RPG sprite sheet PNG into OBJ_SIZE8_L16 sheet + 8 CGRAM palettes."""
     from PIL import Image
-    # Start from default sheet for tiny 8x8 FX (rupee, arrow, fireball, spark, burst)
     obj, pals = build_obj_sheet_and_palettes()
 
     def put16(tile_id, arr16):
@@ -981,8 +1039,56 @@ def build_obj_sheet_and_palettes_nb3(sprites_path):
         obj[ty : ty + 8, tx : tx + 8] = arr8
 
     sheet = _chroma_key_magenta_td(Image.open(sprites_path))
+    W, H = sheet.size
+    is_4x2 = (W / max(1, H)) > 1.55
 
-    # Extract all 12 NB3 sprites cleanly from the 4x3 grid
+    if is_4x2:
+        h_down = _extract_td_cell(sheet, 2, 4, 0, 0, 16, 16, pad=0)
+        h_up   = _extract_td_cell(sheet, 2, 4, 0, 1, 16, 16, pad=0)
+        h_rt   = _extract_td_cell(sheet, 2, 4, 0, 2, 16, 16, pad=0)
+        slime  = _extract_td_cell(sheet, 2, 4, 1, 0, 16, 16, pad=1)
+        knight = _extract_td_cell(sheet, 2, 4, 1, 1, 16, 16, pad=0)
+        archer = _extract_td_cell(sheet, 2, 4, 1, 2, 16, 16, pad=0)
+        boss32 = _extract_td_cell(sheet, 2, 4, 1, 3, 32, 32, pad=0)
+
+        pal0_w, pal0_rgb, h_idx = _quantize_rgba_group([h_down, h_up, h_rt])
+        pal1_w = [0]
+        for r, g, b in pal0_rgb:
+            if r > b + 28 and g > b + 12:
+                pal1_w.append(_rgb_to_bgr555(int(r * 0.45), min(255, int(g * 1.15)), min(255, int(r * 0.92))))
+            else:
+                pal1_w.append(_rgb_to_bgr555(r, g, b))
+        put16(0, h_idx[0]); put16(2, _walk_bob(h_idx[0]))
+        put16(4, h_idx[1]); put16(6, _walk_bob(h_idx[1]))
+        put16(8, h_idx[2]); put16(10, _walk_bob(h_idx[2]))
+
+        pal3_w, _, kn_idx = _quantize_rgba_group([knight], extra_colors=[(232, 44, 56), (255, 168, 40), (255, 255, 255)])
+        put16(36, kn_idx[0]); put16(38, _walk_bob(kn_idx[0]))
+
+        pal4_w, _, sl_idx = _quantize_rgba_group([slime], extra_colors=[(40, 196, 96), (248, 208, 64), (255, 255, 255)])
+        sl0 = sl_idx[0]
+        sl1 = np.zeros_like(sl0)
+        sl1[1:16, :] = sl0[0:15, :]
+        put16(32, sl0); put16(34, sl1)
+
+        pal5_w, _, ar_idx = _quantize_rgba_group([archer])
+        put16(40, ar_idx[0]); put16(42, _walk_bob(ar_idx[0]))
+
+        pal6_w, _, bs_idx = _quantize_rgba_group([boss32])
+        b32 = bs_idx[0]
+        put16(64, b32[0:16, 0:16])
+        put16(66, b32[0:16, 16:32])
+        put16(96, b32[16:32, 0:16])
+        put16(98, b32[16:32, 16:32])
+
+        pals[0:16]   = pal0_w
+        pals[16:32]  = pal1_w
+        pals[48:64]  = pal3_w
+        pals[64:80]  = pal4_w
+        pals[80:96]  = pal5_w
+        pals[96:112] = pal6_w
+        return obj, pals
+
     h_down = _extract_td_cell(sheet, 3, 4, 0, 0, 16, 16, pad=0)
     h_up   = _extract_td_cell(sheet, 3, 4, 0, 1, 16, 16, pad=0)
     h_rt   = _extract_td_cell(sheet, 3, 4, 0, 2, 16, 16, pad=0)
@@ -1001,12 +1107,10 @@ def build_obj_sheet_and_palettes_nb3(sprites_path):
     mswd8  = _extract_td_cell(sheet, 3, 4, 2, 2, 8, 8, pad=0)
     heart8 = _extract_td_cell(sheet, 3, 4, 2, 3, 8, 8, pad=0)
 
-    # Pal 0 (Hero P1) & Pal 1 (Hero P2 royal azure tunic regrade)
     pal0_w, pal0_rgb, h_idx = _quantize_rgba_group([h_down, h_up, h_rt])
     pal1_w = [0]
     for r, g, b in pal0_rgb:
         if g > r + 15 and g > b + 10:
-            # Shift emerald tunic -> royal azure for P2 co-op companion
             pal1_w.append(_rgb_to_bgr555(r, int(g * 0.68), min(255, int(g * 1.15 + 24))))
         else:
             pal1_w.append(_rgb_to_bgr555(r, g, b))
@@ -1014,35 +1118,30 @@ def build_obj_sheet_and_palettes_nb3(sprites_path):
     put16(4, h_idx[1]); put16(6, _walk_bob(h_idx[1]))
     put16(8, h_idx[2]); put16(10, _walk_bob(h_idx[2]))
 
-    # Pal 2 (Gold Items & Sword Slash)
     pal2_w, _, it_idx = _quantize_rgba_group([boom, key16, relic, swordv, mkey8, mboom8, mswd8])
     put16(44, it_idx[0]); put16(46, np.rot90(it_idx[0], 1))
     put16(68, it_idx[1])
     put16(70, it_idx[2])
     put16(72, it_idx[3])
-    put16(14, it_idx[3])               # vertical sword slash
-    put16(12, np.rot90(it_idx[3], 3))  # horizontal sword slash (pointing right!)
+    put16(14, it_idx[3])
+    put16(12, np.rot90(it_idx[3], 3))
     put8(105, it_idx[4])
     put8(106, it_idx[5])
     put8(107, it_idx[6])
 
-    # Pal 3 (Crimson Knight + Ruby Heart + Fireball/Arrow accent)
     pal3_w, _, kn_idx = _quantize_rgba_group([knight, heart8], extra_colors=[(255, 168, 40), (255, 255, 255)])
     put16(36, kn_idx[0]); put16(38, _walk_bob(kn_idx[0]))
     put8(100, kn_idx[1])
 
-    # Pal 4 (Glossy Ruby Slime + Emerald Rupee accent)
     pal4_w, _, sl_idx = _quantize_rgba_group([slime], extra_colors=[(40, 196, 96), (120, 248, 160), (255, 255, 255)])
     sl0 = sl_idx[0]
     sl1 = np.zeros_like(sl0)
-    sl1[1:16, :] = sl0[0:15, :]  # playful slime bounce/squish frame
+    sl1[1:16, :] = sl0[0:15, :]
     put16(32, sl0); put16(34, sl1)
 
-    # Pal 5 (Violet Hooded Skeleton Archer)
     pal5_w, _, ar_idx = _quantize_rgba_group([archer])
     put16(40, ar_idx[0]); put16(42, _walk_bob(ar_idx[0]))
 
-    # Pal 6 (Winged Obsidian & Gold Sunstone Guardian Boss 32x32)
     pal6_w, _, bs_idx = _quantize_rgba_group([boss32])
     b32 = bs_idx[0]
     put16(64, b32[0:16, 0:16])

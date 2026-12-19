@@ -432,11 +432,19 @@ static void td_damage_enemy(u16 ei, u16 dmg, s16 from_x, s16 from_y, u16 stun_on
     u16 k = td_en_kind[ei];
     td_en_flash[ei] = 6;
     if (stun_only) {
-        td_en_stun[ei] = 32;
+        td_en_stun[ei] = 48;
         if (k == 3) {
             td_sfx(4, SFX_CLANG, 0x1700, 88, td_en_x[ei]);
             return;
         }
+    } else if (td_en_stun[ei]) {
+        /* Elemental Alchemy Shatter Crit: striking a Prism-stunned foe deals 2x damage! */
+        dmg = (u16)(dmg << 1);
+        td_en_stun[ei] = 0;
+#ifdef HAS_ARCADE_SFX
+        add_hitstop(3);
+#endif
+        td_sfx(4, SFX_CLANG, 0x1E00, 120, td_en_x[ei]);
     }
     if (td_en_hp[ei] > dmg) {
         td_en_hp[ei] -= dmg;

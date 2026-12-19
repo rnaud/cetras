@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "SOLAR STRIKE",
-  "district": "SUNSET DOJO",
+  "district": "BRASS ORRERY",
   "distance": 256,
   "movement": {
     "speed": 2,
@@ -283,7 +283,7 @@
     "version": 1,
     "camera_lead": 96,
     "hearts": 3,
-    "instruction": "Y PUNCH B KICK X WAVE A UP",
+    "instruction": "Y-B CHAIN  X WAVE  L PARRY",
     "objective": {
       "collect": 1,
       "finish": "instant"
@@ -318,17 +318,17 @@
     "fighter": {
       "stage_label": "MATCH",
       "clear_label": "TOURNAMENT",
-      "clear_title": "CHAMPION",
-      "clear_subtitle": "SOLAR MASTER",
-      "clear_banner": "SOLAR CHAMPION",
+      "clear_title": "SOLAR PRIME",
+      "clear_subtitle": "SOLAR PRIME",
+      "clear_banner": "DUEL CHAMPION",
       "clear_perfect": "FLAWLESS VICTORY",
       "clear_good": "TOURNAMENT WON",
       "stages": [
         {
           "id": "sunset_dojo",
-          "name": "SUNSET DOJO",
-          "opponent": "KAZE",
-          "dialogue": "ROUND 1 - Y PUNCH X WAVE",
+          "name": "ORRERY",
+          "opponent": "AETHER",
+          "dialogue": "L PARRY  Y-B-X CHAIN COMBO",
           "bg": "stage1_nb3",
           "hp": 28,
           "ai_level": 1,
@@ -336,9 +336,9 @@
         },
         {
           "id": "neon_roof",
-          "name": "NEON ROOF",
-          "opponent": "VIPER",
-          "dialogue": "HOLD BACK TO BLOCK STRIKES",
+          "name": "GLASSHOUSE",
+          "opponent": "VERDANT",
+          "dialogue": "HOLD BACK BLOCK - L PARRY",
           "bg": "stage2_nb3",
           "hp": 32,
           "ai_level": 2,
@@ -346,16 +346,17 @@
         },
         {
           "id": "volcano",
-          "name": "VOLCANO",
-          "opponent": "IGNIS",
-          "dialogue": "FINAL BOSS - PRESS A SUPER",
+          "name": "FOUNDRY",
+          "opponent": "VULCAN",
+          "dialogue": "FINAL FORGE - A OVERCLOCK",
           "bg": "stage3_nb3",
           "hp": 36,
           "ai_level": 3,
           "palette": "crimson"
         }
       ]
-    }
+    },
+    "hud_style": "clockwork_duel"
   },
   "score": {
     "version": 1,

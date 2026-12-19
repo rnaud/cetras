@@ -385,6 +385,17 @@ SCENE["properties"]["scene"]["properties"]["components"] = COMPONENTS
 SCENE["properties"]["scene"]["properties"]["rules"] = SCENE_RULES
 SCENE["properties"]["scene"]["properties"]["camera"] = SCENE_CAMERA
 SCENE["properties"]["scene"]["properties"]["hud_frame"] = {"type": "boolean"}
+SCENE["properties"]["scene"]["properties"]["hud_style"] = {
+    "enum": [
+        "classic",
+        "clockwork_duel",
+        "crystal_cavern",
+        "diesel_cockpit",
+        "desert_tablet",
+        "steel_tactical",
+        "brass_sonar",
+    ]
+}
 SCENE_GRAPHICS = {
     "type": "object",
     "required": [],

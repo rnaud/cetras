@@ -75,6 +75,7 @@ static u16 pl_gems, pl_ck_x, pl_ck_y, pl_boss_alive, pl_boss_hp_max;
 /* Players [0..1] */
 static s16 pl_x[2], pl_y[2], pl_vx[2], pl_vy[2];
 static u16 pl_face[2], pl_gnd[2], pl_wall[2], pl_dash[2], pl_dash_cd[2], pl_fire_cd[2], pl_prev_pad[2], pl_walk[2];
+static u16 pl_coyote[2], pl_jbuf[2], pl_airjump[2], pl_blnk_shown;
 
 /* Moving hover platforms */
 static u16 pl_mv_n;
@@ -223,7 +224,8 @@ static void pl_draw(void) {
 }
 
 static void pl_hurt(u16 who) {
-    if (immunity || !hearts) return;
+    /* Crystal Phase-Blink grants clean i-frames through enemy orbs & spikes (except bottomless pits)! */
+    if ((pl_dash[who] && pl_y[who] <= 194) || immunity || !hearts) return;
     immunity = 56;
     pl_vy[who] = -5;
 #ifdef HAS_ARCADE_SFX
@@ -258,8 +260,16 @@ static void pl_step_players(void) {
         pl_prev_pad[i] = pad;
         if (pl_dash_cd[i]) pl_dash_cd[i]--;
         if (pl_fire_cd[i]) pl_fire_cd[i]--;
+        if (pl_gnd[i]) {
+            pl_coyote[i] = 6;
+            pl_airjump[i] = 1;
+        } else if (pl_coyote[i]) {
+            pl_coyote[i]--;
+        }
+        if (fresh & KEY_B) pl_jbuf[i] = 6;
+        else if (pl_jbuf[i]) pl_jbuf[i]--;
 
-        /* Air / Ground Rocket Dash on L, R, or A! */
+        /* Crystal Phase-Blink (i-frame dash) on L, R, or A! */
         if (!pl_dash[i] && !pl_dash_cd[i] && (fresh & (KEY_L | KEY_R | KEY_A))) {
             pl_dash[i] = 12;
             pl_dash_cd[i] = 24;
@@ -310,20 +320,30 @@ static void pl_step_players(void) {
         if (nx > 500) nx = 500;
         pl_x[i] = nx;
 
-        /* Jump & Wall-Jump on B! */
-        if (fresh & KEY_B) {
-            if (pl_gnd[i]) {
+        /* Jump (with 6f Coyote Time + 6f Jump Buffer), Wall-Jump, & Mid-Air Moth-Flutter Double-Jump! */
+        if (pl_jbuf[i]) {
+            if (pl_gnd[i] || pl_coyote[i]) {
                 pl_vy[i] = -7;
                 pl_gnd[i] = 0;
+                pl_coyote[i] = 0;
+                pl_jbuf[i] = 0;
                 pl_dash[i] = 0;
                 pl_sfx(3, SFX_ZAP, 0x1500, 88, pl_x[i] - (s16)camera);
             } else if (pl_wall[i]) {
-                /* Crisp Mega Man X Wall-Jump! */
                 pl_vy[i] = -7;
                 pl_x[i] += (pl_wall[i] == 1) ? -6 : 6;
                 pl_face[i] = (pl_wall[i] == 1) ? 1 : 0;
+                pl_jbuf[i] = 0;
+                pl_airjump[i] = 1;
                 scene_events++;
                 pl_sfx(3, SFX_ZAP, 0x1800, 96, pl_x[i] - (s16)camera);
+            } else if ((fresh & KEY_B) && pl_airjump[i]) {
+                /* Moth-cloak flutter double-jump! */
+                pl_vy[i] = -6;
+                pl_airjump[i] = 0;
+                pl_jbuf[i] = 0;
+                pl_dash[i] = 0;
+                pl_sfx(3, SFX_ZAP, 0x1980, 82, pl_x[i] - (s16)camera);
             }
         }
         /* Variable jump release */
@@ -600,6 +620,10 @@ static void pl_draw_oam(void) {
                 else if (pl_vx[i]) tile = (pl_walk[i] & 4) ? 4 : 0;
                 if (!(immunity && (ticks & 2))) {
                     pl_oam(oam++, pl_x[i] - (s16)camera - 16, pl_y[i] - 32, tile, i, 1, pl_face[i] ? 0x40 : 0);
+                    /* Electric-cyan Phase-Blink afterimage ghost! */
+                    if (pl_dash[i] > 2) {
+                        pl_oam(oam++, pl_x[i] - (s16)camera - 16 + (pl_face[i] ? 10 : -10), pl_y[i] - 32, 12, 5, 1, pl_face[i] ? 0x40 : 0);
+                    }
                 }
             }
             for (i = 0; i < pl_mv_n; i++) {
@@ -735,6 +759,21 @@ static void pl_vblank(void) {
         REG_VMDATAL = (u8)(117 + d0); REG_VMDATAH = 0x20;
         REG_VMDATAL = (u8)(117 + d1); REG_VMDATAH = 0x20;
         REG_VMDATAL = (u8)(117 + val); REG_VMDATAH = 0x20;
+    }
+    /* Live 4-pip Crystal Phase-Blink Energy Bar (row 2, cols 21..24) */
+    {
+        u16 bseg = pl_dash_cd[0] == 0 ? 4 : (pl_dash_cd[0] <= 6 ? 3 : (pl_dash_cd[0] <= 12 ? 2 : (pl_dash_cd[0] <= 18 ? 1 : 0)));
+        if (pl_hud_dirty || bseg != pl_blnk_shown) {
+            u16 bk;
+            pl_blnk_shown = bseg;
+            REG_VMAIN = 0x80;
+            REG_VMADDL = (HUDMAP_ADDR + 64 + 21) & 255;
+            REG_VMADDH = (HUDMAP_ADDR + 64 + 21) >> 8;
+            for (bk = 0; bk < 4; bk++) {
+                REG_VMDATAL = (bk < bseg) ? 19 : 18;
+                REG_VMDATAH = (bk < bseg) ? 0x28 : 0x2C;
+            }
+        }
     }
     if (pl_hud_dirty) {
         pl_hud_dirty = 0;

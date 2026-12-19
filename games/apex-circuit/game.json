@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "APEX CIRCUIT",
-  "district": "MEADOW CUP",
+  "district": "CLOUD ARCH",
   "distance": 256,
   "movement": {
     "speed": 2,
@@ -28,7 +28,7 @@
     "title_banner": "title_banner_nb3",
     "hud_portrait": "hud_portrait_nb3",
     "horizon": "horizon_nb3",
-    "kart_sprites": "sprites_nb3"
+    "kart_sprites": "karts_nb3"
   },
   "animation": {
     "version": 1,
@@ -317,7 +317,7 @@
       "lock_x": 0
     },
     "kart": {
-      "stage_label": "CUP",
+      "stage_label": "SKY CUP",
       "clear_label": "GRAND PRIX",
       "clear_title": "CUP WINNER",
       "clear_subtitle": "GOLD TROPHY",
@@ -327,7 +327,7 @@
       "tracks": [
         {
           "id": "meadow_cup",
-          "name": "MEADOW CUP",
+          "name": "CLOUD ARCH",
           "dialogue": "B GAS L DRIFT X USE ITEM",
           "theme": "meadow",
           "horizon": "horizon_nb3",
@@ -380,7 +380,7 @@
         },
         {
           "id": "redrock_way",
-          "name": "REDROCK WAY",
+          "name": "RUST MESA",
           "dialogue": "DRIFT SHARP CANYON TURNS",
           "theme": "canyon",
           "horizon": "horizon_canyon_nb3",
@@ -433,7 +433,7 @@
         },
         {
           "id": "starlight",
-          "name": "STARLIGHT",
+          "name": "AETHER PEAK",
           "dialogue": "FINAL CUP COSMIC SPRINT",
           "theme": "starlight",
           "horizon": "horizon_starlight_nb3",
@@ -486,7 +486,8 @@
           ]
         }
       ]
-    }
+    },
+    "hud_style": "diesel_cockpit"
   },
   "score": {
     "version": 1,

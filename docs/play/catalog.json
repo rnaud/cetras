@@ -5,19 +5,19 @@
     "rom": "roms/Solar-Strike.sfc",
     "cover": "covers/solar-strike.png",
     "category": "showcase",
-    "genre": "1v1 Arcade Fighter",
+    "genre": "Clockwork 1v1 Fighter",
     "size": "256 KiB LoROM",
     "players": "1P Arcade / 2P Versus",
-    "tagline": "3-stage martial arts tournament with 48x48 fighters, combos, guard sparks, Solar Waves, and Super Finishers.",
+    "tagline": "Original Clockwork & Porcelain Automaton dueling across Brass Orrery, Glass Conservatory, and Obsidian Foundry with Just-Frame Parry, 3-hit chain cancels, twin solid life bars, and a 99s golden clock.",
     "controls": [
       ["D-Pad", "Move / Jump / Crouch / Hold Back to Block"],
-      ["Y", "Jab Punch"],
-      ["B", "Roundhouse Kick"],
-      ["X", "Solar Wave Fireball"],
-      ["A", "Rising Uppercut / Super Flare"],
+      ["Y → B → X/A", "3-Hit Chain-Cancel Combo (Jab → Kick → Special)"],
+      ["L / R", "Just-Frame Clockwork Parry (0 dmg + Overclock + stun)"],
+      ["X", "Solar Surge Projectile"],
+      ["A", "Rising Flare / Overclock Super"],
       ["Start", "Start Match / 2P Join"]
     ],
-    "badges": ["48x48 NB3 Sprites", "3 Stages", "2P Versus", "SRAM Save"]
+    "badges": ["Clockwork Duel HUD", "Just-Frame Parry", "3 Stages", "2P Versus"]
   },
   {
     "id": "cobalt-dash",
@@ -25,18 +25,18 @@
     "rom": "roms/Cobalt-Dash.sfc",
     "cover": "covers/cobalt-dash.png",
     "category": "showcase",
-    "genre": "Action Platformer",
+    "genre": "Cavern Action Platformer",
     "size": "256 KiB LoROM",
     "players": "1-2P Co-op",
-    "tagline": "High-speed cyber platformer with 45-degree slopes, moving hover decks, wall-slide/wall-jump, rocket dash, and Cyber Mech Bosses.",
+    "tagline": "Original Moth-Cloaked Cave Acrobat traversing Spore Cave, Prism Chasm, and Magma Geode with mid-air double-jump, Coyote Time, Phase-Blink i-frames, 45° crystal slopes, and Geode Leviathan bosses.",
     "controls": [
       ["Left / Right", "Sprint / Wall-Slide"],
-      ["B", "Jump / Wall-Jump"],
-      ["Y / X", "Rapid Plasma Buster"],
-      ["L / R / A", "Air & Ground Rocket Dash"],
+      ["B", "Jump / Mid-Air Moth-Flutter Double-Jump / Wall-Jump"],
+      ["Y / X", "Crystal Lance Bolt"],
+      ["L / R / A", "Phase-Blink Dash (invulnerable + cyan ghost)"],
       ["Start", "1P Start (P2 Start for Co-op)"]
     ],
-    "badges": ["45° Slopes", "Wall-Jump", "3 Zones", "SRAM Save"]
+    "badges": ["Crystal Cavern HUD", "Phase-Blink & Double-Jump", "3 Caverns", "SRAM Save"]
   },
   {
     "id": "apex-circuit",
@@ -44,18 +44,18 @@
     "rom": "roms/Apex-Circuit.sfc",
     "cover": "covers/apex-circuit.png",
     "category": "showcase",
-    "genre": "Mode 7 Kart Racer",
+    "genre": "Mode 7 Sky-Skiff Racer",
     "size": "512 KiB LoROM",
-    "players": "1P Grand Prix",
-    "tagline": "True hardware SNES Mode 7 perspective kart racing across 3 circuits with per-track horizons, drift boost, nitro pads, and live minimap.",
+    "players": "1P Sky Cup",
+    "tagline": "Original Dieselpunk Twin-Turbine Brass Sky-Skiff racing in true SNES Mode 7 across Cloud Arch, Rust Mesa, and Aether Peak with 2-tier Drift Surge, Aether Cubes, EMP Orbs, and a live minimap.",
     "controls": [
-      ["B / Y", "Accelerate"],
-      ["Left / Right", "Steer"],
-      ["L / R", "Hop & Drift Boost"],
-      ["A / X", "Brake / Drift Snap"],
-      ["Start", "Start Grand Prix"]
+      ["B / Y", "Accelerate Turbines"],
+      ["Left / Right", "Bank & Steer Sky-Skiff"],
+      ["L / R", "Hold Drift (Tier 1 Amber → Tier 2 Cyan Overdrive Surge)"],
+      ["X", "Fire Aether Item / EMP Orb"],
+      ["Start", "Start Sky Cup"]
     ],
-    "badges": ["True Mode 7", "3 Circuits", "Live Minimap", "SRAM Save"]
+    "badges": ["Diesel Cockpit HUD", "True Mode 7", "2-Tier Drift Surge", "Live Minimap"]
   },
   {
     "id": "sunstone-keep",
@@ -63,18 +63,18 @@
     "rom": "roms/Sunstone-Keep.sfc",
     "cover": "covers/sunstone-keep.png",
     "category": "showcase",
-    "genre": "Top-Down Action RPG",
+    "genre": "Desert Alchemist RPG",
     "size": "256 KiB LoROM",
     "players": "1-2P Co-op",
-    "tagline": "12-room interconnected Overworld & 2-Floor Dungeon with sword slash, boomerang, Village Elder bombs, cracked walls, and Twin Vault.",
+    "tagline": "Original Gold-Masked Desert Nomad Alchemist exploring 12 sandstone temple & tomb rooms with Sun-Scimitar, Prism Chakram shatter crits (2× dmg), Alchemical Bombs, cracked walls, and a Winged Obsidian Sphinx.",
     "controls": [
-      ["D-Pad", "Explore 12 Rooms"],
-      ["Y", "Sword Slash"],
-      ["B", "Boomerang / Dash"],
-      ["A", "Place Bomb (unlock at Elder)"],
-      ["X", "Shield Block"]
+      ["D-Pad", "Explore 12 Temple & Tomb Rooms"],
+      ["Y", "Sun-Scimitar Slash (2× Shatter Crit on stunned foes)"],
+      ["X", "Prism Chakram (stuns foes & pulls loot)"],
+      ["A", "Alchemical Bomb (blast cracked walls)"],
+      ["L / R", "Solar Ward Shield"]
     ],
-    "badges": ["12 Rooms", "Bombs & Elder", "Dungeon Boss", "SRAM Save"]
+    "badges": ["Desert Tablet HUD", "Shatter Crits", "12 Rooms & Sphinx", "SRAM Save"]
   },
   {
     "id": "iron-front",
@@ -85,15 +85,15 @@
     "genre": "Run-and-Gun",
     "size": "512 KiB LoROM",
     "players": "1-2P Co-op",
-    "tagline": "3-stage Metal Slug-style assault across Dockyard, Sky Bridge, and Iron Citadel with spread/heavy weapons, grenades, and colossal bosses.",
+    "tagline": "3-stage tactical industrial assault across Dockyard, Sky Bridge, and Iron Citadel with caution-stripe tactical HUD, 8-way aim-lock, Spread/Heavy MG, grenades, and colossal bosses.",
     "controls": [
-      ["D-Pad", "Run / Aim / Crouch"],
-      ["Y", "Fire Weapon"],
+      ["D-Pad", "Run / 8-Way Aim / Crouch"],
+      ["Y", "Fire Weapon / Bayonet"],
       ["B", "Jump"],
       ["X / A", "Throw Grenade"],
-      ["Start", "1P Start (P2 Start for Co-op)"]
+      ["L / R", "Aim-Lock"]
     ],
-    "badges": ["3 Stages", "3 Bosses", "2P Co-op", "SRAM Save"]
+    "badges": ["Steel Tactical HUD", "3 Stages", "3 Bosses", "2P Co-op"]
   },
   {
     "id": "sunken-crown",
@@ -104,14 +104,15 @@
     "genre": "Horizontal Shmup",
     "size": "256 KiB LoROM",
     "players": "1-2P Co-op",
-    "tagline": "Deep-sea arcade shoot-em-up with 3 weapon classes, smart torpedo bombs, wave formations, and armored sea leviathan bosses.",
+    "tagline": "Deep-sea bathysphere shoot-em-up with brass sonar bulkhead HUD, 3 weapon classes (including Homing Torpedoes), Force Pod, depth charges, underwater HDMA shading, and sea leviathan bosses.",
     "controls": [
-      ["D-Pad", "Pilot Submarine"],
-      ["Y / B", "Fire Torpedoes"],
-      ["X / A", "Smart Depth Bomb"],
-      ["Start", "1P Start (P2 Start for Co-op)"]
+      ["D-Pad", "Pilot Bathysphere"],
+      ["Y / B", "Fire / Hold for Wave Cannon"],
+      ["A", "Arcing Depth Charge"],
+      ["L / R / X", "Dock / Launch Force Pod"],
+      ["Select", "Cycle Weapon Loadout"]
     ],
-    "badges": ["3 Zones", "3 Weapons", "2P Co-op", "SRAM Save"]
+    "badges": ["Brass Sonar HUD", "3 Zones & Weapons", "HDMA Depth", "2P Co-op"]
   },
   {
     "id": "liberation-overhaul",
