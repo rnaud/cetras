@@ -737,10 +737,17 @@
         "sky_shift": 2
       },
       "water": {
-        "line": 48,
+        "line": 44,
         "cyan": 3,
         "mode": "add",
         "shimmer": true
+      },
+      "particles": {
+        "kind": "bubbles",
+        "count": 4,
+        "speed_x": -1,
+        "speed_y": -1,
+        "palette": 2
       },
       "transition": {
         "fade_ticks": 10
@@ -816,32 +823,46 @@
     "hud_frame": true,
     "shmup": {
       "player_speed": 2,
-      "charge_ticks": 18,
+      "charge_ticks": 16,
       "wave_damage": 5,
       "stages": [
         {
           "id": "coral_shelf",
           "name": "CORAL SHELF",
-          "dialogue": "B FIRE  Y WAVE  L LAUNCH POD",
-          "water_line": 48,
+          "dialogue": "B FIRE Y WAVE A BOMB L POD",
+          "water_line": 46,
+          "currents": [
+            {"frame_start": 560, "frame_end": 820, "x_min": 68, "x_max": 164, "dx": 0, "dy": -1}
+          ],
+          "terrain": [
+            {"frame_start": 320, "frame_end": 540, "top_y": 46, "bot_y": 158}
+          ],
           "waves": [
-            {"frame": 16,  "kind": "jelly",    "y": 82,  "hp": 1, "speed": 2, "fire_rate": 0,  "count": 4, "gap": 16, "dy": 14},
-            {"frame": 92,  "kind": "nautilus", "y": 116, "hp": 2, "speed": 2, "fire_rate": 46, "count": 2, "gap": 24, "dy": -24},
-            {"frame": 146, "kind": "pod",      "y": 112, "hp": 1, "speed": 2, "fire_rate": 0},
-            {"frame": 184, "kind": "reef",     "y": 64,  "hp": 4, "speed": 1, "fire_rate": 0},
-            {"frame": 184, "kind": "reef",     "y": 112, "hp": 3, "speed": 1, "fire_rate": 0},
-            {"frame": 184, "kind": "reef",     "y": 160, "hp": 4, "speed": 1, "fire_rate": 0},
-            {"frame": 236, "kind": "mine",     "y": 156, "hp": 3, "speed": 1, "fire_rate": 48},
-            {"frame": 252, "kind": "dart",     "y": 72,  "hp": 2, "speed": 3, "fire_rate": 44, "count": 3, "gap": 22, "dy": 22},
-            {"frame": 334, "kind": "jelly",    "y": 146, "hp": 1, "speed": 2, "fire_rate": 52, "count": 4, "gap": 14, "dy": -16},
-            {"frame": 412, "kind": "reef",     "y": 84,  "hp": 3, "speed": 1, "fire_rate": 0},
-            {"frame": 412, "kind": "mine",     "y": 134, "hp": 3, "speed": 1, "fire_rate": 46},
-            {"frame": 456, "kind": "nautilus", "y": 96,  "hp": 2, "speed": 2, "fire_rate": 40, "count": 2, "gap": 22, "dy": 36}
+            {"frame": 16,   "kind": "jelly",    "y": 82,  "hp": 1, "speed": 2, "fire_rate": 0,  "count": 4, "gap": 16, "dy": 14},
+            {"frame": 100,  "kind": "nautilus", "y": 116, "hp": 2, "speed": 2, "fire_rate": 46, "count": 2, "gap": 24, "dy": -24},
+            {"frame": 164,  "kind": "pod",      "y": 112, "hp": 1, "speed": 2, "fire_rate": 0},
+            {"frame": 210,  "kind": "reef",     "y": 64,  "hp": 4, "speed": 1, "fire_rate": 0},
+            {"frame": 210,  "kind": "reef",     "y": 112, "hp": 3, "speed": 1, "fire_rate": 0},
+            {"frame": 210,  "kind": "reef",     "y": 160, "hp": 4, "speed": 1, "fire_rate": 0},
+            {"frame": 264,  "kind": "mine",     "y": 156, "hp": 3, "speed": 1, "fire_rate": 48},
+            {"frame": 288,  "kind": "dart",     "y": 72,  "hp": 2, "speed": 3, "fire_rate": 44, "count": 3, "gap": 22, "dy": 22},
+            {"frame": 384,  "kind": "jelly",    "y": 148, "hp": 1, "speed": 2, "fire_rate": 52, "count": 5, "gap": 14, "dy": -16},
+            {"frame": 476,  "kind": "nautilus", "y": 84,  "hp": 2, "speed": 2, "fire_rate": 42, "count": 3, "gap": 24, "dy": 28},
+            {"frame": 576,  "kind": "reef",     "y": 72,  "hp": 4, "speed": 1, "fire_rate": 0},
+            {"frame": 576,  "kind": "reef",     "y": 144, "hp": 4, "speed": 1, "fire_rate": 0},
+            {"frame": 604,  "kind": "mine",     "y": 108, "hp": 3, "speed": 1, "fire_rate": 46},
+            {"frame": 672,  "kind": "dart",     "y": 154, "hp": 2, "speed": 3, "fire_rate": 44, "count": 3, "gap": 22, "dy": -24},
+            {"frame": 768,  "kind": "jelly",    "y": 70,  "hp": 2, "speed": 2, "fire_rate": 48, "count": 4, "gap": 16, "dy": 20},
+            {"frame": 848,  "kind": "torpedo",  "y": 112, "hp": 1, "speed": 2, "fire_rate": 0},
+            {"frame": 896,  "kind": "reef",     "y": 88,  "hp": 4, "speed": 1, "fire_rate": 0},
+            {"frame": 896,  "kind": "mine",     "y": 152, "hp": 3, "speed": 1, "fire_rate": 44},
+            {"frame": 952,  "kind": "nautilus", "y": 92,  "hp": 2, "speed": 2, "fire_rate": 40, "count": 3, "gap": 24, "dy": 24},
+            {"frame": 1052, "kind": "dart",     "y": 120, "hp": 2, "speed": 3, "fire_rate": 42, "count": 3, "gap": 20, "dy": -18}
           ],
           "boss": {
             "name": "CORAL LEVIATHAN",
             "kind": "leviathan",
-            "hp": 26,
+            "hp": 30,
             "speed": 1,
             "fire_rate": 42
           }
@@ -849,30 +870,46 @@
         {
           "id": "kelp_trench",
           "name": "KELP TRENCH",
-          "dialogue": "THREAD REEFS AND LAUNCH POD",
+          "dialogue": "WATCH CURRENTS AND MINES",
           "water_line": 42,
           "tint": {
             "rgb": "085848",
-            "percent": 32
+            "percent": 34
           },
+          "currents": [
+            {"frame_start": 240, "frame_end": 500, "x_min": 52, "x_max": 144, "dx": 0, "dy": 1},
+            {"frame_start": 760, "frame_end": 1040, "x_min": 80, "x_max": 192, "dx": -1, "dy": -1}
+          ],
+          "terrain": [
+            {"frame_start": 360, "frame_end": 620, "top_y": 64, "bot_y": 164}
+          ],
           "waves": [
-            {"frame": 16,  "kind": "dart",     "y": 80,  "hp": 2, "speed": 3, "fire_rate": 42, "count": 3, "gap": 18, "dy": 24},
-            {"frame": 84,  "kind": "reef",     "y": 64,  "hp": 4, "speed": 1, "fire_rate": 0},
-            {"frame": 84,  "kind": "reef",     "y": 96,  "hp": 3, "speed": 1, "fire_rate": 0},
-            {"frame": 102, "kind": "mine",     "y": 152, "hp": 3, "speed": 1, "fire_rate": 44},
-            {"frame": 148, "kind": "pod",      "y": 112, "hp": 1, "speed": 2, "fire_rate": 0},
-            {"frame": 186, "kind": "reef",     "y": 132, "hp": 3, "speed": 1, "fire_rate": 0},
-            {"frame": 186, "kind": "reef",     "y": 164, "hp": 4, "speed": 1, "fire_rate": 0},
-            {"frame": 204, "kind": "nautilus", "y": 82,  "hp": 3, "speed": 2, "fire_rate": 38, "count": 2, "gap": 24, "dy": 28},
-            {"frame": 274, "kind": "jelly",    "y": 68,  "hp": 2, "speed": 2, "fire_rate": 46, "count": 5, "gap": 14, "dy": 20},
-            {"frame": 364, "kind": "mine",     "y": 72,  "hp": 3, "speed": 1, "fire_rate": 42},
-            {"frame": 364, "kind": "mine",     "y": 156, "hp": 3, "speed": 1, "fire_rate": 42},
-            {"frame": 404, "kind": "dart",     "y": 112, "hp": 2, "speed": 3, "fire_rate": 38, "count": 3, "gap": 20, "dy": -14}
+            {"frame": 16,   "kind": "dart",     "y": 80,  "hp": 2, "speed": 3, "fire_rate": 42, "count": 3, "gap": 18, "dy": 24},
+            {"frame": 96,   "kind": "reef",     "y": 64,  "hp": 4, "speed": 1, "fire_rate": 0},
+            {"frame": 96,   "kind": "reef",     "y": 96,  "hp": 3, "speed": 1, "fire_rate": 0},
+            {"frame": 116,  "kind": "mine",     "y": 152, "hp": 3, "speed": 1, "fire_rate": 44},
+            {"frame": 176,  "kind": "pod",      "y": 112, "hp": 1, "speed": 2, "fire_rate": 0},
+            {"frame": 224,  "kind": "reef",     "y": 132, "hp": 3, "speed": 1, "fire_rate": 0},
+            {"frame": 224,  "kind": "reef",     "y": 164, "hp": 4, "speed": 1, "fire_rate": 0},
+            {"frame": 252,  "kind": "nautilus", "y": 82,  "hp": 3, "speed": 2, "fire_rate": 38, "count": 2, "gap": 24, "dy": 28},
+            {"frame": 340,  "kind": "jelly",    "y": 68,  "hp": 2, "speed": 2, "fire_rate": 46, "count": 5, "gap": 14, "dy": 20},
+            {"frame": 448,  "kind": "mine",     "y": 72,  "hp": 3, "speed": 1, "fire_rate": 42},
+            {"frame": 448,  "kind": "mine",     "y": 156, "hp": 3, "speed": 1, "fire_rate": 42},
+            {"frame": 500,  "kind": "dart",     "y": 112, "hp": 2, "speed": 3, "fire_rate": 38, "count": 3, "gap": 20, "dy": -14},
+            {"frame": 596,  "kind": "reef",     "y": 72,  "hp": 4, "speed": 1, "fire_rate": 0},
+            {"frame": 596,  "kind": "reef",     "y": 112, "hp": 4, "speed": 1, "fire_rate": 0},
+            {"frame": 596,  "kind": "reef",     "y": 152, "hp": 4, "speed": 1, "fire_rate": 0},
+            {"frame": 656,  "kind": "nautilus", "y": 140, "hp": 3, "speed": 2, "fire_rate": 38, "count": 3, "gap": 22, "dy": -26},
+            {"frame": 768,  "kind": "torpedo",  "y": 112, "hp": 1, "speed": 2, "fire_rate": 0},
+            {"frame": 816,  "kind": "jelly",    "y": 150, "hp": 2, "speed": 2, "fire_rate": 44, "count": 5, "gap": 14, "dy": -18},
+            {"frame": 920,  "kind": "mine",     "y": 90,  "hp": 3, "speed": 1, "fire_rate": 40},
+            {"frame": 920,  "kind": "mine",     "y": 148, "hp": 3, "speed": 1, "fire_rate": 40},
+            {"frame": 984,  "kind": "dart",     "y": 74,  "hp": 2, "speed": 3, "fire_rate": 38, "count": 4, "gap": 18, "dy": 22}
           ],
           "boss": {
             "name": "ABYSSAL MANTA",
             "kind": "manta",
-            "hp": 34,
+            "hp": 38,
             "speed": 2,
             "fire_rate": 38
           }
@@ -884,26 +921,43 @@
           "water_line": 38,
           "tint": {
             "rgb": "121c58",
-            "percent": 36
+            "percent": 38
           },
+          "currents": [
+            {"frame_start": 300, "frame_end": 580, "x_min": 60, "x_max": 172, "dx": 0, "dy": -1},
+            {"frame_start": 820, "frame_end": 1100, "x_min": 48, "x_max": 180, "dx": -1, "dy": 1}
+          ],
+          "terrain": [
+            {"frame_start": 400, "frame_end": 680, "top_y": 68, "bot_y": 158}
+          ],
           "waves": [
-            {"frame": 16,  "kind": "nautilus", "y": 78,  "hp": 3, "speed": 2, "fire_rate": 36, "count": 3, "gap": 20, "dy": 28},
-            {"frame": 92,  "kind": "reef",     "y": 64,  "hp": 4, "speed": 1, "fire_rate": 0},
-            {"frame": 92,  "kind": "reef",     "y": 112, "hp": 4, "speed": 1, "fire_rate": 0},
-            {"frame": 92,  "kind": "reef",     "y": 160, "hp": 4, "speed": 1, "fire_rate": 0},
-            {"frame": 122, "kind": "mine",     "y": 88,  "hp": 4, "speed": 1, "fire_rate": 40},
-            {"frame": 122, "kind": "mine",     "y": 138, "hp": 4, "speed": 1, "fire_rate": 40},
-            {"frame": 184, "kind": "pod",      "y": 112, "hp": 1, "speed": 2, "fire_rate": 0},
-            {"frame": 218, "kind": "dart",     "y": 70,  "hp": 2, "speed": 3, "fire_rate": 36, "count": 4, "gap": 18, "dy": 24},
-            {"frame": 310, "kind": "jelly",    "y": 154, "hp": 2, "speed": 2, "fire_rate": 40, "count": 4, "gap": 14, "dy": -20},
-            {"frame": 384, "kind": "reef",     "y": 96,  "hp": 4, "speed": 1, "fire_rate": 0},
-            {"frame": 384, "kind": "reef",     "y": 128, "hp": 4, "speed": 1, "fire_rate": 0},
-            {"frame": 414, "kind": "nautilus", "y": 82,  "hp": 3, "speed": 3, "fire_rate": 34, "count": 2, "gap": 22, "dy": 38}
+            {"frame": 16,   "kind": "nautilus", "y": 78,  "hp": 3, "speed": 2, "fire_rate": 36, "count": 3, "gap": 20, "dy": 28},
+            {"frame": 104,  "kind": "reef",     "y": 64,  "hp": 4, "speed": 1, "fire_rate": 0},
+            {"frame": 104,  "kind": "reef",     "y": 112, "hp": 4, "speed": 1, "fire_rate": 0},
+            {"frame": 104,  "kind": "reef",     "y": 160, "hp": 4, "speed": 1, "fire_rate": 0},
+            {"frame": 136,  "kind": "mine",     "y": 88,  "hp": 4, "speed": 1, "fire_rate": 40},
+            {"frame": 136,  "kind": "mine",     "y": 138, "hp": 4, "speed": 1, "fire_rate": 40},
+            {"frame": 208,  "kind": "pod",      "y": 112, "hp": 1, "speed": 2, "fire_rate": 0},
+            {"frame": 248,  "kind": "dart",     "y": 70,  "hp": 2, "speed": 3, "fire_rate": 36, "count": 4, "gap": 18, "dy": 24},
+            {"frame": 348,  "kind": "jelly",    "y": 154, "hp": 2, "speed": 2, "fire_rate": 40, "count": 5, "gap": 14, "dy": -20},
+            {"frame": 448,  "kind": "reef",     "y": 84,  "hp": 4, "speed": 1, "fire_rate": 0},
+            {"frame": 448,  "kind": "reef",     "y": 124, "hp": 4, "speed": 1, "fire_rate": 0},
+            {"frame": 484,  "kind": "nautilus", "y": 68,  "hp": 3, "speed": 3, "fire_rate": 34, "count": 3, "gap": 22, "dy": 36},
+            {"frame": 592,  "kind": "mine",     "y": 76,  "hp": 4, "speed": 1, "fire_rate": 38},
+            {"frame": 592,  "kind": "mine",     "y": 154, "hp": 4, "speed": 1, "fire_rate": 38},
+            {"frame": 644,  "kind": "dart",     "y": 148, "hp": 2, "speed": 3, "fire_rate": 36, "count": 4, "gap": 18, "dy": -22},
+            {"frame": 756,  "kind": "torpedo",  "y": 112, "hp": 1, "speed": 2, "fire_rate": 0},
+            {"frame": 804,  "kind": "reef",     "y": 68,  "hp": 4, "speed": 1, "fire_rate": 0},
+            {"frame": 804,  "kind": "reef",     "y": 112, "hp": 4, "speed": 1, "fire_rate": 0},
+            {"frame": 804,  "kind": "reef",     "y": 156, "hp": 4, "speed": 1, "fire_rate": 0},
+            {"frame": 872,  "kind": "jelly",    "y": 72,  "hp": 2, "speed": 2, "fire_rate": 38, "count": 5, "gap": 14, "dy": 20},
+            {"frame": 980,  "kind": "nautilus", "y": 92,  "hp": 3, "speed": 3, "fire_rate": 34, "count": 3, "gap": 22, "dy": 28},
+            {"frame": 1076, "kind": "dart",     "y": 112, "hp": 2, "speed": 3, "fire_rate": 34, "count": 4, "gap": 18, "dy": -16}
           ],
           "boss": {
             "name": "KRAKEN KING",
             "kind": "kraken",
-            "hp": 42,
+            "hp": 46,
             "speed": 1,
             "fire_rate": 36
           }

@@ -126,8 +126,13 @@ static void enter_district(void) {
     bind_route(stage_index);
     reset_stage();
     active = team;
-    if (team == 2)
+    if (team == 2) {
         spawn(&players[1], 60);
+#ifdef HAS_COMBAT_OVERHAUL
+        if (hearts < 5)
+            hearts = 5;
+#endif
+    }
     /* The complete OBJ atlas is about to replace the previous pose cache. */
     loaded[0] = loaded[1] = 12;
 #ifdef HAS_ACTIONS

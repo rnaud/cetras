@@ -158,48 +158,159 @@ def build_preset(root, genre, title):
         game["distance"] = 256
         game["sections"]["pages"] = [game["sections"]["pages"][0]]
         game["scene"].update(
-            instruction="HIT SWITCH TO OPEN GATE",
+            instruction="Y SWORD X BOOMERANG L SHIELD",
+            hud_frame=True,
+            saves=True,
             camera={"mode": "locked", "lock_x": 0},
             objective={"collect": 1, "finish": "instant"},
-            entities=[
-                _ent("switch", 88, 174, "trigger", pal=4),
-                _ent("gate", 140, 174, "hurt", frame="off", pal=3, until="switch"),
-                _ent("chest", 188, 174, "take", pal=2, after="switch"),
-            ],
+            entities=[_ent("chest", 188, 174, "take", pal=2)],
+            topdown={
+                "stage_label": "ROOM",
+                "clear_label": "VAULT CLEAR",
+                "clear_title": "QUEST CLEAR",
+                "clear_subtitle": "RELIC FOUND",
+                "clear_banner": "QUEST COMPLETE",
+                "clear_perfect": "MASTER HERO",
+                "clear_good": "VAULT CLEARED",
+                "start_room": 0,
+                "start_x": 128,
+                "start_y": 144,
+                "start_boomerang": True,
+                "rooms": [
+                    {
+                        "id": "glade",
+                        "name": "VAULT GATE",
+                        "dialogue": "HIT SWITCH AND ENTER NORTH",
+                        "theme": "overworld",
+                        "exits": {"north": 1},
+                        "chest_item": "key",
+                        "grid": [
+                            "######....######",
+                            "#.....GGGG.....#",
+                            "#..B........B..#",
+                            "#.....S..C.....#",
+                            "#..............#",
+                            "#..P........P..#",
+                            "#..............#",
+                            "#..B........B..#",
+                            "#..............#",
+                            "################",
+                        ],
+                        "enemies": [
+                            {"x": 88, "y": 120, "kind": "slime", "hp": 1},
+                        ],
+                    },
+                    {
+                        "id": "sanctum",
+                        "name": "RELIC ROOM",
+                        "dialogue": "CLAIM THE SUNSTONE CHEST",
+                        "theme": "sanctum",
+                        "exits": {"south": 0},
+                        "chest_item": "relic",
+                        "grid": [
+                            "################",
+                            "#..P........P..#",
+                            "#..............#",
+                            "#......C.......#",
+                            "#..............#",
+                            "#..............#",
+                            "#..P........P..#",
+                            "#..............#",
+                            "#..............#",
+                            "######....######",
+                        ],
+                        "enemies": [],
+                    },
+                ],
+            },
         )
         replay = {
-            "frames": 150,
+            "frames": 230,
             "p1": [
                 {"frame": 40, "buttons": ["start"]},
-                {"frame": 41, "buttons": ["right"]},
+                {"frame": 41, "buttons": []},
+                {"frame": 44, "buttons": ["left"]},
+                {"frame": 56, "buttons": ["up"]},
+                {"frame": 58, "buttons": ["up", "x"]},
+                {"frame": 60, "buttons": ["up"]},
+                {"frame": 190, "buttons": []},
             ],
             "p2": [],
-            "checks": [{"frame": 135, "state": {"events": 5, "taken": 1, "clear": 1}}],
+            "checks": [
+                {"frame": 210, "state": {"level": 1, "clear": 1, "saved": 1}},
+            ],
         }
         return game, {"play.json": replay}
 
     if genre == "racing":
-        game["district"] = "TURBO LANE"
-        game["movement"]["speed"] = 3
+        game["district"] = "TURBO OVAL"
+        game["distance"] = 256
+        game["sections"]["pages"] = [game["sections"]["pages"][0]]
         game["scene"].update(
-            instruction="GRAB BOOST AND RACE EXIT",
-            rules={"immunity_ticks": 30, "hazard_damage": 1, "stomp_bounce": 40},
-            objective={"collect": 1, "finish": "exit"},
-            entities=[
-                _ent("turbo", 96, 174, "take", pal=4, grants="speed"),
-                _patrol("cone", 240, 174, "hurt", -1, ticks=16, pal=3),
-            ],
+            instruction="B GAS L DRIFT X ITEM",
+            hud_frame=True,
+            saves=True,
+            camera={"mode": "locked", "lock_x": 0},
+            objective={"collect": 1, "finish": "instant"},
+            entities=[_ent("cup", 188, 174, "take", pal=2)],
+            kart={
+                "stage_label": "CUP",
+                "clear_label": "RACE CLEAR",
+                "clear_title": "CUP WINNER",
+                "clear_subtitle": "GOLD TROPHY",
+                "clear_banner": "GRAND PRIX WON",
+                "clear_perfect": "APEX LEGEND",
+                "clear_good": "PODIUM FINISH",
+                "tracks": [
+                    {
+                        "id": "turbo_oval",
+                        "name": "TURBO OVAL",
+                        "dialogue": "B GAS L DRIFT X USE ITEM",
+                        "theme": "meadow",
+                        "laps": 1,
+                        "road_width": 96,
+                        "rivals": 2,
+                        "rival_speed": 28,
+                        "waypoints": [
+                            [740, 512], [740, 320], [512, 240], [284, 320],
+                            [284, 704], [512, 784], [740, 704],
+                        ],
+                        "boosts": [1, 4],
+                        "items": [2, 5],
+                    },
+                ],
+            },
         )
         replay = {
-            "frames": 240,
+            "frames": 690,
             "p1": [
-                {"frame": 40, "buttons": ["start"]},
-                {"frame": 41, "buttons": ["right"]},
-                {"frame": 76, "buttons": ["right", "b"]},
-                {"frame": 77, "buttons": ["right"]},
+                {"frame": 40, "buttons": ["start"]}, {"frame": 41, "buttons": []},
+                {"frame": 42, "buttons": ["b"]}, {"frame": 83, "buttons": ["b", "l", "left"]},
+                {"frame": 88, "buttons": ["b", "left"]}, {"frame": 97, "buttons": ["b"]},
+                {"frame": 105, "buttons": ["b", "left"]}, {"frame": 106, "buttons": ["b"]},
+                {"frame": 188, "buttons": ["b", "right"]}, {"frame": 189, "buttons": ["b"]},
+                {"frame": 192, "buttons": ["b", "right"]}, {"frame": 193, "buttons": ["b"]},
+                {"frame": 195, "buttons": ["b", "l", "left"]}, {"frame": 200, "buttons": ["b", "left"]},
+                {"frame": 208, "buttons": ["b"]}, {"frame": 219, "buttons": ["b", "left"]},
+                {"frame": 220, "buttons": ["b"]}, {"frame": 245, "buttons": ["b", "left"]},
+                {"frame": 246, "buttons": ["b"]}, {"frame": 260, "buttons": ["b", "left"]},
+                {"frame": 261, "buttons": ["b"]}, {"frame": 263, "buttons": ["b", "l", "left"]},
+                {"frame": 274, "buttons": ["b", "left"]}, {"frame": 283, "buttons": ["b"]},
+                {"frame": 333, "buttons": ["b", "left"]}, {"frame": 334, "buttons": ["b"]},
+                {"frame": 389, "buttons": ["b", "left"]}, {"frame": 390, "buttons": ["b"]},
+                {"frame": 391, "buttons": ["b", "l", "left"]}, {"frame": 399, "buttons": ["b", "left"]},
+                {"frame": 407, "buttons": ["b"]}, {"frame": 431, "buttons": ["b", "left"]},
+                {"frame": 432, "buttons": ["b"]}, {"frame": 504, "buttons": ["b", "l", "left"]},
+                {"frame": 507, "buttons": ["b", "left"]}, {"frame": 516, "buttons": ["b"]},
+                {"frame": 539, "buttons": ["b", "left"]}, {"frame": 540, "buttons": ["b"]},
+                {"frame": 562, "buttons": ["b", "left"]}, {"frame": 563, "buttons": ["b"]},
+                {"frame": 577, "buttons": ["b", "l", "left"]}, {"frame": 587, "buttons": ["b", "left"]},
+                {"frame": 595, "buttons": ["b"]}, {"frame": 619, "buttons": ["b", "left"]},
+                {"frame": 620, "buttons": ["b"]}, {"frame": 628, "buttons": ["b", "left"]},
+                {"frame": 631, "buttons": ["b"]}, {"frame": 656, "buttons": []},
             ],
             "p2": [],
-            "checks": [{"frame": 210, "state": {"upgrades": 1, "taken": 1, "clear": 1}}],
+            "checks": [{"frame": 676, "state": {"taken": 1, "clear": 1, "saved": 1}}],
         }
         return game, {"play.json": replay}
 

@@ -166,6 +166,9 @@ static void patrol_hit(Shot *s) {
         if (--patrol_hp[k]) {
 #endif
             s->speed = 0;
+#ifdef HAS_COMBAT_OVERHAUL
+            ov_sfx(7, SFX_CLANG, 0x1400, 82, impact - camera);
+#endif
             note(1220, 72);
             return;
         }
@@ -185,9 +188,24 @@ static void patrol_hit(Shot *s) {
         patrol_slot[j] = 0;
         s->speed = 0;
         alarm_patrol(impact);
+#ifdef HAS_COMBAT_OVERHAUL
+        ov_sfx(6, SFX_BOOM, 0x1200, 102, impact - camera);
+#endif
         note(1440, 90);
         return;
     }
+#ifdef HAS_COMBAT_OVERHAUL
+    /* Faithful liberation-1944 (combat.js:66): shooting a tied hostage frees them & awards their drop! */
+    for (j = 0; j < COUNT; j++) {
+        if (collected & (1 << j)) continue;
+        d = s->x - goals[j];
+        if (d >= -12 && d <= 12 && s->y <= goal_y[j] && s->y >= goal_y[j] - 36) {
+            s->speed = 0;
+            ov_free_hostage(j, s == &shots[1] || s == &ov_shots[2] || s == &ov_shots[3] ? 1 : 0);
+            return;
+        }
+    }
+#endif
 }
 
 #ifdef HAS_SPECIALS
@@ -248,6 +266,41 @@ static void patrol_step(u16 k) {
         patrol_flip[k] = near > 0;
     /* Commit to the facing shown at aim. One street projectile is shared.
      * Keep the waiting actor out of its aim pose until the lane clears. */
+#ifdef HAS_COMBAT_OVERHAUL
+    if (t == AIM_START && ((shots[2].speed && ov_eshots[0].speed && ov_eshots[1].speed) || volley_wait))
+        t--;
+    else if (t == AIM_START)
+        volley_wait = 12;
+    if (t == FIRE_AT && !volley_wait) {
+        /* Faithful liberation-1944 (enemies.js:23): no point-blank ground shots (<40px) so melee works! */
+        s16 ad = near < 0 ? -near : near;
+        if (ad < 40 && patrol_floor[k] == FLOOR) {
+            t = WATCH_START;
+        } else {
+            Shot *es = 0;
+            if (!shots[2].speed) es = &shots[2];
+            else if (!ov_eshots[0].speed) es = &ov_eshots[0];
+            else if (!ov_eshots[1].speed) es = &ov_eshots[1];
+            if (es) {
+                last_volley = k + 1;
+                es->x = x;
+                es->y = patrol_floor[k] - 16;
+                es->speed = patrol_flip[k] ? 3 : -3;
+                if (es == &shots[2]) {
+                    slope = slope_error = 0;
+                    if (patrol_floor[k] != FLOOR) {
+                        span = ad < 32 ? 32 : ad;
+                        slope = (players[target].y20 / 20 - patrol_floor[k]) * 3;
+                    }
+                }
+                volley_wait = 12;
+                t = WATCH_START;
+                ov_sfx(7, SFX_ZAP, 0x0B80, 68, x - camera);
+                note(713, 60);
+            }
+        }
+    }
+#else
     if (t == AIM_START && (shots[2].speed || volley_wait))
         t--;
     else if (t == AIM_START)
@@ -270,6 +323,7 @@ static void patrol_step(u16 k) {
         t = WATCH_START;
         note(713, 60);
     }
+#endif
     patrol_time[k] = t;
 }
 
@@ -313,8 +367,26 @@ static u16 patrol_contact(Actor *p) {
         if (d >= -10 && d <= 10 && (patrol_time[k] >= WATCH_START || patrol_x[k] != posts[k]) &&
             patrol_x[k] >= camera && patrol_x[k] <= camera + 255) {
             d = p->y20 - POST_Y(k) * 20;
-            if (d >= -360 && d <= 360)
+            if (d >= -360 && d <= 360) {
+#ifdef HAS_COMBAT_OVERHAUL
+#ifdef HAS_VEHICLE
+                if (driver && (p == &players[driver - 1] || (passenger && p == &players[passenger - 1])) &&
+                    (speed16 >= 20 || speed16 <= -20 || boost || current_model == 4)) {
+                    /* Run over regular foot soldiers instead of taking hull damage! */
+                    patrol_dead[k] = 1;
+                    defeated++;
+                    patrol_slot[j] = 0;
+                    impact = patrol_x[k];
+                    impact_y = POST_Y(k);
+                    flash = 9;
+                    add_shake(4, 2);
+                    ov_sfx(6, SFX_BOOM, 0x1000, 108, impact - camera);
+                    return 0;
+                }
+#endif
+#endif
                 return 1;
+            }
         }
     }
     return 0;

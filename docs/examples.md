@@ -11,14 +11,17 @@ Start with [setup](install.md). Run these commands from the repository root. The
 
 The [builder](../tools/build-examples) runs the CLI once per cartridge in sequence. The final JSON contains absolute ROM paths and a SHA-256 comparison with the [downloaded cartridges](demos.md). With `--check` any byte difference fails the command. Omit that flag when experimenting with your own changes. Compilation and controller testing are separate steps.
 
-Five additional recipes are available on main beyond the twelve `v0.3.1` downloads. Use `./tools/build-examples sunken-crown --check` for [Sunken Crown](../games/sunken-crown/README.md) (3-stage underwater R-Type shooter), `./tools/build-examples liberation-timing --check` for [0.20 with packed sprites and indexed rescues](../games/liberation/TIMING.md), or `./tools/build-examples liberation-crew --check` for [0.19 with four playable characters](../games/liberation/CREW.md). The earlier builds are `liberation-arcade` for [0.17](../games/liberation/VERIFICATION.md) and `liberation-album` for [0.18](../games/liberation/ALBUM.md).
+Nine additional recipes are available on main beyond the twelve `v0.3.1` downloads (21 recipes total, all automatically exported into the gitignored `roms/` directory for direct emulator playtesting). Use `./tools/build-examples sunken-crown --check` for [Sunken Crown 2.6](../games/sunken-crown/README.md) (3-stage underwater R-Type shooter with Homing Torpedoes & cavern terrain), `./tools/build-examples sunstone-keep --check` for [Sunstone Keep](../games/sunstone-keep/README.md) (5-room top-down Zelda-style action-adventure), `./tools/build-examples apex-circuit --check` for [Apex Circuit](../games/apex-circuit/README.md) (3-circuit SNES Mode 7 kart racer), `./tools/build-examples iron-front --check` for [Iron Front](../games/iron-front/README.md) (3-stage run-and-gun showcase), `./tools/build-examples liberation-overhaul --check` for [0.21 faithful port of liberation-1944](../games/liberation/patches/paris-overhaul.json), `./tools/build-examples liberation-timing --check` for [0.20 with packed sprites and indexed rescues](../games/liberation/TIMING.md), or `./tools/build-examples liberation-crew --check` for [0.19 with four playable characters](../games/liberation/CREW.md). The earlier builds are `liberation-arcade` for [0.17](../games/liberation/VERIFICATION.md) and `liberation-album` for [0.18](../games/liberation/ALBUM.md).
 
 ## Choose a technique
 
 | Project | Start in the source | Try changing |
 |---|---|---|
-| [Libération](../games/liberation/) | [Seven-district campaign](../games/liberation/patches/paris-tour.json) | Wave order, reinforcements or an escort objective |
-| [Sunken Crown](../games/sunken-crown/) | [3-stage underwater R-Type shooter](../games/sunken-crown/game.json) | Enemy waves, 64×64 boss patterns, Wave Cannon & riveted brass HUD |
+| [Libération](../games/liberation/) | [Seven-district campaign](../games/liberation/patches/paris-overhaul.json) | Wave order, Molotov & dodge-roll balance, or boss phases |
+| [Sunken Crown](../games/sunken-crown/) | [3-stage underwater R-Type shooter](../games/sunken-crown/game.json) | Enemy waves, cavern terrain, Homing Torpedoes & 64×64 boss patterns |
+| [Sunstone Keep](../games/sunstone-keep/) | [5-room top-down action-adventure](../games/sunstone-keep/game.json) | Room tile grids, switches, locked doors, boomerang puzzles & Guardian boss |
+| [Apex Circuit](../games/apex-circuit/) | [3-circuit Mode 7 kart racer](../games/apex-circuit/game.json) | Waypoint splines, road width, boost pads, item cubes & rival speeds |
+| [Iron Front](../games/iron-front/) | [3-stage run-and-gun](../games/iron-front/game.json) | Squad spawns, supply crates, weapons & 64×64 bosses |
 | [Aurora Run](../tools/lab/vector.c) | [Ship geometry](../tools/lab/hull.json) and [65816 rasterizer](../engine/facets.asm) | Move one vertex, then compare the ship silhouette |
 | [Ember Pass](../tools/lab/games.h#L159) | [Forest](../tools/lab/worlds.py#L44) | Spacing of the parallax layers |
 | [Neon Velocity](../tools/lab/games.h#L184) | [Road curve](../tools/lab/charts.py#L38) | Steering and drift |

@@ -161,18 +161,18 @@ static void scenery(void) {
 #elif SCENE == 7
 #ifdef REEF
     a = lean < -1 ? 136 : (lean > 1 ? 192 : 128);
-    oamSet(0,x1-16,152,a,2,3,0);
-    oamSet(1,x1+16,152,a+4,2,3,0);
+    oamSet(0,x1-16,152+alt,a,pier_hit && (phase&2) ? 7 : 2,3,0);
+    oamSet(1,x1+16,152+alt,a+4,pier_hit && (phase&2) ? 7 : 2,3,0);
 #else
     /* Separate the two wing tips from the fuselage using the original
      * 8px cells. Empty corners cost no sprite slots on the horizon. */
     for (i = 0; i < 4; i++) {
-        oamSet(i,x1+8,152+i*8,193+i*16,2,3,0);
-        oamSet(i+4,x1+16,152+i*8,194+i*16,2,3,0);
+        oamSet(i,x1+8,152+alt+i*8,193+i*16,2,3,0);
+        oamSet(i+4,x1+16,152+alt+i*8,194+i*16,2,3,0);
     }
     for (i = 0; i < 2; i++) {
-        oamSet(8+i,x1,160+i*8+(lean>>1),208+i*16,2,3,0);
-        oamSet(10+i,x1+24,160+i*8-(lean>>1),211+i*16,2,3,0);
+        oamSet(8+i,x1,160+alt+i*8+(lean>>1),208+i*16,2,3,0);
+        oamSet(10+i,x1+24,160+alt+i*8-(lean>>1),211+i*16,2,3,0);
     }
 #endif
 #ifdef DIRECTED
@@ -257,7 +257,7 @@ static void scenery(void) {
         }
     }
     if (lift<15)
-        oamSet(82,x1+12+lift,173+lift,200,5,1,0);
+        oamSet(82,x1+12+lift,173+lift+(alt>>1),200,5,1,0);
     else oamHide(82);
 #else
     if (lift<9 && !span)

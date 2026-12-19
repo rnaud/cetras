@@ -33,9 +33,9 @@ def cases(number, route):
 
     if number == 0:
         yield trial("buffer before landing", {38:"b",39:"",52:"b",53:""},
-                    {53:dict(position=0),62:dict(position=9),76:dict(stars=0, misses=1)})
-        yield trial("no automatic bounce", {38:"b"},
-                    {47:dict(position=33),76:dict(position=0, misses=1)})
+                    {53:dict(position=0),62:dict(position=9),84:dict(stars=0, misses=1)})
+        yield trial("no automatic bounce", {42:"b"},
+                    {51:dict(position=33),84:dict(position=0, misses=1)})
     elif number == 1:
         yield trial("wrong bend", {5:"left",32:""}, {84:dict(target=201, misses=1)})
         yield trial("hold the first line", {5:"right",32:""},
@@ -52,21 +52,21 @@ def cases(number, route):
     elif number == 3:
         yield trial("out of frame", {15:"b",38:""}, {38:dict(misses=1)})
         yield trial("edge of frame", {30:"b",54:""}, {54:dict(grade=1, score=5)})
-        yield trial("no focus", {62:"b",64:""}, {64:dict(misses=1, position=213)})
+        yield trial("quick snap", {62:"b",64:""}, {64:dict(grade=1, stars=1, position=213)})
     elif number == 4:
         yield trial("racing route fails", line(1), {270:dict(stars=0, misses=3)})
         yield trial("jet without hover", {**line(4),158:""}, {174:dict(stars=1, misses=1)})
-        yield trial("tank runs dry", {**line(4),140:"b"}, {174:dict(meter=32, misses=1)})
+        yield trial("tank runs dry", {**line(4),130:"b"}, {174:dict(meter=44, misses=1)})
     elif number == 5:
         yield trial("short", {2:"b"}, {42:dict(position=53, action=2, misses=1)})
         yield trial("overshoot", {17:"b"}, {60:dict(position=91, action=3, misses=1)})
         yield trial("tap at station", {28:"b",29:""}, {48:dict(position=122, stars=0)})
     elif number == 6:
-        yield trial("wrong lane", {48:"right",49:"left"}, {49:dict(stars=0, misses=1)})
-        yield trial("held lane", {48:"left"}, {120:dict(stars=1, chain=0, misses=1)})
-        yield trial("pause before beat", {34:"start",35:"",46:"start",47:"",60:"left"},
-                    {44:dict(age=34, paused=1, notes=3),59:dict(age=48, notes=3),
-                     60:dict(age=49, position=48, grade=2, notes=4)})
+        yield trial("wrong lane", {16:"right",17:"left"}, {17:dict(stars=0, misses=1)})
+        yield trial("held lane", {16:"left"}, {56:dict(stars=1, chain=0, misses=1)})
+        yield trial("pause before beat", {10:"start",11:"",22:"start",23:"",28:"left"},
+                    {20:dict(age=10, paused=1, notes=1),27:dict(age=16, notes=1),
+                     28:dict(age=17, position=16, grade=2, notes=2)})
     elif number == 7:
         yield trial("one pixel wide", {8:"right",22:""},
                     {104:dict(position=156, target=176, misses=1)})
@@ -79,12 +79,12 @@ def cases(number, route):
         yield trial("fast sunlight", {10:"left r",34:"r",60:"b"},
                     {60:dict(target=42, position=56, misses=1)})
     else:
-        yield trial("automatic wingman", line(9), {190:dict(linked=0, stars=3, wins=1)})
-        yield trial("tap cannot link", {1:"down",13:"",20:"b",21:""},
+        yield trial("automatic wingman", line(9), {170:dict(linked=0, stars=3, wins=1)})
+        yield trial("tap cannot link", {1:"down",14:"",20:"b",21:""},
                     {21:dict(misses=1, stars=0)})
-        yield trial("partner breaks formation", {1:"down",13:"",20:"b",60:""},
-                    {30:dict(meter=8),40:dict(meter=8),56:dict(meter=24),
-                     60:dict(stars=1, linked=1)}, {1:"up",13:"",24:"up",33:"",37:"down",46:""})
+        yield trial("partner breaks formation", {1:"down",14:"",20:"b",55:""},
+                    {30:dict(meter=8),40:dict(meter=8),52:dict(meter=20),
+                     55:dict(stars=1, linked=1)}, {1:"up",12:"",24:"up",33:"",37:"down",46:""})
 
 
 def measure(folder, number, route, symbol):

@@ -18,11 +18,11 @@ Take one or two players through seven districts, rescue 39 civilians and find se
 * Press **Down** to board a vehicle, **R** to drift and **L** to get out. Press **X** to use a blast pickup or a shared guard in Boss Rush.
 * Allow the emulator to keep the 8 KiB battery save. Story progress and both challenge records share it.
 
-## Aurora Run · 0.1
+## Aurora Run · 0.3
 
 ![Polygon flight](screens/aurora-run.png)
 
-Destroy five drones before three escape. Press **B** to launch, steer with the **D-pad** and press **Y** when the reticle turns green. **Start** pauses. The ship renderer draws triangles on the 65816 without a cartridge accelerator. Flight averaged about 23 game updates per second on the recorded emulator route.
+Battle through escalating waves of hostile drones while dodging their return plasma fire, blasting or weaving through the 3D asteroid belt, catching **Shield/Turbo** pickups for rapid-fire bursts, and destroying the Wave 3 3D polygon **Dreadnought Boss** before losing three hull points. Press **B** to launch, steer freely in 2 axes with the **D-pad** and press **Y** to fire when aligned. **Start** pauses. The ship renderer draws triangles on the 65816 without a cartridge accelerator (~22 updates/sec on the recorded emulator route).
 
 ## Ten graphics studies
 
@@ -30,16 +30,16 @@ Press **B** to start or retry. Earn three stars before time runs out. Press **Se
 
 | Cartridge | SNES mode | How to play |
 |---|---:|---|
-| Ember Pass | 0 | Tap **B** for short hops or hold for a long leap across rocks. |
-| Neon Velocity | 1 | Steer into crystals and hold **B** to drift. |
-| Moon Tide | 2 | Hold **B** to cast, then release on the first or second chime. |
-| Crown of Io | 3 | Hold **B** to focus and release when the moon enters the brackets. |
-| Magma Vault | 4 | Steer through gates. Hold **B** to hover over a fire jet. |
-| Glass City | 5 | Release **B** to accelerate. Hold it to brake at the marker. |
-| Sonic Garden | 6 | Press **Left**, **B** or **Right** as the crystal reaches its lane. |
-| Coral Flight | 7 | Steer through the light rings. A centered pass boosts speed. |
-| Eclipse | 1 | Track the star and tap **B** when it leaves shadow. **R** speeds up the chase. |
-| Twin Comets | 1 | Move vertically. Hold **B** as the ships line up and release on the link prompt. A second player can steer the other ship. |
+| Ember Pass | 0 | Tap **B** for short hops or hold for a long leap with real continuous rock collision. |
+| Neon Velocity | 1 | Steer into crystals and hold **B** to carve sharper drifts through the pickup window. |
+| Moon Tide | 2 | Aim your cast with **Left/Right**, hold **B** for a bite, and release anytime after the chime (hold longer for a Trophy Big Fish, no dead zone). |
+| Crown of Io | 3 | Hold **B** to focus the mosaic lens and release while aligned with the orbiting moon. |
+| Magma Vault | 4 | Steer through gates and hold **B** to hover over fire jets (open gates never punish hovering). |
+| Glass City | 5 | Release **B** to cruise (hold **Right** for express throttle) and hold **B** to brake smoothly at the station marker. |
+| Sonic Garden | 6 | Press **Left**, **B** or **Right** on the 2× sequencer-synced multi-lane crystal stream. |
+| Coral Flight | 7 | Steer with **Left/Right** and adjust altitude with **Up/Down**, avoid stone aqueduct piers, and fly through light rings (hold **B** or pass centered to boost). |
+| Eclipse | 1 | Track the star and tap **B** anytime it is in sunlight (immediate emergence scores Perfect). **R** speeds up the chase. |
+| Twin Comets | 1 | Track the moving vertical comet lane, hold **B** to charge the link, and release when synced. A second player can steer the other ship. |
 
 | Coral Flight | Glass City | Moon Tide |
 |:---:|:---:|:---:|

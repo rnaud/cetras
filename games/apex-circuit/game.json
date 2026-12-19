@@ -1,0 +1,833 @@
+{
+  "format": 1,
+  "title": "APEX CIRCUIT",
+  "district": "MEADOW CUP",
+  "distance": 256,
+  "movement": {
+    "speed": 2,
+    "jump": 66,
+    "gravity": 3,
+    "buffer": 5,
+    "grace": 3
+  },
+  "melody": [
+    60,
+    64,
+    67,
+    72,
+    74,
+    72,
+    67,
+    64
+  ],
+  "art": {
+    "sky": "grid",
+    "street": "hall",
+    "ground": "deck",
+    "objects": "button",
+    "title_banner": "title_banner_nb3",
+    "hud_portrait": "hud_portrait_nb3",
+    "horizon": "horizon_nb3",
+    "kart_sprites": "sprites_nb3"
+  },
+  "animation": {
+    "version": 1,
+    "height": 40,
+    "idle_ticks": 18,
+    "win_ticks": 16,
+    "land_ticks": 4,
+    "p1": {
+      "source_palette": [
+        "111936",
+        "255693",
+        "2093cd",
+        "47dedc",
+        "fbe9ae",
+        "f9ab44",
+        "fc693a",
+        "fceacb",
+        "9268b1",
+        "692665",
+        "462144",
+        "303357",
+        "86d4dd",
+        "ffffff",
+        "443022"
+      ],
+      "idle": [
+        {
+          "atlas": "robot",
+          "frame": "idle0"
+        },
+        {
+          "atlas": "robot",
+          "frame": "idle1"
+        },
+        {
+          "atlas": "robot",
+          "frame": "idle2"
+        }
+      ],
+      "run": [
+        {
+          "atlas": "robot",
+          "frame": "run0"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run1"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run2"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run3"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run4"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run5"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run6"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run7"
+        }
+      ],
+      "jump": [
+        {
+          "atlas": "robot",
+          "frame": "jump0"
+        },
+        {
+          "atlas": "robot",
+          "frame": "jump1"
+        },
+        {
+          "atlas": "robot",
+          "frame": "jump2"
+        }
+      ],
+      "land": [
+        {
+          "atlas": "robot",
+          "frame": "land0"
+        }
+      ],
+      "win": [
+        {
+          "atlas": "robot",
+          "frame": "win0"
+        },
+        {
+          "atlas": "robot",
+          "frame": "win1"
+        }
+      ]
+    },
+    "p2": {
+      "source_palette": [
+        "141131",
+        "86295f",
+        "de466b",
+        "ff9170",
+        "ffda74",
+        "f9ab44",
+        "97f7f4",
+        "fceacb",
+        "9268b1",
+        "692665",
+        "462144",
+        "303357",
+        "86d4dd",
+        "ffffff",
+        "443022"
+      ],
+      "idle": [
+        {
+          "atlas": "robot",
+          "frame": "idle0"
+        },
+        {
+          "atlas": "robot",
+          "frame": "idle1"
+        },
+        {
+          "atlas": "robot",
+          "frame": "idle2"
+        }
+      ],
+      "run": [
+        {
+          "atlas": "robot",
+          "frame": "run0"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run1"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run2"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run3"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run4"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run5"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run6"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run7"
+        }
+      ],
+      "jump": [
+        {
+          "atlas": "robot",
+          "frame": "jump0"
+        },
+        {
+          "atlas": "robot",
+          "frame": "jump1"
+        },
+        {
+          "atlas": "robot",
+          "frame": "jump2"
+        }
+      ],
+      "land": [
+        {
+          "atlas": "robot",
+          "frame": "land0"
+        }
+      ],
+      "win": [
+        {
+          "atlas": "robot",
+          "frame": "win0"
+        },
+        {
+          "atlas": "robot",
+          "frame": "win1"
+        }
+      ]
+    }
+  },
+  "palettes": {
+    "p1": [
+      "111936",
+      "255693",
+      "2093cd",
+      "47dedc",
+      "fbe9ae",
+      "f9ab44",
+      "fc693a",
+      "fceacb",
+      "9268b1",
+      "692665",
+      "462144",
+      "303357",
+      "86d4dd",
+      "ffffff",
+      "443022"
+    ],
+    "p2": [
+      "141131",
+      "86295f",
+      "de466b",
+      "ff9170",
+      "ffda74",
+      "f9ab44",
+      "97f7f4",
+      "fceacb",
+      "9268b1",
+      "692665",
+      "462144",
+      "303357",
+      "86d4dd",
+      "ffffff",
+      "443022"
+    ]
+  },
+  "sections": {
+    "version": 1,
+    "pages": [
+      {
+        "name": "FUSE ROOM",
+        "shift": 0,
+        "platforms": [],
+        "exit": "open",
+        "material": "timber",
+        "scenery": []
+      }
+    ]
+  },
+  "scene": {
+    "version": 1,
+    "camera_lead": 108,
+    "hearts": 2,
+    "instruction": "B GAS L DRIFT X ITEM",
+    "objective": {
+      "collect": 1,
+      "finish": "instant"
+    },
+    "entities": [
+      {
+        "id": "key",
+        "x": 86,
+        "y": 174,
+        "collider": {
+          "layer": "team",
+          "half_width": 7,
+          "half_height": 7
+        },
+        "phases": [
+          {
+            "ticks": 24,
+            "dx": 0,
+            "dy": 0,
+            "frame": "on",
+            "effect": "take"
+          }
+        ]
+      }
+    ],
+    "hud_frame": true,
+    "saves": true,
+    "camera": {
+      "mode": "locked",
+      "lock_x": 0
+    },
+    "kart": {
+      "stage_label": "CUP",
+      "clear_label": "GRAND PRIX",
+      "clear_title": "CUP WINNER",
+      "clear_subtitle": "GOLD TROPHY",
+      "clear_banner": "GRAND PRIX WON",
+      "clear_perfect": "APEX LEGEND",
+      "clear_good": "PODIUM FINISH",
+      "tracks": [
+        {
+          "id": "meadow_cup",
+          "name": "MEADOW CUP",
+          "dialogue": "B GAS L DRIFT X USE ITEM",
+          "theme": "meadow",
+          "laps": 2,
+          "road_width": 96,
+          "rivals": 3,
+          "rival_speed": 30,
+          "waypoints": [
+            [
+              780,
+              520
+            ],
+            [
+              780,
+              260
+            ],
+            [
+              580,
+              170
+            ],
+            [
+              320,
+              200
+            ],
+            [
+              220,
+              420
+            ],
+            [
+              260,
+              720
+            ],
+            [
+              500,
+              820
+            ],
+            [
+              740,
+              760
+            ]
+          ],
+          "boosts": [
+            1,
+            5
+          ],
+          "items": [
+            2,
+            6
+          ]
+        },
+        {
+          "id": "redrock_way",
+          "name": "REDROCK WAY",
+          "dialogue": "DRIFT SHARP CANYON TURNS",
+          "theme": "canyon",
+          "laps": 2,
+          "road_width": 88,
+          "rivals": 3,
+          "rival_speed": 33,
+          "waypoints": [
+            [
+              800,
+              560
+            ],
+            [
+              800,
+              260
+            ],
+            [
+              600,
+              180
+            ],
+            [
+              440,
+              340
+            ],
+            [
+              240,
+              240
+            ],
+            [
+              180,
+              520
+            ],
+            [
+              320,
+              800
+            ],
+            [
+              660,
+              800
+            ]
+          ],
+          "boosts": [
+            1,
+            5
+          ],
+          "items": [
+            2,
+            6
+          ]
+        },
+        {
+          "id": "starlight",
+          "name": "STARLIGHT",
+          "dialogue": "FINAL CUP COSMIC SPRINT",
+          "theme": "starlight",
+          "laps": 2,
+          "road_width": 92,
+          "rivals": 3,
+          "rival_speed": 35,
+          "waypoints": [
+            [
+              820,
+              520
+            ],
+            [
+              800,
+              240
+            ],
+            [
+              520,
+              160
+            ],
+            [
+              220,
+              240
+            ],
+            [
+              200,
+              520
+            ],
+            [
+              340,
+              780
+            ],
+            [
+              640,
+              820
+            ],
+            [
+              820,
+              700
+            ]
+          ],
+          "boosts": [
+            1,
+            4,
+            6
+          ],
+          "items": [
+            2,
+            5
+          ]
+        }
+      ]
+    }
+  },
+  "score": {
+    "version": 1,
+    "levels": [
+      34,
+      42,
+      22
+    ],
+    "street": {
+      "beats": 4,
+      "ticks": 10,
+      "bars": [
+        {
+          "reed": [
+            72,
+            0,
+            74,
+            76,
+            79,
+            0,
+            76,
+            74
+          ],
+          "bass": [
+            48,
+            48,
+            55,
+            48,
+            53,
+            53,
+            55,
+            53
+          ],
+          "brush": [
+            1,
+            2,
+            1,
+            2,
+            1,
+            2,
+            1,
+            2
+          ]
+        },
+        {
+          "reed": [
+            72,
+            76,
+            79,
+            84,
+            83,
+            79,
+            76,
+            74
+          ],
+          "bass": [
+            48,
+            50,
+            52,
+            55,
+            53,
+            52,
+            50,
+            55
+          ],
+          "brush": [
+            1,
+            2,
+            1,
+            2,
+            1,
+            2,
+            1,
+            2
+          ]
+        }
+      ],
+      "order": [
+        0,
+        1
+      ]
+    },
+    "room": {
+      "beats": 4,
+      "ticks": 16,
+      "bars": [
+        {
+          "reed": [
+            64,
+            0,
+            67,
+            71,
+            70,
+            0,
+            67,
+            64
+          ],
+          "bass": [
+            40,
+            0,
+            47,
+            0,
+            46,
+            0,
+            43,
+            0
+          ],
+          "brush": [
+            1,
+            0,
+            0,
+            2,
+            1,
+            0,
+            2,
+            0
+          ]
+        },
+        {
+          "reed": [
+            62,
+            0,
+            66,
+            69,
+            67,
+            -1,
+            64,
+            -1
+          ],
+          "bass": [
+            38,
+            0,
+            45,
+            0,
+            40,
+            0,
+            43,
+            0
+          ],
+          "brush": [
+            1,
+            0,
+            2,
+            0,
+            1,
+            0,
+            0,
+            2
+          ]
+        }
+      ],
+      "order": [
+        0,
+        1
+      ]
+    },
+    "drive": {
+      "beats": 4,
+      "ticks": 10,
+      "bars": [
+        {
+          "reed": [
+            69,
+            0,
+            72,
+            74,
+            76,
+            0,
+            74,
+            72
+          ],
+          "bass": [
+            45,
+            45,
+            52,
+            45,
+            50,
+            50,
+            52,
+            50
+          ],
+          "brush": [
+            1,
+            2,
+            1,
+            2,
+            1,
+            2,
+            1,
+            2
+          ]
+        },
+        {
+          "reed": [
+            74,
+            76,
+            79,
+            81,
+            79,
+            76,
+            74,
+            72
+          ],
+          "bass": [
+            50,
+            50,
+            48,
+            48,
+            45,
+            48,
+            50,
+            52
+          ],
+          "brush": [
+            1,
+            2,
+            1,
+            2,
+            1,
+            2,
+            1,
+            2
+          ]
+        }
+      ],
+      "order": [
+        0,
+        1
+      ]
+    },
+    "boss": {
+      "beats": 4,
+      "ticks": 10,
+      "bars": [
+        {
+          "reed": [
+            76,
+            79,
+            81,
+            84,
+            83,
+            81,
+            79,
+            76
+          ],
+          "bass": [
+            45,
+            45,
+            52,
+            45,
+            48,
+            48,
+            55,
+            48
+          ],
+          "brush": [
+            1,
+            2,
+            1,
+            2,
+            1,
+            2,
+            1,
+            2
+          ]
+        },
+        {
+          "reed": [
+            81,
+            83,
+            84,
+            88,
+            86,
+            84,
+            83,
+            79
+          ],
+          "bass": [
+            53,
+            53,
+            55,
+            55,
+            45,
+            48,
+            52,
+            55
+          ],
+          "brush": [
+            1,
+            2,
+            1,
+            2,
+            1,
+            2,
+            1,
+            2
+          ]
+        }
+      ],
+      "order": [
+        0,
+        1
+      ]
+    },
+    "clear": {
+      "beats": 4,
+      "ticks": 14,
+      "bars": [
+        {
+          "reed": [
+            67,
+            71,
+            74,
+            79,
+            78,
+            79,
+            83,
+            -1
+          ],
+          "bass": [
+            43,
+            0,
+            50,
+            0,
+            55,
+            0,
+            43,
+            0
+          ],
+          "brush": [
+            1,
+            0,
+            2,
+            2,
+            1,
+            0,
+            2,
+            0
+          ]
+        }
+      ],
+      "order": [
+        0
+      ]
+    }
+  }
+}

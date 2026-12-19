@@ -15,6 +15,11 @@ static void crew_stats(Actor *p, u16 i) {
     p->fraction = 0;
     p->spring = JUMP;
     p->bonus_step = 0;
+#ifdef HAS_COMBAT_OVERHAUL
+    /* Differentiate Lucien vs Josette from frame 1: Josette has agile higher jump! */
+    if (crew_pick[i] == 1)
+        p->spring = JUMP + 5;
+#endif
     if (crew_pick[i] == 2) {
         p->spring = CREW_JUMP2;
         p->bonus_step = CREW_BONUS2;

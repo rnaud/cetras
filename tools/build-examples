@@ -37,20 +37,28 @@ def main():
         actual = hashlib.sha256(path.read_bytes()).hexdigest()
         if actual != reported:
             raise ValueError(f"{key} changed after compilation")
-        results[key] = dict(rom=str(path), sha256=actual, matches_release=actual == spec["sha256"])
-        try:
-            desk = Path.home() / "Desktop" / "CETRAS-ROMs"
-            if desk.is_dir():
-                nice = {
-                    "sunken-crown": "Sunken-Crown.sfc",
-                    "iron-front": "Iron-Front.sfc",
-                    "liberation-timing": "Liberation-0.20.sfc",
-                    "liberation-crew": "Liberation-0.19-Crew.sfc",
-                    "liberation": "Liberation-0.15.sfc",
-                }.get(key, "-".join(w.capitalize() for w in key.split("-")) + ".sfc")
-                desk.joinpath(nice).write_bytes(path.read_bytes())
-        except OSError:
-            pass
+        roms_dir = ROOT / "roms"
+        roms_dir.mkdir(exist_ok=True)
+        nice = {
+            "sunken-crown": "Sunken-Crown.sfc",
+            "iron-front": "Iron-Front.sfc",
+            "sunstone-keep": "Sunstone-Keep.sfc",
+            "apex-circuit": "Apex-Circuit.sfc",
+            "liberation-overhaul": "Liberation-0.21-Overhaul.sfc",
+            "liberation-timing": "Liberation-0.20-Timing.sfc",
+            "liberation-crew": "Liberation-0.19-Crew.sfc",
+            "liberation-album": "Liberation-0.18-Album.sfc",
+            "liberation-arcade": "Liberation-0.17-Arcade.sfc",
+            "liberation": "Liberation-0.15.sfc",
+        }.get(key, "-".join(w.capitalize() for w in key.split("-")) + ".sfc")
+        exported = roms_dir / nice
+        exported.write_bytes(path.read_bytes())
+        results[key] = dict(
+            rom=str(path),
+            exported=str(exported),
+            sha256=actual,
+            matches_release=actual == spec["sha256"],
+        )
     return dict(ok=not args.check or all(x["matches_release"] for x in results.values()),
                 examples=results, physical_console_tested=False)
 

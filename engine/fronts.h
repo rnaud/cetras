@@ -166,13 +166,24 @@ static void courier(u16 i) {
     if (!p->action_ticks && !s->speed && (p->held & KEY_Y)) {
         s->x = p->x - camera;
         s->speed = p->face ? -6 : 6;
+#ifdef HAS_COMBAT_OVERHAUL
+        s->y = p->y20 / 20 - ((p->grounded && (p->held & KEY_DOWN)) ? 11 : 18);
+        p->action_ticks = 7;
+        p->angled = (p->held & KEY_UP) != 0;
+        ov_sfx(7, SFX_ZAP, 0x1380, 74, s->x);
+#else
         s->y = p->y20 / 20 - 18;
         p->action_ticks = 11;
+#endif
         note(2050, 70);
     }
     if (!s->speed)
         return;
     s->x += s->speed;
+#ifdef HAS_COMBAT_OVERHAUL
+    if (p->angled && s->y > 24)
+        s->y -= 3;
+#endif
     if (s->x < 0 || s->x > 255)
         s->speed = 0;
     for (j = 0; j < 2; j++) {
@@ -184,9 +195,16 @@ static void courier(u16 i) {
         g->blink = 5;
         if (!--g->hp) {
             front_kills++;
+#ifdef HAS_COMBAT_OVERHAUL
+            ov_sfx(6, SFX_BOOM, 0x1100, 102, g->x);
+#endif
             note(660, 88);
-        } else
+        } else {
+#ifdef HAS_COMBAT_OVERHAUL
+            ov_sfx(7, SFX_CLANG, 0x1400, 82, g->x);
+#endif
             note(1220, 68);
+        }
         return;
     }
 }

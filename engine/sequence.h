@@ -136,6 +136,12 @@ static void sequence_step(void) {
     } else if (seq_action == SEQ_PULSE) {
         if (t == 46 || t == 61 || t == 76 || t == 91)
             sequence_fire(t == 46 ? 0 : (t == 61 ? 1 : (t == 76 ? 2 : 3)));
+#ifdef HAS_COMBAT_OVERHAUL
+    } else if (seq_action == SEQ_VENT) {
+        /* Distinct steam-vent 3-wave horizontal sweep instead of cloning SEQ_SHELL */
+        if (t == 46 || t == 58 || t == 70)
+            sequence_fire(t == 46 ? 0 : (t == 58 ? 1 : 2));
+#endif
     } else if (t == wind) {
         boss = BACK;
         target = players[active == 2 && (cycle_b & 1)].x - ARENA;

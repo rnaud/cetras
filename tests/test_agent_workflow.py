@@ -64,7 +64,7 @@ class AgentWorkflowTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(dir=ROOT / ".cache") as tmp:
             root = Path(tmp)
             proj = root / "trial"
-            rc, out = run_cli("new", str(proj), "--template", "topdown", "--title", "TRIAL")
+            rc, out = run_cli("new", str(proj), "--template", "fighter", "--title", "TRIAL")
             self.assertEqual(rc, 0, out)
 
             # 1. Agent discovers capabilities for unfamiliar project

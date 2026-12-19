@@ -78,6 +78,10 @@ static void arc_step(void) {
     } else if (arc_phase == 3 && arc_tick > 30) {
         arc_phase = 4;
         arc_tick = 0;
+#ifdef HAS_COMBAT_OVERHAUL
+        add_shake(6, 2);
+        ov_sfx(6, SFX_BOOM, 0x0A00, 120, arc_x - camera);
+#endif
         note(280, 120);
     } else if (arc_phase == 4 && arc_tick >= 9)
         arc_phase = 0;
@@ -190,6 +194,34 @@ static void heavy_step(void) {
     u16 i, j;
     Shot *s;
     Actor *p;
+#ifdef HAS_COMBAT_OVERHAUL
+    for (i = 0; i < active; i++) {
+        if (ov_heavy_cool[i])
+            ov_heavy_cool[i]--;
+        p = &players[i];
+        if (ov_heavy_cool[i] || !ammo[i] || !(p->held & KEY_Y) || !can_fire(i + 1))
+            continue;
+        for (j = 0; j < 4; j++)
+            if (!rapid[j].speed)
+                break;
+        if (j == 4)
+            continue;
+        s = &rapid[j];
+        s->x = p->x;
+        s->y = p->y20 / 20 - ((p->grounded && (p->held & KEY_DOWN) && !driver) ? 11 : 18);
+        s->speed = p->face ? -8 : 8;
+        rapid_rise[j] = (p->held & KEY_UP) ? 4 : ((!p->grounded && (p->held & KEY_DOWN)) ? -4 : 0);
+#ifdef HAS_ACTIONS
+        p->action_ticks = 10;
+        p->angled = rapid_rise[j] > 0;
+#endif
+        ov_heavy_cool[i] = 5;
+        ammo[i]--;
+        rapid_live++;
+        heavy_fired++;
+        ov_sfx(7, SFX_ZAP, 0x1500, 74, p->x - camera);
+    }
+#else
     if (heavy_cool)
         heavy_cool--;
     if (!heavy_cool)
@@ -218,6 +250,7 @@ static void heavy_step(void) {
             note(980, 42);
             break;
         }
+#endif
     for (i = 0; i < 4; i++) {
         s = &rapid[i];
         if (!s->speed)
@@ -271,7 +304,11 @@ static u16 special_hit(Actor *p) {
         if (d >= -28 && d <= 28)
             return 1;
     }
-    if (burst_live && p->y20 > (FLOOR - 16) * 20)
+    if (burst_live && p->y20 > (FLOOR - 16) * 20
+#ifdef HAS_COMBAT_OVERHAUL
+        && !(p->grounded && (p->held & KEY_DOWN) && !driver)
+#endif
+    )
         for (i = 0; i < 3; i++) {
             d = p->x - burst[i].x;
             if (burst[i].speed && d >= -6 && d <= 6) {

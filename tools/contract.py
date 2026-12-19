@@ -369,10 +369,15 @@ SCENE = obj(
               entities=array(ENTITY, 1, scene.CAPACITY)),
 )
 SCENE["properties"]["art"]["properties"]["title_banner"] = ART
+SCENE["properties"]["art"]["properties"]["hud_portrait"] = ART
+SCENE["properties"]["art"]["properties"]["horizon"] = ART
 SCENE["properties"]["art"]["properties"]["platform"] = ART
 SCENE["properties"]["art"]["properties"]["weapon"] = ART
 SCENE["properties"]["art"]["properties"]["shmup_pack"] = ART
 SCENE["properties"]["art"]["properties"]["rungun_pack"] = ART
+SCENE["properties"]["art"]["properties"]["topdown_tiles"] = ART
+SCENE["properties"]["art"]["properties"]["topdown_sprites"] = ART
+SCENE["properties"]["art"]["properties"]["kart_sprites"] = ART
 SCENE["properties"]["scene"]["properties"]["components"] = COMPONENTS
 SCENE["properties"]["scene"]["properties"]["rules"] = SCENE_RULES
 SCENE["properties"]["scene"]["properties"]["camera"] = SCENE_CAMERA
@@ -471,7 +476,7 @@ SCENE_SHMUP_WAVE = {
     "required": ["frame", "kind", "y"],
     "properties": {
         "frame": number(1, 6000),
-        "kind": {"enum": ["weaver", "striker", "powerup", "turret", "diver", "block", "jelly", "nautilus", "pod", "mine", "dart", "reef"]},
+        "kind": {"enum": ["weaver", "striker", "powerup", "turret", "diver", "block", "jelly", "nautilus", "pod", "mine", "dart", "reef", "torpedo", "homing"]},
         "y": number(48, 178),
         "hp": number(1, 24),
         "speed": number(1, 5),
@@ -494,6 +499,30 @@ SCENE_SHMUP_BOSS = {
     },
     "additionalProperties": False,
 }
+SCENE_SHMUP_CURRENT = {
+    "type": "object",
+    "required": ["frame_start", "frame_end", "x_min", "x_max"],
+    "properties": {
+        "frame_start": number(1, 6000),
+        "frame_end": number(2, 6000),
+        "x_min": number(16, 240),
+        "x_max": number(24, 248),
+        "dx": number(-2, 2),
+        "dy": number(-2, 2),
+    },
+    "additionalProperties": False,
+}
+SCENE_SHMUP_TERRAIN = {
+    "type": "object",
+    "required": ["frame_start", "frame_end"],
+    "properties": {
+        "frame_start": number(1, 6000),
+        "frame_end": number(2, 6000),
+        "top_y": number(44, 112),
+        "bot_y": number(120, 184),
+    },
+    "additionalProperties": False,
+}
 SCENE_SHMUP_STAGE = {
     "type": "object",
     "required": ["id", "name", "dialogue", "waves", "boss"],
@@ -504,6 +533,8 @@ SCENE_SHMUP_STAGE = {
         "water_line": number(32, 216),
         "tint": obj(rgb=string("^[0-9a-f]{6}$"), percent=number(0, 80)),
         "waves": array(SCENE_SHMUP_WAVE, 1, 64),
+        "currents": array(SCENE_SHMUP_CURRENT, 0, 8),
+        "terrain": array(SCENE_SHMUP_TERRAIN, 0, 8),
         "boss": SCENE_SHMUP_BOSS,
     },
     "additionalProperties": False,
@@ -572,6 +603,95 @@ SCENE["properties"]["scene"]["properties"]["rungun"] = {
     "required": ["stages"],
     "properties": {
         "stages": array(SCENE_RUNGUN_STAGE, 1, 6),
+        "stage_label": string("^[A-Z][A-Z0-9 .-]{0,6}$"),
+        "clear_label": string("^[A-Z][A-Z0-9 .-]{0,11}$"),
+        "clear_title": string("^[A-Z][A-Z0-9 .-]{0,11}$"),
+        "clear_subtitle": string("^[A-Z][A-Z0-9 .-]{0,11}$"),
+        "clear_banner": string("^[A-Z][A-Z0-9 .-]{0,17}$"),
+        "clear_perfect": string("^[A-Z][A-Z0-9 .-]{0,17}$"),
+        "clear_good": string("^[A-Z][A-Z0-9 .-]{0,17}$"),
+    },
+    "additionalProperties": False,
+}
+SCENE_TOPDOWN_ENEMY = {
+    "type": "object",
+    "required": ["x", "y", "kind"],
+    "properties": {
+        "x": number(24, 232),
+        "y": number(48, 176),
+        "kind": {"enum": ["slime", "knight", "archer", "boss"]},
+        "hp": number(1, 60),
+    },
+    "additionalProperties": False,
+}
+SCENE_TOPDOWN_ROOM = {
+    "type": "object",
+    "required": ["id", "name", "dialogue", "grid"],
+    "properties": {
+        "id": ART,
+        "name": string("^[A-Z][A-Z0-9 .-]{0,10}$"),
+        "dialogue": string("^[A-Z0-9][A-Z0-9 .-]{0,27}$"),
+        "theme": {"enum": ["overworld", "dungeon", "sanctum"]},
+        "grid": array(string("^[.#~BSLGCP]{16}$"), 10, 10),
+        "exits": {
+            "type": "object",
+            "required": [],
+            "properties": {
+                "north": number(-1, 7),
+                "east": number(-1, 7),
+                "south": number(-1, 7),
+                "west": number(-1, 7),
+            },
+            "additionalProperties": False,
+        },
+        "chest_item": {"enum": ["none", "key", "boomerang", "sword", "heart", "relic"]},
+        "enemies": array(SCENE_TOPDOWN_ENEMY, 0, 6),
+    },
+    "additionalProperties": False,
+}
+SCENE["properties"]["scene"]["properties"]["topdown"] = {
+    "type": "object",
+    "required": ["rooms"],
+    "properties": {
+        "rooms": array(SCENE_TOPDOWN_ROOM, 1, 8),
+        "start_room": number(0, 7),
+        "start_x": number(24, 232),
+        "start_y": number(48, 176),
+        "start_boomerang": {"type": "boolean"},
+        "stage_label": string("^[A-Z][A-Z0-9 .-]{0,6}$"),
+        "clear_label": string("^[A-Z][A-Z0-9 .-]{0,11}$"),
+        "clear_title": string("^[A-Z][A-Z0-9 .-]{0,11}$"),
+        "clear_subtitle": string("^[A-Z][A-Z0-9 .-]{0,11}$"),
+        "clear_banner": string("^[A-Z][A-Z0-9 .-]{0,17}$"),
+        "clear_perfect": string("^[A-Z][A-Z0-9 .-]{0,17}$"),
+        "clear_good": string("^[A-Z][A-Z0-9 .-]{0,17}$"),
+    },
+    "additionalProperties": False,
+}
+SCENE_KART_WP = array(number(80, 944), 2, 2)
+SCENE_KART_TRACK = {
+    "type": "object",
+    "required": ["id", "name", "dialogue", "theme", "laps", "waypoints"],
+    "properties": {
+        "id": ART,
+        "name": string("^[A-Z][A-Z0-9 .-]{0,12}$"),
+        "dialogue": string("^[A-Z0-9][A-Z0-9 .!?/-]{0,27}$"),
+        "theme": {"enum": ["meadow", "canyon", "starlight"]},
+        "laps": number(1, 5),
+        "road_width": number(48, 120),
+        "rivals": number(0, 3),
+        "rival_speed": number(16, 48),
+        "waypoints": array(SCENE_KART_WP, 6, 16),
+        "boosts": array(number(0, 15), 0, 6),
+        "items": array(number(0, 15), 0, 6),
+    },
+    "additionalProperties": False,
+}
+SCENE["properties"]["scene"]["properties"]["kart"] = {
+    "type": "object",
+    "required": ["tracks"],
+    "properties": {
+        "tracks": array(SCENE_KART_TRACK, 1, 4),
         "stage_label": string("^[A-Z][A-Z0-9 .-]{0,6}$"),
         "clear_label": string("^[A-Z][A-Z0-9 .-]{0,11}$"),
         "clear_title": string("^[A-Z][A-Z0-9 .-]{0,11}$"),

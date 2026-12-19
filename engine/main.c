@@ -100,7 +100,7 @@ u16 telemetry[77];
 u16 hoist_phase, riders, deck_visible, deck_y, can_board;
 s16 deck20, old_deck20;
 #elif defined(HAS_SCENE)
-#if defined(HAS_SCENE_WORLD) || defined(HAS_SCENE_SHMUP) || defined(HAS_SCENE_RUNGUN)
+#if defined(HAS_SCENE_WORLD) || defined(HAS_SCENE_SHMUP) || defined(HAS_SCENE_RUNGUN) || defined(HAS_SCENE_TOPDOWN) || defined(HAS_SCENE_KART)
 u16 telemetry[106];
 u16 scene_level, scene_upgrades, scene_shots_fired;
 #else
@@ -108,6 +108,7 @@ u16 telemetry[102];
 #endif
 u16 scene_events, scene_live, scene_taken, scene_actor, scene_player, scene_use;
 #ifdef HAS_SCENE_SHMUP
+static u16 sh_boss_state, sh_ink_ticks;
 static void sh_reset(void);
 static void sh_step(void);
 static void sh_draw(void);
@@ -117,6 +118,24 @@ static void rg_reset(void);
 static void rg_step(void);
 static void rg_draw(void);
 static void rg_vblank(void);
+#elif defined(HAS_SCENE_TOPDOWN)
+static u16 td_room, td_boss_alive;
+static void td_reset(void);
+static void td_step(void);
+static void td_draw(void);
+static void td_vblank(void);
+#elif defined(HAS_SCENE_KART)
+static u8 kt_track;
+static void kt_boot_vram_p0(void);
+static void kt_boot_vram_p1(void);
+static void kt_boot_vram_p2(void);
+#ifndef BANNER_SIZE
+static void kt_boot_vram(void);
+#endif
+static void kt_reset(void);
+static void kt_step(void);
+static void kt_draw(void);
+static void kt_vblank(void);
 #elif defined(HAS_SCENE_WORLD)
 s16 scene_x[10], scene_y[10];
 u16 scene_phase[10], scene_left[10];
@@ -150,7 +169,7 @@ u16 scroll_street, scroll_sky;
 #endif
 #ifdef HAS_SCENE
 #define FIRST_CACHED 12
-#if defined(HAS_SCENE_SHMUP) || defined(HAS_SCENE_RUNGUN)
+#if defined(HAS_SCENE_SHMUP) || defined(HAS_SCENE_RUNGUN) || defined(HAS_SCENE_TOPDOWN) || defined(HAS_SCENE_KART)
 #define OBJECTS 108
 #elif defined(HAS_SCENE_FX) || defined(HAS_SCENE_WORLD)
 #ifdef HAS_SCENE_WEAPON
@@ -262,7 +281,7 @@ s16 guard, impact, facing;
 #define CAR_OAM 20
 #define RESCUE_DOT(i) (112 + (i))
 #define LARGE(i) ((i) == 8 || (i) == 9 || ((i) >= 18 && (i) <= 21) || (i) == 27 || EXTRA_LARGE(i))
-#elif defined(HAS_SCENE_SHMUP) || defined(HAS_SCENE_RUNGUN)
+#elif defined(HAS_SCENE_SHMUP) || defined(HAS_SCENE_RUNGUN) || defined(HAS_SCENE_TOPDOWN) || defined(HAS_SCENE_KART)
 #define LARGE(i) ((i) < 24)
 #elif defined(HAS_SCENE)
 #define LARGE(i) ((i) == 4 || (i) == 5 || ((i) >= 10 && (i) < 20))
@@ -427,6 +446,43 @@ static void sfx_play(u16 voice, u16 sample, u16 pitch, u16 volume, s16 screen_x)
 }
 #endif
 
+#ifdef HAS_COMBAT_OVERHAUL
+#define OV_TILE_SLASH  (ICON + 32)
+#define OV_TILE_FLASH  (ICON + 33)
+#define OV_TILE_LOCK   (ICON + 34)
+#define OV_TILE_BRK    (ICON + 35)
+#define OV_TILE_MORTAR (ICON + 48)
+static Shot ov_shots[4], ov_eshots[2];
+static s16 ov_rise[4], ov_melee_x, ov_melee_y;
+static u16 ov_power[4], ov_main_pwr[2], ov_fire_cd[2], ov_heavy_cool[2], ov_spread_turn;
+static u16 ov_melee_cd[2], ov_melee_tick, ov_component_broken, ov_mflash[2];
+static s16 ov_mflash_x[2], ov_mflash_y[2];
+static u16 ov_roll[2], ov_roll_cd[2];
+static u16 ov_molo_live, ov_molo_age, ov_molo_ret, ov_fire_tick;
+static s16 ov_molo_x, ov_molo_y, ov_molo_vx, ov_molo_vy, ov_fire_x;
+static u16 ov_sfx_pri, ov_sfx_v, ov_sfx_smp, ov_sfx_pitch, ov_sfx_vol;
+static s16 ov_sfx_x;
+static void ov_free_hostage(u16 hi, u16 who);
+
+static void ov_sfx(u16 voice, u16 sample, u16 pitch, u16 vol, s16 sx) {
+    if (vol >= ov_sfx_pri) {
+        ov_sfx_pri = vol;
+        ov_sfx_v = voice;
+        ov_sfx_smp = sample;
+        ov_sfx_pitch = pitch;
+        ov_sfx_vol = vol;
+        ov_sfx_x = sx;
+    }
+}
+
+static void ov_sfx_flush(void) {
+    if (ov_sfx_pri) {
+        sfx_play(ov_sfx_v, ov_sfx_smp, ov_sfx_pitch, ov_sfx_vol, ov_sfx_x);
+        ov_sfx_pri = 0;
+    }
+}
+#endif
+
 #ifdef CREWPAL_SIZE
 #include "crew.h"
 #endif
@@ -564,7 +620,11 @@ static void reset_stage(void) {
 #endif
 #endif
     hud = HUDMAP_ADDR;
+#ifdef HAS_COMBAT_OVERHAUL
+    hearts = active == 2 ? 5 : 3;
+#else
     hearts = 3;
+#endif
 #ifdef HAS_SCENE
 #ifdef HAS_SCENE_SHMUP
     sh_reset();
@@ -576,6 +636,13 @@ static void reset_stage(void) {
 #ifdef HAS_SCENE_FX
     scene_fx_reset();
 #endif
+#elif defined(HAS_SCENE_TOPDOWN)
+    td_reset();
+#ifdef HAS_SCENE_FX
+    scene_fx_reset();
+#endif
+#elif defined(HAS_SCENE_KART)
+    kt_reset();
 #elif defined(HAS_SCENE_WORLD)
     sc_world_reset();
 #else
@@ -588,6 +655,19 @@ static void reset_stage(void) {
     guard = -1;
     immunity = removed = defeated = windup = flash = 0;
     shots[0].speed = shots[1].speed = shots[2].speed = 0;
+#ifdef HAS_COMBAT_OVERHAUL
+    ov_shots[0].speed = ov_shots[1].speed = ov_shots[2].speed = ov_shots[3].speed = 0;
+    ov_eshots[0].speed = ov_eshots[1].speed = 0;
+    ov_fire_cd[0] = ov_fire_cd[1] = ov_heavy_cool[0] = ov_heavy_cool[1] = 0;
+    ov_melee_cd[0] = ov_melee_cd[1] = ov_melee_tick = ov_component_broken = 0;
+    ov_mflash[0] = ov_mflash[1] = ov_roll[0] = ov_roll[1] = ov_roll_cd[0] = ov_roll_cd[1] = 0;
+    ov_molo_live = ov_fire_tick = 0;
+    ov_main_pwr[0] = ov_main_pwr[1] = 1;
+#ifdef HAS_CONVOY
+    /* Faithful liberation-1944 (player.js:37): start every district with 10 Molotov cocktails! */
+    blasts = 10;
+#endif
+#endif
 #ifdef PROJECT_RESET
     PROJECT_RESET();
 #endif
@@ -624,13 +704,42 @@ static void move_actor(Actor *p, u16 pad) {
         dx -= SPEED;
     if (pad & KEY_RIGHT)
         dx += SPEED;
+#ifdef HAS_COMBAT_OVERHAUL
+    /* Faithful liberation-1944 (actions.js:31-49): 22-frame Dodge Roll on A button with bullet i-frames! */
+    {
+        u16 rpi = (p == &players[1]) ? 1 : 0;
+        if (ov_roll_cd[rpi]) ov_roll_cd[rpi]--;
+        if (ov_roll[rpi]) {
+            ov_roll[rpi]--;
+            dx = p->face ? -3 : 3;
+            if (!was || (fresh & KEY_B)) ov_roll[rpi] = 0;
+        } else if ((fresh & KEY_A) && !ov_roll_cd[rpi] && was && !room
+#ifdef HAS_VEHICLE
+                   && !driver
+#endif
+        ) {
+            if (dx) p->face = dx < 0;
+            ov_roll[rpi] = 22;
+            ov_roll_cd[rpi] = 44;
+            dx = p->face ? -3 : 3;
+            ov_sfx(7, SFX_ZAP, 0x1500, 74, p->x - camera);
+        }
+    }
+#endif
 #ifdef HAS_SCENE_WORLD
     if (dx && (scene_upgrades & 1))
         dx += dx < 0 ? -1 : 1;
 #endif
 #ifdef LOW_START
-    if (was && (pad & KEY_DOWN) && !(pad & KEY_B) && !room && dx)
+    if (was && (pad & KEY_DOWN) && !(pad & KEY_B) && !room && dx) {
+#ifdef HAS_COMBAT_OVERHAUL
+#ifdef CREWPAL_SIZE
+        u16 is_p2 = (p == &players[1] || p == &visitors[1]);
+        if (crew_pick[is_p2] != 1)
+#endif
+#endif
         dx = dx < 0 ? -1 : 1;
+    }
 #endif
 #ifdef CREWPAL_SIZE
     /* The bonus is measured in seventeenths of a pixel per moving tick.
@@ -672,9 +781,14 @@ static void move_actor(Actor *p, u16 pad) {
     if (p->x > DISTANCE - 12)
         p->x = DISTANCE - 12;
 #endif
-    if (dx)
+    if (dx
+#ifdef HAS_COMBAT_OVERHAUL
+        && !(pad & (KEY_L | KEY_R))
+#endif
+    )
         p->face = dx < 0;
     index = p->x >> 8;
+#ifndef HAS_COMBAT_OVERHAUL
 #ifdef SIGNALS_SIZE
     if (!front_kind)
 #endif
@@ -682,6 +796,7 @@ static void move_actor(Actor *p, u16 pad) {
         p->x = (index << 8) + 244;
         blocked = 1;
     }
+#endif
     index = room ? PAGE_COUNT * 6 : index * 6;
     local = p->x & 255;
     if ((fresh & KEY_B) && (pad & KEY_DOWN) && was && old < FLOOR * 20) {
@@ -703,6 +818,11 @@ static void move_actor(Actor *p, u16 pad) {
     }
     if (p->buffer)
         p->buffer--;
+#ifdef HAS_COMBAT_OVERHAUL
+    /* Variable-height jump: releasing B early dampens ascent for crisp short-hops! */
+    if (!was && p->velocity < -26 && !(pad & KEY_B))
+        p->velocity = -26;
+#endif
     p->velocity += GRAVITY;
     p->y20 += p->velocity;
     floor20 = FLOOR * 20;
@@ -785,10 +905,16 @@ static void move_actor(Actor *p, u16 pad) {
 #ifdef HAS_SCENE_RUNGUN
 #include "scene_rungun.h"
 #endif
+#ifdef HAS_SCENE_TOPDOWN
+#include "scene_topdown.h"
+#endif
+#ifdef HAS_SCENE_KART
+#include "scene_kart.h"
+#endif
 #ifdef HAS_SCENE_FX
 #include "scene_fx.h"
 #endif
-#if defined(HAS_SCENE_WORLD) && !defined(HAS_SCENE_SHMUP) && !defined(HAS_SCENE_RUNGUN)
+#if defined(HAS_SCENE_WORLD) && !defined(HAS_SCENE_SHMUP) && !defined(HAS_SCENE_RUNGUN) && !defined(HAS_SCENE_TOPDOWN) && !defined(HAS_SCENE_KART)
 #include "scene_world.h"
 #endif
 #elif defined(HAS_CIRCUIT)
@@ -818,6 +944,9 @@ static void interact(Actor *p) {
             if (p->y20 <= 175 * 20)
                 break;
 #endif
+#ifdef HAS_COMBAT_OVERHAUL
+            ov_free_hostage(i, p == &players[1] ? 1 : 0);
+#else
             collected |= 1 << i;
             rescued++;
 #ifdef HAS_SPECIALS
@@ -849,6 +978,7 @@ static void interact(Actor *p) {
 #endif
 #endif
             note(4096, 96);
+#endif
         }
     }
 #ifndef HAS_ROOM
@@ -861,6 +991,47 @@ static void interact(Actor *p) {
     }
 #endif
 }
+
+#ifdef HAS_COMBAT_OVERHAUL
+static void ov_free_hostage(u16 hi, u16 who) {
+    if (collected & (1 << hi))
+        return;
+    collected |= 1 << hi;
+    rescued++;
+#ifdef HAS_SPECIALS
+#ifdef HAS_CONVOY
+    if (rescue_gift[hi] == 4)
+        bonus += 500;
+    if (rescue_gift[hi] == 2)
+        blasts += 5;
+    if (rescue_gift[hi] == 3)
+        rockets[who] = 15;
+    if (rescue_gift[hi] == 0 && goals[hi] != HEAVY_AT) {
+        spread[who] = 0;
+        ammo[who] = 200;
+    }
+#endif
+    if (goals[hi] == HEAVY_AT) {
+        spread[who] = 0;
+        ammo[who] = 200;
+    }
+#ifdef HAS_SPREAD
+    if (goals[hi] == SPREAD_AT) {
+        ammo[who] = 0;
+        spread[who] = 30;
+    }
+#endif
+#endif
+#ifdef CHEER_TICKS
+    cheers[hi] = CHEER_TICKS;
+#ifdef INDEXED_RESCUES
+    cheer_left = CHEER_TICKS;
+#endif
+#endif
+    ov_sfx(7, SFX_CLANG, 0x1A00, 108, goals[hi] - camera);
+    note(4096, 96);
+}
+#endif
 
 #ifdef HAS_PATROL
 #include "patrol.h"
@@ -893,6 +1064,47 @@ static void encounter(void) {
 #ifdef HAS_PATROL
     spot_patrol();
 #ifdef HAS_CONVOY
+#ifdef HAS_COMBAT_OVERHAUL
+    /* Faithful liberation-1944 (player.js:234-260, combat.js:134-178):
+     * X button catches & returns nearby enemy stick-grenades (RETOUR!), or throws
+     * an arcing Molotov cocktail that shatters into lingering ground petrol fire! */
+    if (!blast_held && ((pad_keys[0] | (active == 2 ? pad_keys[1] : 0)) & KEY_X) && !ov_molo_live) {
+        u16 who = (active == 2 && (pad_keys[1] & KEY_X)) ? 1 : 0;
+        Actor *tp = &players[who];
+        u16 caught = 0;
+#ifdef HAS_SPECIALS
+        if (arc_phase) {
+            s16 gx = arc_x - tp->x;
+            if (gx >= -40 && gx <= 40) {
+                caught = 1;
+                arc_phase = arc_tick = 0;
+                ov_molo_live = 1;
+                ov_molo_ret = 1;
+                ov_molo_age = 0;
+                ov_molo_x = tp->x + (tp->face ? -10 : 10);
+                ov_molo_y = tp->y20 / 20 - 22;
+                ov_molo_vx = tp->face ? -4 : 4;
+                ov_molo_vy = -4;
+                tp->action_ticks = 9;
+                ov_sfx(7, SFX_CLANG, 0x1B00, 110, tp->x - camera);
+            }
+        }
+#endif
+        if (!caught && blasts) {
+            blasts--;
+            ov_molo_live = 1;
+            ov_molo_ret = 0;
+            ov_molo_age = 0;
+            ov_molo_x = tp->x + (tp->face ? -10 : 10);
+            ov_molo_y = tp->y20 / 20 - 22;
+            ov_molo_vx = tp->face ? -3 : 3;
+            ov_molo_vy = -4;
+            tp->action_ticks = 9;
+            ov_sfx(7, SFX_ZAP, 0x1000, 88, tp->x - camera);
+        }
+    }
+    blast_held = (pad_keys[0] | (active == 2 ? pad_keys[1] : 0)) & KEY_X;
+#else
     if (blasts && !blast_held && ((pad_keys[0] | pad_keys[1]) & KEY_X)) {
         blasts--;
         for (i = 0; i < patrol_used; i++) {
@@ -910,6 +1122,7 @@ static void encounter(void) {
         note(210, 124);
     }
     blast_held = (pad_keys[0] | pad_keys[1]) & KEY_X;
+#endif
 #endif
     if (volley_wait)
         volley_wait--;
@@ -936,6 +1149,115 @@ static void encounter(void) {
     for (i = 0; i < active; i++) {
         p = &players[i];
         s = &shots[i];
+#ifdef HAS_COMBAT_OVERHAUL
+        if (ov_fire_cd[i]) ov_fire_cd[i]--;
+        if (ov_melee_cd[i]) ov_melee_cd[i]--;
+        if (ov_mflash[i]) ov_mflash[i]--;
+        if (ov_melee_tick && i == 0) ov_melee_tick--;
+        /* Close-quarters Bayonet Slash when pressing Y next to an enemy on foot! */
+        if (!ov_melee_cd[i] && (p->held & KEY_Y) && !driver) {
+            u16 mj, mk, hit_melee = 0;
+            s16 mdx, mdy;
+            for (mj = 0; mj < patrol_used; mj++) {
+                if (!patrol_slot[mj]) continue;
+                mk = patrol_slot[mj] - 1;
+                mdx = patrol_x[mk] - p->x;
+                mdy = POST_Y(mk) - p->y20 / 20;
+                if (mdx >= -24 && mdx <= 24 && mdy >= -28 && mdy <= 28) {
+                    hit_melee = 1;
+                    ov_melee_cd[i] = 14;
+                    ov_melee_tick = 7;
+                    ov_melee_x = patrol_x[mk];
+                    ov_melee_y = POST_Y(mk) - 18;
+                    p->action_ticks = 9;
+                    impact = patrol_x[mk];
+                    impact_y = POST_Y(mk);
+                    flash = 9;
+                    if (patrol_hp[mk] > 5) {
+                        patrol_hp[mk] -= 5;
+                    } else {
+                        patrol_dead[mk] = 1;
+                        defeated++;
+                        patrol_slot[mj] = 0;
+                        alarm_patrol(impact);
+                    }
+                    add_hitstop(2);
+                    ov_sfx(6, SFX_CLANG, 0x1600, 114, impact - camera);
+                    break;
+                }
+            }
+            if (hit_melee)
+                goto step_player_shots;
+        }
+        /* Multi-shot Rifle (3 simultaneous bullets per player) + 6-way aiming + crouch shot height! */
+        if (!ov_fire_cd[i] && (p->held & KEY_Y)
+#ifdef HAS_SPECIALS
+            && !ammo[i]
+#ifdef HAS_SPREAD
+            && !spread[i]
+#endif
+#endif
+#ifdef HAS_VEHICLE
+            && can_fire(i + 1)
+#endif
+        ) {
+            Shot *slot = 0;
+            u16 idx = 0;
+            if (!shots[i].speed) { slot = &shots[i]; idx = 0; }
+            else if (!ov_shots[i << 1].speed) { slot = &ov_shots[i << 1]; idx = 1; }
+            else if (!ov_shots[(i << 1) + 1].speed) { slot = &ov_shots[(i << 1) + 1]; idx = 2; }
+            if (slot) {
+                u16 is_crouch = p->grounded && (p->held & KEY_DOWN) && !driver;
+                u16 up_only = (p->held & KEY_UP) && !(p->held & (KEY_LEFT | KEY_RIGHT));
+                s16 rs = (p->held & KEY_UP) ? (up_only ? 6 : 4) : ((!p->grounded && (p->held & KEY_DOWN)) ? -4 : 0);
+                s16 spd = up_only ? (p->face ? -1 : 1) : (p->face ? -6 : 6);
+                u16 pwr = 0;
+#ifdef HAS_CONVOY
+                if (rockets[i] > 0) {
+                    pwr = 1;
+                    rockets[i]--;
+                }
+#endif
+                slot->x = p->x;
+                slot->y = p->y20 / 20 - (is_crouch ? 11 : 18);
+                slot->speed = spd;
+                if (idx == 0) {
+                    rise[i] = rs;
+                    power_shot[i] = pwr;
+                } else {
+                    u16 oi = (i << 1) + (idx - 1);
+                    ov_rise[oi] = rs;
+                    ov_power[oi] = pwr;
+                }
+                ov_fire_cd[i] = (crew_pick[i] == 0) ? 6 : 7;
+                ov_mflash[i] = 2;
+                ov_mflash_x[i] = p->x + (p->face ? -12 : 12);
+                ov_mflash_y[i] = slot->y - 4;
+#ifdef HAS_ACTIONS
+                p->action_ticks = 9;
+                p->angled = rs > 0;
+#endif
+                ov_sfx(7, pwr ? SFX_ROAR : SFX_ZAP, pwr ? 0x1000 : 0x1300, pwr ? 104 : 72, p->x - camera);
+            }
+        }
+step_player_shots:
+        {
+            u16 si;
+            for (si = 0; si < 2; si++) {
+                u16 oi = (i << 1) + si;
+                Shot *os = &ov_shots[oi];
+                if (!os->speed) continue;
+                os->x += os->speed;
+                os->y -= ov_rise[oi];
+                if (os->x < camera || os->x > camera + 255 || os->y < 8 || os->y > FLOOR)
+                    os->speed = 0;
+                else if (ov_power[oi])
+                    damage_post(os, 12);
+                else
+                    patrol_hit(os);
+            }
+        }
+#else
         if (!s->speed && (p->held & KEY_Y)
 #ifdef HAS_SPECIALS
             && !ammo[i]
@@ -965,13 +1287,18 @@ static void encounter(void) {
 #endif
             note(990, 34);
         }
+#endif
         if (s->speed) {
             s->x += s->speed;
             if (s->x < camera || s->x > camera + 255)
                 s->speed = 0;
 #ifdef HAS_PATROL
             s->y -= rise[i];
-            if (s->y < 8)
+            if (s->y < 8
+#ifdef HAS_COMBAT_OVERHAUL
+                || s->y > FLOOR
+#endif
+            )
                 s->speed = 0;
 #ifdef HAS_CONVOY
             if (power_shot[i])
@@ -1019,11 +1346,120 @@ static void encounter(void) {
         if (s->x < camera || s->x > camera + 255)
             s->speed = 0;
     }
+#ifdef HAS_COMBAT_OVERHAUL
+    for (i = 0; i < 2; i++) {
+        if (ov_eshots[i].speed) {
+            ov_eshots[i].x += ov_eshots[i].speed;
+            if (ov_eshots[i].x < camera || ov_eshots[i].x > camera + 255)
+                ov_eshots[i].speed = 0;
+        }
+    }
+    if (ov_molo_live) {
+        u16 boom_now = 0, mi, mk;
+        ov_molo_age++;
+        ov_molo_x += ov_molo_vx;
+        ov_molo_y += ov_molo_vy;
+        if (!(ov_molo_age & 3) && ov_molo_vy < 5)
+            ov_molo_vy++;
+        if (ov_molo_x < camera - 16 || ov_molo_x > camera + 272) {
+            ov_molo_live = 0;
+        } else {
+            if (ov_molo_y >= FLOOR - 4) boom_now = 1;
+            for (mi = 0; mi < patrol_used && !boom_now; mi++) {
+                if (!patrol_slot[mi]) continue;
+                mk = patrol_slot[mi] - 1;
+                if (ov_molo_x >= patrol_x[mk] - 12 && ov_molo_x <= patrol_x[mk] + 12 &&
+                    ov_molo_y >= POST_Y(mk) - 32 && ov_molo_y <= POST_Y(mk))
+                    boom_now = 1;
+            }
+#ifdef HAS_WALLS
+            if (!boom_now && wall_hp && ov_molo_x >= wall_x - 24 && ov_molo_x <= wall_x + 24 && ov_molo_y >= FLOOR - 36)
+                boom_now = 1;
+#endif
+#ifdef HAS_SIDECAR
+            if (!boom_now && bike_hp && ov_molo_x >= bike_x - 26 && ov_molo_x <= bike_x + 26 && ov_molo_y >= FLOOR - 36)
+                boom_now = 1;
+#endif
+            if (boom_now) {
+                u16 mdmg = ov_molo_ret ? 9 : 6;
+                ov_molo_live = 0;
+                impact = ov_molo_x;
+                impact_y = ov_molo_y;
+                flash = 10;
+                add_shake(7, 2);
+                ov_sfx(6, SFX_BOOM, 0x0980, 118, ov_molo_x - camera);
+                for (mi = 0; mi < patrol_used; mi++) {
+                    if (!patrol_slot[mi]) continue;
+                    mk = patrol_slot[mi] - 1;
+                    if (ov_molo_x >= patrol_x[mk] - 32 && ov_molo_x <= patrol_x[mk] + 32) {
+                        if (patrol_hp[mk] > mdmg) patrol_hp[mk] -= mdmg;
+                        else { patrol_dead[mk] = 1; patrol_slot[mi] = 0; defeated++; alarm_patrol(ov_molo_x); }
+                    }
+                }
+#ifdef HAS_WALLS
+                if (wall_hp && ov_molo_x >= wall_x - 36 && ov_molo_x <= wall_x + 36) {
+                    wall_hp = wall_hp > mdmg ? wall_hp - mdmg : 0;
+                    if (!wall_hp) { wall_live = 0; defeated++; }
+                }
+#endif
+#ifdef HAS_SIDECAR
+                if (bike_hp && ov_molo_x >= bike_x - 36 && ov_molo_x <= bike_x + 36) {
+                    bike_hp = bike_hp > mdmg ? bike_hp - mdmg : 0;
+                    if (!bike_hp) { bike_phase = 3; bike_t = 0; defeated++; }
+                }
+#endif
+                for (mi = 0; mi < COUNT; mi++) {
+                    if (!(collected & (1 << mi)) && ov_molo_x >= goals[mi] - 28 && ov_molo_x <= goals[mi] + 28)
+                        ov_free_hostage(mi, 0);
+                }
+                if (!ov_molo_ret) {
+                    ov_fire_x = ov_molo_x;
+                    ov_fire_tick = 150;
+                }
+            }
+        }
+    }
+    if (ov_fire_tick) {
+        ov_fire_tick--;
+        if (!(ov_fire_tick & 7)) {
+            u16 fi, fk;
+            for (fi = 0; fi < patrol_used; fi++) {
+                if (!patrol_slot[fi]) continue;
+                fk = patrol_slot[fi] - 1;
+                if (POST_Y(fk) == FLOOR && patrol_x[fk] >= ov_fire_x - 24 && patrol_x[fk] <= ov_fire_x + 24) {
+                    if (patrol_hp[fk] > 1) patrol_hp[fk]--;
+                    else { patrol_dead[fk] = 1; patrol_slot[fi] = 0; defeated++; alarm_patrol(ov_fire_x); }
+                }
+            }
+        }
+    }
+#endif
     for (i = 0; i < active && !immunity; i++) {
         p = &players[i];
         d = p->x - s->x;
 #ifdef HAS_PATROL
+#ifdef HAS_COMBAT_OVERHAUL
+        {
+            u16 ducked = p->grounded && (p->held & KEY_DOWN) && !driver;
+            u16 rolling = ov_roll[i] >= 5 && ov_roll[i] <= 18;
+            u16 ei;
+            hit = !rolling && s->speed && d >= -6 && d <= 6 && p->y20 > s->y * 20 && p->y20 <= (s->y + 32) * 20 &&
+                  !(ducked && s->y <= FLOOR - 14);
+            for (ei = 0; ei < 2 && !hit; ei++) {
+                if (ov_eshots[ei].speed) {
+                    s16 ed = p->x - ov_eshots[ei].x;
+                    if (!rolling && ed >= -6 && ed <= 6 && p->y20 > ov_eshots[ei].y * 20 &&
+                        p->y20 <= (ov_eshots[ei].y + 32) * 20 &&
+                        !(ducked && ov_eshots[ei].y <= FLOOR - 14)) {
+                        ov_eshots[ei].speed = 0;
+                        hit = 1;
+                    }
+                }
+            }
+        }
+#else
         hit = s->speed && d >= -6 && d <= 6 && p->y20 > s->y * 20 && p->y20 <= (s->y + 32) * 20;
+#endif
         if (patrol_contact(p))
             hit = 1;
 #ifdef HAS_SPECIALS
@@ -1046,6 +1482,10 @@ static void encounter(void) {
             immunity = 78;
             struck = i;
             s->speed = 0;
+#ifdef HAS_COMBAT_OVERHAUL
+            add_shake(8, 2);
+            ov_sfx(6, SFX_BOOM, 0x0C00, 118, p->x - camera);
+#endif
             note(480, 110);
 #ifdef HAS_VEHICLE
             if (driver == i + 1 || passenger == i + 1) {
@@ -1061,6 +1501,14 @@ static void encounter(void) {
 #ifdef SCORECARDS_SIZE
                 if (run_mode)
                     return;
+#endif
+#ifdef HAS_COMBAT_OVERHAUL
+#ifdef HAS_CAMPAIGN
+                /* Retry current district cleanly instead of booting back to Title! */
+                hearts = active == 2 ? 5 : 3;
+                load_phase = 1;
+                return;
+#endif
 #endif
                 show_title();
                 return;
@@ -1265,6 +1713,19 @@ static void step(void) {
             scene_upgrades = rg_weapon;
             rg_load_stage(rg_saved_stage);
         }
+#elif defined(HAS_SCENE_TOPDOWN)
+        if (td_saved && ((pad_keys[0] & KEY_X) || (pad_keys[1] & KEY_X))) {
+            scene_upgrades = td_saved_gear;
+            if (td_saved_gear & 1) td_has_boom = 1;
+            if (td_saved_gear & 2) td_sword_lv = 1;
+            if (td_saved_gear & 4) td_keys = 1;
+            td_load_room(td_saved_room, TD_START_X, TD_START_Y);
+        }
+#elif defined(HAS_SCENE_KART)
+        if (kt_saved && ((pad_keys[0] & KEY_X) || (pad_keys[1] & KEY_X))) {
+            kt_total_laps = kt_saved_laps;
+            kt_load_track((u8)kt_saved_track);
+        }
 #else
         if (sc_saved && ((pad_keys[0] & KEY_X) || (pad_keys[1] & KEY_X))) {
             scene_upgrades = sc_saved_upgrades;
@@ -1378,6 +1839,13 @@ static void step(void) {
     }
     if (paused)
         return;
+#ifdef HAS_COMBAT_OVERHAUL
+    if (!title && !clear && hitstop_ticks) {
+        hitstop_ticks--;
+        ov_sfx_flush();
+        return;
+    }
+#endif
 #ifdef HAS_SCENE
     if (!hearts)
         return;
@@ -1395,6 +1863,12 @@ static void step(void) {
         }
 #endif
         active = 2;
+#ifdef HAS_COMBAT_OVERHAUL
+        if (hearts < 5)
+            hearts += 2;
+        if (hearts > 5)
+            hearts = 5;
+#endif
         spawn(&players[1], (players[0].x & 255) > 223 ? players[0].x - 20 : players[0].x + 20);
     }
 #ifdef HAS_CIRCUIT
@@ -1407,6 +1881,62 @@ static void step(void) {
 #endif
 #ifdef HAS_FINALE
     if (boss) {
+#ifdef HAS_COMBAT_OVERHAUL
+        if (hitstop_ticks) {
+            hitstop_ticks--;
+            ov_sfx_flush();
+            return;
+        }
+        /* Faithful liberation-1944: arcing Molotov Cocktails work in boss fights too! */
+        if (!run_mode) {
+            u16 key = (pad_keys[0] | (active == 2 ? pad_keys[1] : 0)) & KEY_X;
+            if (key && !blast_held && blasts && !ov_molo_live && boss >= BELL && boss <= BACK) {
+                u16 who = (active == 2 && (pad_keys[1] & KEY_X)) ? 1 : 0;
+                Actor *tp = &players[who];
+                blasts--;
+                ov_molo_live = 1;
+                ov_molo_ret = 0;
+                ov_molo_age = 0;
+                ov_molo_x = tp->x + (tp->face ? -10 : 10);
+                ov_molo_y = tp->y20 / 20 - 22;
+                ov_molo_vx = tp->face ? -3 : 3;
+                ov_molo_vy = -4;
+                ov_sfx(7, SFX_ZAP, 0x1000, 88, tp->x - ARENA);
+            }
+            blast_held = key;
+            if (ov_molo_live) {
+                s16 bx_w = ARENA + bx;
+                ov_molo_age++;
+                ov_molo_x += ov_molo_vx;
+                ov_molo_y += ov_molo_vy;
+                if (!(ov_molo_age & 3) && ov_molo_vy < 5) ov_molo_vy++;
+                if (ov_molo_x < ARENA || ov_molo_x > ARENA + 256) {
+                    ov_molo_live = 0;
+                } else if (ov_molo_y >= FLOOR - 4 || (ov_molo_x >= bx_w && ov_molo_x <= bx_w + 88 && ov_molo_y >= FLOOR - 64)) {
+                    ov_molo_live = 0;
+                    ov_fire_x = ov_molo_x;
+                    ov_fire_tick = 150;
+                    add_shake(8, 2);
+                    ov_sfx(6, SFX_BOOM, 0x0900, 120, ov_molo_x - ARENA);
+                    if (ov_molo_x >= bx_w - 28 && ov_molo_x <= bx_w + 96) {
+                        if (life > 8) life -= 8;
+                        else { life = 0; boss = WRECK; clock_b = drop = 0; }
+                        gleam = 2;
+                    }
+                }
+            }
+            if (ov_fire_tick) {
+                ov_fire_tick--;
+                if (!(ov_fire_tick & 15) && boss >= BELL && boss <= BACK) {
+                    s16 bx_w = ARENA + bx;
+                    if (ov_fire_x >= bx_w - 24 && ov_fire_x <= bx_w + 88) {
+                        if (life > 1) life--;
+                        else { life = 0; boss = WRECK; clock_b = drop = 0; }
+                    }
+                }
+            }
+        }
+#endif
 #ifdef SCORECARDS_SIZE
         if (run_mode == BOSS_RUN) {
             u16 key = (pad_keys[0] | (active == 2 ? pad_keys[1] : 0)) & KEY_X;
@@ -1425,6 +1955,9 @@ static void step(void) {
         }
 #endif
         boss_step();
+#ifdef HAS_COMBAT_OVERHAUL
+        ov_sfx_flush();
+#endif
         if (boss == DONE)
             results();
         return;
@@ -1513,6 +2046,15 @@ static void step(void) {
 #ifdef HAS_SCENE_FX
     scene_fx_step();
 #endif
+    return;
+#elif defined(HAS_SCENE_TOPDOWN)
+    td_step();
+#ifdef HAS_SCENE_FX
+    scene_fx_step();
+#endif
+    return;
+#elif defined(HAS_SCENE_KART)
+    kt_step();
     return;
 #endif
     move_actor(&players[0], pad_keys[0]);
@@ -1637,7 +2179,7 @@ static void step(void) {
         camera = previous;
 #endif
 #ifdef HAS_SCENE
-#if defined(HAS_SCENE_SHMUP) || defined(HAS_SCENE_RUNGUN)
+#if defined(HAS_SCENE_SHMUP) || defined(HAS_SCENE_RUNGUN) || defined(HAS_SCENE_TOPDOWN) || defined(HAS_SCENE_KART)
 #elif defined(HAS_SCENE_WORLD)
     sc_world_step(leader);
 #else
@@ -1678,7 +2220,11 @@ static void step(void) {
 #ifdef HAS_CAMPAIGN
     if (STAGE_FINALE) {
 #endif
+#ifdef HAS_COMBAT_OVERHAUL
+    if (camera >= ARENA) {
+#else
     if (camera == ARENA && rescued == COUNT) {
+#endif
         start_boss();
         return;
     }
@@ -1714,6 +2260,9 @@ static void step(void) {
 #ifndef HAS_SCORE
     if (!(ticks & 15))
         note(score[(ticks >> 4) & (NOTES - 1)], 42);
+#endif
+#ifdef HAS_COMBAT_OVERHAUL
+    ov_sfx_flush();
 #endif
     ticks++;
 }
@@ -1904,6 +2453,23 @@ static void render(void) {
     telemetry[2] = players[1].x;
     telemetry[3] = players[1].y20 / 20;
     goto record_state;
+#elif defined(HAS_SCENE_TOPDOWN)
+    td_draw();
+#ifdef HAS_SCENE_FX
+    scene_fx_draw();
+#endif
+    telemetry[0] = players[0].x;
+    telemetry[1] = players[0].y20 / 20;
+    telemetry[2] = players[1].x;
+    telemetry[3] = players[1].y20 / 20;
+    goto record_state;
+#elif defined(HAS_SCENE_KART)
+    kt_draw();
+    telemetry[0] = players[0].x;
+    telemetry[1] = players[0].y20 / 20;
+    telemetry[2] = players[1].x;
+    telemetry[3] = players[1].y20 / 20;
+    goto record_state;
 #endif
 #ifdef HAS_ROAD
     telemetry[121] = 0;
@@ -2075,7 +2641,7 @@ static void render(void) {
     if (blanked == 1)
         goto record_state;
 #ifdef HAS_SCENE
-#if defined(HAS_SCENE_SHMUP) || defined(HAS_SCENE_RUNGUN)
+#if defined(HAS_SCENE_SHMUP) || defined(HAS_SCENE_RUNGUN) || defined(HAS_SCENE_TOPDOWN) || defined(HAS_SCENE_KART)
 #elif defined(HAS_SCENE_WORLD)
     sc_world_draw();
 #else
@@ -2270,6 +2836,62 @@ static void render(void) {
         y = !room && shots[i].speed ? shots[i].y - 4 : 224;
         sprite(EXTRA + 23 + i, x, y, i == 2 ? ICON + 18 : ICON + 17, 4, 0);
     }
+#ifdef HAS_COMBAT_OVERHAUL
+    /* Render extra multi-shot rifle bullets (110..113), extra enemy shots (114..115),
+     * bayonet slash flash (116), and Co-op hearts 4..5 (117..118). */
+    for (i = 0; i < 4; i++) {
+        if (!room && !title && ov_shots[i].speed) {
+            x = ov_shots[i].x - camera - 4;
+            y = ov_shots[i].y - 4;
+            sprite(110 + i, x, y, ICON + 17, 4, 0);
+        } else {
+            oamMemory[((110 + i) << 2) + 1] = 224;
+        }
+    }
+    for (i = 0; i < 2; i++) {
+        if (!room && !title && !boss && ov_eshots[i].speed) {
+            x = ov_eshots[i].x - camera - 4;
+            y = ov_eshots[i].y - 4;
+            sprite(114 + i, x, y, ICON + 18, 4, 0);
+        } else {
+            oamMemory[((114 + i) << 2) + 1] = 224;
+        }
+    }
+    if (!room && !title && ov_melee_tick)
+        sprite(116, ov_melee_x - camera - 4, ov_melee_y, OV_TILE_SLASH, 4, (ov_melee_tick & 2) ? 1 : 0);
+    else
+        oamMemory[(116 << 2) + 1] = 224;
+    for (i = 0; i < 2; i++) {
+        if (!room && !title && hearts > 3 + i)
+            sprite(117 + i, 45 + i * 10, 19, ICON + 16, 4, 0);
+        else
+            oamMemory[((117 + i) << 2) + 1] = 224;
+        /* OAM 119..120: Dedicated starburst muzzle flash */
+        if (!room && !title && i < active && ov_mflash[i])
+            sprite(119 + i, ov_mflash_x[i] - camera - 4, ov_mflash_y[i], OV_TILE_FLASH, 4, players[i].face);
+        else
+            oamMemory[((119 + i) << 2) + 1] = 224;
+    }
+    /* OAM 121: HUD Aim-Lock (L/R) badge | OAM 122: HUD Boss Armor-Break badge */
+    if (!room && !title && ((players[0].held & (KEY_L | KEY_R)) || (active == 2 && (players[1].held & (KEY_L | KEY_R)))))
+        sprite(121, 114, 19, OV_TILE_LOCK, 4, 0);
+    else
+        oamMemory[(121 << 2) + 1] = 224;
+    if (!room && !title && boss && ov_component_broken)
+        sprite(122, 126, 19, OV_TILE_BRK, 4, 0);
+    else
+        oamMemory[(122 << 2) + 1] = 224;
+    /* OAM 123: Arcing Molotov Cocktail / Returned Enemy Grenade */
+    if (!room && !title && ov_molo_live)
+        sprite(123, ov_molo_x - (boss ? ARENA : camera) - 4, ov_molo_y - 4, OV_TILE_MORTAR, 4, (ticks & 2) ? 1 : 0);
+    else
+        oamMemory[(123 << 2) + 1] = 224;
+    /* OAM 124: Lingering Ground Petrol Fire Patch from shattered Molotov */
+    if (!room && !title && ov_fire_tick)
+        sprite(124, ov_fire_x - (boss ? ARENA : camera) - 4 + ((ticks & 2) ? 2 : -2), FLOOR - 10, (ticks & 4) ? OV_TILE_FLASH : OV_TILE_MORTAR, 4, (ticks & 2) ? 1 : 0);
+    else
+        oamMemory[(124 << 2) + 1] = 224;
+#endif
 #ifdef HAS_PATROL
     x = impact - camera - 4;
     y = !room && flash ? impact_y - 23 : 224;
@@ -2366,7 +2988,7 @@ record_state:
  * Only the edge entering the next viewport can require an upload. */
 static void prepare_scroll(void) {
     u16 left, n;
-#if defined(HAS_SCENE_SHMUP) || defined(HAS_SCENE_RUNGUN)
+#if defined(HAS_SCENE_SHMUP) || defined(HAS_SCENE_RUNGUN) || defined(HAS_SCENE_TOPDOWN) || defined(HAS_SCENE_KART)
     /* Hardware wraps 512px SC_64x32 BG1/BG2 tilemaps seamlessly forever without DMA blanks. */
     horizon = room ? 0 : (camera >> 1);
     telemetry[48] = horizon & 255;
@@ -2453,7 +3075,7 @@ static void swap_room(void) {
 #ifdef HAS_MOTION
 /* Each 32x32 frame has four 128-byte strips in the 16-tile-wide OBJ atlas.
  * The cache survives restarts, so a later win must select its actual frame. */
-#if !defined(HAS_SCENE_SHMUP) && !defined(HAS_SCENE_RUNGUN)
+#if !defined(HAS_SCENE_SHMUP) && !defined(HAS_SCENE_RUNGUN) && !defined(HAS_SCENE_TOPDOWN) && !defined(HAS_SCENE_KART)
 static void swap_pose(u8 *src, u16 dest) {
     dmaCopyVram(src, dest, 128);
     dmaCopyVram(src + 128, dest + 256, 128);
@@ -2659,22 +3281,33 @@ static void commit_scroll(void) {
     }
 #endif
     if (blanked == 1) {
+#ifdef HAS_SCENE_KART
+        kt_boot_vram_p1();
+#else
         dmaCopyVram(ct_street + STREET_SIZE / 2, STREET_ADDR + STREET_SIZE / 4, STREET_SIZE / 2);
 #ifndef PV
         dmaCopyVram(ct_streetmap, STREETMAP_ADDR, STREETMAP_SIZE);
 #endif
+#endif
         blanked = 2;
     } else if (blanked == 2) {
+#ifdef HAS_SCENE_KART
+        kt_boot_vram_p2();
+#endif
         resume_screen();
         blanked = 0;
     }
     if (reload) {
         /* Returning to the start after defeat or replay needs a full load. */
         setScreenOff();
+#ifdef HAS_SCENE_KART
+        kt_boot_vram_p0();
+#else
         dmaCopyVram(ct_street, STREET_ADDR, STREET_SIZE / 2);
 #ifdef PV
         /* Pair the tile map transfer with the cheaper hidden pass. */
         dmaCopyVram(ct_streetmap, STREETMAP_ADDR, STREETMAP_SIZE);
+#endif
 #endif
         reload = 0;
         blanked = 1;
@@ -2839,6 +3472,10 @@ int main(void) {
     sh_read_saves();
 #elif defined(HAS_SCENE_RUNGUN)
     rg_read_saves();
+#elif defined(HAS_SCENE_TOPDOWN)
+    td_read_saves();
+#elif defined(HAS_SCENE_KART)
+    kt_read_saves();
 #else
     sc_read_saves();
 #endif
@@ -2860,6 +3497,10 @@ int main(void) {
     sh_read_saves();
 #elif defined(HAS_SCENE_RUNGUN)
     rg_read_saves();
+#elif defined(HAS_SCENE_TOPDOWN)
+    td_read_saves();
+#elif defined(HAS_SCENE_KART)
+    kt_read_saves();
 #else
     sc_read_saves();
 #endif
@@ -2888,12 +3529,23 @@ int main(void) {
         }
     }
 #endif
+#ifdef HAS_SCENE_TOPDOWN
+    oamInit(OBJ_SIZE8_L16, 3);
+#elif defined(HAS_SCENE_KART)
+    oamInit(OBJ_SIZE16_L32, 3);
+#else
     oamInit(OBJ_SIZE8_L32, 3);
+#endif
 #endif
     setMode(BG_MODE1, 8);
     upload();
     bgSetGfxPtr(0, STREET_ADDR);
+#if defined(HAS_SCENE_KART) && !defined(BANNER_SIZE)
+    kt_boot_vram();
+    bgSetGfxPtr(1, 0x4000);
+#else
     bgSetGfxPtr(1, SKY_ADDR);
+#endif
     bgSetGfxPtr(2, HUD_ADDR);
     bgSetMapPtr(0, STREETMAP_ADDR, SC_64x32);
     bgSetMapPtr(1, SKYMAP_ADDR, SC_64x32);
@@ -3011,13 +3663,17 @@ int main(void) {
         sh_vblank();
 #elif defined(HAS_SCENE_RUNGUN)
         rg_vblank();
+#elif defined(HAS_SCENE_TOPDOWN)
+        td_vblank();
+#elif defined(HAS_SCENE_KART)
+        kt_vblank();
 #elif defined(HAS_SCENE_WORLD)
         sc_world_vblank();
 #endif
 #ifdef HAS_FRAME_METER
         meter_commit();
 #endif
-#if defined(HAS_MOTION) && !defined(HAS_SCENE_SHMUP) && !defined(HAS_SCENE_RUNGUN)
+#if defined(HAS_MOTION) && !defined(HAS_SCENE_SHMUP) && !defined(HAS_SCENE_RUNGUN) && !defined(HAS_SCENE_TOPDOWN) && !defined(HAS_SCENE_KART)
         commit_poses();
 #ifdef HAS_CONVOY
 #ifdef SIGNALS_SIZE

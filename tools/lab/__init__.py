@@ -41,21 +41,21 @@ def route(number):
     """Common motion and pause checks, then a win and a fresh round."""
     # Times are unpaused ticks since the B press at frame 130.
     routes = [
-        {38:"b",39:"",67:"b",68:"",133:"b",164:"",230:"b",231:"",259:"b",260:""},
+        {42:"b",43:"",72:"b",73:"",136:"b",174:"",234:"b",235:"",264:"b",265:""},
         {5:"right",32:"",92:"left",141:"",194:"right",227:""},
         {6:"b",68:"",100:"b",172:"",196:"b",234:""},
         {34:"b",64:"",100:"b",128:"",164:"b",192:""},
         {5:"right",24:"",100:"left",136:"",158:"b",180:"",198:"right",220:""},
         {9:"b",53:"",80:"b",124:"",177:"b",221:""},
-        {48:"left",49:"",112:"b",113:"",176:"right",177:""},
+        {16:"left",17:"",48:"b",49:"",80:"right",81:""},
         {15:"right",39:"",128:"left",135:"",239:"left",294:""},
         {10:"left",34:"",60:"b",61:"",65:"right",112:"",124:"b",125:"",
          130:"left",172:"",188:"b",189:""},
-        {1:"down",13:"",20:"b",50:"",58:"down",75:"",85:"b",112:"",
-         124:"up",157:"",162:"b",190:""},
+        {1:"down",14:"",20:"b",44:"",52:"down",67:"",74:"b",98:"",
+         106:"up",134:"",140:"b",164:""},
     ]
     moves = {0:"b", 1:"", 400:"b", 401:"", **routes[number]}
-    second = {1:"up",13:"",58:"down",75:"",124:"up",157:""} if number == 9 else {}
+    second = {1:"up",12:"",52:"down",67:"",106:"up",134:""} if number == 9 else {}
 
     def pad(key, events):
         return PADS[key] + [dict(frame=130+t,buttons=b.split()) for t,b in sorted(events.items())]
@@ -219,7 +219,7 @@ def exercise(number, folder, dest, shot=None, painted=False):
         checks["linked"] = finish[29] == 1
     if number == 6:
         checks["sequencer"] = all(hits[n][7] == hits[n-1][7]+1 and hits[n][22] == 2
-                                  for n in (179, 243, 307))
+                                  for n in (147, 179, 211))
     checks["replay"] = last[12:14] == (0,1) and last[16] == 2 and not last[17]
     if number == 9:
         checks["both_pads"] = hits[70][9] < 87 and hits[70][10] > 135

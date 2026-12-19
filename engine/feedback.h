@@ -9,8 +9,14 @@ static void feedback(void) {
     oamMemory[493] = oamMemory[497] = oamMemory[501] = 224;
     if (room || title || clear || transition || boss == RETRY)
         return;
+#ifdef HAS_COMBAT_OVERHAUL
+    /* Keep impact sparks live during busy street battles; cap secondary sparks below! */
+    if (!boss && driver && bike_pose)
+        return;
+#else
     if (!boss && (driver || patrol_used >= 3 || bike_pose || wall_drawn == 2))
         return;
+#endif
     for (i = 0; i < active; i++) {
         s = &shots[i];
         if (!s->speed)
@@ -63,7 +69,11 @@ static void feedback(void) {
     shape = age < 10 ? ICON + 19 : ICON + 1;
     sprite(122, x - dx, y - dy, shape, 4, 1);
     sprite(123, x + dx, y - dy, shape, 4, 0);
+#ifdef HAS_COMBAT_OVERHAUL
+    if (age < 18 && (boss || patrol_used < 3)) {
+#else
     if (age < 18) {
+#endif
         sprite(124, x - (dx >> 1), y - dy - 8, ICON + 19, 5, 0);
         sprite(125, x + (dx >> 1), y + (age >> 1), ICON + 19, 5, 1);
     }

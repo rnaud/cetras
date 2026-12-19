@@ -86,14 +86,28 @@ static void street_actor(u16 seat, Actor *p, u16 pad) {
         return;
     if (p->y20 == FLOOR * 20) {
         nearby = 1;
+#ifdef HAS_COMBAT_OVERHAUL
+        if (!(pad & (KEY_DOWN | KEY_A)))
+#else
         if (!(pad & KEY_DOWN))
+#endif
             return;
     } else if (driver || old > (FLOOR - 20) * 20 || p->y20 < (FLOOR - 20) * 20)
         return;
     if (driver)
         passenger = seat;
-    else
+    else {
         driver = seat;
+#ifdef HAS_COMBAT_OVERHAUL
+#ifdef HAS_CONVOY
+        /* Differentiate armor hulls per vehicle model (blind armored car = 16, tram = 14) */
+        if (current_model == 4 && hull < 16)
+            hull = 16;
+        else if (current_model == 1 && hull < 14)
+            hull = 14;
+#endif
+#endif
+    }
 #ifdef GPANEL_SIZE
     garage_add();
 #endif
@@ -132,6 +146,16 @@ static void steering(u16 pad, u16 fresh) {
         if (!axis || opposite)
             boost = 0;
         target = boost ? CAR_BOOST16 : CAR_SPEED16;
+#ifdef HAS_COMBAT_OVERHAUL
+#ifdef HAS_CONVOY
+        if (current_model == 0)
+            target += 14;
+        else if (current_model == 5)
+            target += 10;
+        else if (current_model == 2)
+            target += 4;
+#endif
+#endif
         if (axis < 0)
             target = -target;
         if (!axis)
@@ -148,7 +172,11 @@ static void steering(u16 pad, u16 fresh) {
     }
     if ((fresh & KEY_B) && road20 == FLOOR * 20) {
 #ifdef HAS_CONVOY
+#ifdef HAS_COMBAT_OVERHAUL
+        lift = current_model == 3 ? -88 : (current_model == 1 ? -40 : (current_model == 5 ? -68 : (current_model == 0 ? -62 : -CAR_JUMP)));
+#else
         lift = current_model == 3 ? -88 : (current_model == 1 ? -40 : -CAR_JUMP);
+#endif
 #else
         lift = -CAR_JUMP;
 #endif
@@ -252,9 +280,15 @@ static void drive(void) {
 static u16 can_fire(u16 seat) {
     if (seat != passenger && seat != driver)
         return 1;
+#ifdef HAS_COMBAT_OVERHAUL
+    if (hot)
+        return 0;
+    heat += (current_model == 1 || current_model == 4) ? 10 : 12;
+#else
     if (hot || (passenger && seat == driver))
         return 0;
     heat += 20;
+#endif
     if (heat >= 64) {
         heat = 64;
         hot = 1;

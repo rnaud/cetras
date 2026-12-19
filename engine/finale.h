@@ -51,7 +51,11 @@ static void start_boss(void) {
     rise[0] = rise[1] = 0;
 #endif
     if (boss == RETRY) {
+#ifdef HAS_COMBAT_OVERHAUL
+        hearts = active == 2 ? 5 : 3;
+#else
         hearts = 3;
+#endif
         spawn(&players[0], ARENA + 54);
         spawn(&players[1], ARENA + 90);
     }
@@ -75,6 +79,11 @@ static void start_boss(void) {
     immunity = flash = 0;
     car = -96;
     shots[0].speed = shots[1].speed = shots[2].speed = 0;
+#ifdef HAS_COMBAT_OVERHAUL
+    ov_component_broken = 0;
+    ov_shots[0].speed = ov_shots[1].speed = ov_shots[2].speed = ov_shots[3].speed = 0;
+    ov_fire_cd[0] = ov_fire_cd[1] = 0;
+#endif
 #ifdef HAS_VEHICLE
     /* A driver keeps camera <= axle - 32. The parking limit guarantees
      * everyone has already left the car when the arena locks. */
@@ -164,6 +173,202 @@ static void arena_actor(u16 i) {
         p->x = ARENA + 130;
     if (boss == WRECK || boss == ENTER)
         return;
+#ifdef HAS_COMBAT_OVERHAUL
+    {
+        u16 si;
+        if (ov_fire_cd[i])
+            ov_fire_cd[i]--;
+        if (!ov_fire_cd[i] && (p->held & KEY_Y)) {
+            Shot *slot = 0;
+            u16 idx = 0;
+            if (!shots[i].speed) { slot = &shots[i]; idx = 0; }
+            else if (!ov_shots[i << 1].speed) { slot = &ov_shots[i << 1]; idx = 1; }
+            else if (!ov_shots[(i << 1) + 1].speed) { slot = &ov_shots[(i << 1) + 1]; idx = 2; }
+            if (slot) {
+                s16 sy = p->y20 / 20 - ((p->grounded && (p->held & KEY_DOWN)) ? 11 : 18);
+                s16 rs = 0;
+                u16 pwr = 1;
+                s16 spd = 6;
+                u16 cd = 7;
+#ifdef CREWPAL_SIZE
+                if (crew_pick[i] == 0) cd = 6;
+#endif
+                if (ammo[i]) {
+                    ammo[i]--;
+                    spd = 8;
+                    cd = 5;
+                    pwr = 2;
+                    ov_sfx(7, SFX_ZAP, 0x1500, 76, p->x - ARENA);
+                } else if (spread[i]) {
+                    spread[i]--;
+                    spd = 7;
+                    cd = 14;
+                    pwr = 3;
+                    add_shake(3, 1);
+                    ov_sfx(6, SFX_BOOM, 0x1100, 102, p->x - ARENA);
+                } else {
+                    ov_sfx(7, SFX_ZAP, 0x1280, 70, p->x - ARENA);
+                }
+                if (p->held & KEY_UP) {
+                    rs = (FIGHT == AIRSHIP) ? 4 : 3;
+                    p->angled = 1;
+                    p->action_ticks = 10;
+                } else {
+                    p->angled = 0;
+                    p->action_ticks = 8;
+                }
+                slot->x = p->x;
+                slot->y = sy;
+                slot->speed = p->face ? -spd : spd;
+                if (idx == 0) {
+                    rise[i] = rs;
+                    ov_main_pwr[i] = pwr;
+                } else {
+                    u16 oi = (i << 1) + (idx - 1);
+                    ov_rise[oi] = rs;
+                    ov_power[oi] = pwr;
+                }
+                ov_fire_cd[i] = cd;
+            }
+        }
+        for (si = 0; si < 3; si++) {
+            s16 rs;
+            u16 pwr;
+            if (si == 0) {
+                s = &shots[i];
+                rs = rise[i];
+                pwr = ov_main_pwr[i] ? ov_main_pwr[i] : 1;
+            } else {
+                u16 oi = (i << 1) + (si - 1);
+                s = &ov_shots[oi];
+                rs = ov_rise[oi];
+                pwr = ov_power[oi] ? ov_power[oi] : 1;
+            }
+            if (!s->speed)
+                continue;
+            s->x += s->speed;
+            if (rs && s->y > FLOOR - height_b - 46)
+                s->y -= rs;
+            if (s->x < ARENA || s->x >= DISTANCE || s->y < 8) {
+                s->speed = 0;
+                continue;
+            }
+#ifdef HAS_ASSAULT
+            if ((ATTACK_KIND == DIVE
+#ifdef HAS_SEQUENCE
+                 || (ATTACK_KIND == SEQUENCE && seq_action == SEQ_TROOPS)
+#endif
+                ) && intercept_trooper(s))
+                continue;
+#endif
+            if (s->x >= ARENA + bx + 14 && s->x < ARENA + bx + 90 &&
+                s->y <= FLOOR - height_b && s->y > FLOOR - height_b - 56) {
+                s->speed = 0;
+                if (hit_wait)
+                    continue;
+                hit_wait = 4;
+                gleam = 2;
+                contacts++;
+                last_hit = i + 1;
+#ifdef HAS_COMPONENT
+                if (component_life && s->x < ARENA + bx + 28 &&
+                    s->y >= FLOOR - height_b - 52 && s->y < FLOOR - height_b - 32) {
+                    component_hits++;
+                    component_player = last_hit;
+                    component_flash = 9;
+                    damage = pwr;
+                    if (rockets[i]) {
+                        rockets[i]--;
+                        damage += 3;
+                    }
+                    if (component_life > damage) {
+                        component_life -= damage;
+                        ov_sfx(7, SFX_CLANG, 0x1600, 88, bx + 16);
+                        note(3650, 85);
+                    } else {
+                        component_life = drop = 0;
+                        component_dirty = 1;
+                        ov_component_broken = 1;
+                        stun = COMPONENT_STUN;
+#ifdef HAS_ASSAULT
+                        if (ATTACK_KIND)
+                            clear_attack();
+#endif
+                        if (!component_bonus) {
+                            component_bonus = 500;
+                            bonus += 500;
+                        }
+#ifdef HAS_SEQUENCE
+                        if (ATTACK_KIND == SEQUENCE) {
+                            height_b = 0;
+                            boss = STALL;
+                            clock_b = 0;
+                            costume(2);
+                        } else
+#endif
+                        if (boss == RUSH
+#ifdef HAS_ASSAULT
+                            && ATTACK_KIND != DIVE && ATTACK_KIND != SURGE
+#endif
+                        ) {
+                            boss = STALL;
+                            clock_b = 0;
+                            costume(2);
+                        }
+                        add_shake(14, 3);
+                        add_hitstop(3);
+                        ov_sfx(6, SFX_ROAR, 0x0D00, 124, bx + 20);
+                        note(290, 120);
+                    }
+                    continue;
+                }
+#endif
+                damage = (boss == STALL ? 2 : 1) + ov_component_broken + (pwr > 1 ? pwr - 1 : 0);
+                if (FIGHT == TANK && boss == STALL)
+                    damage += 3;
+                if (FIGHT == WALKER && life < BOSS_HP / 3)
+                    damage++;
+#ifdef HAS_COMPONENT
+                if (stun && damage < 3)
+                    damage = 3;
+#endif
+                if (rockets[i]) {
+                    damage += 3;
+                    rockets[i]--;
+                }
+                if (life <= damage) {
+#ifdef HAS_ASSAULT
+                    clear_attack();
+                    height_b = 0;
+#endif
+#ifdef HAS_COMPONENT
+                    component_life = stun = component_flash = 0;
+                    component_dirty = 1;
+#endif
+                    life = 0;
+                    boss = WRECK;
+                    clock_b = drop = 0;
+                    shots[0].speed = shots[1].speed = 0;
+                    ov_shots[0].speed = ov_shots[1].speed = ov_shots[2].speed = ov_shots[3].speed = 0;
+                    add_shake(24, 3);
+                    add_hitstop(3);
+                    ov_sfx(6, SFX_BOOM, 0x0800, 127, bx + 32);
+                    note(320, 117);
+                    return;
+                } else {
+                    life -= damage;
+                    ov_sfx(7, SFX_CLANG, damage >= 3 ? 0x1400 : 0x1100, 86, bx + 24);
+                    note(damage >= 2 ? 2700 : 1250, 68);
+#ifdef HAS_ASSAULT
+                    if (ATTACK_KIND == DIVE || ATTACK_KIND == SURGE)
+                        engage_phase();
+#endif
+                }
+            }
+        }
+    }
+    return;
+#endif
     if (!s->speed && (p->held & KEY_Y)) {
         s->x = p->x;
         s->y = p->y20 / 20 - 18;

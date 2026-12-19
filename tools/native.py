@@ -19,6 +19,8 @@ import scene
 import scene_fx
 import scene_world
 import scene_rungun
+import scene_topdown
+import scene_kart
 import scene_shmup
 import project_code
 import convoy
@@ -52,7 +54,7 @@ def run(args, cwd=None, timeout=120, allowed=(0,)):
 
 
 def rom_banks(blobs):
-    if "resident_rows" in blobs:
+    if "resident_rows" in blobs or "m7hs0" in blobs:
         free, _ = streampack.bank_plan(streampack.asset_items(blobs))
         # Allow three more banks for startup, SDK, game code and linker slack.
         for banks in (8, 16, 32, 64, 128):
@@ -338,6 +340,12 @@ def emit(d, game, blobs, pv, bundle=None):
         if scene_rungun.has_rungun(game):
             shutil.copyfile(ROOT / "engine/scene_rungun.h", d / "scene_rungun.h")
             header.extend(scene_rungun.declarations(game))
+        elif scene_topdown.has_topdown(game):
+            shutil.copyfile(ROOT / "engine/scene_topdown.h", d / "scene_topdown.h")
+            header.extend(scene_topdown.declarations(game))
+        elif scene_kart.has_kart(game):
+            shutil.copyfile(ROOT / "engine/scene_kart.h", d / "scene_kart.h")
+            header.extend(scene_kart.declarations(game))
         elif scene_world.has_world(game):
             shutil.copyfile(ROOT / "engine/scene_world.h", d / "scene_world.h")
             header.extend(scene_world.declarations(game))
@@ -403,6 +411,9 @@ def emit(d, game, blobs, pv, bundle=None):
                     raise ValueError("packed sprite writer requires OpenSNES")
                 header.append("#define CT_PACKED_OAM 1")
                 asm.append((ROOT / "engine/sprites.asm").read_text())
+            if "combat_overhaul" in bundle.source["spec"]:
+                header.append("#define HAS_COMBAT_OVERHAUL 1")
+                header.append("#define HAS_ARCADE_SFX 1")
             if "meter" in bundle.source["spec"] and not pv:
                 shutil.copyfile(ROOT / "engine/cadence.h", d / "cadence.h")
                 header.append("#define HAS_FRAME_METER 1")
@@ -514,7 +525,7 @@ TARGET := game.sfc
 ROM_BANKS := {banks}
 ROM_NAME := {game["title"]}
 USE_LIB := 1
-LIB_MODULES := console dma sprite input background audio{" hdma" if "trafficflash" in blobs or "water" in game.get("scene", {}).get("graphics", {}) else ""}
+LIB_MODULES := console dma sprite input background audio{" hdma" if "trafficflash" in blobs or "water" in game.get("scene", {}).get("graphics", {}) or scene_kart.has_kart(game) else ""}
 CSRC := main.c
 ASMSRC := gfx.asm
 include $(OPENSNES)/make/common.mk

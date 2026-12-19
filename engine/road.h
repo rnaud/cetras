@@ -91,11 +91,19 @@ static u16 bike_hit(Shot *s, u16 damage) {
     bike_flash = 4;
     if (bike_hp > damage) {
         bike_hp -= damage;
+#ifdef HAS_COMBAT_OVERHAUL
+        ov_sfx(7, SFX_CLANG, 0x1300, 82, bike_x - camera);
+#endif
         note(1180, 75);
     } else {
         bike_phase = 3;
         bike_hp = bike_t = bike_left = bike_cd = 0;
         defeated++;
+#ifdef HAS_COMBAT_OVERHAUL
+        add_shake(10, 3);
+        add_hitstop(2);
+        ov_sfx(6, SFX_BOOM, 0x0900, 124, bike_x - camera);
+#endif
         note(240, 125);
     }
     return 1;
@@ -235,6 +243,10 @@ static u16 road_contact(Actor *p) {
     s16 d;
     if (p->y20 <= (FLOOR - 18) * 20)
         return 0;
+#ifdef HAS_COMBAT_OVERHAUL
+    if (p->grounded && (p->held & KEY_DOWN) && !driver)
+        return 0;
+#endif
     for (i = 0; i < 4; i++) {
         d = p->x - bike_burst[i].x;
         if (bike_burst[i].speed && d >= -6 && d <= 6) {
@@ -294,6 +306,30 @@ static void spread_step(void) {
         spread_cool--;
     if (!spread_cool)
         for (i = 0; i < active; i++) {
+#ifdef HAS_COMBAT_OVERHAUL
+            u16 idx = (i + ov_spread_turn) % active;
+            p = &players[idx];
+            if (!spread[idx] || !(p->held & KEY_Y) || !can_fire(idx + 1))
+                continue;
+            ov_spread_turn ^= 1;
+            spread_x = p->x;
+            spread_y = p->y20 / 20 - ((p->grounded && (p->held & KEY_DOWN) && !driver) ? 11 : 18);
+            spread_dx = p->face ? -7 : 7;
+            spread_dy = p->held & KEY_UP ? -4 : 0;
+#ifdef HAS_ACTIONS
+            p->action_ticks = 10;
+            p->angled = spread_dy != 0;
+#endif
+            spread[idx]--;
+            spread_fired++;
+            spread_cool = 16;
+            pellet_time = 0;
+            pellets = 7;
+            fan_mask = 127;
+            add_shake(3, 1);
+            ov_sfx(6, SFX_BOOM, 0x1100, 108, spread_x - camera);
+            break;
+#else
             p = &players[i];
             if (!spread[i] || !(p->held & KEY_Y) || !can_fire(i + 1))
                 continue;
@@ -313,6 +349,7 @@ static void spread_step(void) {
             fan_mask = 127;
             note(360, 104);
             break;
+#endif
         }
     if (!pellets)
         return;

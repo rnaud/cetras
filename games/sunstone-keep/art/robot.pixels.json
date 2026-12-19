@@ -1,0 +1,313 @@
+{
+  "version": 1,
+  "palette": [
+    "111936",
+    "255693",
+    "2093cd",
+    "47dedc",
+    "fbe9ae",
+    "f9ab44",
+    "fc693a",
+    "fceacb",
+    "9268b1",
+    "692665",
+    "462144",
+    "303357",
+    "86d4dd",
+    "ffffff",
+    "443022"
+  ],
+  "parts": [
+    {
+      "name": "head",
+      "rows": [
+        "...1111111111...",
+        ".11444444444411.",
+        "1244444444444421",
+        "1243333333333321",
+        "1231111111111121",
+        "1231111111111121",
+        "1231111111111121",
+        "1231111111111121",
+        "1231111111111121",
+        "1223333333333321",
+        ".11222222222211.",
+        "...1111111111..."
+      ]
+    },
+    {
+      "name": "eyes",
+      "rows": [
+        "ee...ee",
+        "ee...ee",
+        "ee...ee"
+      ]
+    },
+    {
+      "name": "blink",
+      "rows": [
+        "ee...ee"
+      ]
+    },
+    {
+      "name": "body",
+      "rows": [
+        "111111111111",
+        "144444444441",
+        "133335533331",
+        "133335533331",
+        "122223322221",
+        "111111111111"
+      ]
+    },
+    {
+      "name": "foot",
+      "rows": [
+        "13331",
+        "13331",
+        "13331",
+        "13331",
+        "15551",
+        "15551",
+        "11111"
+      ]
+    },
+    {
+      "name": "rod",
+      "rows": [
+        "..11..",
+        ".1551.",
+        ".1551.",
+        "..11..",
+        "..11..",
+        "..11..",
+        "..11..",
+        "..11..",
+        "..11.."
+      ]
+    }
+  ],
+  "frames": [
+    {
+      "name": "idle0",
+      "width": 32,
+      "height": 40,
+      "stamps": [
+        {"part":"rod","x":12,"y":0},
+        {"part":"head","x":8,"y":9},
+        {"part":"body","x":10,"y":21,"nx":1,"ny":2},
+        {"part":"foot","x":10,"y":33},
+        {"part":"foot","x":17,"y":33},
+        {"part":"eyes","x":14,"y":15}
+      ]
+    },
+    {
+      "name": "idle1",
+      "width": 32,
+      "height": 40,
+      "stamps": [
+        {"part":"rod","x":12,"y":0},
+        {"part":"head","x":8,"y":9},
+        {"part":"body","x":10,"y":21,"nx":1,"ny":2},
+        {"part":"foot","x":10,"y":33},
+        {"part":"foot","x":17,"y":33},
+        {"part":"eyes","x":14,"y":15}
+      ]
+    },
+    {
+      "name": "idle2",
+      "width": 32,
+      "height": 40,
+      "stamps": [
+        {"part":"rod","x":12,"y":0},
+        {"part":"head","x":8,"y":9},
+        {"part":"body","x":10,"y":21,"nx":1,"ny":2},
+        {"part":"foot","x":10,"y":33},
+        {"part":"foot","x":17,"y":33},
+        {"part":"blink","x":14,"y":15}
+      ]
+    },
+    {
+      "name": "run0",
+      "width": 32,
+      "height": 40,
+      "stamps": [
+        {"part":"rod","x":12,"y":0},
+        {"part":"head","x":8,"y":9},
+        {"part":"body","x":10,"y":21,"nx":1,"ny":2},
+        {"part":"foot","x":7,"y":33},
+        {"part":"foot","x":20,"y":33},
+        {"part":"eyes","x":14,"y":15}
+      ]
+    },
+    {
+      "name": "run1",
+      "width": 32,
+      "height": 40,
+      "stamps": [
+        {"part":"rod","x":12,"y":1},
+        {"part":"head","x":8,"y":10},
+        {"part":"body","x":10,"y":21,"nx":1,"ny":2},
+        {"part":"foot","x":9,"y":33},
+        {"part":"foot","x":18,"y":33},
+        {"part":"eyes","x":14,"y":16}
+      ]
+    },
+    {
+      "name": "run2",
+      "width": 32,
+      "height": 40,
+      "stamps": [
+        {"part":"rod","x":12,"y":0},
+        {"part":"head","x":8,"y":9},
+        {"part":"body","x":10,"y":21,"nx":1,"ny":2},
+        {"part":"foot","x":11,"y":33},
+        {"part":"foot","x":16,"y":33},
+        {"part":"eyes","x":14,"y":15}
+      ]
+    },
+    {
+      "name": "run3",
+      "width": 32,
+      "height": 40,
+      "stamps": [
+        {"part":"rod","x":12,"y":1},
+        {"part":"head","x":8,"y":10},
+        {"part":"body","x":10,"y":21,"nx":1,"ny":2},
+        {"part":"foot","x":12,"y":33},
+        {"part":"foot","x":15,"y":33},
+        {"part":"eyes","x":14,"y":16}
+      ]
+    },
+    {
+      "name": "run4",
+      "width": 32,
+      "height": 40,
+      "stamps": [
+        {"part":"rod","x":12,"y":0},
+        {"part":"head","x":8,"y":9},
+        {"part":"body","x":10,"y":21,"nx":1,"ny":2},
+        {"part":"foot","x":7,"y":33},
+        {"part":"foot","x":20,"y":33},
+        {"part":"eyes","x":14,"y":15}
+      ]
+    },
+    {
+      "name": "run5",
+      "width": 32,
+      "height": 40,
+      "stamps": [
+        {"part":"rod","x":12,"y":1},
+        {"part":"head","x":8,"y":10},
+        {"part":"body","x":10,"y":21,"nx":1,"ny":2},
+        {"part":"foot","x":9,"y":33},
+        {"part":"foot","x":18,"y":33},
+        {"part":"eyes","x":14,"y":16}
+      ]
+    },
+    {
+      "name": "run6",
+      "width": 32,
+      "height": 40,
+      "stamps": [
+        {"part":"rod","x":12,"y":0},
+        {"part":"head","x":8,"y":9},
+        {"part":"body","x":10,"y":21,"nx":1,"ny":2},
+        {"part":"foot","x":11,"y":33},
+        {"part":"foot","x":16,"y":33},
+        {"part":"eyes","x":14,"y":15}
+      ]
+    },
+    {
+      "name": "run7",
+      "width": 32,
+      "height": 40,
+      "stamps": [
+        {"part":"rod","x":12,"y":1},
+        {"part":"head","x":8,"y":10},
+        {"part":"body","x":10,"y":21,"nx":1,"ny":2},
+        {"part":"foot","x":12,"y":33},
+        {"part":"foot","x":15,"y":33},
+        {"part":"eyes","x":14,"y":16}
+      ]
+    },
+    {
+      "name": "jump0",
+      "width": 32,
+      "height": 40,
+      "stamps": [
+        {"part":"rod","x":12,"y":0},
+        {"part":"head","x":8,"y":9},
+        {"part":"body","x":10,"y":21,"nx":1,"ny":2},
+        {"part":"foot","x":10,"y":33},
+        {"part":"foot","x":17,"y":33},
+        {"part":"eyes","x":14,"y":15}
+      ]
+    },
+    {
+      "name": "jump1",
+      "width": 32,
+      "height": 40,
+      "stamps": [
+        {"part":"rod","x":12,"y":0},
+        {"part":"head","x":8,"y":9},
+        {"part":"body","x":10,"y":21,"nx":1,"ny":2},
+        {"part":"foot","x":10,"y":33},
+        {"part":"foot","x":17,"y":33},
+        {"part":"eyes","x":14,"y":15}
+      ]
+    },
+    {
+      "name": "jump2",
+      "width": 32,
+      "height": 40,
+      "stamps": [
+        {"part":"rod","x":12,"y":0},
+        {"part":"head","x":8,"y":9},
+        {"part":"body","x":10,"y":21,"nx":1,"ny":2},
+        {"part":"foot","x":10,"y":33},
+        {"part":"foot","x":17,"y":33},
+        {"part":"eyes","x":14,"y":15}
+      ]
+    },
+    {
+      "name": "land0",
+      "width": 32,
+      "height": 40,
+      "stamps": [
+        {"part":"rod","x":12,"y":2},
+        {"part":"head","x":8,"y":11},
+        {"part":"body","x":10,"y":21,"nx":1,"ny":2},
+        {"part":"foot","x":10,"y":33},
+        {"part":"foot","x":17,"y":33},
+        {"part":"eyes","x":14,"y":17}
+      ]
+    },
+    {
+      "name": "win0",
+      "width": 32,
+      "height": 40,
+      "stamps": [
+        {"part":"rod","x":12,"y":0},
+        {"part":"head","x":8,"y":9},
+        {"part":"body","x":10,"y":21,"nx":1,"ny":2},
+        {"part":"foot","x":10,"y":33},
+        {"part":"foot","x":17,"y":33},
+        {"part":"eyes","x":14,"y":15}
+      ]
+    },
+    {
+      "name": "win1",
+      "width": 32,
+      "height": 40,
+      "stamps": [
+        {"part":"rod","x":12,"y":0},
+        {"part":"head","x":8,"y":9},
+        {"part":"body","x":10,"y":21,"nx":1,"ny":2},
+        {"part":"foot","x":10,"y":33},
+        {"part":"foot","x":17,"y":33},
+        {"part":"eyes","x":14,"y":15}
+      ]
+    }
+  ]
+}

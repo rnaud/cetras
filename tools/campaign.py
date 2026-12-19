@@ -8,6 +8,7 @@ import crew
 import marquee
 import fronts
 from art import album_rows, checkpoint_intro, checkpoint_menu, compile_art, ending_rows, VRAM
+from score import arcade_sfx_bank
 from contract import ART, array, check_game, digest, merge, number, obj, string, validate
 from play import inputs
 from streampack import asset_items, bank_plan, BANK
@@ -38,6 +39,7 @@ SCHEMA["properties"]["gallery"] = gallery.SCHEMA
 SCHEMA["properties"]["marquee"] = ART
 SCHEMA["properties"]["rescue_index"] = {"enum": ["pages"]}
 SCHEMA["properties"]["sprite_writer"] = {"enum": ["packed"]}
+SCHEMA["properties"]["combat_overhaul"] = {"enum": ["arcade"]}
 SCHEMA["properties"]["meter"] = {"enum": ["vblank"]}
 
 
@@ -179,7 +181,7 @@ def assemble(source, art, compiled, layout=False, restored=None):
             convoy.countdowns(game, entry)
             fronts.check(entry, game)
             if spec.keys() & {"epilogue", "effects", "meter", "sprite_writer", "rescue_index",
-                              "traffic_layer", "edge_hits", "title_menu"} and "convoy" not in game.get("patrol", {}):
+                              "traffic_layer", "edge_hits", "title_menu", "combat_overhaul"} and "convoy" not in game.get("patrol", {}):
                 raise ValueError("campaign presentation requires linked patrol stages")
             if game["sections"]["tile_storage"] != spec["tile_storage"]:
                 raise ValueError("tile storage differs from manifest")
@@ -192,9 +194,12 @@ def assemble(source, art, compiled, layout=False, restored=None):
                     following = spec["stages"][i + 1]["id"].upper().replace("_", " ")
                     proceed = "START  " + following if len(following) <= 21 else "START  NEXT DISTRICT"
                 blobs = compile_art(game, art, proceed, traffic_layer=spec.get("traffic_layer"),
-                                    couriers=extended and (not i or "fronts" in entry))
+                                    couriers=extended and (not i or "fronts" in entry),
+                                    combat_overhaul=spec.get("combat_overhaul"))
                 if not i and len(spec["stages"]) <= 7:
                     blobs["albumrow"] = album_rows(len(spec["stages"]))
+                    if "combat_overhaul" in spec:
+                        blobs.update(arcade_sfx_bank())
                     if "epilogue" in spec:
                         rescue_total = sum(len(s["game"]["rescue"]) for s in source["stages"])
                         blobs["endcards"] = ending_rows(blobs["clearmap"], spec["epilogue"],

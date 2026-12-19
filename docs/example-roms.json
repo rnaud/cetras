@@ -6,7 +6,7 @@
       "--scene",
       "drift"
     ],
-    "sha256": "1fe0a72a74c9be918555e581300414b95497291792ad5efcb7ea9eb6c25cb397"
+    "sha256": "53db1cd9f16eacf09f91a60d793935c83207e0424c65e945da87e7003785aaf6"
   },
   "neon-velocity": {
     "args": [
@@ -15,7 +15,7 @@
       "--scene",
       "night"
     ],
-    "sha256": "d4b371e5a8559d771abe77725ca50e1491127353eab1bf92acfe6395bcc65741"
+    "sha256": "8bd99878ac91c166da4768eb6965374c93cbbfa997f6220da2768a39049967dd"
   },
   "moon-tide": {
     "args": [
@@ -26,7 +26,7 @@
       "--art-pack",
       "tools/lab/art/moon-tide"
     ],
-    "sha256": "888ae72e233e0de5cf1685f3df708a1a7ef807728ef98202eccde958d5dc9109"
+    "sha256": "ec2601dd5b3a5842d2bd15740a97f8dde7210057a1630ae8243421a52c492ab4"
   },
   "crown-of-io": {
     "args": [
@@ -35,7 +35,7 @@
       "--scene",
       "gold"
     ],
-    "sha256": "7e739f808dba35965450f254f669e86ff6d06886f2403fc9fead1e20498ea951"
+    "sha256": "dcbaafc08d2676ff3b061e6c4f641d804385355bf271cea3f40d07d01fa2ce3a"
   },
   "magma-vault": {
     "args": [
@@ -44,7 +44,7 @@
       "--scene",
       "fault"
     ],
-    "sha256": "8984792dfba0b63867be72c0c844bb1bcde5f6595c42a281e7868b938cd799e4"
+    "sha256": "f16291ea849a09641229d934e1ab93f2718b3439590a9f06c7f67ebb99cde506"
   },
   "glass-city": {
     "args": [
@@ -57,7 +57,7 @@
       "--art-pack",
       "tools/lab/art/glass-city"
     ],
-    "sha256": "cbf6b1268487538a9a39852841698bbb16834276fd3a026e6e3a403b0f9d7843"
+    "sha256": "73550cc775bf7e3b5d0df0f248ab279a4a1dabd1bf7f9d255cbb49e24a8fe199"
   },
   "sonic-garden": {
     "args": [
@@ -66,7 +66,7 @@
       "--scene",
       "wave"
     ],
-    "sha256": "048f61b2435e657f30dc6488165de75dc10d007788b08b4eec9941995daacd51"
+    "sha256": "148b2ab70f1512fb911f18a9ca977ce446b8b48b4416da86e3d969d65f14bf6c"
   },
   "coral-flight": {
     "args": [
@@ -79,7 +79,7 @@
       "--art-pack",
       "tools/lab/art/coral-flight"
     ],
-    "sha256": "fd17d6d1d22b745e11cf0e4ea97c01513b718e1afcf7a440120882806051f404"
+    "sha256": "6d24a8206d59c3b5eccd1c53f47d2751f417c881418c1c462a042d433862231c"
   },
   "eclipse": {
     "args": [
@@ -88,7 +88,7 @@
       "--scene",
       "iris"
     ],
-    "sha256": "91974e157819da9a298486b9a9cdf839d474dde998eaff4eb777bdfec0f3b191"
+    "sha256": "947486ff517897d4fb30234bf41f05a93dbf2ce68eade9a6ffe360c581fad401"
   },
   "twin-comets": {
     "args": [
@@ -97,7 +97,7 @@
       "--scene",
       "spark"
     ],
-    "sha256": "048b817ce429f45e13a08a9f05045ce5f5ae667a7d720884c47462f0b5181c7e"
+    "sha256": "ec9279929e716d4d097428ca09e8ef5832c98ccdc023d89d4e8d7a2d46370e37"
   },
   "aurora-run": {
     "args": [
@@ -106,7 +106,7 @@
       "--scene",
       "vector"
     ],
-    "sha256": "b33f1baae980b675746dfae514dad965cb0ff50a8a517e0f7d230061a1d7660e"
+    "sha256": "79f8ab1894650703c1f08a3019a05d50346f8aca01c621a543952601404086c7"
   },
   "liberation": {
     "args": [
@@ -163,13 +163,24 @@
     ],
     "sha256": "2995bc469a496eb3fb85a297e05e7a748ce2892e49f1721a7e6caa546b6fda73"
   },
+  "liberation-overhaul": {
+    "args": [
+      "build",
+      "--project",
+      "games/liberation",
+      "--campaign",
+      "--patch",
+      "games/liberation/patches/paris-overhaul.json"
+    ],
+    "sha256": "c39381c3673276aa971171babf61665f15a32a33f229a50002801fed2d02d9c8"
+  },
   "sunken-crown": {
     "args": [
       "build",
       "--project",
       "games/sunken-crown"
     ],
-    "sha256": "ce08c77c66dc45d379e3c61d0074c2a9cd7f3a8c1ff780dffde9dc26a4a100c5",
+    "sha256": "12147a406640319b2fbdd6760a14f7ead4fed9b9a51cfec32961b09e06b09a57",
     "bytes": 262144
   },
   "iron-front": {
@@ -178,7 +189,25 @@
       "--project",
       "games/iron-front"
     ],
-    "sha256": "1cb822bd49e378d498ff17240d47c485e30f395856339be1539adce32063308b",
+    "sha256": "d61b007445d28e636c23860e25d9d6b5d91c563b908d40c1a7a6aba4654d1407",
     "bytes": 262144
+  },
+  "sunstone-keep": {
+    "args": [
+      "build",
+      "--project",
+      "games/sunstone-keep"
+    ],
+    "sha256": "718690b13271e4a2f7c6b13a78da5829c14e55e32f345a6b4088b4c8529ffdb3",
+    "bytes": 262144
+  },
+  "apex-circuit": {
+    "args": [
+      "build",
+      "--project",
+      "games/apex-circuit"
+    ],
+    "sha256": "e119afd9cadb4715116aa98765e0e3112ce60db901c135e9890a0f8ad8a9c8c3",
+    "bytes": 524288
   }
 }

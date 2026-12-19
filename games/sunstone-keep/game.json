@@ -1,0 +1,890 @@
+{
+  "format": 1,
+  "title": "SUNSTONE KEEP",
+  "district": "EMERALD GLADE",
+  "distance": 256,
+  "movement": {
+    "speed": 2,
+    "jump": 66,
+    "gravity": 3,
+    "buffer": 5,
+    "grace": 3
+  },
+  "melody": [
+    60,
+    64,
+    67,
+    72,
+    69,
+    67,
+    64,
+    55
+  ],
+  "art": {
+    "sky": "grid",
+    "street": "hall",
+    "ground": "deck",
+    "objects": "button",
+    "title_banner": "title_banner_nb3",
+    "hud_portrait": "hud_portrait_nb3",
+    "topdown_tiles": "tileset_nb3",
+    "topdown_sprites": "sprites_nb3"
+  },
+  "animation": {
+    "version": 1,
+    "height": 40,
+    "idle_ticks": 18,
+    "win_ticks": 16,
+    "land_ticks": 4,
+    "p1": {
+      "source_palette": [
+        "111936",
+        "255693",
+        "2093cd",
+        "47dedc",
+        "fbe9ae",
+        "f9ab44",
+        "fc693a",
+        "fceacb",
+        "9268b1",
+        "692665",
+        "462144",
+        "303357",
+        "86d4dd",
+        "ffffff",
+        "443022"
+      ],
+      "idle": [
+        {
+          "atlas": "robot",
+          "frame": "idle0"
+        },
+        {
+          "atlas": "robot",
+          "frame": "idle1"
+        },
+        {
+          "atlas": "robot",
+          "frame": "idle2"
+        }
+      ],
+      "run": [
+        {
+          "atlas": "robot",
+          "frame": "run0"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run1"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run2"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run3"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run4"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run5"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run6"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run7"
+        }
+      ],
+      "jump": [
+        {
+          "atlas": "robot",
+          "frame": "jump0"
+        },
+        {
+          "atlas": "robot",
+          "frame": "jump1"
+        },
+        {
+          "atlas": "robot",
+          "frame": "jump2"
+        }
+      ],
+      "land": [
+        {
+          "atlas": "robot",
+          "frame": "land0"
+        }
+      ],
+      "win": [
+        {
+          "atlas": "robot",
+          "frame": "win0"
+        },
+        {
+          "atlas": "robot",
+          "frame": "win1"
+        }
+      ]
+    },
+    "p2": {
+      "source_palette": [
+        "141131",
+        "86295f",
+        "de466b",
+        "ff9170",
+        "ffda74",
+        "f9ab44",
+        "97f7f4",
+        "fceacb",
+        "9268b1",
+        "692665",
+        "462144",
+        "303357",
+        "86d4dd",
+        "ffffff",
+        "443022"
+      ],
+      "idle": [
+        {
+          "atlas": "robot",
+          "frame": "idle0"
+        },
+        {
+          "atlas": "robot",
+          "frame": "idle1"
+        },
+        {
+          "atlas": "robot",
+          "frame": "idle2"
+        }
+      ],
+      "run": [
+        {
+          "atlas": "robot",
+          "frame": "run0"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run1"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run2"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run3"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run4"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run5"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run6"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run7"
+        }
+      ],
+      "jump": [
+        {
+          "atlas": "robot",
+          "frame": "jump0"
+        },
+        {
+          "atlas": "robot",
+          "frame": "jump1"
+        },
+        {
+          "atlas": "robot",
+          "frame": "jump2"
+        }
+      ],
+      "land": [
+        {
+          "atlas": "robot",
+          "frame": "land0"
+        }
+      ],
+      "win": [
+        {
+          "atlas": "robot",
+          "frame": "win0"
+        },
+        {
+          "atlas": "robot",
+          "frame": "win1"
+        }
+      ]
+    }
+  },
+  "palettes": {
+    "p1": [
+      "111936",
+      "255693",
+      "2093cd",
+      "47dedc",
+      "fbe9ae",
+      "f9ab44",
+      "fc693a",
+      "fceacb",
+      "9268b1",
+      "692665",
+      "462144",
+      "303357",
+      "86d4dd",
+      "ffffff",
+      "443022"
+    ],
+    "p2": [
+      "141131",
+      "86295f",
+      "de466b",
+      "ff9170",
+      "ffda74",
+      "f9ab44",
+      "97f7f4",
+      "fceacb",
+      "9268b1",
+      "692665",
+      "462144",
+      "303357",
+      "86d4dd",
+      "ffffff",
+      "443022"
+    ]
+  },
+  "sections": {
+    "version": 1,
+    "pages": [
+      {
+        "name": "FUSE ROOM",
+        "shift": 0,
+        "platforms": [],
+        "exit": "open",
+        "material": "timber",
+        "scenery": []
+      }
+    ]
+  },
+  "scene": {
+    "version": 1,
+    "camera_lead": 108,
+    "hearts": 2,
+    "instruction": "Y SWORD X BOOMERANG L SHIELD",
+    "objective": {
+      "collect": 1,
+      "finish": "instant"
+    },
+    "entities": [
+      {
+        "id": "key",
+        "x": 86,
+        "y": 174,
+        "collider": {
+          "layer": "team",
+          "half_width": 7,
+          "half_height": 7
+        },
+        "phases": [
+          {
+            "ticks": 24,
+            "dx": 0,
+            "dy": 0,
+            "frame": "on",
+            "effect": "take"
+          }
+        ]
+      }
+    ],
+    "hud_frame": true,
+    "saves": true,
+    "camera": {
+      "mode": "locked",
+      "lock_x": 0
+    },
+    "topdown": {
+      "stage_label": "AREA",
+      "clear_label": "KEEP SAVED",
+      "clear_title": "QUEST CLEAR",
+      "clear_subtitle": "SUNSTONE WON",
+      "clear_banner": "SUNSTONE CLAIMED",
+      "clear_perfect": "HERO OF LIGHT",
+      "clear_good": "SANCTUM CLEARED",
+      "start_room": 0,
+      "start_x": 128,
+      "start_y": 152,
+      "start_boomerang": false,
+      "rooms": [
+        {
+          "id": "glade",
+          "name": "GLADE",
+          "dialogue": "GET BOOMERANG AND GO NORTH",
+          "theme": "overworld",
+          "exits": {
+            "north": 1
+          },
+          "chest_item": "boomerang",
+          "grid": [
+            "######....######",
+            "#..B..GGGG..B..#",
+            "#.B..........B.#",
+            "#..P..S.....C..#",
+            "#..............#",
+            "#....B....B....#",
+            "#..............#",
+            "#..P........P..#",
+            "#..............#",
+            "################"
+          ],
+          "enemies": [
+            {
+              "x": 88,
+              "y": 128,
+              "kind": "slime",
+              "hp": 2
+            },
+            {
+              "x": 168,
+              "y": 128,
+              "kind": "slime",
+              "hp": 2
+            }
+          ]
+        },
+        {
+          "id": "courtyard",
+          "name": "COURTYARD",
+          "dialogue": "BOOMERANG SWITCH OVER MOAT",
+          "theme": "overworld",
+          "exits": {
+            "south": 0,
+            "east": 2,
+            "north": 3
+          },
+          "chest_item": "heart",
+          "grid": [
+            "#######LL#######",
+            "#......GG......#",
+            "#..~~~....~~~..#",
+            "#..~S~....~~~..#",
+            "#..~~~....~~~..G",
+            "#..............G",
+            "#..P........P..#",
+            "#..............#",
+            "#..B........B..#",
+            "######....######"
+          ],
+          "enemies": [
+            {
+              "x": 144,
+              "y": 68,
+              "kind": "archer",
+              "hp": 2
+            },
+            {
+              "x": 176,
+              "y": 152,
+              "kind": "knight",
+              "hp": 3
+            }
+          ]
+        },
+        {
+          "id": "armory",
+          "name": "ARMORY",
+          "dialogue": "CLAIM SUNBLADE AND KEEP KEY",
+          "theme": "dungeon",
+          "exits": {
+            "west": 1
+          },
+          "chest_item": "sword",
+          "grid": [
+            "################",
+            "#..P........P..#",
+            "#..B........B..#",
+            "#......C.......#",
+            "...............#",
+            "...............#",
+            "#..P........P..#",
+            "#..B........B..#",
+            "#..............#",
+            "################"
+          ],
+          "enemies": [
+            {
+              "x": 120,
+              "y": 132,
+              "kind": "knight",
+              "hp": 3
+            },
+            {
+              "x": 184,
+              "y": 112,
+              "kind": "knight",
+              "hp": 3
+            }
+          ]
+        },
+        {
+          "id": "shadow_hall",
+          "name": "SHADOW HALL",
+          "dialogue": "OPEN SANCTUM GATE TO NORTH",
+          "theme": "dungeon",
+          "exits": {
+            "south": 1,
+            "north": 4
+          },
+          "chest_item": "none",
+          "grid": [
+            "#######..#######",
+            "#......GG......#",
+            "#..P........P..#",
+            "#..B...S....B..#",
+            "#..............#",
+            "#..P........P..#",
+            "#..............#",
+            "#..B........B..#",
+            "#..............#",
+            "#######..#######"
+          ],
+          "enemies": [
+            {
+              "x": 96,
+              "y": 116,
+              "kind": "knight",
+              "hp": 3
+            },
+            {
+              "x": 160,
+              "y": 116,
+              "kind": "archer",
+              "hp": 2
+            }
+          ]
+        },
+        {
+          "id": "sanctum",
+          "name": "SANCTUM",
+          "dialogue": "SLAY THE SUNSTONE GUARDIAN",
+          "theme": "sanctum",
+          "exits": {
+            "south": 3
+          },
+          "chest_item": "none",
+          "grid": [
+            "################",
+            "#..P........P..#",
+            "#..............#",
+            "#..............#",
+            "#..............#",
+            "#..............#",
+            "#..............#",
+            "#..P........P..#",
+            "#..............#",
+            "#######..#######"
+          ],
+          "enemies": [
+            {
+              "x": 128,
+              "y": 88,
+              "kind": "boss",
+              "hp": 12
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "score": {
+    "version": 1,
+    "levels": [
+      34,
+      42,
+      22
+    ],
+    "street": {
+      "beats": 4,
+      "ticks": 14,
+      "bars": [
+        {
+          "reed": [
+            67,
+            0,
+            74,
+            71,
+            74,
+            76,
+            79,
+            -1
+          ],
+          "bass": [
+            43,
+            0,
+            50,
+            0,
+            47,
+            0,
+            50,
+            0
+          ],
+          "brush": [
+            1,
+            0,
+            2,
+            0,
+            1,
+            0,
+            2,
+            2
+          ]
+        },
+        {
+          "reed": [
+            78,
+            0,
+            74,
+            71,
+            74,
+            -1,
+            71,
+            67
+          ],
+          "bass": [
+            45,
+            0,
+            52,
+            0,
+            50,
+            0,
+            45,
+            0
+          ],
+          "brush": [
+            1,
+            0,
+            2,
+            0,
+            1,
+            2,
+            2,
+            0
+          ]
+        },
+        {
+          "reed": [
+            69,
+            71,
+            72,
+            74,
+            76,
+            0,
+            74,
+            72
+          ],
+          "bass": [
+            48,
+            0,
+            55,
+            0,
+            50,
+            0,
+            54,
+            0
+          ],
+          "brush": [
+            1,
+            0,
+            2,
+            0,
+            1,
+            0,
+            2,
+            2
+          ]
+        },
+        {
+          "reed": [
+            74,
+            -1,
+            71,
+            67,
+            69,
+            -1,
+            67,
+            -1
+          ],
+          "bass": [
+            43,
+            0,
+            47,
+            0,
+            50,
+            0,
+            43,
+            0
+          ],
+          "brush": [
+            1,
+            2,
+            2,
+            0,
+            1,
+            0,
+            2,
+            0
+          ]
+        }
+      ],
+      "order": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    "room": {
+      "beats": 4,
+      "ticks": 16,
+      "bars": [
+        {
+          "reed": [
+            64,
+            0,
+            67,
+            71,
+            70,
+            0,
+            67,
+            64
+          ],
+          "bass": [
+            40,
+            0,
+            47,
+            0,
+            46,
+            0,
+            43,
+            0
+          ],
+          "brush": [
+            1,
+            0,
+            0,
+            2,
+            1,
+            0,
+            2,
+            0
+          ]
+        },
+        {
+          "reed": [
+            62,
+            0,
+            66,
+            69,
+            67,
+            -1,
+            64,
+            -1
+          ],
+          "bass": [
+            38,
+            0,
+            45,
+            0,
+            40,
+            0,
+            43,
+            0
+          ],
+          "brush": [
+            1,
+            0,
+            2,
+            0,
+            1,
+            0,
+            0,
+            2
+          ]
+        }
+      ],
+      "order": [
+        0,
+        1
+      ]
+    },
+    "drive": {
+      "beats": 4,
+      "ticks": 12,
+      "bars": [
+        {
+          "reed": [
+            67,
+            71,
+            74,
+            79,
+            78,
+            74,
+            71,
+            74
+          ],
+          "bass": [
+            43,
+            43,
+            50,
+            50,
+            47,
+            47,
+            50,
+            50
+          ],
+          "brush": [
+            1,
+            2,
+            1,
+            2,
+            1,
+            2,
+            1,
+            2
+          ]
+        }
+      ],
+      "order": [
+        0
+      ]
+    },
+    "boss": {
+      "beats": 4,
+      "ticks": 10,
+      "bars": [
+        {
+          "reed": [
+            64,
+            65,
+            67,
+            64,
+            70,
+            69,
+            67,
+            64
+          ],
+          "bass": [
+            40,
+            40,
+            43,
+            40,
+            46,
+            45,
+            43,
+            40
+          ],
+          "brush": [
+            1,
+            2,
+            1,
+            2,
+            1,
+            2,
+            1,
+            2
+          ]
+        },
+        {
+          "reed": [
+            71,
+            70,
+            69,
+            67,
+            72,
+            71,
+            69,
+            67
+          ],
+          "bass": [
+            47,
+            47,
+            45,
+            43,
+            48,
+            47,
+            45,
+            43
+          ],
+          "brush": [
+            1,
+            2,
+            1,
+            2,
+            1,
+            2,
+            1,
+            2
+          ]
+        }
+      ],
+      "order": [
+        0,
+        1
+      ]
+    },
+    "clear": {
+      "beats": 4,
+      "ticks": 14,
+      "bars": [
+        {
+          "reed": [
+            67,
+            71,
+            74,
+            79,
+            78,
+            79,
+            83,
+            -1
+          ],
+          "bass": [
+            43,
+            0,
+            50,
+            0,
+            55,
+            0,
+            43,
+            0
+          ],
+          "brush": [
+            1,
+            0,
+            2,
+            2,
+            1,
+            0,
+            2,
+            0
+          ]
+        }
+      ],
+      "order": [
+        0
+      ]
+    }
+  }
+}

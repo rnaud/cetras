@@ -21,11 +21,13 @@
     55
   ],
   "art": {
-    "sky": "grid",
-    "street": "hall",
-    "ground": "deck",
+    "sky": "sky_nb3",
+    "street": "street_nb3",
+    "ground": "ground_nb3",
     "objects": "button",
-    "rungun_pack": "rungun_starter"
+    "title_banner": "title_banner_nb3",
+    "hud_portrait": "hud_portrait_nb3",
+    "rungun_pack": "rungun_nb3"
   },
   "animation": {
     "version": 1,
@@ -345,8 +347,8 @@
           "dialogue": "SMASH CRATES FOR SPREAD GUN",
           "length": 680,
           "tint": {
-            "rgb": "18243c",
-            "percent": 32
+            "rgb": "241c24",
+            "percent": 12
           },
           "platforms": [
             [

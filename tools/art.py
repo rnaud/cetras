@@ -317,7 +317,7 @@ def _bgr555(r, g, b):
     return ((b >> 3) << 10) | ((g >> 3) << 5) | (r >> 3)
 
 
-def _ornate_hud_sheet(is_shmup=False):
+def _ornate_hud_sheet(is_shmup=False, hud_portrait_path=None):
     """Authentic 1993-1994 SNES 2bpp 3-tone beveled brass & Atlantean HUD tileset."""
     import marquee
 
@@ -611,6 +611,31 @@ def _ornate_hud_sheet(is_shmup=False):
             "11111111",
             "11111111",
         ])
+    if hud_portrait_path is not None:
+        # Quantize Nano Banana 3 HUD portrait PNG into crisp 16x16 2bpp tiles 6..9
+        # and matching 8x8 dialogue badge tile 16 (1=slate bg, 2=gold, 3=bright)!
+        src_p = Image.open(hud_portrait_path).convert("L")
+        arr_full = np.asarray(src_p, dtype=np.uint8)
+        # Trim outer dark border so the portrait subject fills the 16x16 brass medallion cleanly
+        ys, xs = np.where(arr_full > 32)
+        if len(xs) > 16 and len(ys) > 16:
+            pad = max(4, (max(int(xs.max() - xs.min()), int(ys.max() - ys.min()))) // 14)
+            x0, y0 = max(0, int(xs.min()) - pad), max(0, int(ys.min()) - pad)
+            x1, y1 = min(src_p.width, int(xs.max()) + pad), min(src_p.height, int(ys.max()) + pad)
+            src_p = src_p.crop((x0, y0, x1, y1))
+        for sz, targets in ((16, (6, 7, 8, 9)), (8, (16,))):
+            arr = np.asarray(src_p.resize((sz, sz), Image.Resampling.LANCZOS), dtype=np.float32)
+            lo = float(np.percentile(arr, 12))
+            hi = float(np.percentile(arr, 94))
+            norm = np.clip((arr - lo) / max(1.0, hi - lo) * 255.0, 0, 255)
+            q = np.where(norm < 72, 1, np.where(norm < 168, 2, 3)).astype(np.uint8)
+            if sz == 16:
+                glyph(6)[:] = q[0:8, 0:8]
+                glyph(7)[:] = q[0:8, 8:16]
+                glyph(8)[:] = q[8:16, 0:8]
+                glyph(9)[:] = q[8:16, 8:16]
+            else:
+                glyph(16)[:] = q
     # Tiles 41..44: Ornate beveled brass frame pieces for Victory & Title plaques
     draw_art(41, [
         "11111111",
@@ -655,12 +680,22 @@ def _ornate_hud_sheet(is_shmup=False):
     return sheet
 
 
-def overlay(game, proceed=None):
+def overlay(game, proceed=None, root=None):
     hud_frame = bool(game.get("scene", {}).get("hud_frame"))
     is_shmup = bool(game.get("scene", {}).get("shmup"))
     is_rungun = bool(game.get("scene", {}).get("rungun"))
+    is_topdown = bool(game.get("scene", {}).get("topdown"))
+    is_kart = bool(game.get("scene", {}).get("kart"))
     if hud_frame:
-        sheet = _ornate_hud_sheet(is_shmup=(is_shmup or is_rungun))
+        portrait_path = None
+        if root is not None and "hud_portrait" in game.get("art", {}):
+            cand = root / (game["art"]["hud_portrait"] + ".png")
+            if cand.is_file():
+                portrait_path = cand
+        sheet = _ornate_hud_sheet(
+            is_shmup=(is_shmup or is_rungun or is_topdown or is_kart),
+            hud_portrait_path=portrait_path,
+        )
         title = game["title"].split()[0][:10]
         panel_chars = PANEL_CHARS
     else:
@@ -749,7 +784,10 @@ def overlay(game, proceed=None):
                 if hud_frame:
                     # Riveted cyan corner jewels inside the brass plaque corners
                     grid[16, 3] = grid[16, 28] = grid[25, 3] = grid[25, 28] = 0x2800 | 15
-                framed_line(17, "START  SOLO     P2  CO-OP", pal=1)
+                if is_kart:
+                    framed_line(17, "START  GRAND PRIX CUP", pal=1)
+                else:
+                    framed_line(17, "START  SOLO     P2  CO-OP", pal=1)
                 if game.get("scene", {}).get("saves"):
                     framed_line(19, "X START  RESUME SAVED GAME", pal=2)
                 else:
@@ -758,9 +796,20 @@ def overlay(game, proceed=None):
                     framed_line(21, "B FIRE  Y WAVE  L POD", pal=0)
                 elif is_rungun:
                     framed_line(21, "B JUMP Y FIRE X BOMB L AIM", pal=0)
+                elif is_kart:
+                    framed_line(21, "B GAS   L DRIFT   X ITEM", pal=0)
+                elif is_topdown:
+                    framed_line(21, "Y SWORD  X BOOM  L SHIELD", pal=0)
                 else:
                     framed_line(21, "B JUMP  Y HARPOON  UP USE", pal=0)
-                framed_line(23, game["scene"]["instruction"], pal=0)
+                if is_kart:
+                    framed_line(23, "3 CIRCUITS  MODE 7 RACING", pal=0)
+                elif is_rungun:
+                    framed_line(23, "3 STAGES  3 BOSSES  CO-OP", pal=0)
+                elif is_topdown:
+                    framed_line(23, "EXPLORE  CLAIM THE RELIC", pal=0)
+                else:
+                    framed_line(23, game["scene"]["instruction"], pal=0)
                 framed_line(25, "PRESS START TO BEGIN", pal=1)
                 return words(grid)
             for row in range(2):
@@ -805,19 +854,33 @@ def overlay(game, proceed=None):
             grid[0, 3], grid[3, 3] = 0x2400 | 4, 0xA400 | 4
             grid[1, 3] = grid[2, 3] = 0x2400 | 3
             if mode in ("clear", "perfect"):
-                arc_cfg = game.get("scene", {}).get("shmup" if is_shmup else "rungun", {}) if (is_shmup or is_rungun) else {}
+                arc_cfg = game.get("scene", {}).get(
+                    "shmup" if is_shmup else ("rungun" if is_rungun else ("topdown" if is_topdown else "kart")), {}
+                ) if (is_shmup or is_rungun or is_topdown or is_kart) else {}
                 framed_line(1, game["title"][:12].ljust(12), 4, pal=1)
-                framed_line(2, arc_cfg.get("clear_label", "ALL STAGES" if is_rungun else "ALL DEPTHS")[:11], 4, pal=0)
+                framed_line(2, arc_cfg.get("clear_label", "GRAND PRIX" if is_kart else ("ALL ROOMS" if is_topdown else ("ALL STAGES" if is_rungun else "ALL DEPTHS")))[:11], 4, pal=0)
                 grid[0, 16], grid[3, 16] = 0x2400 | 4, 0xA400 | 4
                 grid[1, 16] = grid[2, 16] = 0x2400 | 3
-                framed_line(1, arc_cfg.get("clear_title", "MISSION WON" if is_rungun else "VOYAGE CLEAR")[:12], 18, pal=1)
-                framed_line(2, arc_cfg.get("clear_subtitle", "FRONT CLEAR" if is_rungun else "CROWN SECURE")[:12], 18, pal=2)
+                framed_line(1, arc_cfg.get("clear_title", "CUP CHAMPION" if is_kart else ("QUEST CLEAR" if is_topdown else ("MISSION WON" if is_rungun else "VOYAGE CLEAR")))[:12], 18, pal=1)
+                framed_line(2, arc_cfg.get("clear_subtitle", "1ST PLACE" if is_kart else ("RELIC CLAIMED" if is_topdown else ("FRONT CLEAR" if is_rungun else "CROWN SECURE")))[:12], 18, pal=2)
             else:
-                if is_shmup or is_rungun:
-                    arc_cfg = game["scene"]["shmup" if is_shmup else "rungun"]
-                    n_lvls = len(arc_cfg["stages"])
-                    stage_lbl = arc_cfg.get("stage_label", "STAGE" if is_rungun else "DEPTH")
-                    framed_line(1, arc_cfg["stages"][0]["name"][:11].ljust(11), 4, pal=1)
+                if is_kart:
+                    arc_cfg = game["scene"]["kart"]
+                    seq_list = arc_cfg["tracks"]
+                    n_lvls = len(seq_list)
+                    stage_lbl = arc_cfg.get("stage_label", "CUP")
+                    framed_line(1, seq_list[0]["name"][:11].ljust(11), 4, pal=1)
+                    framed_line(2, f"{stage_lbl} 1-{n_lvls}".ljust(11)[:11], 4, pal=0)
+                    grid[0, 15], grid[3, 15] = 0x2400 | 4, 0xA400 | 4
+                    grid[1, 15] = grid[2, 15] = 0x2400 | 3
+                    grid[1, 16:31] = 0x2000 | 127
+                    grid[2, 16:31] = 0x2000 | 127
+                elif is_shmup or is_rungun or is_topdown:
+                    arc_cfg = game["scene"]["shmup" if is_shmup else ("rungun" if is_rungun else "topdown")]
+                    seq_list = arc_cfg["rooms"] if is_topdown else arc_cfg["stages"]
+                    n_lvls = len(seq_list)
+                    stage_lbl = arc_cfg.get("stage_label", "ROOM" if is_topdown else ("STAGE" if is_rungun else "DEPTH"))
+                    framed_line(1, seq_list[0]["name"][:11].ljust(11), 4, pal=1)
                     framed_line(2, f"{stage_lbl} 1-{n_lvls}".ljust(11)[:11], 4, pal=0)
                     grid[0, 15], grid[3, 15] = 0x2400 | 4, 0xA400 | 4
                     grid[1, 15] = grid[2, 15] = 0x2400 | 3
@@ -825,12 +888,12 @@ def overlay(game, proceed=None):
                     grid[2, 16:20] = 0x0C00 | 10
                     grid[0, 20], grid[3, 20] = 0x2400 | 4, 0xA400 | 4
                     grid[1, 20] = grid[2, 20] = 0x2400 | 3
-                    framed_line(1, "BOMB" if is_rungun else "WAVE", 21, pal=2)
-                    grid[2, 21:25] = 0x2C00 | 18
+                    framed_line(1, "GEAR" if is_topdown else ("BOMB" if is_rungun else "WAVE"), 21, pal=2)
+                    grid[2, 21:25] = 0x2000 | 127 if is_topdown else (0x2C00 | 18)
                     grid[0, 25], grid[3, 25] = 0x2400 | 4, 0xA400 | 4
                     grid[1, 25] = grid[2, 25] = 0x2400 | 3
-                    framed_line(1, "BOSS", 26, pal=1)
-                    grid[2, 26:31] = 0x2C00 | 18
+                    framed_line(1, "GEMS" if is_topdown else "BOSS", 26, pal=1)
+                    grid[2, 26:31] = 0x2000 | 127 if is_topdown else (0x2C00 | 18)
                 else:
                     # Stage nameplate (cols 4..14, 11 chars)
                     framed_line(1, game["district"][:11].ljust(11), 4, pal=1)
@@ -857,7 +920,10 @@ def overlay(game, proceed=None):
                     framed_line(1, "GOAL", 26, pal=1)
                     # Priority-0 recessed pearl sockets (pal 3 recessed) sit behind OAM pearls!
                     grid[2, 27:30] = 0x0C00 | 14
-            if mode == "play":
+            if mode == "play" and not is_kart:
+                if is_topdown:
+                    # Seal 1-row seam between 20-row dungeon map (rows 4..23) and bottom ribbon (rows 25..27)
+                    grid[24, :] = 0x2000 | 127
                 # Ornate Atlantean stone & riveted brass bottom dialogue ribbon (rows 25..27).
                 grid[25:28, :] = 0x2000 | 127
                 grid[25, 1:31] = 0x2000 | 5
@@ -874,11 +940,11 @@ def overlay(game, proceed=None):
         else:
             line(1, game["district"], 2)
             if "scene" in game:
-                if mode == "play":
+                if mode == "play" and not is_kart:
                     line(26, game["scene"]["instruction"], pal=1)
             elif "circuit" in game:
                 line(1, "LIGHT 4", 23, 1)
-                if mode == "play":
+                if mode == "play" and not is_kart:
                     line(26, "B JUMP  Y SWITCH  X RESET", pal=1)
             else:
                 line(1, "SAVE", 23, 1)
@@ -902,14 +968,16 @@ def overlay(game, proceed=None):
 
             if "scene" in game:
                 if hud_frame:
-                    arc_cfg = game.get("scene", {}).get("shmup" if is_shmup else "rungun", {}) if (is_shmup or is_rungun) else {}
+                    arc_cfg = game.get("scene", {}).get(
+                        "shmup" if is_shmup else ("rungun" if is_rungun else ("topdown" if is_topdown else "kart")), {}
+                    ) if (is_shmup or is_rungun or is_topdown or is_kart) else {}
                     grid[5, 5] = grid[5, 26] = grid[12, 5] = grid[12, 26] = 0x2800 | 15
-                    panel(6, arc_cfg.get("clear_banner", "MISSION COMPLETE" if is_rungun else "VOYAGE COMPLETE"), gold=True)
+                    panel(6, arc_cfg.get("clear_banner", "GRAND PRIX WON" if is_kart else ("QUEST COMPLETE" if is_topdown else ("MISSION COMPLETE" if is_rungun else "VOYAGE COMPLETE"))), gold=True)
                     panel(
                         8,
-                        arc_cfg.get("clear_perfect", "ELITE COMMANDO" if is_rungun else "PERFECT DIVE")
+                        arc_cfg.get("clear_perfect", "APEX LEGEND" if is_kart else ("LEGENDARY HERO" if is_topdown else ("ELITE COMMANDO" if is_rungun else "PERFECT DIVE")))
                         if mode == "perfect"
-                        else arc_cfg.get("clear_good", "SECTOR LIBERATED" if is_rungun else "CROWN RECLAIMED"),
+                        else arc_cfg.get("clear_good", "PODIUM FINISH" if is_kart else ("REALM RESTORED" if is_topdown else ("SECTOR LIBERATED" if is_rungun else "CROWN RECLAIMED"))),
                     )
                     panel(10, "GRADE S" if mode == "perfect" else "GRADE A", gold=True)
                     grid[25:28, :] = 0x2000 | 127
@@ -1215,7 +1283,7 @@ def traffic_art(images, colors, blobs):
     return [lookup[cell] for cell in cells]
 
 
-def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False):
+def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False, combat_overhaul=None):
     if "native" in game:
         from project_code import assets
         return assets(root)
@@ -1505,7 +1573,7 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False)
                             for shift, v in zip((0, 5, 10), bytes.fromhex(tint["rgb"])))
     prompts = ["RESCUE LEFT", "HOLD UP"]
     if "scene" in game:
-        prompts = ["", "", "PAUSED"] if ("shmup" in game["scene"] or "rungun" in game["scene"]) else ["GO RIGHT", "START RETRY", "PAUSED"]
+        prompts = ["", "", "PAUSED"] if ("shmup" in game["scene"] or "rungun" in game["scene"] or "topdown" in game["scene"] or "kart" in game["scene"]) else ["GO RIGHT", "START RETRY", "PAUSED"]
         prompts.extend(rule["text"] for rule in game["scene"].get("prompts", []))
     if "circuit" in game:
         prompts = ["GO RIGHT", "LIGHT ALL"]
@@ -1553,7 +1621,7 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False)
         ]
     )
     blobs["hud"], blobs["hudmap"], blobs["clearmap"], blobs["intro"], perfect = overlay(
-        game, proceed
+        game, proceed, root=root
     )
     # Change only the grade and postcard rows when a player finishes.
     blobs["resultrows"] = (
@@ -1690,13 +1758,80 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False)
             put(base_slot + 1, b64[0:32, 32:64])
             put(base_slot + 2, b64[32:64, 0:32])
             put(base_slot + 3, b64[32:64, 32:64])
-        # Slot 22 (y=160..192, x=64..96): custom 8x8 bullet tiles!
+        # Slot 22 (y=160..192, x=64..96): custom 8x8 bullet & underwater FX tiles!
         bullets = np.zeros((32, 32), dtype=np.uint8)
         bullets[0:8, 0:16]   = _decode_rows(_pick(sp_spr, "shot16", "torp16"))
         bullets[0:8, 16:32]  = _decode_rows(_pick(sp_spr, "twin16"))
         bullets[8:24, 0:16]  = _decode_rows(_pick(sp_spr, "orb16"))
         bullets[8:16, 16:24] = _decode_rows(_pick(sp_spr, "orb8"))
         bullets[8:16, 24:32] = _decode_rows(_pick(sp_spr, "spread8", "podshot"))
+        # 6 dedicated 8x8 tiles in the free lower half of Slot 22 (tiles 362, 363, 376..379):
+        # 362 SH_BUBBLE: glossy underwater bubble with specular highlight
+        bullets[16:24, 16:24] = np.array([
+            [0, 0, 1, 1, 1, 1, 0, 0],
+            [0, 1, 11, 12, 12, 11, 1, 0],
+            [1, 11, 15, 15, 0, 12, 11, 1],
+            [1, 12, 15, 0, 0, 0, 12, 1],
+            [1, 12, 0, 0, 0, 0, 11, 1],
+            [1, 11, 12, 0, 0, 12, 11, 1],
+            [0, 1, 11, 11, 11, 11, 1, 0],
+            [0, 0, 1, 1, 1, 1, 0, 0],
+        ], dtype=np.uint8)
+        # 363 SH_DEPTH: finned brass/crimson arcing Depth-Charge mine
+        bullets[16:24, 24:32] = np.array([
+            [0, 1, 0, 1, 1, 0, 1, 0],
+            [1, 6, 1, 4, 4, 1, 6, 1],
+            [0, 1, 6, 14, 15, 6, 1, 0],
+            [1, 4, 14, 15, 14, 4, 4, 1],
+            [1, 4, 14, 14, 6, 4, 2, 1],
+            [0, 1, 4, 6, 4, 2, 1, 0],
+            [1, 2, 1, 2, 2, 1, 2, 1],
+            [0, 1, 0, 1, 1, 0, 1, 0],
+        ], dtype=np.uint8)
+        # 376 SH_HOMING: sleek glowing Homing Torpedo dart
+        bullets[24:32, 0:8] = np.array([
+            [0, 1, 1, 0, 0, 0, 0, 0],
+            [1, 11, 12, 1, 1, 0, 0, 0],
+            [0, 1, 12, 15, 12, 11, 1, 0],
+            [14, 15, 12, 15, 15, 12, 15, 1],
+            [14, 15, 12, 15, 15, 12, 15, 1],
+            [0, 1, 12, 15, 12, 11, 1, 0],
+            [1, 11, 12, 1, 1, 0, 0, 0],
+            [0, 1, 1, 0, 0, 0, 0, 0],
+        ], dtype=np.uint8)
+        # 377 SH_WARN: high-contrast boss telegraph warning badge (!)
+        bullets[24:32, 8:16] = np.array([
+            [0, 0, 1, 1, 1, 1, 0, 0],
+            [0, 1, 14, 15, 15, 14, 1, 0],
+            [1, 14, 14, 15, 15, 14, 14, 1],
+            [1, 14, 14, 15, 15, 14, 14, 1],
+            [1, 14, 14, 14, 14, 14, 14, 1],
+            [1, 14, 14, 15, 15, 14, 14, 1],
+            [0, 1, 14, 14, 14, 14, 1, 0],
+            [0, 0, 1, 1, 1, 1, 0, 0],
+        ], dtype=np.uint8)
+        # 378 SH_WAKE: submarine propeller bubble wake tuft
+        bullets[24:32, 16:24] = np.array([
+            [0, 0, 0, 0, 1, 1, 0, 0],
+            [0, 0, 1, 12, 15, 12, 1, 0],
+            [0, 1, 11, 12, 0, 12, 11, 1],
+            [1, 11, 0, 1, 11, 15, 12, 1],
+            [1, 12, 15, 12, 11, 12, 11, 1],
+            [0, 1, 11, 11, 1, 11, 1, 0],
+            [0, 0, 1, 1, 0, 1, 0, 0],
+            [0, 0, 0, 0, 0, 0, 0, 0],
+        ], dtype=np.uint8)
+        # 379 SH_FLASH: directional starburst muzzle flash
+        bullets[24:32, 24:32] = np.array([
+            [0, 1, 0, 0, 1, 0, 0, 0],
+            [1, 12, 1, 1, 15, 1, 0, 0],
+            [1, 15, 15, 12, 15, 12, 1, 0],
+            [1, 15, 15, 15, 15, 15, 15, 1],
+            [1, 15, 15, 15, 15, 15, 15, 1],
+            [1, 15, 15, 12, 15, 12, 1, 0],
+            [1, 12, 1, 1, 15, 1, 0, 0],
+            [0, 1, 0, 0, 1, 0, 0, 0],
+        ], dtype=np.uint8)
         put(22, bullets)
         # Optional extended arcade slots 23..25 (turret/mine, diver/dart, destructible terrain block/reef)
         if any(k in sp_spr for k in ("turret", "mine")):
@@ -1770,7 +1905,11 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False)
                 + [_sh_word(c, 0) for c in f"{stage_lbl} {idx}-{n_st}".ljust(11)[:11]]
             )
         ])
-        dlgs = [st["dialogue"] for st in stages] + [f"WARNING - {st['boss']['name']}" for st in stages]
+        dlgs = (
+            [st["dialogue"] for st in stages]
+            + [f"WARNING - {st['boss']['name']}" for st in stages]
+            + ["GAME OVER - START TO RETRY"]
+        )
         blobs["lvldlg"] = words([
             _sh_word(c, 1 if idx >= n_st else 0)
             for idx, txt in enumerate(dlgs)
@@ -1870,6 +2009,102 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False)
                 )
             pal_bytes.extend(words(lv_colors))
         blobs["lvlpal"] = bytes(pal_bytes)
+    elif "scene" in game and "topdown" in game["scene"]:
+        import topdown_art
+        td_cfg = game["scene"]["topdown"]
+        rooms = td_cfg["rooms"]
+        stage_lbl = td_cfg.get("stage_label", "ROOM")
+        n_rm = len(rooms)
+        # Replace BG1 tileset with 48 crisp 8x8 4bpp metatiles (12 16x16 tiles)
+        if "topdown_tiles" in art and (root / (art["topdown_tiles"] + ".png")).is_file():
+            bg_strip, theme_pals = topdown_art.build_bg_tiles_nb3(root / (art["topdown_tiles"] + ".png"))
+        else:
+            bg_strip = topdown_art.build_bg_tiles()
+            theme_pals = topdown_art.build_bg_palettes()
+        blobs["street"] = tiles(bg_strip)
+        blobs["streetmap"] = words(np.zeros((32, 32), dtype="<u2"))
+        # Dark calm backdrop on BG2 so BG1 room tiles pop cleanly
+        blobs["sky"] = tiles(np.zeros((8, 8), dtype=np.uint8))
+        blobs["skymap"] = words(np.zeros((32, 32), dtype="<u2"))
+        # Replace OBJ sheet & palettes with original 16x16 topdown hero/enemies/boss/items
+        if "topdown_sprites" in art and (root / (art["topdown_sprites"] + ".png")).is_file():
+            td_obj, td_obj_pals = topdown_art.build_obj_sheet_and_palettes_nb3(root / (art["topdown_sprites"] + ".png"))
+        else:
+            td_obj, td_obj_pals = topdown_art.build_obj_sheet_and_palettes()
+        obj[:] = td_obj
+        colors[128:256] = td_obj_pals
+        # Build 3 themed BG palettes (CGRAM 0..127, placing room palette at BG pal 2 = 32..47)
+        colors[32:48] = theme_pals[0]
+        pal_bytes = bytearray()
+        for tp in theme_pals:
+            lv_colors = list(colors[:128])
+            lv_colors[32:48] = tp
+            pal_bytes.extend(words(lv_colors))
+        blobs["lvlpal"] = bytes(pal_bytes)
+        def _td_word(c, pal=0):
+            attr = 0x2000 | (pal << 10)
+            if c in PANEL_CHARS:
+                return attr | (91 + PANEL_CHARS.index(c))
+            if c == "-":
+                return attr | 17
+            if c == ".":
+                return attr | 44
+            return attr | 127
+        blobs["lvlhud"] = words([
+            w
+            for idx, rm in enumerate(rooms, 1)
+            for w in (
+                [_td_word(c, 1) for c in rm["name"].ljust(11)[:11]]
+                + [_td_word(c, 0) for c in f"{stage_lbl} {idx}-{n_rm}".ljust(11)[:11]]
+            )
+        ])
+        dlgs = [rm["dialogue"] for rm in rooms] + [
+            "SANCTUM GUARDIAN AWAKENS",
+            "GAME OVER - START TO RETRY",
+        ]
+        blobs["lvldlg"] = words([
+            _td_word(c, 1 if idx >= n_rm else 0)
+            for idx, txt in enumerate(dlgs)
+            for c in txt.center(28)[:28]
+        ])
+    elif "scene" in game and "kart" in game["scene"]:
+        import kart_art
+        import scene_kart
+        kt_cfg = game["scene"]["kart"]
+        tracks = kt_cfg["tracks"]
+        stage_lbl = kt_cfg.get("stage_label", "CUP")
+        n_tr = len(tracks)
+        kt_blobs, nb3_sky_pals = scene_kart.compile_kart_assets(game, colors[:16], root=root)
+        blobs.update(kt_blobs)
+        # Keep placeholder street/streetmap tiny since Mode 7 owns 0x0000..0x3FFF
+        blobs["street"] = bytes(32)
+        blobs["streetmap"] = words(np.zeros((32, 32), dtype="<u2"))
+        # Replace OBJ sheet & palettes with original 3-scale Mode 7 karts, items & props
+        if "kart_sprites" in art and (root / (art["kart_sprites"] + ".png")).is_file():
+            kt_obj, kt_obj_pals = kart_art.build_kart_actors_nb3(root / (art["kart_sprites"] + ".png"))
+        else:
+            kt_obj, kt_obj_pals = kart_art.build_kart_actors()
+        obj[:] = kt_obj
+        colors[128:256] = kt_obj_pals
+        # Set initial title/track-0 BG palette (0..127)
+        colors[:128] = kart_art.build_theme_cgram(tracks[0]["theme"], colors[:16], nb3_sky_pals)
+        def _kt_word(c, pal=0):
+            attr = 0x2000 | (pal << 10)
+            if c in PANEL_CHARS:
+                return attr | (91 + PANEL_CHARS.index(c))
+            if c == "-":
+                return attr | 17
+            if c == ".":
+                return attr | 44
+            return attr | 127
+        blobs["lvlhud"] = words([
+            w
+            for idx, tr in enumerate(tracks, 1)
+            for w in (
+                [_kt_word(c, 1) for c in tr["name"].ljust(11)[:11]]
+                + [_kt_word(c, 0) for c in f"{stage_lbl} {idx}-{n_tr}".ljust(11)[:11]]
+            )
+        ])
     elif "scene" in game:
         import scene_world
         objects = Sheet(root / (art["objects"] + ".pixels.json"))
@@ -2225,6 +2460,64 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False)
         combined = obj[120:128, 120:128]
         for y in reversed(range(5)):
             np.copyto(combined[y:y + 4], icon[2:6], where=icon[2:6] != 0)
+    if combat_overhaul:
+        # Dedicated 8x8 OAM icons in spare bottom rows of Slot 29 (tiles 484..487, 500):
+        # 484=Bayonet slash arc, 485=Muzzle flash, 486=Aim-Lock crosshair,
+        # 487=Armor-break/Shield badge, 500=Arcing Mortar/Artillery shell.
+        for idx, (row_y, col_x, rows) in enumerate((
+            (240, 32, [
+                "00000120",
+                "00001232",
+                "00012332",
+                "00123210",
+                "01232100",
+                "12321000",
+                "12210000",
+                "01100000",
+            ]),
+            (240, 40, [
+                "00100100",
+                "01311210",
+                "13222321",
+                "01222221",
+                "01222221",
+                "13222321",
+                "01311210",
+                "00100100",
+            ]),
+            (240, 48, [
+                "00011000",
+                "01122110",
+                "01200210",
+                "12033021",
+                "12033021",
+                "01200210",
+                "01122110",
+                "00011000",
+            ]),
+            (240, 56, [
+                "01111110",
+                "13322331",
+                "13211231",
+                "13331331",
+                "13313331",
+                "01333310",
+                "00133100",
+                "00011000",
+            ]),
+            (248, 32, [
+                "00111100",
+                "01433410",
+                "14322341",
+                "14333441",
+                "14434441",
+                "01444410",
+                "00144100",
+                "00011000",
+            ]),
+        )):
+            for yy, rstr in enumerate(rows):
+                obj[row_y + yy, col_x : col_x + 8] = list(map(int, rstr))
     if "circuit" in game:
         # A gold pad on a dark plinth marks the foot position.
         for y, row in enumerate(("11111111", "13333331", "01111110", "00111100",
@@ -2345,7 +2638,7 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False)
     blobs["tone"] = chime()
     if "score" in game:
         blobs.update(music_bank(game["score"]))
-    if "scene" in game and ("shmup" in game["scene"] or "rungun" in game["scene"]):
+    if "scene" in game and ("shmup" in game["scene"] or "rungun" in game["scene"] or "topdown" in game["scene"] or "kart" in game["scene"]):
         blobs.update(arcade_sfx_bank())
     bounds = sorted(VRAM.values()) + [0x8000]
     for label, start in VRAM.items():
