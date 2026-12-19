@@ -1,0 +1,347 @@
+"""Nano Banana 3 offline SNES 4bpp art compiler for CETRAS scrolling action platformer (scene_platformer)."""
+import math
+import numpy as np
+
+
+def _rgb555(r, g, b):
+    return (int(r) >> 3) | ((int(g) >> 3) << 5) | ((int(b) >> 3) << 10)
+
+
+def _pal_words(rgbs):
+    out = [_rgb555(*c) for c in rgbs[:16]]
+    while len(out) < 16:
+        out.append(0)
+    return out
+
+
+def _tiles_4bpp(grid):
+    h, w = grid.shape
+    t = grid.reshape(h // 8, 8, w // 8, 8).transpose(0, 2, 1, 3).reshape(-1, 8, 8)
+    bits = ((t[:, :, :, None] >> np.arange(4, dtype=np.uint8)) & 1).astype(np.uint8)
+    packed = np.packbits(bits, axis=2).reshape(-1, 8, 4)
+    out = np.empty((len(t), 32), dtype=np.uint8)
+    out[:, 0:16:2] = packed[:, :, 0]
+    out[:, 1:16:2] = packed[:, :, 1]
+    out[:, 16:32:2] = packed[:, :, 2]
+    out[:, 17:32:2] = packed[:, :, 3]
+    return out.tobytes()
+
+
+def _chroma_key_magenta(im):
+    from PIL import Image
+    arr = np.asarray(im.convert("RGBA"), dtype=np.int32).copy()
+    r, g, b = arr[:, :, 0], arr[:, :, 1], arr[:, :, 2]
+    is_bg = (r > 135) & (b > 135) & (g < 125) & ((r - g) > 55) & ((b - g) > 55)
+    is_fringe = (r > 115) & (b > 115) & (g < 130) & ((r + b - 2 * g) > 95)
+    mask = is_bg | is_fringe
+    arr[mask, 3] = 0
+    spill = (~mask) & ((r - g) > 30) & ((b - g) > 26) & (b > 72)
+    if np.any(spill):
+        arr[spill, 0] = 16
+        arr[spill, 1] = 16
+        arr[spill, 2] = 24
+    return Image.fromarray(arr.astype(np.uint8))
+
+
+def _extract_cell(sheet_rgba, rows, cols, r_idx, c_idx, tw, th, pad=0, align_bottom=True):
+    from PIL import Image
+    W, H = sheet_rgba.size
+    x0, x1 = (c_idx * W) // cols, ((c_idx + 1) * W) // cols
+    y0, y1 = (r_idx * H) // rows, ((r_idx + 1) * H) // rows
+    cell = sheet_rgba.crop((x0, y0, x1, y1))
+    mx, my = max(2, cell.width // 40), max(2, cell.height // 40)
+    cell = cell.crop((mx, my, cell.width - mx, cell.height - my))
+    bbox = cell.getbbox()
+    if not bbox:
+        return np.zeros((th, tw, 4), dtype=np.uint8)
+    cropped = cell.crop(bbox)
+    aw, ah = max(1, tw - pad * 2), max(1, th - pad * 2)
+    scale = min(aw / cropped.width, ah / cropped.height)
+    nw = max(1, min(aw, int(round(cropped.width * scale))))
+    nh = max(1, min(ah, int(round(cropped.height * scale))))
+    c_arr = np.asarray(cropped, dtype=np.float32)
+    a = c_arr[:, :, 3:4] / 255.0
+    pm = np.concatenate([c_arr[:, :, :3] * a, c_arr[:, :, 3:4]], axis=2)
+    pm_im = Image.fromarray(np.clip(pm, 0, 255).astype(np.uint8)).resize((nw, nh), Image.Resampling.LANCZOS)
+    p_arr = np.asarray(pm_im, dtype=np.float32)
+    keep = p_arr[:, :, 3] >= 104
+    rgb = np.zeros((nh, nw, 3), dtype=np.uint8)
+    if np.any(keep):
+        rgb[keep] = np.clip(p_arr[keep, :3] * (255.0 / np.maximum(p_arr[keep, 3:4], 1.0)), 0, 255).astype(np.uint8)
+    out = np.zeros((th, tw, 4), dtype=np.uint8)
+    ox = (tw - nw) // 2
+    oy = (th - pad - nh) if align_bottom else ((th - nh) // 2)
+    out[oy : oy + nh, ox : ox + nw, :3] = rgb
+    out[oy : oy + nh, ox : ox + nw, 3] = np.where(keep, 255, 0)
+    return out
+
+
+def _quantize_rgba_group(arr_list, extra_colors=()):
+    from PIL import Image
+    pix = [a[a[:, :, 3] >= 128, :3] for a in arr_list if np.any(a[:, :, 3] >= 128)]
+    all_rgb = np.vstack(pix)
+    n_med = max(1, 14 - len(extra_colors))
+    strip = Image.fromarray(all_rgb.reshape(1, -1, 3))
+    q = strip.quantize(colors=n_med, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    raw = q.getpalette()[: n_med * 3]
+    pal = [(16, 18, 28)]
+    for i in range(0, len(raw), 3):
+        pal.append((raw[i], raw[i + 1], raw[i + 2]))
+    for c in extra_colors:
+        pal.append(tuple(c))
+    pal = [((r >> 3) * 255 // 31, (g >> 3) * 255 // 31, (b >> 3) * 255 // 31) for r, g, b in pal[:15]]
+    while len(pal) < 15:
+        pal.append((255, 255, 255))
+    pal_np = np.array(pal, dtype=np.int32)
+    out = []
+    for a in arr_list:
+        h, w, _ = a.shape
+        m = a[:, :, 3] >= 128
+        idx = np.zeros((h, w), dtype=np.uint8)
+        if np.any(m):
+            diff = a[m, :3].astype(np.int32)[:, None, :] - pal_np[None, :, :]
+            d2 = diff[:, :, 0] ** 2 * 3 + diff[:, :, 1] ** 2 * 6 + diff[:, :, 2] ** 2 * 2
+            idx[m] = np.argmin(d2, axis=1).astype(np.uint8) + 1
+        out.append(idx)
+    return _pal_words([(0, 0, 0)] + pal), pal, out
+
+
+def build_platformer_sky(sky_path, hud_colors16):
+    """Quantize a 16:9 Nano Banana 3 parallax sky into a seamless mirrored 256x168 Mode 1 BG2 backdrop."""
+    from PIL import Image
+    if sky_path is None:
+        # Clean sunset gradient fallback for bare platformer starter
+        grid = np.zeros((168, 256), dtype=np.uint8)
+        for y in range(168):
+            grid[y, :] = 1 + min(6, y // 24)
+        sky_b = _tiles_4bpp(grid)
+        pats = [bytes(32)]
+        known = {pats[0]: 0}
+        nt = np.zeros((32, 32), dtype=np.uint16)
+        for ty in range(21):
+            for tx in range(32):
+                tile = sky_b[(ty * 32 + tx) * 32 : (ty * 32 + tx + 1) * 32]
+                if tile not in known:
+                    known[tile] = len(pats)
+                    pats.append(tile)
+                nt[4 + ty, tx] = known[tile] | (1 << 10)
+        nt_b = nt.astype("<u2").tobytes()
+        pal = _pal_words([(0, 0, 0), (18, 28, 68), (32, 48, 108), (64, 72, 136), (118, 96, 152), (184, 128, 148), (236, 172, 136), (255, 212, 156)])
+        return b"".join(pats), nt_b + nt_b, pal
+
+    im = Image.open(sky_path).convert("RGB")
+    half = im.resize((128, 168), Image.Resampling.LANCZOS)
+    strip = Image.new("RGB", (256, 168))
+    strip.paste(half, (0, 0))
+    strip.paste(half.transpose(Image.Transpose.FLIP_LEFT_RIGHT), (128, 0))
+    q = strip.quantize(colors=15, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    raw_p = list(q.getpalette()[:45]) + [0] * 45
+    pal_w = _pal_words([(0, 0, 0)] + [(raw_p[i], raw_p[i + 1], raw_p[i + 2]) for i in range(0, 45, 3)])
+    idx = np.asarray(q, dtype=np.uint8) + 1
+    raw = _tiles_4bpp(idx)
+    rev = bytes(int(f"{b:08b}"[::-1], 2) for b in range(256))
+    pats = [bytes(32)]
+    known = {pats[0]: 0}
+    nt = np.zeros((32, 32), dtype=np.uint16)
+    for ty in range(21):
+        for tx in range(32):
+            tile = raw[(ty * 32 + tx) * 32 : (ty * 32 + tx + 1) * 32]
+            if tile not in known:
+                if len(pats) >= 340:
+                    tid = int(nt[4 + ty, max(0, tx - 1)] & 0x43FF)
+                    nt[4 + ty, tx] = tid | (1 << 10)
+                    continue
+                n = len(pats)
+                pats.append(tile)
+                known[tile] = n
+                known.setdefault(tile.translate(rev), n | 0x4000)
+            nt[4 + ty, tx] = known[tile] | (1 << 10)
+    nt_b = nt.astype("<u2").tobytes()
+    return b"".join(pats), nt_b + nt_b, pal_w
+
+
+def build_platformer_tiles(tileset_path=None):
+    """Build 10 16x16 platformer metatiles (0=empty, 1=floor, 2=wall, 3=ramp_up, 4=bridge, 5=spikes, 6=flag_off, 7=flag_on, 8=gem, 9=ramp_down) + 16-color BG Pal 2."""
+    if tileset_path is None:
+        # Procedural cyber tiles fallback for bare starter
+        meta = [np.zeros((16, 16), dtype=np.uint8)]  # 0 empty
+        m1 = np.full((16, 16), 3, dtype=np.uint8)
+        m1[0:3, :] = 10; m1[3, :] = 1; m1[15, :] = 1; m1[:, 0] = 1; m1[:, 15] = 1
+        meta.append(m1)
+        m2 = np.full((16, 16), 2, dtype=np.uint8)
+        m2[0, :] = m2[15, :] = m2[:, 0] = m2[:, 15] = 1; m2[2:14, 2:14] = 3
+        meta.append(m2)
+        m3 = np.zeros((16, 16), dtype=np.uint8)
+        for y in range(16):
+            for x in range(16):
+                if x + y >= 15:
+                    m3[y, x] = 10 if (x + y) <= 17 else 3
+        meta.append(m3)
+        m4 = np.zeros((16, 16), dtype=np.uint8)
+        m4[0:5, :] = 10; m4[5:7, 1:15] = 2
+        meta.append(m4)
+        m5 = np.zeros((16, 16), dtype=np.uint8)
+        for sx in (2, 7, 12):
+            m5[6:16, sx : sx + 3] = 12; m5[4:8, sx + 1] = 15
+        meta.append(m5)
+        m6 = np.zeros((16, 16), dtype=np.uint8); m6[2:16, 7:9] = 4; m6[14:16, 4:12] = 2
+        meta.append(m6)
+        m7 = m6.copy(); m7[2:7, 6:10] = 10; m7[3:6, 7:9] = 15
+        meta.append(m7)
+        m8 = np.zeros((16, 16), dtype=np.uint8); m8[3:13, 5:11] = 13; m8[5:11, 7:9] = 15
+        meta.append(m8)
+        meta.append(m3[:, ::-1].copy())  # 9 ramp down
+        pal_w = _pal_words([
+            (0, 0, 0), (16, 18, 28), (44, 52, 68), (72, 84, 108), (112, 128, 152),
+            (152, 168, 192), (32, 92, 136), (48, 148, 204), (64, 204, 248), (120, 236, 255),
+            (72, 232, 255), (180, 32, 48), (244, 68, 72), (248, 196, 40), (255, 232, 128), (255, 255, 255),
+        ])
+    else:
+        from PIL import Image
+        sheet = _chroma_key_magenta(Image.open(tileset_path))
+        W, H = sheet.size
+        cells = []
+        for r in range(2):
+            for c in range(4):
+                x0, x1 = (c * W) // 4, ((c + 1) * W) // 4
+                y0, y1 = (r * H) // 2, ((r + 1) * H) // 2
+                if r == 0 and c in (0, 1):
+                    # Opaque solid floor & wall blocks: exact edge-to-edge fill!
+                    mx, my = max(1, (x1 - x0) // 64), max(1, (y1 - y0) // 64)
+                    sub = sheet.crop((x0 + mx, y0 + my, x1 - mx, y1 - my)).resize((16, 16), Image.Resampling.LANCZOS)
+                    arr = np.asarray(sub, dtype=np.uint8).copy()
+                    arr[:, :, 3] = 255
+                    cells.append(arr)
+                elif r == 0 and c == 2:
+                    # 45-degree ascending slope: exact 16x16 resize preserving magenta alpha above diagonal!
+                    sub = sheet.crop((x0, y0, x1, y1)).resize((16, 16), Image.Resampling.LANCZOS)
+                    arr = np.asarray(sub, dtype=np.uint8).copy()
+                    for yy in range(16):
+                        for xx in range(16):
+                            if xx + yy < 13:
+                                arr[yy, xx, 3] = 0
+                            elif xx + yy >= 15:
+                                arr[yy, xx, 3] = 255
+                    cells.append(arr)
+                elif r == 0 and c == 3:
+                    # Floating girder bridge: stretch full width 16px across top 7px!
+                    sub = sheet.crop((x0, y0, x1, y1))
+                    bb = sub.getbbox()
+                    sub = sub.crop(bb).resize((16, 7), Image.Resampling.LANCZOS) if bb else sub.resize((16, 7))
+                    arr = np.zeros((16, 16, 4), dtype=np.uint8)
+                    arr[0:7, 0:16] = np.asarray(sub, dtype=np.uint8)
+                    cells.append(arr)
+                else:
+                    align_b = (r == 1 and c in (0, 1, 2))
+                    cells.append(_extract_cell(sheet, 2, 4, r, c, 16, 16, pad=0, align_bottom=align_b))
+        pal_w, _, idx_list = _quantize_rgba_group(cells, extra_colors=[(72, 232, 255), (255, 208, 48), (244, 60, 68)])
+        meta = [np.zeros((16, 16), dtype=np.uint8)] + idx_list + [idx_list[2][:, ::-1].copy()]
+
+    blocks = []
+    for m in meta:
+        blocks.extend([m[0:8, 0:8], m[0:8, 8:16], m[8:16, 0:8], m[8:16, 8:16]])
+    return _tiles_4bpp(np.vstack(blocks)), pal_w
+
+
+def build_platformer_sprites(sprites_path=None):
+    """Build 128x256 4bpp OBJ_SIZE16_L32 platformer sheet + 8 CGRAM palettes."""
+    obj = np.zeros((256, 128), dtype=np.uint8)
+    pals = []
+
+    if sprites_path is not None:
+        from PIL import Image
+        sheet = _chroma_key_magenta(Image.open(sprites_path))
+        h0 = _extract_cell(sheet, 2, 4, 0, 0, 32, 32, pad=1, align_bottom=True)
+        h1 = _extract_cell(sheet, 2, 4, 0, 1, 32, 32, pad=1, align_bottom=True)
+        h2 = _extract_cell(sheet, 2, 4, 0, 2, 32, 32, pad=1, align_bottom=True)
+        h3 = _extract_cell(sheet, 2, 4, 0, 3, 32, 32, pad=1, align_bottom=True)
+        drone = _extract_cell(sheet, 2, 4, 1, 0, 32, 32, pad=2, align_bottom=False)
+        turret = _extract_cell(sheet, 2, 4, 1, 1, 32, 32, pad=1, align_bottom=True)
+        gem16 = _extract_cell(sheet, 2, 4, 1, 2, 16, 16, pad=1, align_bottom=False)
+        boss = _extract_cell(sheet, 2, 4, 1, 3, 32, 32, pad=0, align_bottom=True)
+
+        p0_w, p0_rgb, h_idx = _quantize_rgba_group([h0, h1, h2, h3])
+        # P2 co-op emerald cyber-runner regrade!
+        p1_w = [0]
+        for r, g, b in p0_rgb:
+            if b > r + 20 and b > g + 5:
+                p1_w.append(_rgb555(r, min(255, int(b * 0.96)), int(g * 0.72)))
+            else:
+                p1_w.append(_rgb555(r, g, b))
+        p2_w, _, en_idx = _quantize_rgba_group([drone, turret])
+        p3_w, _, bs_idx = _quantize_rgba_group([boss])
+        p4_w, _, gm_idx = _quantize_rgba_group([gem16], extra_colors=[(64, 224, 255), (255, 96, 48), (255, 255, 255)])
+
+        for col in range(4):
+            obj[0:32, col * 32 : (col + 1) * 32] = h_idx[col]
+        obj[32:64, 0:32]  = en_idx[0]
+        obj[32:64, 32:64] = en_idx[1]
+        obj[32:64, 64:96] = bs_idx[0]
+        obj[64:80, 0:16]  = gm_idx[0]
+    else:
+        # Procedural fallback sprites for bare platformer starter
+        p0_w = _pal_words([(0, 0, 0), (16, 20, 36), (24, 68, 164), (48, 124, 232), (108, 196, 255), (200, 212, 228), (248, 250, 255), (244, 196, 148), (72, 236, 255), (255, 255, 255)])
+        p1_w = _pal_words([(0, 0, 0), (16, 28, 24), (24, 124, 72), (48, 188, 112), (112, 244, 168), (200, 212, 228), (248, 250, 255), (244, 196, 148), (255, 224, 84), (255, 255, 255)])
+        p2_w = _pal_words([(0, 0, 0), (20, 16, 24), (64, 72, 88), (112, 124, 144), (172, 184, 204), (220, 44, 48), (255, 112, 72), (255, 224, 88), (255, 255, 255)])
+        p3_w = _pal_words([(0, 0, 0), (24, 12, 16), (112, 24, 32), (184, 40, 48), (236, 84, 72), (96, 108, 124), (168, 180, 196), (255, 212, 64), (255, 255, 255)])
+        p4_w = _pal_words([(0, 0, 0), (24, 18, 12), (148, 92, 16), (224, 160, 28), (255, 220, 72), (64, 224, 255), (255, 96, 48), (255, 255, 255)])
+        for col in range(4):
+            h = np.zeros((32, 32), dtype=np.uint8)
+            h[4:12, 11:21] = 3; h[6:9, 15:21] = 8; h[12:22, 10:22] = 5; h[14:18, 20:28] = 4; h[22:31, 10:15] = 3; h[22:31, 17:22] = 3
+            obj[0:32, col * 32 : (col + 1) * 32] = h
+        obj[32:64, 0:32][8:24, 6:26] = 3; obj[32:64, 0:32][12:20, 10:16] = 5
+        obj[32:64, 32:64][10:30, 6:26] = 3; obj[32:64, 32:64][12:18, 2:14] = 4
+        obj[32:64, 64:96][2:31, 4:28] = 3; obj[32:64, 64:96][8:14, 10:18] = 7
+        obj[64:80, 0:16][2:14, 4:12] = 4
+
+    # Common crisp 32x32 Explosion Burst (tile 76 -> y=32..63, x=96..127)
+    exp = np.zeros((32, 32), dtype=np.uint8)
+    for y in range(32):
+        for x in range(32):
+            r = math.hypot(x - 15.5, y - 15.5)
+            if r < 12.5:
+                exp[y, x] = 15 if r < 5.0 else (13 if r < 8.5 else (11 if r < 11.0 else 1))
+    obj[32:64, 96:128] = exp
+
+    # 16x16 Moving Hover Platform (tile 130 -> y=64..79, x=16..31)
+    plat = np.zeros((16, 16), dtype=np.uint8)
+    plat[0:2, :] = 1; plat[2:5, 1:15] = 13; plat[5:8, 2:14] = 2; plat[3, 3:13] = 15
+    obj[64:80, 16:32] = plat
+    # 16x16 Buster Plasma Bolt (tile 132 -> y=64..79, x=32..47)
+    bolt = np.zeros((16, 16), dtype=np.uint8)
+    bolt[5:11, 2:14] = 13; bolt[6:10, 4:13] = 15
+    obj[64:80, 32:48] = bolt
+    # 16x16 Enemy Crimson Orb (tile 134 -> y=64..79, x=48..63)
+    orb = np.zeros((16, 16), dtype=np.uint8)
+    for y in range(16):
+        for x in range(16):
+            r = math.hypot(x - 7.5, y - 7.5)
+            if r < 5.2:
+                orb[y, x] = 1 if r > 4.2 else (15 if r < 2.2 else 14)
+    obj[64:80, 48:64] = orb
+    # 16x16 Heart (tile 136 -> y=64..79, x=64..79)
+    hrt = np.zeros((16, 16), dtype=np.uint8)
+    hrows = ["01100110", "12211221", "12322221", "12222221", "01222210", "00122100", "00011000"]
+    for yy, row in enumerate(hrows):
+        for xx, ch in enumerate(row):
+            if ch != "0":
+                hrt[4 + yy, 4 + xx] = 1 if ch == "1" else (14 if ch == "2" else 15)
+    obj[64:80, 64:80] = hrt
+
+    p5_w = _pal_words([
+        (0, 0, 0), (16, 20, 36), (32, 84, 152), (48, 148, 224), (72, 220, 255),
+        (164, 248, 255), (255, 255, 255), (255, 196, 48), (255, 112, 32), (220, 40, 40),
+        (128, 24, 24), (255, 136, 40), (255, 204, 64), (72, 232, 255), (255, 64, 64), (255, 255, 255),
+    ])
+    p6_w = p5_w
+    p7_w = _pal_words([(0, 0, 0)] + [(255, 248, 224)] * 15)
+
+    pals.extend(p0_w)
+    pals.extend(p1_w)
+    pals.extend(p2_w)
+    pals.extend(p3_w)
+    pals.extend(p4_w)
+    pals.extend(p5_w)
+    pals.extend(p6_w)
+    pals.extend(p7_w)
+    return obj, pals

@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""Assemble the static CETRAS GitHub Pages Web SNES Arcade into _site/."""
+import json
+from pathlib import Path
+import shutil
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+SITE = ROOT / "_site"
+
+COVERS = {
+    "solar-strike": ROOT / "games/solar-strike/art/title_banner_nb3.png",
+    "cobalt-dash": ROOT / "games/cobalt-dash/art/title_banner_nb3.png",
+    "apex-circuit": ROOT / "games/apex-circuit/art/title_banner_nb3.png",
+    "sunstone-keep": ROOT / "games/sunstone-keep/art/title_banner_nb3.png",
+    "iron-front": ROOT / "games/iron-front/art/title_banner_nb3.png",
+    "sunken-crown": ROOT / "games/sunken-crown/art/title_banner_nb3.png",
+    "liberation": ROOT / "games/liberation/art/masthead.png",
+}
+
+
+def main():
+    roms_dir = ROOT / "roms"
+    sfcs = sorted(roms_dir.glob("*.sfc"))
+    if not sfcs:
+        print("No .sfc files found in roms/. Run ./tools/build-examples first.", file=sys.stderr)
+        return 1
+
+    if SITE.exists():
+        shutil.rmtree(SITE)
+    (SITE / "roms").mkdir(parents=True, exist_ok=True)
+    (SITE / "covers").mkdir(parents=True, exist_ok=True)
+
+    for src in (ROOT / "docs/play").iterdir():
+        if src.is_file():
+            shutil.copy2(src, SITE / src.name)
+
+    for sfc in sfcs:
+        shutil.copy2(sfc, SITE / "roms" / sfc.name)
+
+    shutil.copy2(ROOT / "docs/example-roms.json", SITE / "example-roms.json")
+
+    try:
+        from PIL import Image
+    except ImportError:
+        Image = None
+
+    for slug, src in COVERS.items():
+        if not src.is_file():
+            continue
+        dst = SITE / "covers" / f"{slug}.png"
+        if Image is not None:
+            im = Image.open(src).convert("RGB")
+            im.thumbnail((512, 288), Image.Resampling.LANCZOS)
+            im.save(dst, optimize=True)
+        else:
+            shutil.copy2(src, dst)
+
+    (SITE / ".nojekyll").write_text("")
+
+    catalog = json.loads((SITE / "catalog.json").read_text())
+    missing = [g["rom"] for g in catalog if not (SITE / g["rom"]).is_file()]
+    if missing:
+        print(f"Missing ROMs in _site/: {missing}", file=sys.stderr)
+        return 1
+
+    print(json.dumps({
+        "ok": True,
+        "site": str(SITE),
+        "roms": len(sfcs),
+        "catalog_entries": len(catalog),
+        "covers": len(list((SITE / "covers").glob("*.png"))),
+    }))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

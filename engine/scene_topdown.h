@@ -79,7 +79,9 @@ static u8 td_grid[160];
 static u16 td_map_dirty, td_hud_dirty, td_rupee_dirty, td_dlg_dirty, td_gameover;
 static u16 td_patch_cnt, td_patch_idx[8];
 static u8 td_patch_mt[8];
-static u16 td_keys, td_has_boom, td_sword_lv, td_max_hearts, td_rupees;
+static u16 td_keys, td_has_boom, td_has_bombs, td_sword_lv, td_max_hearts, td_rupees;
+static u16 td_bomb_live, td_bomb_tick, td_shop_used;
+static s16 td_bomb_x, td_bomb_y;
 static u16 td_boss_hp_max, td_boss_phase2;
 
 /* Player state (P1 + optional P2 co-op companion) */
@@ -228,6 +230,9 @@ static void td_open_chest(u16 idx, u16 who) {
     } else if (item == 4) {
         if (td_max_hearts < 4) td_max_hearts++;
         hearts = td_max_hearts;
+    } else if (item == 6) {
+        td_has_bombs = 1;
+        scene_upgrades |= 16;
     } else if (item == 5) {
         scene_upgrades |= 8;
         scene_events |= (1u << td_room);
@@ -258,6 +263,7 @@ static void td_load_room(u16 rm, s16 sx, s16 sy) {
         if (t == 7 && (flags & 1)) nt = 0;
         if (t == 8 && (flags & 2)) nt = 9;
         if (t == 6 && (flags & 4)) nt = 0;
+        if (t == 12 && (flags & 16)) nt = 0;
         td_grid[i] = nt;
         if (nt != t && td_patch_cnt < 8) {
             td_patch_idx[td_patch_cnt] = i;
@@ -280,6 +286,7 @@ static void td_load_room(u16 rm, s16 sx, s16 sy) {
     for (i = 0; i < TD_MAX_EN; i++) td_en_live[i] = 0;
     td_boss_alive = 0;
     td_boss_phase2 = 0;
+    td_bomb_live = 0;
     td_fx_tick = 0;
     camera = 0;
     horizon = 0;
@@ -328,6 +335,9 @@ static void td_reset(void) {
     scene_upgrades = TD_START_BOOM ? 1 : 0;
     td_keys = 0;
     td_has_boom = TD_START_BOOM;
+    td_has_bombs = 0;
+    td_bomb_live = 0;
+    td_shop_used = 0;
     td_sword_lv = 0;
     td_max_hearts = 4;
     td_rupees = 0;
@@ -344,6 +354,7 @@ static void td_reset(void) {
         if (td_saved_gear & 1) td_has_boom = 1;
         if (td_saved_gear & 2) td_sword_lv = 1;
         if (td_saved_gear & 4) td_keys = 1;
+        if (td_saved_gear & 16) td_has_bombs = 1;
         td_load_room(td_saved_room, TD_START_X, TD_START_Y);
         return;
     }
@@ -358,7 +369,7 @@ static u16 td_tile_at(s16 x, s16 y) {
 }
 
 static u16 td_is_solid(u16 t) {
-    return t == 1 || t == 2 || t == 3 || t == 6 || t == 7 || t == 8 || t == 10;
+    return t == 1 || t == 2 || t == 3 || t == 6 || t == 7 || t == 8 || t == 10 || t == 12 || t == 13;
 }
 
 static u16 td_blocked(s16 x, s16 y) {
@@ -386,6 +397,16 @@ static void td_touch_tile(s16 x, s16 y, u16 who) {
         td_sfx(7, SFX_CLANG, 0x1A00, 114, x);
     } else if (t == 8) {
         td_open_chest(idx, who);
+    } else if (t == 13 && (!td_has_bombs || hearts < td_max_hearts)) {
+        /* Village Elder / Bomb Shop: gifts Bomb Satchel + Full Heart Restore! */
+        td_has_bombs = 1;
+        td_shop_used = 1;
+        scene_upgrades |= 16;
+        hearts = td_max_hearts;
+        td_fx_x = (s16)((idx & 15) << 4) + 8;
+        td_fx_y = (s16)(32 + ((idx >> 4) << 4) + 8);
+        td_fx_tick = 14;
+        td_sfx(7, SFX_CLANG, 0x1E00, 118, td_fx_x);
     }
 }
 
@@ -484,6 +505,16 @@ static void td_slash_tile(s16 x, s16 y, u16 who) {
         td_open_gates();
     } else if (t == 8) {
         td_open_chest(idx, who);
+    } else if (t == 13 && (!td_has_bombs || hearts < td_max_hearts)) {
+        /* Village Elder / Bomb Shop: gifts Bomb Satchel + Full Heart Restore! */
+        td_has_bombs = 1;
+        td_shop_used = 1;
+        scene_upgrades |= 16;
+        hearts = td_max_hearts;
+        td_fx_x = (s16)((idx & 15) << 4) + 8;
+        td_fx_y = (s16)(32 + ((idx >> 4) << 4) + 8);
+        td_fx_tick = 14;
+        td_sfx(7, SFX_CLANG, 0x1E00, 118, td_fx_x);
     }
 }
 
@@ -606,8 +637,18 @@ static void td_step_players(void) {
             }
         }
 
-        /* Returning Boomerang on X or A! (flies over water & pillars, flips distant switches!) */
-        if (td_has_boom && !td_bm_live[i] && (fresh & (KEY_X | KEY_A))) {
+        /* Drop Bomb on A (blasts Cracked Walls 'X' & deals 3-dmg AoE blast)! */
+        if (td_has_bombs && !td_bomb_live && (fresh & KEY_A)) {
+            td_bomb_live = 1;
+            td_bomb_tick = 36;
+            td_bomb_x = td_px[i];
+            td_bomb_y = td_py[i];
+            scene_shots_fired++;
+            td_sfx(3, SFX_ZAP, 0x1000, 90, td_px[i]);
+        }
+
+        /* Returning Boomerang on X (or A when bombs not yet unlocked)! */
+        if (td_has_boom && !td_bm_live[i] && (fresh & (td_has_bombs ? KEY_X : (KEY_X | KEY_A)))) {
             td_bm_live[i] = 1;
             td_bm_ret[i] = 0;
             td_bm_age[i] = 0;
@@ -902,11 +943,51 @@ static void td_draw(void) {
             oamMemory[((16 + i) << 2) + 1] = 224;
         }
     }
+    /* Active Bomb fuse & blast (destroys adjacent Cracked Walls 'X' + 3-dmg AoE!) */
+    if (td_bomb_live) {
+        if (td_bomb_tick > 1) {
+            td_bomb_tick--;
+        } else {
+            u16 bi;
+            td_bomb_live = 0;
+            td_fx_x = td_bomb_x;
+            td_fx_y = td_bomb_y;
+            td_fx_tick = 16;
+#ifdef HAS_ARCADE_SFX
+            add_shake(10, 2);
+#endif
+            td_sfx(5, SFX_BOOM, 0x0A00, 124, td_bomb_x);
+            for (bi = 0; bi < 160; bi++) {
+                if (td_grid[bi] == 12) {
+                    s16 tx = (s16)((bi & 15) << 4) + 8;
+                    s16 ty = (s16)(32 + ((bi >> 4) << 4) + 8);
+                    s16 ddx = tx - td_bomb_x, ddy = ty - td_bomb_y;
+                    if (ddx >= -36 && ddx <= 36 && ddy >= -36 && ddy <= 36) {
+                        td_queue_patch(bi, 0);
+                        td_room_flags[td_room] |= 16;
+                    }
+                }
+            }
+            for (bi = 0; bi < TD_MAX_EN; bi++) {
+                if (td_en_live[bi]) {
+                    s16 ddx = td_en_x[bi] - td_bomb_x, ddy = td_en_y[bi] - td_bomb_y;
+                    if (ddx >= -36 && ddx <= 36 && ddy >= -36 && ddy <= 36)
+                        td_damage_enemy(bi, 3, td_bomb_x, td_bomb_y, 0);
+                }
+            }
+        }
+    }
+
     /* OAM 22: Burst / Slash / Shield Spark FX */
     if (!hide && td_fx_tick)
         td_oam(22, td_fx_x - 8, td_fx_y - 8, 74, 2, 1, (td_fx_tick & 2) ? 0x40 : 0);
     else
         oamMemory[(22 << 2) + 1] = 224;
+    /* OAM 23: Ticking Bomb */
+    if (!hide && td_bomb_live)
+        td_oam(23, td_bomb_x - 4, td_bomb_y - 4, 103, (td_bomb_tick & 4) ? 7 : 3, 0, 0);
+    else
+        oamMemory[(23 << 2) + 1] = 224;
 
     /* OAM 24..31: Enemy Arrows & Boss Fireballs (8x8) */
     for (i = 0; i < TD_MAX_ES; i++) {

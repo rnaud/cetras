@@ -10,6 +10,8 @@ TILE_CHARS = {
     "G": 7,  # barred gate (opens when switch active or room enemies cleared)
     "C": 8,  # treasure chest (touch or slash -> grants chest_item)
     "P": 10, # glowing torch / pillar (solid, projectiles fly over)
+    "X": 12, # cracked bombable dungeon wall (blasted open by Bomb -> floor)
+    "N": 13, # friendly village elder / shopkeeper pedestal (grants bombs & heal)
 }
 
 THEME_KINDS = {
@@ -25,6 +27,7 @@ CHEST_ITEMS = {
     "sword": 3,
     "heart": 4,
     "relic": 5,
+    "bombs": 6,
 }
 
 ENEMY_KINDS = {

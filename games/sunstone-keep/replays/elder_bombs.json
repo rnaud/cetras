@@ -1,0 +1,101 @@
+{
+  "frames": 420,
+  "p1": [
+    {
+      "frame": 20,
+      "buttons": [
+        "start"
+      ]
+    },
+    {
+      "frame": 22,
+      "buttons": []
+    },
+    {
+      "frame": 26,
+      "buttons": [
+        "up"
+      ]
+    },
+    {
+      "frame": 50,
+      "buttons": []
+    },
+    {
+      "frame": 52,
+      "buttons": [
+        "right"
+      ]
+    },
+    {
+      "frame": 165,
+      "buttons": []
+    },
+    {
+      "frame": 170,
+      "buttons": [
+        "right"
+      ]
+    },
+    {
+      "frame": 235,
+      "buttons": []
+    },
+    {
+      "frame": 240,
+      "buttons": [
+        "up"
+      ]
+    },
+    {
+      "frame": 268,
+      "buttons": []
+    },
+    {
+      "frame": 270,
+      "buttons": [
+        "a"
+      ]
+    },
+    {
+      "frame": 274,
+      "buttons": []
+    },
+    {
+      "frame": 276,
+      "buttons": [
+        "down"
+      ]
+    },
+    {
+      "frame": 290,
+      "buttons": []
+    },
+    {
+      "frame": 325,
+      "buttons": [
+        "right"
+      ]
+    },
+    {
+      "frame": 342,
+      "buttons": [
+        "up"
+      ]
+    },
+    {
+      "frame": 412,
+      "buttons": []
+    }
+  ],
+  "p2": [],
+  "checks": [
+    {
+      "frame": 415,
+      "state": {
+        "level": 10,
+        "upgrades": 16
+      }
+    }
+  ]
+}

@@ -66,6 +66,16 @@ def declarations(game):
         yield "#define HAS_SCENE_SAVES 1"
     if game["scene"].get("hud_frame"):
         yield "#define HAS_HUD_FRAME 1"
+    if any("sky" in st or "street" in st for st in stages):
+        yield "#define HAS_RG_PER_STAGE_BG 1"
+        sky_ptrs = ", ".join(f"ct_rgsky{i}" for i in range(len(stages)))
+        sky_szs  = ", ".join(f"RGSKY{i}_SIZE" for i in range(len(stages)))
+        smap_ptrs = ", ".join(f"ct_rgskymap{i}" for i in range(len(stages)))
+        str_ptrs = ", ".join(f"ct_rgstr{i}" for i in range(len(stages)))
+        yield f"static u8 *const rg_skys[RG_STAGES] = {{{sky_ptrs}}};"
+        yield f"static const u16 rg_sky_sz[RG_STAGES] = {{{sky_szs}}};"
+        yield f"static u8 *const rg_skymaps[RG_STAGES] = {{{smap_ptrs}}};"
+        yield f"static u8 *const rg_strs[RG_STAGES] = {{{str_ptrs}}};"
 
     st_len = []
     st_plat_base = []

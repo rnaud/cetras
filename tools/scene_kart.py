@@ -31,11 +31,29 @@ def compile_kart_assets(game, hud_colors16, root=None):
     blobs["skymap"] = skymap_bytes
 
     lvlpal = []
+    per_track_sky = any("horizon" in trk for trk in tracks) and root is not None
     for idx, trk in enumerate(tracks):
         ct = compile_track(trk)
         blobs[f"m7map{idx}"] = ct["m7map"]
         blobs[f"ksurf{idx}"] = ct["surf"]
-        lvlpal.extend(build_theme_cgram(trk["theme"], hud_colors16, nb3_sky_pals))
+        trk_sky_pals = nb3_sky_pals
+        if per_track_sky:
+            h_name = trk.get("horizon") or game.get("art", {}).get("horizon")
+            hp = (root / (h_name + ".png")) if h_name else None
+            if hp is not None and hp.is_file():
+                ts_bytes, ts_map, ts_pals = build_horizon_sky(hp)
+                blobs[f"ksky{idx}"] = ts_bytes.ljust(4096, b"\0")[:4096]
+                blobs[f"kskymap{idx}"] = ts_map
+                # Native authentic NB3 colors for this track's dedicated horizon!
+                trk_sky_pals = {trk["theme"]: ts_pals["meadow"]}
+                if idx == 0:
+                    blobs["sky"] = blobs["ksky0"]
+                    blobs["skymap"] = blobs["kskymap0"]
+                    nb3_sky_pals = trk_sky_pals
+            else:
+                blobs[f"ksky{idx}"] = blobs["sky"].ljust(4096, b"\0")[:4096]
+                blobs[f"kskymap{idx}"] = blobs["skymap"]
+        lvlpal.extend(build_theme_cgram(trk["theme"], hud_colors16, trk_sky_pals))
     blobs["lvlpal"] = np.asarray(lvlpal, dtype="<u2").tobytes()
 
     # TRUE PER-SCANLINE (144-line!) 128-angle ROM Mode 7 HDMA tables (ZERO sawtooth shearing, ZERO runtime CPU!):
@@ -99,6 +117,12 @@ def declarations(game):
     surf_ptrs = ", ".join(f"ct_ksurf{i}" for i in range(len(tracks)))
     yield f"static u8 *const kt_m7maps[KART_TRACKS] = {{{map_ptrs}}};"
     yield f"static u8 *const kt_surfs[KART_TRACKS] = {{{surf_ptrs}}};"
+    if any("horizon" in trk for trk in tracks):
+        sky_ptrs = ", ".join(f"ct_ksky{i}" for i in range(len(tracks)))
+        smap_ptrs = ", ".join(f"ct_kskymap{i}" for i in range(len(tracks)))
+        yield "#define HAS_KART_PER_TRACK_SKY 1"
+        yield f"static u8 *const kt_skys[KART_TRACKS] = {{{sky_ptrs}}};"
+        yield f"static u8 *const kt_skymaps[KART_TRACKS] = {{{smap_ptrs}}};"
 
     # 256-entry signed sin/cos tables scaled [-128..128] (128 == 1.0)
     # Angle 0 = North (0, -1); 64 = East (+1, 0); 128 = South (0, +1); 192 = West (-1, 0)

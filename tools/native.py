@@ -21,6 +21,8 @@ import scene_world
 import scene_rungun
 import scene_topdown
 import scene_kart
+import scene_fighter
+import scene_platformer
 import scene_shmup
 import project_code
 import convoy
@@ -54,7 +56,7 @@ def run(args, cwd=None, timeout=120, allowed=(0,)):
 
 
 def rom_banks(blobs):
-    if "resident_rows" in blobs or "m7hs0" in blobs:
+    if "resident_rows" in blobs or "m7hs0" in blobs or "rgstr0" in blobs or "fbg0" in blobs or "pmap0" in blobs:
         free, _ = streampack.bank_plan(streampack.asset_items(blobs))
         # Allow three more banks for startup, SDK, game code and linker slack.
         for banks in (8, 16, 32, 64, 128):
@@ -346,6 +348,12 @@ def emit(d, game, blobs, pv, bundle=None):
         elif scene_kart.has_kart(game):
             shutil.copyfile(ROOT / "engine/scene_kart.h", d / "scene_kart.h")
             header.extend(scene_kart.declarations(game))
+        elif scene_fighter.has_fighter(game):
+            shutil.copyfile(ROOT / "engine/scene_fighter.h", d / "scene_fighter.h")
+            header.extend(scene_fighter.declarations(game))
+        elif scene_platformer.has_platformer(game):
+            shutil.copyfile(ROOT / "engine/scene_platformer.h", d / "scene_platformer.h")
+            header.extend(scene_platformer.declarations(game))
         elif scene_world.has_world(game):
             shutil.copyfile(ROOT / "engine/scene_world.h", d / "scene_world.h")
             header.extend(scene_world.declarations(game))

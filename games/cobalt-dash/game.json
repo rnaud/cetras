@@ -1,0 +1,816 @@
+{
+  "format": 1,
+  "title": "COBALT DASH",
+  "district": "SKYWAY 1",
+  "distance": 256,
+  "movement": {
+    "speed": 2,
+    "jump": 66,
+    "gravity": 3,
+    "buffer": 5,
+    "grace": 3
+  },
+  "melody": [
+    60,
+    64,
+    67,
+    72,
+    74,
+    72,
+    67,
+    64
+  ],
+  "art": {
+    "sky": "sky_nb3",
+    "street": "hall",
+    "ground": "deck",
+    "objects": "button",
+    "title_banner": "title_banner_nb3",
+    "hud_portrait": "hud_portrait_nb3",
+    "platformer_tiles": "tileset_nb3",
+    "platformer_sprites": "sprites_nb3"
+  },
+  "animation": {
+    "version": 1,
+    "height": 40,
+    "idle_ticks": 18,
+    "win_ticks": 16,
+    "land_ticks": 4,
+    "p1": {
+      "source_palette": [
+        "111936",
+        "255693",
+        "2093cd",
+        "47dedc",
+        "fbe9ae",
+        "f9ab44",
+        "fc693a",
+        "fceacb",
+        "9268b1",
+        "692665",
+        "462144",
+        "303357",
+        "86d4dd",
+        "ffffff",
+        "443022"
+      ],
+      "idle": [
+        {
+          "atlas": "robot",
+          "frame": "idle0"
+        },
+        {
+          "atlas": "robot",
+          "frame": "idle1"
+        },
+        {
+          "atlas": "robot",
+          "frame": "idle2"
+        }
+      ],
+      "run": [
+        {
+          "atlas": "robot",
+          "frame": "run0"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run1"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run2"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run3"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run4"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run5"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run6"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run7"
+        }
+      ],
+      "jump": [
+        {
+          "atlas": "robot",
+          "frame": "jump0"
+        },
+        {
+          "atlas": "robot",
+          "frame": "jump1"
+        },
+        {
+          "atlas": "robot",
+          "frame": "jump2"
+        }
+      ],
+      "land": [
+        {
+          "atlas": "robot",
+          "frame": "land0"
+        }
+      ],
+      "win": [
+        {
+          "atlas": "robot",
+          "frame": "win0"
+        },
+        {
+          "atlas": "robot",
+          "frame": "win1"
+        }
+      ]
+    },
+    "p2": {
+      "source_palette": [
+        "141131",
+        "86295f",
+        "de466b",
+        "ff9170",
+        "ffda74",
+        "f9ab44",
+        "97f7f4",
+        "fceacb",
+        "9268b1",
+        "692665",
+        "462144",
+        "303357",
+        "86d4dd",
+        "ffffff",
+        "443022"
+      ],
+      "idle": [
+        {
+          "atlas": "robot",
+          "frame": "idle0"
+        },
+        {
+          "atlas": "robot",
+          "frame": "idle1"
+        },
+        {
+          "atlas": "robot",
+          "frame": "idle2"
+        }
+      ],
+      "run": [
+        {
+          "atlas": "robot",
+          "frame": "run0"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run1"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run2"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run3"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run4"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run5"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run6"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run7"
+        }
+      ],
+      "jump": [
+        {
+          "atlas": "robot",
+          "frame": "jump0"
+        },
+        {
+          "atlas": "robot",
+          "frame": "jump1"
+        },
+        {
+          "atlas": "robot",
+          "frame": "jump2"
+        }
+      ],
+      "land": [
+        {
+          "atlas": "robot",
+          "frame": "land0"
+        }
+      ],
+      "win": [
+        {
+          "atlas": "robot",
+          "frame": "win0"
+        },
+        {
+          "atlas": "robot",
+          "frame": "win1"
+        }
+      ]
+    }
+  },
+  "palettes": {
+    "p1": [
+      "111936",
+      "255693",
+      "2093cd",
+      "47dedc",
+      "fbe9ae",
+      "f9ab44",
+      "fc693a",
+      "fceacb",
+      "9268b1",
+      "692665",
+      "462144",
+      "303357",
+      "86d4dd",
+      "ffffff",
+      "443022"
+    ],
+    "p2": [
+      "141131",
+      "86295f",
+      "de466b",
+      "ff9170",
+      "ffda74",
+      "f9ab44",
+      "97f7f4",
+      "fceacb",
+      "9268b1",
+      "692665",
+      "462144",
+      "303357",
+      "86d4dd",
+      "ffffff",
+      "443022"
+    ]
+  },
+  "sections": {
+    "version": 1,
+    "pages": [
+      {
+        "name": "FUSE ROOM",
+        "shift": 0,
+        "platforms": [],
+        "exit": "open",
+        "material": "timber",
+        "scenery": []
+      }
+    ]
+  },
+  "scene": {
+    "version": 1,
+    "camera_lead": 96,
+    "hearts": 3,
+    "instruction": "B JUMP Y SHOT L DASH",
+    "objective": {
+      "collect": 1,
+      "finish": "instant"
+    },
+    "entities": [
+      {
+        "id": "key",
+        "x": 86,
+        "y": 174,
+        "collider": {
+          "layer": "team",
+          "half_width": 7,
+          "half_height": 7
+        },
+        "phases": [
+          {
+            "ticks": 24,
+            "dx": 0,
+            "dy": 0,
+            "frame": "on",
+            "effect": "take"
+          }
+        ]
+      }
+    ],
+    "hud_frame": true,
+    "saves": true,
+    "camera": {
+      "mode": "locked",
+      "lock_x": 0
+    },
+    "platformer": {
+      "stage_label": "ZONE",
+      "clear_label": "ALL ZONES",
+      "clear_title": "DASH CLEAR",
+      "clear_subtitle": "SKYWAY HERO",
+      "clear_banner": "ZONES LIBERATED",
+      "clear_perfect": "COBALT LEGEND",
+      "clear_good": "MISSION CLEAR",
+      "stages": [
+        {
+          "id": "skyway",
+          "name": "SKYWAY",
+          "dialogue": "B JUMP Y BUSTER L DASH",
+          "grid": [
+            "................................",
+            "................................",
+            "................................",
+            "..........G.G...................",
+            ".........=====..................",
+            ".....................G.G........",
+            ".......G.........../####\\.......",
+            "......===........./######\\..F...",
+            "..../#####\\...===/########\\.....",
+            "###########..###################"
+          ],
+          "movers": [
+            [
+              184,
+              212,
+              160
+            ]
+          ],
+          "enemies": [
+            {
+              "x": 164,
+              "y": 144,
+              "kind": "drone",
+              "hp": 2
+            },
+            {
+              "x": 310,
+              "y": 144,
+              "kind": "turret",
+              "hp": 2
+            },
+            {
+              "x": 456,
+              "y": 176,
+              "kind": "boss",
+              "hp": 8
+            }
+          ]
+        },
+        {
+          "id": "transit",
+          "name": "TRANSIT",
+          "dialogue": "WALL-JUMP SHAFTS AND DASH",
+          "tint": {
+            "rgb": "142040",
+            "percent": 22
+          },
+          "grid": [
+            "................................",
+            "................................",
+            ".............G.G................",
+            "............=====...............",
+            "........W.......................",
+            "........W.........G.............",
+            ".....G..W......./###\\....F......",
+            "....==..W..==../#####\\..........",
+            "......./W...../#######\\.........",
+            "########W..#####################"
+          ],
+          "movers": [
+            [
+              160,
+              200,
+              152
+            ]
+          ],
+          "enemies": [
+            {
+              "x": 220,
+              "y": 128,
+              "kind": "drone",
+              "hp": 2
+            },
+            {
+              "x": 340,
+              "y": 144,
+              "kind": "turret",
+              "hp": 3
+            },
+            {
+              "x": 456,
+              "y": 176,
+              "kind": "boss",
+              "hp": 10
+            }
+          ]
+        },
+        {
+          "id": "reactor",
+          "name": "REACTOR",
+          "dialogue": "DESTROY FINAL CYBER MECH",
+          "tint": {
+            "rgb": "34141c",
+            "percent": 24
+          },
+          "grid": [
+            "................................",
+            "................................",
+            "................................",
+            "........G.G........G.G..........",
+            ".......=====......=====.........",
+            "................................",
+            "..../###\\............F..........",
+            ".../#####\\...====...............",
+            "../#######\\........../####\\.....",
+            "###########^^####^^#############"
+          ],
+          "movers": [
+            [
+              200,
+              240,
+              160
+            ]
+          ],
+          "enemies": [
+            {
+              "x": 152,
+              "y": 112,
+              "kind": "drone",
+              "hp": 2
+            },
+            {
+              "x": 272,
+              "y": 176,
+              "kind": "turret",
+              "hp": 3
+            },
+            {
+              "x": 456,
+              "y": 176,
+              "kind": "boss",
+              "hp": 12
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "score": {
+    "version": 1,
+    "levels": [
+      34,
+      42,
+      22
+    ],
+    "street": {
+      "beats": 4,
+      "ticks": 10,
+      "bars": [
+        {
+          "reed": [
+            72,
+            0,
+            74,
+            76,
+            79,
+            0,
+            76,
+            74
+          ],
+          "bass": [
+            48,
+            48,
+            55,
+            48,
+            53,
+            53,
+            55,
+            53
+          ],
+          "brush": [
+            1,
+            2,
+            1,
+            2,
+            1,
+            2,
+            1,
+            2
+          ]
+        },
+        {
+          "reed": [
+            72,
+            76,
+            79,
+            84,
+            83,
+            79,
+            76,
+            74
+          ],
+          "bass": [
+            48,
+            50,
+            52,
+            55,
+            53,
+            52,
+            50,
+            55
+          ],
+          "brush": [
+            1,
+            2,
+            1,
+            2,
+            1,
+            2,
+            1,
+            2
+          ]
+        }
+      ],
+      "order": [
+        0,
+        1
+      ]
+    },
+    "room": {
+      "beats": 4,
+      "ticks": 16,
+      "bars": [
+        {
+          "reed": [
+            64,
+            0,
+            67,
+            71,
+            70,
+            0,
+            67,
+            64
+          ],
+          "bass": [
+            40,
+            0,
+            47,
+            0,
+            46,
+            0,
+            43,
+            0
+          ],
+          "brush": [
+            1,
+            0,
+            0,
+            2,
+            1,
+            0,
+            2,
+            0
+          ]
+        },
+        {
+          "reed": [
+            62,
+            0,
+            66,
+            69,
+            67,
+            -1,
+            64,
+            -1
+          ],
+          "bass": [
+            38,
+            0,
+            45,
+            0,
+            40,
+            0,
+            43,
+            0
+          ],
+          "brush": [
+            1,
+            0,
+            2,
+            0,
+            1,
+            0,
+            0,
+            2
+          ]
+        }
+      ],
+      "order": [
+        0,
+        1
+      ]
+    },
+    "drive": {
+      "beats": 4,
+      "ticks": 10,
+      "bars": [
+        {
+          "reed": [
+            69,
+            0,
+            72,
+            74,
+            76,
+            0,
+            74,
+            72
+          ],
+          "bass": [
+            45,
+            45,
+            52,
+            45,
+            50,
+            50,
+            52,
+            50
+          ],
+          "brush": [
+            1,
+            2,
+            1,
+            2,
+            1,
+            2,
+            1,
+            2
+          ]
+        },
+        {
+          "reed": [
+            74,
+            76,
+            79,
+            81,
+            79,
+            76,
+            74,
+            72
+          ],
+          "bass": [
+            50,
+            50,
+            48,
+            48,
+            45,
+            48,
+            50,
+            52
+          ],
+          "brush": [
+            1,
+            2,
+            1,
+            2,
+            1,
+            2,
+            1,
+            2
+          ]
+        }
+      ],
+      "order": [
+        0,
+        1
+      ]
+    },
+    "boss": {
+      "beats": 4,
+      "ticks": 10,
+      "bars": [
+        {
+          "reed": [
+            76,
+            79,
+            81,
+            84,
+            83,
+            81,
+            79,
+            76
+          ],
+          "bass": [
+            45,
+            45,
+            52,
+            45,
+            48,
+            48,
+            55,
+            48
+          ],
+          "brush": [
+            1,
+            2,
+            1,
+            2,
+            1,
+            2,
+            1,
+            2
+          ]
+        },
+        {
+          "reed": [
+            81,
+            83,
+            84,
+            88,
+            86,
+            84,
+            83,
+            79
+          ],
+          "bass": [
+            53,
+            53,
+            55,
+            55,
+            45,
+            48,
+            52,
+            55
+          ],
+          "brush": [
+            1,
+            2,
+            1,
+            2,
+            1,
+            2,
+            1,
+            2
+          ]
+        }
+      ],
+      "order": [
+        0,
+        1
+      ]
+    },
+    "clear": {
+      "beats": 4,
+      "ticks": 14,
+      "bars": [
+        {
+          "reed": [
+            67,
+            71,
+            74,
+            79,
+            78,
+            79,
+            83,
+            -1
+          ],
+          "bass": [
+            43,
+            0,
+            50,
+            0,
+            55,
+            0,
+            43,
+            0
+          ],
+          "brush": [
+            1,
+            0,
+            2,
+            2,
+            1,
+            0,
+            2,
+            0
+          ]
+        }
+      ],
+      "order": [
+        0
+      ]
+    }
+  }
+}

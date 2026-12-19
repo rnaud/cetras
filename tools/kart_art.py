@@ -505,7 +505,7 @@ def _quantize_nb3_horizon(horizon_path):
 
     nt_bytes = np.asarray(nt, dtype="<u2").tobytes()
     skymap = nt_bytes + nt_bytes
-    sky_bytes = b"".join(patterns)
+    sky_bytes = b"".join(patterns).ljust(4096, b"\0")[:4096]
 
     # Derive 3 cohesive theme palettes directly from the Nano Banana 3 master palette:
     # meadow (original NB3 colors), canyon (warm sunset tint), starlight (deep neon indigo cosmos)
@@ -611,7 +611,7 @@ def build_horizon_sky(horizon_path=None):
 
     nt_bytes = np.asarray(nt, dtype="<u2").tobytes()
     skymap = nt_bytes + nt_bytes
-    sky_bytes = b"".join(patterns)
+    sky_bytes = b"".join(patterns).ljust(4096, b"\0")[:4096]
     return sky_bytes, skymap, None
 
 
@@ -885,7 +885,34 @@ def _draw_trophy_32():
     return g
 
 
-def build_kart_actors():
+def _stamp_minimaps(obj, tracks):
+    """Draw crisp 32x32 Mode 7 track loop outlines at OBJ tiles 192, 196, 200, 204 + 4x4 blip dot at tile 164."""
+    # Tile 164 (y=80..96, x=32..48): crisp 5x5 outlined glowing racer blip centered at (2, 2)
+    blip = np.zeros((16, 16), dtype=np.uint8)
+    blip[0:5, 1:4] = 1
+    blip[1:4, 0:5] = 1
+    blip[1:4, 1:4] = 6
+    blip[2, 2] = 15
+    obj[80:96, 32:48] = blip
+    if not tracks:
+        return
+    for idx, trk in enumerate(tracks[:4]):
+        mm = np.zeros((32, 32), dtype=np.uint8)
+        samples = _catmull_rom_closed(trk["waypoints"], samples_per_seg=24)
+        # First pass: dark ink outline (index 1) around 1px road spine
+        pts = [(max(1, min(30, int(x) >> 5)), max(1, min(30, int(y) >> 5))) for x, y, _ in samples]
+        for px, py in pts:
+            mm[max(0, py - 1) : min(32, py + 2), max(0, px - 1) : min(32, px + 2)] = 1
+        # Second pass: bright white road spine (index 15)
+        for px, py in pts:
+            mm[py, px] = 15
+        # Gold start/finish tick at waypoint 0 (index 9)
+        sx0, sy0 = max(1, min(30, int(trk["waypoints"][0][0]) >> 5)), max(1, min(30, int(trk["waypoints"][0][1]) >> 5))
+        mm[max(0, sy0 - 1) : min(32, sy0 + 2), max(0, sx0 - 1) : min(32, sx0 + 2)] = 9
+        obj[96:128, idx * 32 : (idx + 1) * 32] = mm
+
+
+def build_kart_actors(tracks=None):
     """Build 128x256 4bpp OAM sheet (OBJ_SIZE16_L32) + 8 sprite palettes (CGRAM 128..255)."""
     obj = np.zeros((256, 128), dtype=np.uint8)
 
@@ -973,6 +1000,7 @@ def build_kart_actors():
         (236, 240, 248), (48, 52, 64), (255, 164, 48), (255, 255, 255),
     ]))
 
+    _stamp_minimaps(obj, tracks)
     return obj, pals
 
 
@@ -1090,10 +1118,10 @@ def _quantize_kt_group(arr_list):
     return _pal_words([(0, 0, 0)] + pal), out
 
 
-def build_kart_actors_nb3(sprites_path):
+def build_kart_actors_nb3(sprites_path, tracks=None):
     """Quantize a 4x2 Nano Banana 3 racing sprite sheet into OBJ_SIZE16_L32 sheet + 8 CGRAM palettes."""
     from PIL import Image
-    obj, pals = build_kart_actors()
+    obj, pals = build_kart_actors(tracks=tracks)
     sheet = _chroma_key_magenta_kt(Image.open(sprites_path))
 
     # Top row: 4 matching Formula kart poses (straight, slight turn, hard drift, spin-out)

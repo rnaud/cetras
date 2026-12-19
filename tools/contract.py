@@ -378,6 +378,9 @@ SCENE["properties"]["art"]["properties"]["rungun_pack"] = ART
 SCENE["properties"]["art"]["properties"]["topdown_tiles"] = ART
 SCENE["properties"]["art"]["properties"]["topdown_sprites"] = ART
 SCENE["properties"]["art"]["properties"]["kart_sprites"] = ART
+SCENE["properties"]["art"]["properties"]["fighter_sprites"] = ART
+SCENE["properties"]["art"]["properties"]["platformer_tiles"] = ART
+SCENE["properties"]["art"]["properties"]["platformer_sprites"] = ART
 SCENE["properties"]["scene"]["properties"]["components"] = COMPONENTS
 SCENE["properties"]["scene"]["properties"]["rules"] = SCENE_RULES
 SCENE["properties"]["scene"]["properties"]["camera"] = SCENE_CAMERA
@@ -591,6 +594,8 @@ SCENE_RUNGUN_STAGE = {
         "name": string("^[A-Z][A-Z0-9 .-]{0,10}$"),
         "dialogue": string("^[A-Z0-9][A-Z0-9 .-]{0,27}$"),
         "length": number(384, 2400),
+        "sky": ART,
+        "street": ART,
         "tint": obj(rgb=string("^[0-9a-f]{6}$"), percent=number(0, 80)),
         "platforms": array(SCENE_RUNGUN_PLAT, 0, 16),
         "spawns": array(SCENE_RUNGUN_SPAWN, 1, 48),
@@ -632,19 +637,19 @@ SCENE_TOPDOWN_ROOM = {
         "name": string("^[A-Z][A-Z0-9 .-]{0,10}$"),
         "dialogue": string("^[A-Z0-9][A-Z0-9 .-]{0,27}$"),
         "theme": {"enum": ["overworld", "dungeon", "sanctum"]},
-        "grid": array(string("^[.#~BSLGCP]{16}$"), 10, 10),
+        "grid": array(string("^[.#~BSLGCPXN]{16}$"), 10, 10),
         "exits": {
             "type": "object",
             "required": [],
             "properties": {
-                "north": number(-1, 7),
-                "east": number(-1, 7),
-                "south": number(-1, 7),
-                "west": number(-1, 7),
+                "north": number(-1, 15),
+                "east": number(-1, 15),
+                "south": number(-1, 15),
+                "west": number(-1, 15),
             },
             "additionalProperties": False,
         },
-        "chest_item": {"enum": ["none", "key", "boomerang", "sword", "heart", "relic"]},
+        "chest_item": {"enum": ["none", "key", "boomerang", "sword", "heart", "relic", "bombs"]},
         "enemies": array(SCENE_TOPDOWN_ENEMY, 0, 6),
     },
     "additionalProperties": False,
@@ -653,8 +658,8 @@ SCENE["properties"]["scene"]["properties"]["topdown"] = {
     "type": "object",
     "required": ["rooms"],
     "properties": {
-        "rooms": array(SCENE_TOPDOWN_ROOM, 1, 8),
-        "start_room": number(0, 7),
+        "rooms": array(SCENE_TOPDOWN_ROOM, 1, 16),
+        "start_room": number(0, 15),
         "start_x": number(24, 232),
         "start_y": number(48, 176),
         "start_boomerang": {"type": "boolean"},
@@ -677,6 +682,7 @@ SCENE_KART_TRACK = {
         "name": string("^[A-Z][A-Z0-9 .-]{0,12}$"),
         "dialogue": string("^[A-Z0-9][A-Z0-9 .!?/-]{0,27}$"),
         "theme": {"enum": ["meadow", "canyon", "starlight"]},
+        "horizon": ART,
         "laps": number(1, 5),
         "road_width": number(48, 120),
         "rivals": number(0, 3),
@@ -699,6 +705,77 @@ SCENE["properties"]["scene"]["properties"]["kart"] = {
         "clear_banner": string("^[A-Z][A-Z0-9 .-]{0,17}$"),
         "clear_perfect": string("^[A-Z][A-Z0-9 .-]{0,17}$"),
         "clear_good": string("^[A-Z][A-Z0-9 .-]{0,17}$"),
+    },
+    "additionalProperties": False,
+}
+SCENE_FIGHTER_STAGE = {
+    "type": "object",
+    "required": ["id", "name", "opponent", "dialogue"],
+    "properties": {
+        "id": ART,
+        "name": string("^[A-Z][A-Z0-9 .-]{0,10}$"),
+        "opponent": string("^[A-Z][A-Z0-9 .-]{0,10}$"),
+        "dialogue": string("^[A-Z0-9][A-Z0-9 .!?/-]{0,27}$"),
+        "bg": ART,
+        "hp": number(16, 120),
+        "ai_level": number(1, 5),
+        "palette": {"enum": ["cobalt", "emerald", "crimson", "gold", "shadow"]},
+    },
+    "additionalProperties": False,
+}
+SCENE["properties"]["scene"]["properties"]["fighter"] = {
+    "type": "object",
+    "required": ["stages"],
+    "properties": {
+        "stages": array(SCENE_FIGHTER_STAGE, 1, 6),
+        "stage_label": string("^[A-Z][A-Z0-9 .-]{0,6}$"),
+        "clear_label": string("^[A-Z][A-Z0-9 .-]{0,11}$"),
+        "clear_title": string("^[A-Z][A-Z0-9 .-]{0,11}$"),
+        "clear_subtitle": string("^[A-Z][A-Z0-9 .-]{0,11}$"),
+        "clear_banner": string("^[A-Z0-9][A-Z0-9 .-]{0,17}$"),
+        "clear_perfect": string("^[A-Z0-9][A-Z0-9 .-]{0,17}$"),
+        "clear_good": string("^[A-Z0-9][A-Z0-9 .-]{0,17}$"),
+    },
+    "additionalProperties": False,
+}
+SCENE_PLATFORMER_ENEMY = {
+    "type": "object",
+    "required": ["x", "y", "kind"],
+    "properties": {
+        "x": number(16, 496),
+        "y": number(48, 192),
+        "kind": {"enum": ["drone", "turret", "boss"]},
+        "hp": number(1, 40),
+    },
+    "additionalProperties": False,
+}
+SCENE_PLATFORMER_MOVER = array(number(16, 496), 3, 3)
+SCENE_PLATFORMER_STAGE = {
+    "type": "object",
+    "required": ["id", "name", "dialogue", "grid"],
+    "properties": {
+        "id": ART,
+        "name": string("^[A-Z][A-Z0-9 .-]{0,10}$"),
+        "dialogue": string("^[A-Z0-9][A-Z0-9 .!?/-]{0,27}$"),
+        "grid": array(string(r"^[.#W/=^FG\\]{32}$"), 10, 10),
+        "tint": obj(rgb=string("^[0-9a-f]{6}$"), percent=number(0, 80)),
+        "movers": array(SCENE_PLATFORMER_MOVER, 0, 2),
+        "enemies": array(SCENE_PLATFORMER_ENEMY, 0, 6),
+    },
+    "additionalProperties": False,
+}
+SCENE["properties"]["scene"]["properties"]["platformer"] = {
+    "type": "object",
+    "required": ["stages"],
+    "properties": {
+        "stages": array(SCENE_PLATFORMER_STAGE, 1, 6),
+        "stage_label": string("^[A-Z][A-Z0-9 .-]{0,6}$"),
+        "clear_label": string("^[A-Z][A-Z0-9 .-]{0,11}$"),
+        "clear_title": string("^[A-Z][A-Z0-9 .-]{0,11}$"),
+        "clear_subtitle": string("^[A-Z][A-Z0-9 .-]{0,11}$"),
+        "clear_banner": string("^[A-Z0-9][A-Z0-9 .-]{0,17}$"),
+        "clear_perfect": string("^[A-Z0-9][A-Z0-9 .-]{0,17}$"),
+        "clear_good": string("^[A-Z0-9][A-Z0-9 .-]{0,17}$"),
     },
     "additionalProperties": False,
 }

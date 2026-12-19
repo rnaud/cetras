@@ -116,6 +116,9 @@ static s16 rg_boss_x, rg_boss_y;
 
 /* HUD + 1-per-frame stereo SFX priority queue */
 static u16 rg_hud_dirty, rg_warn_dirty, rg_bomb_bar_shown, rg_boss_bar_shown;
+#ifdef HAS_RG_PER_STAGE_BG
+static u16 rg_vram_stage, rg_bg_phase, rg_bg_target;
+#endif
 static u16 rg_sfx_pri, rg_sfx_v, rg_sfx_smp, rg_sfx_pitch, rg_sfx_vol;
 static s16 rg_sfx_x;
 static const s8 rg_sin[16] = {0, 6, 11, 14, 16, 14, 11, 6, 0, -6, -11, -14, -16, -14, -11, -6};
@@ -302,6 +305,12 @@ static void rg_load_stage(u16 st) {
     rg_warn_dirty = 0;
     rg_bomb_bar_shown = 99;
     rg_boss_bar_shown = 99;
+#ifdef HAS_RG_PER_STAGE_BG
+    if (st != rg_vram_stage) {
+        rg_bg_target = st;
+        rg_bg_phase = 3;
+    }
+#endif
 }
 
 static void rg_reset(void) {
@@ -1070,6 +1079,9 @@ static void rg_draw(void) {
     telemetry[105] = scene_shots_fired;
 }
 
+#ifdef HAS_RG_PER_STAGE_BG
+static void resume_screen(void);
+#endif
 static void rg_vblank(void) {
     u16 gseg, bseg, k;
     if (title || clear || blanked) {
@@ -1079,6 +1091,27 @@ static void rg_vblank(void) {
 #endif
         return;
     }
+#ifdef HAS_RG_PER_STAGE_BG
+    if (rg_bg_phase) {
+        u16 st = rg_bg_target;
+        if (rg_bg_phase == 3) {
+            setScreenOff();
+            dmaCopyVram(rg_skys[st], SKY_ADDR, rg_sky_sz[st]);
+            dmaCopyVram(rg_skymaps[st], SKYMAP_ADDR, 4096);
+            rg_bg_phase = 2;
+        } else if (rg_bg_phase == 2) {
+            dmaCopyVram(rg_strs[st], STREET_ADDR, STREET_SIZE / 2);
+            rg_bg_phase = 1;
+        } else {
+            dmaCopyVram(rg_strs[st] + STREET_SIZE / 2, STREET_ADDR + STREET_SIZE / 4, STREET_SIZE / 2);
+            dmaCopyCGram(ct_lvlpal + st * 256, 0, 256);
+            rg_vram_stage = st;
+            rg_bg_phase = 0;
+            resume_screen();
+        }
+        return;
+    }
+#endif
 #ifdef HAS_HUD_FRAME
     /* Live 4-segment Grenade gauge (Row 2, cols 21..24) */
     gseg = rg_grenades >= 6 ? 4 : (rg_grenades >= 4 ? 3 : (rg_grenades >= 2 ? 2 : (rg_grenades ? 1 : 0)));

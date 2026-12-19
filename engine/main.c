@@ -100,7 +100,7 @@ u16 telemetry[77];
 u16 hoist_phase, riders, deck_visible, deck_y, can_board;
 s16 deck20, old_deck20;
 #elif defined(HAS_SCENE)
-#if defined(HAS_SCENE_WORLD) || defined(HAS_SCENE_SHMUP) || defined(HAS_SCENE_RUNGUN) || defined(HAS_SCENE_TOPDOWN) || defined(HAS_SCENE_KART)
+#if defined(HAS_SCENE_WORLD) || defined(HAS_SCENE_SHMUP) || defined(HAS_SCENE_RUNGUN) || defined(HAS_SCENE_TOPDOWN) || defined(HAS_SCENE_KART) || defined(HAS_SCENE_FIGHTER) || defined(HAS_SCENE_PLATFORMER)
 u16 telemetry[106];
 u16 scene_level, scene_upgrades, scene_shots_fired;
 #else
@@ -136,6 +136,16 @@ static void kt_reset(void);
 static void kt_step(void);
 static void kt_draw(void);
 static void kt_vblank(void);
+#elif defined(HAS_SCENE_FIGHTER)
+static void ft_reset(void);
+static void ft_step(void);
+static void ft_draw(void);
+static void ft_vblank(void);
+#elif defined(HAS_SCENE_PLATFORMER)
+static void pl_reset(void);
+static void pl_step(void);
+static void pl_draw(void);
+static void pl_vblank(void);
 #elif defined(HAS_SCENE_WORLD)
 s16 scene_x[10], scene_y[10];
 u16 scene_phase[10], scene_left[10];
@@ -169,7 +179,7 @@ u16 scroll_street, scroll_sky;
 #endif
 #ifdef HAS_SCENE
 #define FIRST_CACHED 12
-#if defined(HAS_SCENE_SHMUP) || defined(HAS_SCENE_RUNGUN) || defined(HAS_SCENE_TOPDOWN) || defined(HAS_SCENE_KART)
+#if defined(HAS_SCENE_SHMUP) || defined(HAS_SCENE_RUNGUN) || defined(HAS_SCENE_TOPDOWN) || defined(HAS_SCENE_KART) || defined(HAS_SCENE_FIGHTER) || defined(HAS_SCENE_PLATFORMER)
 #define OBJECTS 108
 #elif defined(HAS_SCENE_FX) || defined(HAS_SCENE_WORLD)
 #ifdef HAS_SCENE_WEAPON
@@ -281,7 +291,7 @@ s16 guard, impact, facing;
 #define CAR_OAM 20
 #define RESCUE_DOT(i) (112 + (i))
 #define LARGE(i) ((i) == 8 || (i) == 9 || ((i) >= 18 && (i) <= 21) || (i) == 27 || EXTRA_LARGE(i))
-#elif defined(HAS_SCENE_SHMUP) || defined(HAS_SCENE_RUNGUN) || defined(HAS_SCENE_TOPDOWN) || defined(HAS_SCENE_KART)
+#elif defined(HAS_SCENE_SHMUP) || defined(HAS_SCENE_RUNGUN) || defined(HAS_SCENE_TOPDOWN) || defined(HAS_SCENE_KART) || defined(HAS_SCENE_FIGHTER) || defined(HAS_SCENE_PLATFORMER)
 #define LARGE(i) ((i) < 24)
 #elif defined(HAS_SCENE)
 #define LARGE(i) ((i) == 4 || (i) == 5 || ((i) >= 10 && (i) < 20))
@@ -643,6 +653,10 @@ static void reset_stage(void) {
 #endif
 #elif defined(HAS_SCENE_KART)
     kt_reset();
+#elif defined(HAS_SCENE_FIGHTER)
+    ft_reset();
+#elif defined(HAS_SCENE_PLATFORMER)
+    pl_reset();
 #elif defined(HAS_SCENE_WORLD)
     sc_world_reset();
 #else
@@ -911,10 +925,16 @@ static void move_actor(Actor *p, u16 pad) {
 #ifdef HAS_SCENE_KART
 #include "scene_kart.h"
 #endif
+#ifdef HAS_SCENE_FIGHTER
+#include "scene_fighter.h"
+#endif
+#ifdef HAS_SCENE_PLATFORMER
+#include "scene_platformer.h"
+#endif
 #ifdef HAS_SCENE_FX
 #include "scene_fx.h"
 #endif
-#if defined(HAS_SCENE_WORLD) && !defined(HAS_SCENE_SHMUP) && !defined(HAS_SCENE_RUNGUN) && !defined(HAS_SCENE_TOPDOWN) && !defined(HAS_SCENE_KART)
+#if defined(HAS_SCENE_WORLD) && !defined(HAS_SCENE_SHMUP) && !defined(HAS_SCENE_RUNGUN) && !defined(HAS_SCENE_TOPDOWN) && !defined(HAS_SCENE_KART) && !defined(HAS_SCENE_FIGHTER) && !defined(HAS_SCENE_PLATFORMER)
 #include "scene_world.h"
 #endif
 #elif defined(HAS_CIRCUIT)
@@ -1726,6 +1746,14 @@ static void step(void) {
             kt_total_laps = kt_saved_laps;
             kt_load_track((u8)kt_saved_track);
         }
+#elif defined(HAS_SCENE_FIGHTER)
+        if (ft_saved && ((pad_keys[0] & KEY_X) || (pad_keys[1] & KEY_X))) {
+            ft_load_stage(ft_saved_stage);
+        }
+#elif defined(HAS_SCENE_PLATFORMER)
+        if (pl_saved && ((pad_keys[0] & KEY_X) || (pad_keys[1] & KEY_X))) {
+            pl_load_stage(pl_saved_stage);
+        }
 #else
         if (sc_saved && ((pad_keys[0] & KEY_X) || (pad_keys[1] & KEY_X))) {
             scene_upgrades = sc_saved_upgrades;
@@ -2056,6 +2084,12 @@ static void step(void) {
 #elif defined(HAS_SCENE_KART)
     kt_step();
     return;
+#elif defined(HAS_SCENE_FIGHTER)
+    ft_step();
+    return;
+#elif defined(HAS_SCENE_PLATFORMER)
+    pl_step();
+    return;
 #endif
     move_actor(&players[0], pad_keys[0]);
     if (active == 2)
@@ -2179,7 +2213,7 @@ static void step(void) {
         camera = previous;
 #endif
 #ifdef HAS_SCENE
-#if defined(HAS_SCENE_SHMUP) || defined(HAS_SCENE_RUNGUN) || defined(HAS_SCENE_TOPDOWN) || defined(HAS_SCENE_KART)
+#if defined(HAS_SCENE_SHMUP) || defined(HAS_SCENE_RUNGUN) || defined(HAS_SCENE_TOPDOWN) || defined(HAS_SCENE_KART) || defined(HAS_SCENE_FIGHTER) || defined(HAS_SCENE_PLATFORMER)
 #elif defined(HAS_SCENE_WORLD)
     sc_world_step(leader);
 #else
@@ -2470,6 +2504,20 @@ static void render(void) {
     telemetry[2] = players[1].x;
     telemetry[3] = players[1].y20 / 20;
     goto record_state;
+#elif defined(HAS_SCENE_FIGHTER)
+    ft_draw();
+    telemetry[0] = players[0].x;
+    telemetry[1] = players[0].y20 / 20;
+    telemetry[2] = players[1].x;
+    telemetry[3] = players[1].y20 / 20;
+    goto record_state;
+#elif defined(HAS_SCENE_PLATFORMER)
+    pl_draw();
+    telemetry[0] = players[0].x;
+    telemetry[1] = players[0].y20 / 20;
+    telemetry[2] = players[1].x;
+    telemetry[3] = players[1].y20 / 20;
+    goto record_state;
 #endif
 #ifdef HAS_ROAD
     telemetry[121] = 0;
@@ -2641,7 +2689,7 @@ static void render(void) {
     if (blanked == 1)
         goto record_state;
 #ifdef HAS_SCENE
-#if defined(HAS_SCENE_SHMUP) || defined(HAS_SCENE_RUNGUN) || defined(HAS_SCENE_TOPDOWN) || defined(HAS_SCENE_KART)
+#if defined(HAS_SCENE_SHMUP) || defined(HAS_SCENE_RUNGUN) || defined(HAS_SCENE_TOPDOWN) || defined(HAS_SCENE_KART) || defined(HAS_SCENE_FIGHTER) || defined(HAS_SCENE_PLATFORMER)
 #elif defined(HAS_SCENE_WORLD)
     sc_world_draw();
 #else
@@ -2988,7 +3036,7 @@ record_state:
  * Only the edge entering the next viewport can require an upload. */
 static void prepare_scroll(void) {
     u16 left, n;
-#if defined(HAS_SCENE_SHMUP) || defined(HAS_SCENE_RUNGUN) || defined(HAS_SCENE_TOPDOWN) || defined(HAS_SCENE_KART)
+#if defined(HAS_SCENE_SHMUP) || defined(HAS_SCENE_RUNGUN) || defined(HAS_SCENE_TOPDOWN) || defined(HAS_SCENE_KART) || defined(HAS_SCENE_FIGHTER) || defined(HAS_SCENE_PLATFORMER)
     /* Hardware wraps 512px SC_64x32 BG1/BG2 tilemaps seamlessly forever without DMA blanks. */
     horizon = room ? 0 : (camera >> 1);
     telemetry[48] = horizon & 255;
@@ -3075,7 +3123,7 @@ static void swap_room(void) {
 #ifdef HAS_MOTION
 /* Each 32x32 frame has four 128-byte strips in the 16-tile-wide OBJ atlas.
  * The cache survives restarts, so a later win must select its actual frame. */
-#if !defined(HAS_SCENE_SHMUP) && !defined(HAS_SCENE_RUNGUN) && !defined(HAS_SCENE_TOPDOWN) && !defined(HAS_SCENE_KART)
+#if !defined(HAS_SCENE_SHMUP) && !defined(HAS_SCENE_RUNGUN) && !defined(HAS_SCENE_TOPDOWN) && !defined(HAS_SCENE_KART) && !defined(HAS_SCENE_FIGHTER) && !defined(HAS_SCENE_PLATFORMER)
 static void swap_pose(u8 *src, u16 dest) {
     dmaCopyVram(src, dest, 128);
     dmaCopyVram(src + 128, dest + 256, 128);
@@ -3476,6 +3524,10 @@ int main(void) {
     td_read_saves();
 #elif defined(HAS_SCENE_KART)
     kt_read_saves();
+#elif defined(HAS_SCENE_FIGHTER)
+    ft_read_saves();
+#elif defined(HAS_SCENE_PLATFORMER)
+    pl_read_saves();
 #else
     sc_read_saves();
 #endif
@@ -3501,6 +3553,10 @@ int main(void) {
     td_read_saves();
 #elif defined(HAS_SCENE_KART)
     kt_read_saves();
+#elif defined(HAS_SCENE_FIGHTER)
+    ft_read_saves();
+#elif defined(HAS_SCENE_PLATFORMER)
+    pl_read_saves();
 #else
     sc_read_saves();
 #endif
@@ -3531,7 +3587,7 @@ int main(void) {
 #endif
 #ifdef HAS_SCENE_TOPDOWN
     oamInit(OBJ_SIZE8_L16, 3);
-#elif defined(HAS_SCENE_KART)
+#elif defined(HAS_SCENE_KART) || defined(HAS_SCENE_FIGHTER) || defined(HAS_SCENE_PLATFORMER)
     oamInit(OBJ_SIZE16_L32, 3);
 #else
     oamInit(OBJ_SIZE8_L32, 3);
@@ -3667,13 +3723,17 @@ int main(void) {
         td_vblank();
 #elif defined(HAS_SCENE_KART)
         kt_vblank();
+#elif defined(HAS_SCENE_FIGHTER)
+        ft_vblank();
+#elif defined(HAS_SCENE_PLATFORMER)
+        pl_vblank();
 #elif defined(HAS_SCENE_WORLD)
         sc_world_vblank();
 #endif
 #ifdef HAS_FRAME_METER
         meter_commit();
 #endif
-#if defined(HAS_MOTION) && !defined(HAS_SCENE_SHMUP) && !defined(HAS_SCENE_RUNGUN) && !defined(HAS_SCENE_TOPDOWN) && !defined(HAS_SCENE_KART)
+#if defined(HAS_MOTION) && !defined(HAS_SCENE_SHMUP) && !defined(HAS_SCENE_RUNGUN) && !defined(HAS_SCENE_TOPDOWN) && !defined(HAS_SCENE_KART) && !defined(HAS_SCENE_FIGHTER) && !defined(HAS_SCENE_PLATFORMER)
         commit_poses();
 #ifdef HAS_CONVOY
 #ifdef SIGNALS_SIZE

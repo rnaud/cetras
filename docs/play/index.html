@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CETRAS SNES Web Arcade — Play All 23 Cartridges</title>
+  <meta name="description" content="Play all 23 compiled Super Nintendo (.sfc) showcase games and hardware demos from CETRAS directly in your browser using open-source Snes9x WebAssembly." />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <div class="topbar">
+      <div class="brand">
+        <div class="sfc-dots" aria-hidden="true">
+          <span class="b-blue"></span>
+          <span class="b-green"></span>
+          <span class="b-yellow"></span>
+          <span class="b-red"></span>
+        </div>
+        <div>
+          <h1>CETRAS SNES ARCADE</h1>
+          <small>23 Real Compiled 65816 Super Nintendo Cartridges · Playable in Browser</small>
+        </div>
+      </div>
+      <div class="header-links">
+        <a class="pill-link" href="https://github.com/rnaud/cetras" target="_blank" rel="noopener">GitHub Repo</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="stage-layout">
+      <div class="console-shell">
+        <div class="screen-wrap">
+          <iframe id="emu-frame" title="SNES Web Emulator" allow="autoplay; fullscreen; gamepad" allowfullscreen></iframe>
+        </div>
+        <div class="console-bar">
+          <div class="now-playing">
+            <span class="led" aria-hidden="true"></span>
+            <div>
+              <strong id="now-title">SOLAR STRIKE</strong><br />
+              <span id="now-genre">1v1 Arcade Fighter · 256 KiB LoROM</span>
+            </div>
+          </div>
+          <div class="actions">
+            <button id="reset-rom" class="btn" type="button">Reset</button>
+            <button id="fullscreen-btn" class="btn" type="button">Fullscreen</button>
+            <button id="share-btn" class="btn" type="button">Copy Link</button>
+            <a id="download-rom" class="btn primary" href="roms/Solar-Strike.sfc" download>Download .sfc</a>
+          </div>
+        </div>
+      </div>
+
+      <aside class="info-panel">
+        <h2 id="info-title">SOLAR STRIKE</h2>
+        <div id="info-badges" class="meta-row"></div>
+        <p id="info-tagline" class="tagline"></p>
+
+        <div class="controls-title">SNES Controls</div>
+        <ul id="info-controls" class="controls-list"></ul>
+
+        <div class="keymap-note">
+          <strong>Default Keyboard:</strong> Arrow Keys (D-Pad), <code>Z</code> = B, <code>X</code> = A, <code>A</code> = Y, <code>S</code> = X, <code>Q</code> = L, <code>W</code> = R, <code>Enter</code> = Start, <code>Shift</code> = Select.<br />
+          USB / Bluetooth gamepads work automatically. Click inside the game screen to focus input &amp; enable SPC700 audio.
+        </div>
+      </aside>
+    </section>
+
+    <div class="filter-tabs" role="tablist" aria-label="Cartridge categories">
+      <button class="tab-btn active" data-filter="all" type="button">All 23 Cartridges</button>
+      <button class="tab-btn" data-filter="showcase" type="button">6 Showcase Games</button>
+      <button class="tab-btn" data-filter="liberation" type="button">6 Libération Editions</button>
+      <button class="tab-btn" data-filter="demo" type="button">11 Tech Demos</button>
+    </div>
+
+    <div id="shelves"></div>
+  </main>
+
+  <footer>
+    <span>Built fresh from source by GitHub Actions using CETRAS &amp; OpenSNES · Powered by open-source <a href="https://emulatorjs.org/" target="_blank" rel="noopener">EmulatorJS (Snes9x)</a></span>
+    <span><a href="https://github.com/rnaud/cetras" target="_blank" rel="noopener">github.com/rnaud/cetras</a></span>
+  </footer>
+
+  <script src="arcade.js"></script>
+</body>
+</html>

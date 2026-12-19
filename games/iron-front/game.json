@@ -346,9 +346,11 @@
           "name": "DOCKYARD",
           "dialogue": "SMASH CRATES FOR SPREAD GUN",
           "length": 680,
+          "sky": "sky_nb3",
+          "street": "street_nb3",
           "tint": {
             "rgb": "241c24",
-            "percent": 12
+            "percent": 10
           },
           "platforms": [
             [
@@ -426,9 +428,11 @@
           "name": "SKY BRIDGE",
           "dialogue": "HOLD L AIM UP-RIGHT GUNSHIP",
           "length": 680,
+          "sky": "sky_bridge_nb3",
+          "street": "street_bridge_nb3",
           "tint": {
-            "rgb": "341a2e",
-            "percent": 34
+            "rgb": "18243c",
+            "percent": 8
           },
           "platforms": [
             [
@@ -499,9 +503,11 @@
           "name": "CITADEL",
           "dialogue": "DESTROY DREAD MECH CORE",
           "length": 680,
+          "sky": "sky_citadel_nb3",
+          "street": "street_citadel_nb3",
           "tint": {
             "rgb": "2c1414",
-            "percent": 36
+            "percent": 12
           },
           "platforms": [
             [

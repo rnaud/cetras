@@ -189,8 +189,8 @@
       "--project",
       "games/iron-front"
     ],
-    "sha256": "d61b007445d28e636c23860e25d9d6b5d91c563b908d40c1a7a6aba4654d1407",
-    "bytes": 262144
+    "sha256": "700cf37e7cdb9729792f5cab0fa139b6973c396628ae7a2d696a7bce432a2554",
+    "bytes": 524288
   },
   "sunstone-keep": {
     "args": [
@@ -198,7 +198,7 @@
       "--project",
       "games/sunstone-keep"
     ],
-    "sha256": "718690b13271e4a2f7c6b13a78da5829c14e55e32f345a6b4088b4c8529ffdb3",
+    "sha256": "4989d75b1341a0f7908dd01263f0d4e4e9f89b1ca26b3ad9c6085b5ae45d1b1b",
     "bytes": 262144
   },
   "apex-circuit": {
@@ -207,7 +207,25 @@
       "--project",
       "games/apex-circuit"
     ],
-    "sha256": "e119afd9cadb4715116aa98765e0e3112ce60db901c135e9890a0f8ad8a9c8c3",
+    "sha256": "9624d172cc0b4c57e7727b7b7a05d28a5df4ecf0b28fe9b34bc1bf8981346e73",
     "bytes": 524288
+  },
+  "solar-strike": {
+    "args": [
+      "build",
+      "--project",
+      "games/solar-strike"
+    ],
+    "sha256": "0f345ea50e16f833ae2d48ccd61cdcfdda68e994cd2f48e800ee6960cd6aefaf",
+    "bytes": 262144
+  },
+  "cobalt-dash": {
+    "args": [
+      "build",
+      "--project",
+      "games/cobalt-dash"
+    ],
+    "sha256": "43b0e3082b4f56dba3d6abd8fb0fce299aeaaa3d02e5c578697b6f666dd28414",
+    "bytes": 262144
   }
 }

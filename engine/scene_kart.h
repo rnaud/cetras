@@ -286,11 +286,17 @@ static void kt_boot_vram_p1(void) {
 }
 
 static void kt_boot_vram_p2(void) {
+#ifdef HAS_KART_PER_TRACK_SKY
+    dmaCopyVram(kt_skys[kt_track], 0x4000, 4096);
+    dmaCopyVram(kt_skymaps[kt_track], SKYMAP_ADDR, SKYMAP_SIZE);
+    kt_stream_c = 12;
+#else
     dmaCopyVram(ct_sky, 0x4000, SKY_SIZE);
     dmaCopyVram(ct_skymap, SKYMAP_ADDR, SKYMAP_SIZE);
+    kt_stream_c = 8;
+#endif
     kt_chr_ready = 1;
     kt_vram_trk = kt_track;
-    kt_stream_c = 8;
     kt_apply_track_pal(kt_track);
 }
 
@@ -838,15 +844,32 @@ static void kt_draw(void) {
             kt_sprs[j] = tmp;
         }
 
-        for (i = 0; i < kt_spr_n && oam < 28; i++) {
+        for (i = 0; i < kt_spr_n && oam < 27; i++) {
             KtSpr *sp = &kt_sprs[i];
             kt_oam(oam++, sp->sx, sp->sy, sp->tile, sp->pal, sp->large, sp->flip);
         }
     }
 
-    while (oam < 32) {
+    while (oam < 27) {
         oamMemory[(oam << 2) + 1] = 224;
         oam++;
+    }
+
+    /* Live 32x32 Track Minimap + Racer Blips (OAM 27..31, top-right corner of viewport!) */
+    if (!hide) {
+        s16 mmx = 220, mmy = 38;
+        kt_oam(27, mmx + ((kt_x16 >> 9) & 31) - 2, mmy + ((kt_y16 >> 9) & 31) - 2, 164, 0, 0, 0);
+        for (i = 0; i < 3; i++) {
+            if (i < nr) {
+                kt_oam(28 + i, mmx + ((kt_rx16[i] >> 9) & 31) - 2,
+                       mmy + ((kt_ry16[i] >> 9) & 31) - 2, 164, (u16)(1 + i), 0, 0);
+            } else {
+                oamMemory[((28 + i) << 2) + 1] = 224;
+            }
+        }
+        kt_oam(31, mmx, mmy, (u16)(192 + ((kt_track & 3) << 2)), 7, 1, 0);
+    } else {
+        for (i = 27; i < 32; i++) oamMemory[(i << 2) + 1] = 224;
     }
 
 #ifndef PV
@@ -881,12 +904,32 @@ static void kt_vblank(void) {
 #endif
         return;
     }
+#ifdef HAS_KART_PER_TRACK_SKY
+    if (kt_stream_c < 12) {
+        if (kt_stream_c < 8) {
+            u16 off = (u16)kt_stream_c << 11; /* 2,048 bytes per VBlank = 12 scanlines -> 0 skipped! */
+            kt_dma_m7_chunk(kt_m7maps[kt_stream_trk] + off, off, 0x0800, 0x18, 0x00);
+        } else if (kt_stream_c < 10) {
+            u16 chunk = (u16)(kt_stream_c - 8);
+            dmaCopyVram(kt_skys[kt_stream_trk] + (chunk << 11), 0x4000 + (chunk << 10), 2048);
+        } else {
+            u16 chunk = (u16)(kt_stream_c - 10);
+            dmaCopyVram(kt_skymaps[kt_stream_trk] + (chunk << 11), SKYMAP_ADDR + (chunk << 10), 2048);
+        }
+        kt_stream_c++;
+        if (kt_stream_c == 12) {
+            kt_vram_trk = kt_stream_trk;
+            kt_pal_dirty = 1;
+        }
+    }
+#else
     if (kt_stream_c < 8) {
         u16 off = (u16)kt_stream_c << 11; /* 2,048 bytes per VBlank = 12 scanlines -> 0 skipped! */
         kt_dma_m7_chunk(kt_m7maps[kt_stream_trk] + off, off, 0x0800, 0x18, 0x00);
         kt_stream_c++;
         if (kt_stream_c == 8) kt_vram_trk = kt_stream_trk;
     }
+#endif
     if (kt_pal_dirty) {
         kt_apply_track_pal(kt_track);
     }

@@ -193,7 +193,24 @@ def build_bg_tiles():
     m11[7:9, 7:9] = 14
     meta.append(m11)
 
-    # Emit as vertical strip of 48 8x8 tiles (4 per metatile: TL, TR, BL, BR)
+    # 12: Cracked Bombable Stone Wall (wall block with jagged dark blast fissure!)
+    m12 = m1.copy()
+    for yy, xx in ((3, 6), (4, 7), (5, 7), (6, 8), (7, 9), (8, 8), (9, 7), (10, 8), (11, 9), (12, 10)):
+        m12[yy, xx] = 1
+        m12[yy, min(14, xx + 1)] = 1
+    m12[6:10, 6:10] = np.where((m12[6:10, 6:10] == 1), 1, 5)
+    meta.append(m12)
+
+    # 13: Friendly Village Elder / Shopkeeper Altar (warm robe + gold trim on floor)
+    m13 = m0.copy()
+    m13[2:14, 3:13] = 1
+    m13[3:8, 5:11] = 15   # bright hood / beard
+    m13[5, 6] = m13[5, 9] = 1
+    m13[8:13, 4:12] = 13  # golden sage robe
+    m13[9:12, 6:10] = 14  # radiant sun emblem
+    meta.append(m13)
+
+    # Emit as vertical strip of 56 8x8 tiles (4 per metatile: TL, TR, BL, BR)
     blocks = []
     for m in meta:
         blocks.append(m[0:8, 0:8])
@@ -893,11 +910,30 @@ def build_bg_tiles_nb3(tileset_path):
     pal_np = np.array(ow_rgb, dtype=np.int32)
 
     blocks = []
+    mapped = []
     for t in tiles_rgb:
         diff = t.reshape(-1, 3).astype(np.int32)[:, None, :] - pal_np[None, :, :]
         d2 = diff[:, :, 0] ** 2 * 3 + diff[:, :, 1] ** 2 * 6 + diff[:, :, 2] ** 2 * 2
         m = (np.argmin(d2, axis=1).astype(np.uint8) + 1).reshape(16, 16)
+        mapped.append(m)
         blocks.extend([m[0:8, 0:8], m[0:8, 8:16], m[8:16, 0:8], m[8:16, 8:16]])
+
+    # Metatile 12: Cracked Bombable Masonry Wall (wall tile 1 + crisp jagged blast fissure!)
+    m12 = mapped[1].copy()
+    for yy, xx in ((2, 6), (3, 7), (4, 7), (5, 8), (6, 9), (7, 8), (8, 7), (9, 8), (10, 9), (11, 10), (12, 9), (13, 10)):
+        m12[yy, xx] = 1
+        m12[yy, min(14, xx + 1)] = 1
+    m12[7, 6] = m12[8, 6] = m12[5, 9] = m12[6, 10] = 1
+    blocks.extend([m12[0:8, 0:8], m12[0:8, 8:16], m12[8:16, 0:8], m12[8:16, 8:16]])
+
+    # Metatile 13: Friendly Village Elder / Bomb Shop Pedestal (gold-robed sage on grass floor!)
+    m13 = mapped[0].copy()
+    m13[2:14, 3:13] = 1
+    m13[3:8, 5:11] = 14   # glowing golden sage hood / lantern
+    m13[5, 6] = m13[5, 9] = 1
+    m13[8:13, 4:12] = 15  # bright gold/amber cloak
+    m13[9:12, 6:10] = 14  # cyan/gold sigil
+    blocks.extend([m13[0:8, 0:8], m13[0:8, 8:16], m13[8:16, 0:8], m13[8:16, 8:16]])
 
     def _regrade(rgb_list, mode):
         out = [0]
