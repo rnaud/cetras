@@ -633,12 +633,26 @@ def kit_for(game):
     return None
 
 
-def build(game, blobs, pv=False, bundle=None, src=None):
+def debug_flags(d):
+    """Compile every C file of a staged build with CT_DEBUG (core's CPU meter,
+    kit debug overlays). A release build never calls this, so its Makefile and
+    bytes are unchanged."""
+    make = (d / "Makefile").read_text().splitlines()
+    at = next(i for i, line in enumerate(make) if line.startswith("include "))
+    make.insert(at, "CFLAGS += -DCT_DEBUG")
+    (d / "Makefile").write_text("\n".join(make) + "\n")
+
+
+def build(game, blobs, pv=False, bundle=None, src=None, debug=False):
     if src and (pv or bundle):
         raise ValueError("project sources currently target single OpenSNES ROMs")
+    if debug and pv:
+        raise ValueError("--debug builds use the OpenSNES backend only")
     if "native" in game and not src:
         raise ValueError("native project requires src/main.c")
     dest = CACHE / ("pv" if pv else "open") / game["title"].replace(" ", "-")
+    if debug:
+        dest = dest / "debug"
     if bundle:
         dest = dest / "campaign"
     dest.mkdir(parents=True, exist_ok=True)
@@ -652,6 +666,8 @@ def build(game, blobs, pv=False, bundle=None, src=None):
         if src:
             project_code.configure(d, game, src, OPEN,
                                    game["native"]["banks"] if "native" in game else rom_banks(blobs))
+        if debug:
+            debug_flags(d)
         run(["make", "all"], d)
         report = inspect_rom(d / "game.sfc")
         if src:
@@ -676,4 +692,6 @@ def build(game, blobs, pv=False, bundle=None, src=None):
         dest.mkdir(exist_ok=True)
         for ext in [".sym", ".sfc"]:
             (d / ("game" + ext)).replace(dest / ("game" + ext))
+    if debug:
+        report["debug"] = True
     return dict(report, rom=str(dest / "game.sfc"))

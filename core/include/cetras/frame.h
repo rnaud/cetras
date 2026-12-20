@@ -3,7 +3,11 @@
  * Call ct_game_wait() exactly once per game update, after the update's work
  * and before its VBlank writes. The test harness breaks on this function to
  * read game state, so library calls that wait internally (setScreenOn, for
- * example) do not count as updates. */
+ * example) do not count as updates.
+ *
+ * In a debug build (./cetras build --debug, which defines CT_DEBUG) it also
+ * draws a CPU meter: the screen is dimmed from the scanline where the update
+ * ended down to VBlank, then restored. */
 #ifndef CETRAS_FRAME_H
 #define CETRAS_FRAME_H
 

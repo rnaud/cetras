@@ -42,6 +42,15 @@ was built from (`ref` in `docs/example-roms.json`), and
 
 ### Tools
 
+- `./cetras editor --project P --out DIR`: static browser level editor for
+  platformer stages, top-down and RPG rooms (tiles from the generator
+  legends, enemies/NPCs/encounters, room fields); saves game.json or a merge
+  patch for `apply`.
+- `./cetras watch`: polls a project and rebuilds, replays and refreshes a
+  capture PNG on every change, one JSON line per cycle.
+- `--debug` on `build`, `test` and `replay` compiles with `CT_DEBUG`; core's
+  `ct_game_wait` then draws a CPU meter (dims the screen below the scanline
+  where the update ended). Release builds are unchanged.
 - `./cetras import-pixels` converts an indexed PNG from any pixel editor
   into a `.pixels.json` sheet exactly. AI art generation is optional.
 - `./cetras tiled export|import` round-trips grid levels (platformer
