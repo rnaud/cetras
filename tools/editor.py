@@ -45,7 +45,8 @@ def legends():
         labels = _labels(module)
         tiles = [dict(char=c, id=n, label=labels.get(c, f"tile {n}"))
                  for c, n in sorted(table.items(), key=lambda kv: kv[1])]
-        kinds = sorted(getattr(module, "ENEMY_KINDS", {}), key=lambda k: getattr(module, "ENEMY_KINDS")[k])
+        enemies = getattr(module, "ENEMY_KINDS", {})
+        kinds = list(getattr(module, "SPAWN_KINDS", ())) or sorted(enemies, key=enemies.get)
         out[genre] = dict(key=key, tiles=tiles, kinds=kinds, tile_px=TILE,
                           themes=sorted(getattr(module, "THEME_KINDS", {})),
                           chest_items=sorted(getattr(module, "CHEST_ITEMS", {})))

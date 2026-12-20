@@ -43,6 +43,9 @@ BUILTIN_KINDS = {
     ),
 }
 
+# Built-in kinds a level places as spawns (the orb is the enemy projectile).
+SPAWN_KINDS = ("drone", "turret", "boss")
+
 MOVES = {"none": 0, "patrol": 1, "bounce": 2, "hop": 3, "chase": 4}
 AIMS = {"target": 0, "left": 1, "right": 2, "facing": 3}
 DEATHS = {"burst": 0, "boss": 1}

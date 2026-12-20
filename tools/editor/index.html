@@ -102,6 +102,12 @@ function findRooms(game) {
 function rooms() { return S.game.scene[S.genre][GENRES[S.genre]]; }
 function room() { return rooms()[S.room]; }
 function legend() { return LEGENDS[S.genre] || { tiles: [], kinds: [], tile_px: 16 }; }
+// Built-in kinds, then the game's own (scene.<genre>.kinds, e.g. platformer).
+function kindChoices() {
+  const own = (S.game && S.game.scene[S.genre] && S.game.scene[S.genre].kinds) || [];
+  const names = Array.isArray(own) ? own.map(k => k && k.name).filter(Boolean) : [];
+  return [...new Set([...legend().kinds, ...names])];
+}
 function scale() { return CELL / (legend().tile_px || 16); }
 const isThing = v => v && typeof v === "object" && !Array.isArray(v) && "x" in v && "y" in v;
 const isThings = v => Array.isArray(v) && v.length > 0 && v.every(isThing);
@@ -238,7 +244,7 @@ function things() {
 function newThing(layer, x, y) {
   if (S.genre === "rpg" && layer === "encounters") return { enemy: 0, x, y };
   if (layer === "npc") return { x, y, msg: 0 };
-  const kinds = legend().kinds;
+  const kinds = kindChoices();
   return { x, y, kind: kinds[0] || "enemy", hp: 2 };
 }
 
@@ -277,9 +283,9 @@ function renderObject() {
     const wrap = document.createElement("div");
     const l = document.createElement("label"); l.textContent = key; wrap.appendChild(l);
     let input;
-    if (key === "kind" && legend().kinds.length) {
+    if (key === "kind" && kindChoices().length) {
       input = document.createElement("select"); input.className = "full";
-      for (const k of legend().kinds) { const o = document.createElement("option"); o.value = o.textContent = k; input.appendChild(o); }
+      for (const k of kindChoices()) { const o = document.createElement("option"); o.value = o.textContent = k; input.appendChild(o); }
       input.value = t[key];
       input.onchange = () => { snapshot(); t[key] = input.value; draw(); };
     } else {
