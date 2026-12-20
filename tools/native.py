@@ -562,20 +562,15 @@ def kit_for(game):
     """The genre kit (kits/<name>/) that replaces engine/main.c, if any."""
     if "scene" not in game:
         return None
-    if scene_shmup.has_shmup(game):
-        return "shmup"
-    if "scene" in game and scene_platformer.has_platformer(game):
-        return "platformer"
-    if "scene" in game and scene_rpg.has_rpg(game):
-        return "rpg"
-    if "scene" in game and scene_topdown.has_topdown(game):
-        return "topdown"
-    if "scene" in game and scene_kart.has_kart(game):
-        return "kart"
-    if scene_rungun.has_rungun(game):
-        return "rungun"
-    if "scene" in game and scene_fighter.has_fighter(game):
-        return "fighter"
+    for kit, has in (("shmup", scene_shmup.has_shmup),
+                     ("platformer", scene_platformer.has_platformer),
+                     ("rpg", scene_rpg.has_rpg),
+                     ("topdown", scene_topdown.has_topdown),
+                     ("kart", scene_kart.has_kart),
+                     ("rungun", scene_rungun.has_rungun),
+                     ("fighter", scene_fighter.has_fighter)):
+        if has(game):
+            return kit
     return None
 
 
