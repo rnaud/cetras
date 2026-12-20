@@ -106,6 +106,12 @@ def arguments():
     mode = s.add_mutually_exclusive_group()
     mode.add_argument("--generate", metavar="JOB")
     mode.add_argument("--stage-actor", metavar="JOB", help="validate and stage a cached pose atlas offline")
+    s = cmds.add_parser("import-pixels",
+                        help="convert an indexed PNG from any pixel editor to an exact .pixels.json sheet")
+    s.add_argument("png", type=Path)
+    s.add_argument("--out", type=Path, required=True, help="destination <key>.pixels.json")
+    s.add_argument("--frame", metavar="WxH", help="cut a sheet into frames of this size, row by row")
+    s.add_argument("--names", nargs="+", help="frame names in sheet order (default frame0, frame1 ...)")
     schemas = ["game", "replay", "details", "circuit", "scene", "native", "components", "pixels", "campaign"]
     if (ROOT / "tools/lab").is_dir():
         schemas.append("direction")
@@ -470,6 +476,17 @@ def main(a):
         drift = cartridge.differences(report["scenarios"], fresh["scenarios"])
         return dict(**summary, ok=fresh["ok"] and not drift,
                     emulator=run([LUNA, "--version"]).strip(), rerun=fresh, differences=drift)
+    if cmd == "import-pixels":
+        import pixels
+        if not a.out.name.endswith(".pixels.json"):
+            raise ValueError("--out must end in .pixels.json")
+        if a.out.exists():
+            raise ValueError(f"{a.out}: already exists")
+        size = [int(v) for v in a.frame.lower().split("x")] if a.frame else [None, None]
+        spec = pixels.from_png(a.png, *size, names=a.names)
+        a.out.write_text(json.dumps(spec, indent=1) + "\n")
+        return dict(ok=True, out=str(a.out), frames=[f["name"] for f in spec["frames"]],
+                    colours=sum(c != "000000" for c in spec["palette"]))
     if cmd == "redraw":
         game = read(a.project / "game.json")
         if a.district:

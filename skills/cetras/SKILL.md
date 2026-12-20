@@ -31,10 +31,10 @@ For a linked patrol campaign use `replay CASE --campaign --require-sprite-budget
 
 ## Visual direction and presentation (MANDATORY)
 
-**Always use Nano Banana 3 (`image-generator` / `gemini-nano-banana-3`) to generate the graphics, HUDs, and illustrated title screens for every game** — never ship a game with bare placeholder/procedural-only title screens, HUDs, or sprites:
-1. Run holistic exploration with Nano Banana 3 **before** authoring individual tiles or sprites: generate full-screen concept mockups (gameplay scene with HUD, heroes/karts, enemies, backgrounds, and an illustrated title screen) into `reference/` or `art/` and inspect every output visually.
-2. **Always ship a proper Nano Banana 3 illustrated Mode 1 title screen (`art.title_banner`, e.g. `art/title_banner_nb3.png`) and a custom Nano Banana 3 HUD portrait/frame (`scene.hud_frame: true`)** rather than bare floating text or reused starter icons.
-3. Derive backgrounds, horizons, tilesets, heroes, vehicles, creatures, items, and relics from Nano Banana 3 artwork quantized cleanly offline into SNES 4bpp/8bpp palettes, lock accepted assets with `./cetras art-bible --project DIR --accept`, and inspect every screen (Title, each Level/Circuit/Room, Victory) in Luna captures before shipping.
+Never ship a game with bare placeholder or procedural-only title screens, HUDs or sprites. The bar is the result, not the tool:
+1. Explore the look before authoring tiles: full-screen mockups (gameplay with HUD, heroes, enemies, backgrounds, title) in `reference/` or `art/`, inspected visually.
+2. Ship an illustrated Mode 1 title screen (`art.title_banner`) and a custom HUD portrait/frame (`scene.hud_frame: true`), not floating text or reused starter icons.
+3. Art can come from anywhere. Hand-drawn pixel art goes in exactly with `./cetras import-pixels sheet.png --out art/hero.pixels.json --frame 32x32` (indexed PNG, index 0 transparent, up to 15 colours). Larger illustrations are quantized offline into SNES 4bpp/8bpp palettes. Nano Banana 3 (`tools/ai.py`, `./cetras redraw --generate`) is optional; when you use it, keep the provenance it records. Lock accepted assets with `./cetras art-bible --project DIR --accept` and inspect every screen (Title, each Level/Circuit/Room, Victory) in Luna captures before shipping.
 
 ## Release locally
 
