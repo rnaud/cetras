@@ -16,6 +16,7 @@ u16 ct_audio_boot(const u8 *tone, u16 tone_size);
 u16 ct_sample(u8 id, const u8 *brr, u16 size);
 void ct_sfx(u16 voice, u16 sample, u16 pitch, u16 volume, s16 screen_x);
 void ct_sfx_flush(void);
+void ct_sfx_cancel(void); /* drop the queued effect without playing it */
 void ct_sfx_now(u16 voice, u16 sample, u16 pitch, u16 volume, s16 screen_x);
 
 #endif

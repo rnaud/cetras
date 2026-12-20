@@ -574,6 +574,8 @@ def kit_for(game):
         return "kart"
     if scene_rungun.has_rungun(game):
         return "rungun"
+    if "scene" in game and scene_fighter.has_fighter(game):
+        return "fighter"
     return None
 
 
