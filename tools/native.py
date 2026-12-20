@@ -566,6 +566,8 @@ def kit_for(game):
         return "platformer"
     if "scene" in game and scene_rpg.has_rpg(game):
         return "rpg"
+    if "scene" in game and scene_topdown.has_topdown(game):
+        return "topdown"
     return None
 
 
