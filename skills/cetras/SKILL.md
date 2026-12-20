@@ -21,6 +21,8 @@ Use `./cetras new DIR --template NAME --title "UPPERCASE TITLE"` in a fresh dire
   - `fighter` uses `scene.fighter`; the starter is a two-opponent ladder.
 
   Each kit starter ships a replay that reaches its clear screen, with a scanline budget and invariants. Project hooks (`src/hooks.h`) and the generic `levels`, `combat` and `entities` fields do not drive kit games.
+
+  A kit game validates against `./cetras schema scene --kit GENRE` (`capabilities --project DIR` reports the kit as `project.kit`). Leave out the fields kits don't read: `movement`, `scene.camera_lead`, `scene.camera`, `scene.hearts`, `scene.rules` and `art.objects`. While `scene.hud_frame` is on, also leave out `sections` (every kit but shmup) and `district` (unless a one-word title has no `art.title_banner`, which shows it). Validate rejects any of these and says what to use instead, such as `scene.platformer.jump` for `movement`. `./cetras migrate --project DIR` lists the fields it would drop from an older kit project, and `--apply` drops them. Kit games still need `animation` and `palettes`, because the clear screen times itself with `animation.win_ticks` and the hero atlases are compiled into the ROM. They also need `scene.entities`, which `scene.objective` counts.
 - **The generic scene runtime.** `scene` (Relay co-op action) is data-driven entities, levels, combat and rules, and runs project hooks.
 - **Standalone starters.**
   - `circuit` is a lamp puzzle.

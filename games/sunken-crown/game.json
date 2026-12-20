@@ -1,15 +1,7 @@
 {
   "format": 1,
   "title": "SUNKEN CROWN",
-  "district": "CORAL SHELF",
   "distance": 512,
-  "movement": {
-    "speed": 2,
-    "jump": 68,
-    "gravity": 3,
-    "buffer": 5,
-    "grace": 3
-  },
   "melody": [
     64,
     67,
@@ -24,7 +16,6 @@
     "sky": "sky_76b61516d141058f",
     "street": "street_2e78f801bcce4c1e",
     "ground": "ground_71a1726ba90f46ae",
-    "objects": "relics",
     "title_banner": "title_banner_nb3",
     "shmup_pack": "shmup_sprites"
   },
@@ -716,21 +707,10 @@
   },
   "scene": {
     "version": 1,
-    "camera_lead": 104,
-    "hearts": 3,
     "instruction": "BLAST FOES AND BOSSES",
     "saves": true,
     "combat": {
       "enabled": false
-    },
-    "rules": {
-      "immunity_ticks": 50,
-      "hazard_damage": 1,
-      "stomp_bounce": 54
-    },
-    "camera": {
-      "mode": "follow",
-      "max_speed": 8
     },
     "graphics": {
       "parallax": {

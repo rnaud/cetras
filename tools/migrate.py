@@ -3,7 +3,7 @@ from copy import deepcopy
 import json
 from pathlib import Path
 
-from contract import check_game, digest
+from contract import check_game, digest, drop_kit_unread, kit_of
 
 CURRENT_FORMAT = 1
 
@@ -47,6 +47,10 @@ def migrate_document(game):
         if isinstance(sc.get("components"), dict) and "version" not in sc["components"]:
             sc["components"]["version"] = 1
             steps.append("add_scene_components_version_v1")
+
+    # Migration 4: Drop fields the game's genre kit does not read
+    kit = kit_of(doc)
+    steps += [f"drop_{path}_unread_by_{kit}_kit" for path in drop_kit_unread(doc)]
 
     check_game(doc)
     return doc, steps

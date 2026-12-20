@@ -17,9 +17,9 @@ import campaign_rom
 import encounters
 import cartridge
 import components
+import contract
 import console_check
 import budget
-import native
 import project_code
 import resources_snes
 import route_search
@@ -128,6 +128,8 @@ def arguments():
         "kind", choices=schemas,
         nargs="?", default="scene" if CREATOR_KIT else "game",
     )
+    s.add_argument("--kit", choices=list(contract.KIT_UNUSED),
+                   help="with scene: the schema a game built by this genre kit must meet")
     s = cmds.add_parser("components", help="propose reusable scene definitions and a merge patch")
     s.add_argument("--project", type=Path, required=True)
     s.add_argument("--patch", help="proposed scene changes or -")
@@ -545,6 +547,10 @@ def main(a):
                 out.write("\n")
         return result
     if cmd == "schema":
+        if a.kit:
+            if a.kind != "scene":
+                raise ValueError("--kit applies to the scene schema")
+            return {"schema": contract.kit_schema(a.kit)}
         if a.kind == "direction":
             from lab import direction
             return {"schema": direction.SCHEMA}
@@ -728,9 +734,6 @@ def main(a):
         blobs = compile_art(game, a.project / "art")
         try:
             result = budget.describe(game, blobs, district)
-            warnings = native.kit_warnings(game)
-            if warnings:
-                result["warnings"] = warnings
         except resources_snes.Overlap as conflict:
             if cmd == "validate" and not district:
                 patch = changes if a.patch is not None else {}
@@ -860,6 +863,9 @@ def main(a):
             manifest_sha256=summary["manifest_sha256"],
         )
     if cmd == "simulate":
+        if contract.kit_of(game):
+            raise ValueError(f"$.scene: simulate plans routes for the generic scene runtime, not "
+                             f"the {contract.kit_of(game)} kit; record a replay instead")
         product = compile_rom(False)
         found = route_search.synthesize(game, Path(product["rom"]))
         if found["ok"] and a.out is not None:

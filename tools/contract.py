@@ -1,5 +1,6 @@
 """Small, closed JSON contracts shared by the CLI, its validators and agents."""
 
+import copy
 import hashlib
 import json
 import re
@@ -884,6 +885,130 @@ for _genre, _fields in KIT_SETTINGS.items():
     _props = SCENE["properties"]["scene"]["properties"][_genre]["properties"]
     _props["title_lines"] = array(TITLE_LINE, 1, 2)
     _props.update(_fields)
+
+# What each genre kit leaves unread. A kit game (native.kit_for) validates
+# against kit_schema(kit): SCENE without the KIT_UNUSED fields, so none is
+# required and naming one is an error that says what to use instead.
+# KIT_OPTIONAL fields are not required either. The kit shows them only in the
+# cases KIT_SHOWN describes, and naming one in any other case is an error too.
+# The generic scene runtime and Liberation keep SCENE and SCHEMA. Removing these
+# fields from the showcase games leaves their ROMs byte-identical. "<genre>"
+# names the kit.
+#
+# Still required, although kits draw neither the heroes nor the entities:
+# animation (five kits time the clear screen with animation.win_ticks, and the
+# p1/p2 atlases are compiled into every kit ROM), palettes (they colour those
+# atlases) and scene.entities (scene.objective counts them and names them in
+# require).
+_KIT_UNUSED = {
+    "movement": "use the kit's own settings under scene.<genre> (e.g. jump, run_speed)",
+    "scene.hearts": "use scene.<genre>.hearts where the kit offers it",
+    "scene.camera_lead": "the kit runs its own camera",
+    "scene.camera": "the kit runs its own camera",
+    "scene.rules": "the kit has its own damage and invulnerability rules",
+    "art.objects": "the kit draws its own pickups and enemies from its art",
+}
+KIT_UNUSED = {kit: dict(_KIT_UNUSED) for kit in KIT_SETTINGS}
+# Shmup also shows the shared backdrop, one panel per sections page, so it
+# keeps sections. The other kits build their maps from scene.<genre>.
+KIT_OPTIONAL = {
+    kit: dict(district="shown only on a HUD without scene.hud_frame, or under a one-word "
+                       "title without art.title_banner",
+              **({} if kit == "shmup" else dict(
+                  sections="the kit builds its levels from scene.<genre>; a HUD without "
+                           "scene.hud_frame shows the first page name")))
+    for kit in KIT_SETTINGS
+}
+# When a kit shows each KIT_OPTIONAL field. scene.hud_frame replaces the HUD
+# line that names the district and the page. A title screen without a banner
+# puts the district under a one-word title (tools/art.py overlay).
+KIT_SHOWN = {
+    "district": lambda g: (not g["scene"].get("hud_frame") or (
+        "title_banner" not in g.get("art", {}) and not g.get("title", "").partition(" ")[2])),
+    "sections": lambda g: not g["scene"].get("hud_frame"),
+}
+
+
+def kit_guidance(kit, path):
+    """What to use instead of `path`, which the `kit` kit does not read."""
+    settings = KIT_SETTINGS[kit]
+    if path == "scene.hearts":
+        return f"use scene.{kit}.hearts" if "hearts" in settings else "this kit has no lives setting"
+    if path == "movement":
+        knobs = [f"scene.{kit}.{k}" for k in ("jump", "run_speed", "walk_speed", "player_speed")
+                 if k in SCENE["properties"]["scene"]["properties"][kit]["properties"]]
+        return "use " + ", ".join(knobs) if knobs else "this kit has no movement settings"
+    why = KIT_UNUSED[kit].get(path) or KIT_OPTIONAL[kit][path]
+    return why.replace("<genre>", kit)
+
+
+def kit_of(g):
+    """The genre kit that builds this scene game, or None."""
+    if not isinstance(g, dict) or not isinstance(g.get("scene"), dict):
+        return None
+    import native
+    return native.kit_for(g)
+
+
+def kit_unread(g):
+    """Paths present in kit game `g` that its kit will not read: KIT_UNUSED
+    fields, and KIT_OPTIONAL ones that KIT_SHOWN says this game never shows."""
+    kit = kit_of(g)
+    if not kit:
+        return []
+    paths = list(KIT_UNUSED[kit]) + [p for p in KIT_OPTIONAL[kit] if not KIT_SHOWN[p](g)]
+    found = []
+    for path in paths:
+        node = g
+        for key in path.split("."):
+            node = node.get(key) if isinstance(node, dict) else None
+        if node is not None:
+            found.append(path)
+    return found
+
+
+def drop_kit_unread(g):
+    """Remove kit_unread(g) from `g` in place and return the paths removed."""
+    paths = kit_unread(g)
+    for path in paths:
+        *parents, leaf = path.split(".")
+        node = g
+        for key in parents:
+            node = node[key]
+        del node[leaf]
+    return paths
+
+
+_KIT_SCHEMAS = {}
+
+
+def kit_schema(kit):
+    """SCENE as the `kit` kit reads it. Built on first use, so later SCENE
+    additions are included."""
+    if kit not in _KIT_SCHEMAS:
+        spec = copy.deepcopy(SCENE)
+        for path in KIT_UNUSED[kit]:
+            *parents, leaf = path.split(".")
+            node = spec
+            for key in parents:
+                node = node["properties"][key]
+            node["properties"][leaf] = {
+                "not": {}, "description": f"ignored by the {kit} kit ({kit_guidance(kit, path)}); remove it"}
+            if leaf in node["required"]:
+                node["required"].remove(leaf)
+        for path in KIT_OPTIONAL[kit]:
+            *parents, leaf = path.split(".")
+            node = spec
+            for key in parents:
+                node = node["properties"][key]
+            node["required"].remove(leaf)
+            node["properties"][leaf] = dict(
+                node["properties"][leaf], description=f"optional for the {kit} kit: "
+                f"{kit_guidance(kit, path)}; leave it out otherwise")
+        _KIT_SCHEMAS[kit] = spec
+    return _KIT_SCHEMAS[kit]
+
+
 SCENE["properties"]["scene"]["properties"]["prompts"] = array(
     obj(after=array(ART, 0, scene.CAPACITY), text=string("^[A-Z][A-Z0-9 .-]{0,11}$")), 1, 16)
 SCENE["properties"]["score"] = common["score"]
@@ -986,8 +1111,10 @@ class SchemaError(ValueError):
             rules["types"] = [s["type"] for s in spec["oneOf"]]
         self.issue = dict(code="schema.invalid", path=path, rules=rules)
         if field is not None:
-            self.issue.update(field=field, fields=list(spec["properties"]),
-                              code="schema.missing" if field in spec["properties"] else "schema.unknown")
+            allowed = [k for k, v in spec["properties"].items() if "not" not in v]
+            code = ("schema.forbidden" if field in spec["properties"] and field not in allowed
+                    else "schema.missing" if field in spec["properties"] else "schema.unknown")
+            self.issue.update(field=field, fields=allowed, code=code)
 
 
 def validate(value, spec, path="$"):
@@ -1010,6 +1137,9 @@ def validate(value, spec, path="$"):
         )
     elif spec["type"] == "object":
         require(type(value) is dict, "expected object")
+        for k in value:
+            if "not" in spec["properties"].get(k, {}):
+                raise SchemaError(f"{path}.{k}", spec["properties"][k]["description"], spec, k)
         for k in spec["required"]:
             require(k in value, f"missing {k}", k)
         for k, v in value.items():
@@ -1039,6 +1169,11 @@ def validate(value, spec, path="$"):
 def pages(g):
     if "sections" in g:
         return g["sections"]["pages"]
+    if kit_of(g):
+        # Genre kits build their own stages. The shared backdrop pipeline
+        # still lays out one empty page per screen.
+        return [dict(name="", shift=0, platforms=[], scenery=[], exit="open")] * (
+            (g["distance"] + 255) // 256)
     if "awning" not in g:
         raise ValueError("$.sections: provide sections or a legacy awning")
     return [
@@ -1111,7 +1246,12 @@ def check_game(g):
         return
     custom = isinstance(g, dict) and "scene" in g
     puzzle = custom or (isinstance(g, dict) and "circuit" in g)
-    validate(g, SCENE if custom else CIRCUIT if puzzle else SCHEMA)
+    kit = kit_of(g) if custom else None
+    validate(g, kit_schema(kit) if kit else SCENE if custom else CIRCUIT if puzzle else SCHEMA)
+    unread = kit_unread(g) if kit else []
+    if unread:
+        raise ValueError(f"$.{unread[0]}: unread by the {kit} kit in this game "
+                         f"({kit_guidance(kit, unread[0])}); remove it")
     if puzzle:
         if g["animation"].get("height") != 40 or "cast" in g["animation"]:
             raise ValueError("$.animation: scenes and circuits require 40px cells without cast")
@@ -1310,8 +1450,8 @@ def check_game(g):
             raise ValueError(
                 f"$.sections.pages[{len(route) - 1}].exit: final exit requires rescue"
             )
-    m = g["movement"]
-    apex = sum(range(m["jump"] - m["gravity"], 0, -m["gravity"]))
+    m = g.get("movement")  # kit games have none, and no ledges to reach
+    apex = sum(range(m["jump"] - m["gravity"], 0, -m["gravity"])) if m else 0
     found = False
     elevated = []
     reachable = []

@@ -213,8 +213,11 @@ def declarations(game):
         yield "#define SCENE_PROMPTS 1"
         yield "const u16 sc_prompt[]={" + ",".join(map(str, lookup)) + "};"
     yield f"#define SCENE_COUNT {len(entities)}"
-    yield f"#define SCENE_LEAD {spec['camera_lead']}"
-    yield f"#define SCENE_HEARTS {spec['hearts']}"
+    # Genre kits run their own camera and lives, so kit games omit these.
+    if "camera_lead" in spec:
+        yield f"#define SCENE_LEAD {spec['camera_lead']}"
+    if "hearts" in spec:
+        yield f"#define SCENE_HEARTS {spec['hearts']}"
     yield f"#define SCENE_GOAL {spec['objective']['collect']}"
     yield f"#define SCENE_EXIT {int(spec['objective']['finish'] == 'exit')}"
     yield f"#define SCENE_REQUIRE {info['objective']['require_mask']}"

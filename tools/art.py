@@ -869,7 +869,8 @@ def overlay(game, proceed=None, root=None):
                     grid[3 + row, 16 - len(title) + x] = (
                         row * 2 * len(title) + x + 1
                     ) | 0x2000
-            line(6, game["title"].partition(" ")[2] or game["district"], pal=1)
+            # Kit games may leave out district (contract.KIT_OPTIONAL).
+            line(6, game["title"].partition(" ")[2] or game.get("district", ""), pal=1)
             line(25, "START   SOLO    P2   CO-OP", pal=1)
             if "vehicle" in game:
                 line(9, "DOWN BOARD  L EXIT  R DRIFT")
@@ -1111,7 +1112,7 @@ def overlay(game, proceed=None, root=None):
                     grid[26, 30] = 0x2800 | 15
                     framed_line(26, game["scene"]["instruction"].center(28)[:28], 2, pal=0)
         else:
-            line(1, game["district"], 2)
+            line(1, game.get("district", ""), 2)
             if "scene" in game:
                 if mode == "play" and not is_kart:
                     line(26, game["scene"]["instruction"], pal=1)

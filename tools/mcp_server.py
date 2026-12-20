@@ -28,7 +28,9 @@ TOOLS = [
         "description": "Emit JSON Schema for a CETRAS document kind (scene, circuit, native, replay, game, etc.).",
         "inputSchema": {
             "type": "object",
-            "properties": {"kind": {"type": "string", "default": "scene"}},
+            "properties": {"kind": {"type": "string", "default": "scene"},
+                           "kit": {"type": "string", "description": "genre kit, for the scene "
+                                   "schema a kit game must meet (e.g. platformer)"}},
         },
     },
     {
@@ -136,7 +138,7 @@ def _cli_args(name, args):
             cmd += ["--describe", a["describe"]]
         return cmd
     if name == "cetras_schema":
-        return ["schema", a.get("kind", "scene")]
+        return ["schema", a.get("kind", "scene")] + (["--kit", a["kit"]] if a.get("kit") else [])
     if name == "cetras_show":
         return ["show", "--project", a["project"]]
     if name == "cetras_validate":
