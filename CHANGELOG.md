@@ -27,6 +27,36 @@ was built from (`ref` in `docs/example-roms.json`), and
   grenadier's lob at frame 476. Its old jump branch never ran: the frame
   counter stepped past every jump frame.
 
+### Art
+
+- OBJ palettes 4 and 5 now belong to the kit. The engine's 8x8 icon set
+  (HUD hearts, sparks) and its colours 1-4 in those two palettes are only
+  written for games that draw them: the scene runtime and the shmup and
+  rungun kits. Platformer, top-down, kart, fighter and RPG games used to
+  lose colours 1-4 of both palettes; the sprites drawn in them (top-down
+  slime, archer and rupee pickup; kart exhaust flame and star; platformer
+  shots, explosions and hover platforms; fighter hit sparks; RPG wisp,
+  moth, sentinel and automaton) now show the colours their art gives. Apex Circuit, Astral
+  Loom, Cobalt Dash, Solar Strike and Sunstone Keep compile to new
+  `colors` and `actors`; their replays give identical per-frame telemetry.
+  Published ROMs stay pinned at their old `ref`.
+- Exact `.pixels.json` sheets for `art.title_banner` (layers
+  `banner1`..`banner7`, one palette each), the kart `horizon` (art and
+  per-track), fighter stage `bg` and `art.rpg_battle_bg`. Each is packed
+  as drawn, with clear errors for sizes, palettes, banner tiles drawn in
+  two layers and tile budgets (`docs/kit-art.md` §0.1). A PNG still goes
+  through the high-colour step.
+- `./cetras art quantize` covers those keys (`--key title_banner`,
+  `horizon`, `bg`, `rpg_battle_bg`) and writes what the kit shows, merged
+  tiles included. For all seven kit showcases, quantize-then-build without
+  the PNGs gives byte-identical compiled assets.
+- The fighter stage and RPG battle backdrop now store their tiles in
+  reading order on both routes. The picture is unchanged, but Solar
+  Strike's `fbg*`/`fmap*` and Astral Loom's battle `sky`/`skymap` bytes
+  differ (decoded screens compared pixel for pixel).
+- A `title_banner` naming a missing file now says which two files it
+  looked for.
+
 ### Engine layout
 
 - **`core/`**: genre-neutral C library (frame, input, sprites, fx, sound

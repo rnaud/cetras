@@ -16,7 +16,9 @@ converter adds `.png`, `.json` or `.pixels.json` itself.
 
 ## 0. Two routes: exact indexed sheets first, quantizing optional
 
-Every kit's sprite, tile and portrait inputs take either file for the same key:
+Every kit's sprite, tile and portrait inputs, and the full-screen pictures (title
+banner, kart horizon, fighter stage `bg`, RPG battle backdrop), take either file
+for the same key:
 
 - **`<name>.pixels.json`: the exact route (preferred).** Pixels are packed as
   drawn: no crop, resize, colour keying, hue sorting or contrast boost. Index 0 is
@@ -24,7 +26,8 @@ Every kit's sprite, tile and portrait inputs take either file for the same key:
   carries its palettes: `palette` is the default for every group and an optional
   `palettes` list names one per group (`{"name": "hero", "colors": [15 × "rrggbb"]}`).
   Colours are stored as 8-bit hex and packed to 5 bits per channel (`c >> 3`).
-  Code: `tools/indexed_art.py`, plus a `pack_*` function in each kit module.
+  Code: `tools/indexed_art.py` (`Layout` and `load` for sheets, `Backdrop` and
+  `load_backdrop` for pictures), plus a `pack_*` function in each kit module.
 - **`<name>.png`: the high-colour route.** Unchanged: the PNG is keyed, cut,
   scaled and quantized as described in §2.5 and §4. If both files exist, the
   `.pixels.json` wins.
@@ -56,16 +59,31 @@ gives byte-identical compiled assets (`tests/test_exact_art.py`). It refuses to
 overwrite an existing sheet without `--force`. The RPG overworld and battle
 sheets share palette groups, so they are quantized together.
 
-Not covered by the exact route yet: the title banner, `horizon`, fighter stage
-`bg`, `rpg_battle_bg` and the shared `sky`/`street`/`ground` backdrops
-(except the platformer `sky`, below). They still take PNGs (or `.pixels.json`
-that is resized, §1). The shmup and rungun packs were already exact (§4.1).
+Quantize also covers the full-screen pictures: `--key title_banner`,
+`--key horizon` (`art.horizon` and every track's `horizon`), `--key bg` (every
+fighter stage) and `--key rpg_battle_bg`. For these the sheet is what the kit
+shows *after* the high-colour step, including any tiles it merged to fit the
+tile budget, so the exact build gives the same bytes. Their previews are at
+2× scale. For all seven kit
+showcases, quantizing every key and building with the PNGs removed gives
+byte-identical compiled assets (`tests/test_exact_art.py`).
 
-**Known engine limit, all kits:** after the kit's own palettes are written,
-`compile_art` sets colours 1-4 of OBJ palettes 4 and 5 (CGRAM 193-196 and
-209-212) to fixed icon colours (`tools/art.py`, `colors[192:197]`,
-`colors[208:213]`). Whatever a sheet puts in those four slots of those two
-groups is replaced. Changing it would alter every showcase ROM, so it stays.
+Not covered by the exact route: the shared `sky`/`street`/`ground` backdrops
+of the shmup and rungun kits (and rungun stage skies and streets). They take
+PNGs, or `.pixels.json` that is still resized and re-quantized (§1). The
+platformer `sky` is exact (below); the shmup and rungun sprite packs were
+already exact (§4.1).
+
+**OBJ palettes 4 and 5 belong to the kit.** The engine's 8×8 icon set (slot
+29: tiles 452-455 and 468-471, drawn in OBJ palettes 4 and 5, colours 1-4) is
+written only for games that draw it: games on the scene runtime, and the shmup
+and rungun kits, which draw its heart as the HUD life counter (palette 4) and
+its spark as the rungun ambient particle (`scene.graphics.particles.palette`).
+Their packs have no palette 4 or 5 of their own (§4.1), so the icons do not
+collide with anything. The platformer, top-down, kart, fighter and RPG kits
+draw none of these icons, so all 15 colours of their OBJ palettes 4 and 5 are
+the sheet's (`draws_icons` in `tools/art.py`). Until 0.4.0 every kit lost
+colours 1-4 of those two palettes to the icon colours.
 
 ### 0.1 Per-kit exact formats
 
@@ -244,6 +262,37 @@ hero_walk serves the down and side walks; hero_side faces right and is mirrored 
 
 32 px roles sit at their cell's top-left; boss_small (the overworld boss) sits right of hero2_battle. Groups are shared with rpg_overworld.
 
+#### Full-screen pictures
+
+A picture sheet is one frame (any name, or `base`) of the size given, except
+the title banner, which may be drawn in layers. Each 8×8 tile takes its palette
+from its row band; a band's palette is named in `palettes`, or else is the
+sheet's `palette`. Index 0 is transparent (the backdrop colour shows through).
+Tiles are deduplicated as stated, and a picture over the kit's tile budget is
+a build error that gives the count; the PNG route merges tiles instead.
+
+| Key | Size | Palette bands (BG palette) | Tile budget |
+| --- | --- | --- | --- |
+| `art.title_banner` | 256×112 | per tile: the layer frame `banner1`..`banner7` it is drawn in (BG palettes 1-7); a one-frame sheet is all `banner1` | 448 tiles, all stored (no deduplication) |
+| `art.horizon`, `scene.kart.tracks[i].horizon` | 256×48, 128×48 (mirrored to 256) or 256×80 | `horizon` (4), all rows | 125 unique, H-flips shared |
+| fighter `scene.fighter.stages[i].bg` | 256×224 | `top` rows 0-63 (2), `middle` 64-143 (3), `bottom` 144-223 (4) | 510 unique in all; each band stores its own, H-flips shared |
+| `art.rpg_battle_bg` | 256×144 | `top` rows 0-47 (5), `middle` 48-95 (6), `bottom` 96-143 (7) | 254 unique; a tile repeated in the same band is stored once, no flips |
+
+- **Banner layers.** Draw each 8×8 tile in exactly one of the frames
+  `banner1`..`banner7`; every layer is 256×112 and holds index 0 wherever
+  another layer owns the tile. A tile drawn in two layers is a build error
+  naming its position. Palette 0 stays the HUD's when `scene.hud_frame` is on.
+  `./cetras import-pixels banner.png --out art/<name>.pixels.json` on a
+  256×112 indexed PNG with up to 15 colours gives a valid one-layer banner.
+- **Horizon.** A 256×48 frame is the band below the HUD: its top 16 rows are
+  doubled to fill the 32 rows behind the HUD, as on the PNG route. A 256×80
+  frame is shown as drawn, HUD rows included. With only `art.horizon` set,
+  tracks themed `canyon` and `starlight` show a regrade of `horizon`; a sheet
+  palette named `canyon` or `starlight` replaces that regrade. With per-track
+  horizons every track uses its own sheet's `horizon` palette.
+- **Fighter stage** fills map rows 0-27. **RPG battle backdrop** fills map
+  rows 4-21 under the top HUD.
+
 **`hud_portrait`** (Every kit with `hud_frame`): grid 3×2 cells of 8×8 = **24×16**; every role optional; indices 0-3.
 
 | Role | Cell (row, col) | Offset in cell | Size | Palette group |
@@ -288,11 +337,11 @@ project. The generic scene runtime keeps the full scene schema.
 
 ### 2.1 `art.title_banner` (optional)
 
-- Converter: `marquee.banner` (`tools/marquee.py:129`). Called from `tools/art.py:2958`.
-- **PNG only.** Any input size is resized to **256×112** with LANCZOS, ignoring the aspect ratio (`tools/marquee.py:133`). There is no transparency.
+- Converter: `marquee.banner` (`tools/marquee.py`), called from `compile_art`. `<name>.pixels.json` is packed exactly (§0.1, full-screen pictures); otherwise the PNG route below.
+- **PNG route.** Any input size is resized to **256×112** with LANCZOS, ignoring the aspect ratio (`tools/marquee.py:133`). There is no transparency.
 - The banner is 448 tiles of 8×8, with no tile deduplication. Each tile is assigned to one of **7 palettes of 15 colours**. Assignment uses four rounds of median-cut refinement (`tools/marquee.py:136-150`), so the banner has at most 105 colours. Palette 0 is replaced by the HUD palette when `scene.hud_frame` is on (`tools/art.py:2964`).
-- **Missing key:** the kit builds a plain title (every kit checks `#ifdef BANNER_SIZE`, e.g. `kits/platformer/platformer.c:1060`). **Key present but file missing:** the build fails in `Image.open`.
-- **Exact pixels:** draw at 256×112 in colours that are multiples of 8. Give each 8×8 tile at most 15 colours from at most 7 palettes. In a test, synthetic banners built this way (1, 2, 4 and 7 palettes) came back pixel-exact. The algorithm does not guarantee this.
+- **Missing key:** the kit builds a plain title (every kit checks `#ifdef BANNER_SIZE`, e.g. `kits/platformer/platformer.c:1060`). **Key present but neither file there:** the build stops and names both files.
+- **Exact pixels:** use `<name>.pixels.json` (§0.1). `./cetras art quantize --key title_banner` writes the PNG route's result as layers to start from.
 
 ### 2.2 `scene.hud_frame` and `scene.hud_style`
 
@@ -323,10 +372,10 @@ Which build paths read `.pixels.json`:
 | `image()` in `compile_art` (`tools/art.py:1468`): `sky`, `street`, `ground` and rungun stage `sky`/`street` | All (only shown by shmup and rungun) | No: resized and re-quantized. The sheet **must have a frame named `base`** (`Sheet.rgba("base")`), so pass `--names base`. If both `<key>.png` and `<key>.pixels.json` exist, the build fails as ambiguous. |
 | `tools/motion.py:273` (`animation` atlases) | All, but kits don't draw them | n/a |
 | `art.objects` (`tools/art.py:2441`) | None: generic scene runtime only | Yes |
-
 | Kit sprite, tile and portrait keys, and the platformer `sky` (§0) | platformer, topdown, kart, fighter, rpg, all `hud_frame` kits | **Yes**: packed exactly |
+| `title_banner`, `horizon`, fighter stage `bg`, `rpg_battle_bg` (§0.1) | every kit with a banner; kart; fighter; rpg | **Yes**: packed exactly |
 
-`title_banner`, `horizon`, fighter stage `bg` and `rpg_battle_bg` still read only `<key>.png`. The shmup and rungun sprite packs use their own exact JSON format (§4.1). The C kits read only compiled blobs.
+The shmup and rungun sprite packs use their own exact JSON format (§4.1). The C kits read only compiled blobs.
 
 To use pixel-editor art in a kit: draw an indexed PNG on the kit's grid (§0.1) and run `./cetras import-pixels` on it. For several palettes, add a `palettes` list to the written sheet.
 
@@ -388,7 +437,7 @@ This section describes the high-colour PNG route and what each kit builds around
 - **No resizing or quantizing:** pixels are exact; colours are truncated to 5 bits.
 - **Backgrounds:** `sky`, `street` and `ground` (§1). Per-stage `tint` is applied on top.
 
-**Palettes** (names are alternatives): `p1`→OBJ 0, `p2`→1, `weapon`→2, `enemy0`|`bio`→3, `enemy1`|`mech`→6, `fx`→7 (`tools/art.py:1892-1897`). The kit picks the palette for each sprite (e.g. `kits/shmup/shmup.c:1314`, `:1329`).
+**Palettes** (names are alternatives): `p1`→OBJ 0, `p2`→1, `weapon`→2, `enemy0`|`bio`→3, `enemy1`|`mech`→6, `fx`→7 (`tools/art.py:1892-1897`). OBJ palettes 4 and 5 hold the engine's icon colours: palette 4 draws the HUD hearts (§0). The kit picks the palette for each sprite (e.g. `kits/shmup/shmup.c:1314`, `:1329`).
 
 **Sprites:**
 
@@ -462,18 +511,18 @@ In the 4×2 grid, row 0 is hero down, up and right (col 3 unused), and row 1 is 
 
 ### 4.4 Kart (`scene.kart`)
 
-**Keys** (all optional PNGs): `art.kart_sprites`; `art.kart_pylons`, read **only if** `kart_sprites` is present; `art.horizon`; and per track `scene.kart.tracks[i].horizon`.
+**Keys** (all optional; each `.pixels.json` or `.png`): `art.kart_sprites`; `art.kart_pylons`, read **only if** `kart_sprites` is present; `art.horizon`; and per track `scene.kart.tracks[i].horizon`.
 
 The Mode 7 track surface, its palettes and the minimaps are **always procedural** (`kart_art.py:268`, `THEMES`).
 
-**Horizon (`kart_art.py:619`):**
+**Horizon (`horizon_indexed` and `pack_horizon` in `kart_art.py`):** `.pixels.json` is packed exactly (§0.1). The PNG route:
 
 - Resized to **128×48** (aspect ignored), mirrored to 256×48, then reduced to 15 colours.
 - Its top 16 rows are also stretched 2× to fill the 32 rows behind the HUD.
-- At most 125 unique tiles. Extra tiles are silently replaced by their left neighbour (`:655`).
+- At most 125 unique tiles. Extra tiles are silently replaced by their left neighbour (on the exact route, a build error).
 - **Colours with only `art.horizon` set:** the colours are regraded for track themes `meadow`, `canyon` and `starlight`. For the other themes (`cloud_arch`, `rust_mesa`, `aether_peak`), see §5.
 - **Colours when any track sets its own `horizon`:** every track uses its image's own colours (`scene_kart.py:34-57`).
-- **Exact pixels:** draw it at 128×48 with ≤ 15 colours.
+- **Exact pixels:** use `<name>.pixels.json` (§0.1); `./cetras art quantize --key horizon` writes one per horizon.
 
 **Kart sheet (2×4 grid, `kart_art.py:1285`):**
 
@@ -500,7 +549,7 @@ The Mode 7 track surface, its palettes and the minimaps are **always procedural*
 
 ### 4.5 Fighter (`scene.fighter`)
 
-**Keys** (both optional PNGs): `art.fighter_sprites`, and per stage `scene.fighter.stages[i].bg` (a missing one gives a procedural dojo, `fighter_art.py:83`).
+**Keys** (both optional; each `.pixels.json` or `.png`): `art.fighter_sprites`, and per stage `scene.fighter.stages[i].bg` (a missing one gives a procedural dojo, `compile_stage_bg`).
 
 **Sprites: 2×4 grid, pose p at row p//4, column p%4** (`fighter_art.py:263`):
 
@@ -528,12 +577,13 @@ The Mode 7 track surface, its palettes and the minimaps are **always procedural*
 
 **Always procedural:** the fireball, hit spark and guard ring (`fighter_art.py:290-293`), and palettes 4-7.
 
-**Stage background (`fighter_art.py:105`):**
+**Stage background (`stage_bg_indexed` and `pack_stage_bg` in `fighter_art.py`):** `.pixels.json` is packed exactly (§0.1). The PNG route:
 
 - Resized to **256×224** (aspect ignored).
 - Split into three bands: rows 0-63 (palette 2), 64-143 (palette 3) and 144-223 (palette 4). Each band gets 15 colours.
 - Unique tiles (H-flip shared) are capped per band at 165, 185 and 160. Over budget, the flattest tiles are swapped for the nearest kept tile.
-- **Exact pixels:** draw at 256×224 within those colour and tile limits.
+- Both routes store the tiles band by band in reading order (from 0.4.0; before, the PNG route stored them in order of detail, which gave the same picture with different tile numbers).
+- **Exact pixels:** use `<name>.pixels.json` (§0.1); `./cetras art quantize --key bg` writes one per stage.
 
 ### 4.6 Platformer (`scene.platformer`)
 
@@ -591,7 +641,7 @@ Checking the reported claims:
 
 ### 4.7 RPG (`scene.rpg`)
 
-**Keys:** `art.rpg_tiles`, `art.rpg_battle_bg`, `art.rpg_overworld` and `art.rpg_battle_sprites`. All are optional PNGs (`tools/scene_rpg.py:67-74`).
+**Keys:** `art.rpg_tiles`, `art.rpg_battle_bg`, `art.rpg_overworld` and `art.rpg_battle_sprites`. All are optional, each `.pixels.json` or `.png` (`compile_rpg_assets` in `tools/scene_rpg.py`).
 
 The fallbacks are **flat placeholder boxes**, not drawn art (`rpg_art.py:155`, `:185`, `:315`, `:331`).
 
@@ -607,10 +657,11 @@ The fallbacks are **flat placeholder boxes**, not drawn art (`rpg_art.py:155`, `
 - **Palettes:** tiles share palettes in groups, 15 colours each: {0, 2}, {1, 4}, {3, 6}, {5, 7, 8}.
 - **Exact pixels:** use 18×18 cells (a 72×36 sheet) with the art in the inner 16×16, and ≤ 15 colours per group.
 
-**Battle background (`rpg_art.py:180`):**
+**Battle background (`battle_bg_indexed` and `pack_rpg_battle_bg` in `rpg_art.py`):** `.pixels.json` is packed exactly (§0.1). The PNG route:
 
 - Resized to **256×144**. Three 48 px bands get 15 colours each, in palettes 5, 6 and 7.
 - At most 254 unique tiles (84, 85 and 85 per band; exact matches only, no flip sharing). Over budget, tiles are merged.
+- Both routes store the tiles in reading order (from 0.4.0; before, a band that needed merging stored its kept tiles in the order the merge picked them).
 
 **Overworld sprites: 2×4 grid, 16×16, no padding:**
 
@@ -646,7 +697,7 @@ The frame use is from `kits/rpg/rpg.c:929-932`. The wisp and rune are centred; t
 - **Fixed: portrait fallback was a submarine in every kit.** Only the shmup keeps it; other kits get a neutral crest.
 - **Fixed: platformer sky ignored `.pixels.json`.** A 256×168 or 128×168 sheet is now packed exactly; other sizes keep the old fallback.
 - **Fixed: fighter stage docstring** said 256×168; the code resizes to 256×224 (now documented in `compile_stage_bg`).
-- **OBJ palettes 4 and 5, colours 1-4, are overwritten** with icon colours after every kit's palettes (§0). Kept: changing it alters showcase ROMs.
+- **Fixed (0.4.0): OBJ palettes 4 and 5, colours 1-4, were overwritten** with the engine's icon colours after every kit's palettes. Only games that draw the icons (scene runtime, shmup, rungun) get them now (§0). This changed the compiled `colors` and `actors` of the platformer, top-down, kart, fighter and RPG showcases.
 - **Unused required input.** The `animation` atlases are required and placed in every kit ROM, but no kit draws them; only `animation.win_ticks` is read (§1). `objects` is no longer allowed in kit games.
 - **Unused converted art.** The platformer gem sprite and heart are converted or drawn but never shown.
-- **Banner file named but missing.** A missing title banner file is a hard error, while a missing key is fine (`tools/marquee.py:132`).
+- **Banner file named but missing.** A missing title banner file is a hard error (naming the `.pixels.json` and `.png` it looked for), while a missing key is fine.

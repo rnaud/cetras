@@ -79,9 +79,13 @@ Not verified:
    are fixed (CHANGELOG, "Fixes from a second reuse trial") except two
    top-down HUD details: the A slot shows a bomb icon before bombs are
    found, and victory screens show a dotted strip above the bottom bar.
-5. **Art limits.** OBJ palettes 4 and 5 lose colours 1-4 to fixed icon
-   colours after the kit writes them. Title banners, horizons, fighter
-   stages and RPG battle backdrops have no exact-art route yet.
+5. **Art limits.** Done in 0.4.0: kits keep all of OBJ palettes 4 and 5
+   (only scene-runtime, shmup and rungun games get the icon colours), and
+   title banners, horizons, fighter stages and RPG battle backdrops take
+   exact `.pixels.json` sheets (`docs/kit-art.md` §0.1). Still PNG-only:
+   the shmup/rungun `sky`, `street` and `ground` backdrops (resized and
+   re-quantized). Republishing Apex Circuit, Astral Loom, Cobalt Dash,
+   Solar Strike and Sunstone Keep needs a new `ref` and hash.
 6. **Hardware.** Run the `./cetras console` checklists on an original NTSC
    SNES with a flash cartridge, for the kit games and Libération 0.20/0.21.
    Record the evidence separately from emulator results.

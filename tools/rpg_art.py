@@ -7,10 +7,12 @@ The overworld and battle sheets share palette groups, so they must both be
 exact or both be PNGs.
 """
 
+from pathlib import Path
+
 import numpy as np
 from PIL import Image
 
-from indexed_art import Indexed, Layout, Role
+from indexed_art import Backdrop, Indexed, Layout, Picture, Role, load_backdrop, tile_overflow
 
 TILES = Layout("rpg_tiles", 16, 16, 5, 2, (
     Role("grass", 0, 0, 16, 16, "grass_water"),
@@ -245,21 +247,29 @@ def pack_rpg_tiles(ind):
     return b"".join(chunks), words, [1 + groups.index(group[n]) for n in order]
 
 
-def build_rpg_battle_bg(battle_bg_path):
-    """Compile NB3 battle backdrop into BG2 4bpp tiles (<=255 unique tiles = 8,192B) + 32x32 tilemap + 3 BG pals (5..7)."""
-    if battle_bg_path is not None and battle_bg_path.is_file():
+BATTLE_BG = Backdrop(
+    "rpg_battle_bg", ((256, 144),), bands=(("top", 0, 48), ("middle", 48, 96), ("bottom", 96, 144)),
+    note="One 256x144 frame (`base` or the only frame), shown in map rows 4-21. Rows 0-47 use palette "
+         "`top` (BG palette 5), 48-95 `middle` (6) and 96-143 `bottom` (7); a palette not named is "
+         "`palette`. At most 254 unique 8x8 tiles (a tile repeated in the same band is stored once; "
+         "no flips). Index 0 is transparent.")
+BATTLE_BANDS = ((0, 6, 5, "top"), (6, 12, 6, "middle"), (12, 18, 7, "bottom"))
+BATTLE_BG_TILES = 254
+
+
+def battle_bg_indexed(battle_bg_path):
+    """High-colour step: resize the backdrop to 256x144 and give each 48-row band 15 colours.
+    Past 254 unique tiles, similar tiles within a band are merged. The picture returned is what
+    the kit shows. Without a file, a flat night colour."""
+    if battle_bg_path is not None and Path(battle_bg_path).is_file():
         im = Image.open(battle_bg_path).convert("RGB").resize((256, 144), Image.Resampling.LANCZOS)
     else:
         im = Image.new("RGB", (256, 144), (20, 22, 54))
     arr = np.asarray(im, dtype=np.int32)
-    # 3 vertical bands matching Observatory architecture:
-    #   Pal 5 (rows 0..5): Deep starlit gothic arches & nebula constellations
-    #   Pal 6 (rows 6..11): Pillars, glowing loom threads & horizon rim
-    #   Pal 7 (rows 12..17): Circular stone astrolabe battle floor
-    bands = [(0, 6, 5), (6, 12, 6), (12, 18, 7)]
-    pals = []
+    # 3 bands: starlit arches (pal 5), pillars and horizon (pal 6), the astrolabe floor (pal 7)
+    pals = {}
     pal_nps = {}
-    for r0, r1, pid in bands:
+    for r0, r1, pid, name in BATTLE_BANDS:
         sub = im.crop((0, r0 * 8, 256, r1 * 8))
         q = sub.quantize(colors=15, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
         raw = q.getpalette()[: 15 * 3]
@@ -267,7 +277,7 @@ def build_rpg_battle_bg(battle_bg_path):
         p = [((r >> 3) * 255 // 31, (g >> 3) * 255 // 31, (b >> 3) * 255 // 31) for r, g, b in p[:15]]
         while len(p) < 15:
             p.append((240, 240, 255))
-        pals.extend(_pal_words([(12, 14, 38)] + p))
+        pals[name] = p
         pal_nps[pid] = np.array(p, dtype=np.int32)
 
     # Quantize each 8x8 tile into its band's palette (18 rows x 32 cols = 576 tiles)
@@ -284,7 +294,7 @@ def build_rpg_battle_bg(battle_bg_path):
             grid_tiles.append(qtile)
             grid_pals.append(pid)
 
-    # Deduplicate + greedy visual merge down to <= 255 unique tiles (8,192 bytes fits SKY_ADDR cleanly!)
+    # Deduplicate, then merge similar tiles down to <= 255 (8,192 bytes at SKY_ADDR)
     uniq = [np.zeros((8, 8), dtype=np.uint8)]
     uniq_rgb = [np.zeros((8, 8, 3), dtype=np.int32)]
     uniq_pal = [5]
@@ -306,7 +316,7 @@ def build_rpg_battle_bg(battle_bg_path):
             uniq_rgb.append(rgb)
             uniq_pal.append(pid)
 
-    max_tiles = 255
+    max_tiles = BATTLE_BG_TILES + 1
     if len(uniq) > max_tiles:
         # Fast RGB-space k-medoids / greedy similarity merge within each palette band
         keep = [0]
@@ -339,15 +349,49 @@ def build_rpg_battle_bg(battle_bg_path):
         uniq = [uniq[k] for k in keep]
         mapping = [(remap[ti], pid) for ti, pid in mapping]
 
-    # Build 4bpp tileset (exact multiple of 32 bytes, padded to 8,192 bytes)
-    chr_bytes = b"".join(_tiles_4bpp(t) for t in uniq)
-    # Build 32x32 BG2 tilemap: rows 0..3 blank under top HUD, rows 4..21 = 18-row Battle Arena, rows 22..31 blank
+    picture = np.zeros((144, 256), dtype=np.uint8)
+    for n, (ti, _) in enumerate(mapping):
+        ty, tx = divmod(n, 32)
+        picture[ty * 8 : ty * 8 + 8, tx * 8 : tx * 8 + 8] = uniq[ti]
+    return Picture(dict(base=picture), pals)
+
+
+def pack_rpg_battle_bg(pic, path=None):
+    """BG2 4bpp tiles (<=255 = 8,192 bytes), 32x32 map and BG palettes 5-7 from a picture (exact).
+    Tiles are stored in reading order; a tile repeated within its band is stored once."""
+    data = pic.frames["base"]
+    pals = []
+    for _, _, _, name in BATTLE_BANDS:
+        pals.extend(_pal_words([(12, 14, 38)] + [tuple(c) for c in pic.palettes[name]]))
+    uniq = [np.zeros((8, 8), dtype=np.uint8)]
+    known = {}
     tmap = np.zeros((32, 32), dtype="<u2")
-    for ty in range(18):
-        for tx in range(32):
-            ti, pid = mapping[ty * 32 + tx]
-            tmap[4 + ty, tx] = (pid << 10) | ti
+    for r0, r1, pid, _ in BATTLE_BANDS:
+        for ty in range(r0, r1):
+            for tx in range(32):
+                cell = data[ty * 8 : ty * 8 + 8, tx * 8 : tx * 8 + 8]
+                if not cell.any():
+                    ti = 0
+                else:
+                    key = (pid, cell.tobytes())
+                    if key not in known:
+                        known[key] = len(uniq)
+                        uniq.append(cell)
+                    ti = known[key]
+                # rows 0..3 stay blank under the top HUD; rows 4..21 hold the arena
+                tmap[4 + ty, tx] = (pid << 10) | ti
+    if len(uniq) - 1 > BATTLE_BG_TILES:
+        raise tile_overflow(path, "rpg_battle_bg", len(uniq) - 1, BATTLE_BG_TILES, "repeats within a band shared")
+    chr_bytes = b"".join(_tiles_4bpp(np.ascontiguousarray(t)) for t in uniq)
     return chr_bytes, tmap.tobytes(), pals
+
+
+def build_rpg_battle_bg(battle_bg_path):
+    """Compile the battle backdrop into BG2 tiles, map and BG palettes 5-7: NAME.pixels.json
+    exactly, else NAME.png (or a flat colour) through `battle_bg_indexed`."""
+    if battle_bg_path is not None and str(battle_bg_path).endswith(".pixels.json"):
+        return pack_rpg_battle_bg(load_backdrop(battle_bg_path, BATTLE_BG), battle_bg_path)
+    return pack_rpg_battle_bg(battle_bg_indexed(battle_bg_path), battle_bg_path)
 
 
 def build_rpg_sprites(overworld_path, battle_path):

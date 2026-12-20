@@ -8,7 +8,7 @@ into the fixed index layout below (`fighter_sprites_indexed`). Both end in
 import math
 import numpy as np
 
-from indexed_art import Indexed, Layout, Role
+from indexed_art import Backdrop, Indexed, Layout, Picture, Role, load_backdrop, tile_overflow
 
 POSES = ("stance", "walk", "crouch", "jump", "jab", "roundhouse", "cast", "uppercut")
 SPRITES = Layout("fighter_sprites", 48, 48, 4, 2, tuple(
@@ -92,7 +92,9 @@ def _extract_cell(sheet_rgba, rows, cols, r_idx, c_idx, tw, th, align_bottom=Tru
 
 
 def compile_stage_bg(bg_path, hud_colors16):
-    """Quantize a fighting arena PNG, resized to 256x224, into 4bpp BG1 tiles (<=16KB) + 2KB tilemap + 128-word CGRAM.
+    """Compile a fighting arena into 4bpp BG1 tiles (<=16KB) + 2KB tilemap + 128-word CGRAM:
+    NAME.pixels.json (256x224) exactly, NAME.png resized to 256x224 through `stage_bg_indexed`,
+    or a procedural dojo when there is no file.
 
     Map rows 0-27 hold three bands (rows 0-7, 8-17, 18-27) in BG palettes 2, 3 and 4, 15 colours each."""
     from PIL import Image
@@ -120,61 +122,91 @@ def compile_stage_bg(bg_path, hud_colors16):
                 nt[4 + ty, tx] = known[tile] | (2 << 10)
         return b"".join(pats).ljust(16384, b"\0")[:16384], nt.astype("<u2").tobytes(), bg_cgram
 
+    if str(bg_path).endswith(".pixels.json"):
+        return pack_stage_bg(load_backdrop(bg_path, STAGE), hud_colors16, bg_path)
+    return pack_stage_bg(stage_bg_indexed(bg_path), hud_colors16, bg_path)
+
+
+STAGE = Backdrop(
+    "bg", ((256, 224),), bands=(("top", 0, 64), ("middle", 64, 144), ("bottom", 144, 224)),
+    note="One 256x224 frame (`base` or the only frame). Rows 0-63 use palette `top` (BG palette 2), "
+         "64-143 `middle` (3) and 144-223 `bottom` (4); a palette not named is `palette`. At most 510 "
+         "unique 8x8 tiles in all, each band storing its own (H-flips shared). Index 0 shows the "
+         "backdrop colour.")
+STAGE_BANDS = ((0, 64, 0, 8, 2, 165), (64, 144, 8, 18, 3, 185), (144, 224, 18, 28, 4, 160))
+STAGE_TILES = 510
+
+
+def stage_bg_indexed(bg_path):
+    """High-colour step: resize an arena to 256x224 and reduce each band to 15 colours. Past each
+    band's tile budget (165, 185 and 160), the flattest tiles take the nearest kept tile. The picture
+    returned is what the kit shows."""
+    from PIL import Image
     im = Image.open(bg_path).convert("RGB").resize((256, 224), Image.Resampling.LANCZOS)
     im_rgb = np.asarray(im, dtype=np.float32)
-    rev = bytes(int(f"{b:08b}"[::-1], 2) for b in range(256))
-
-    # Quantize 3 full-screen horizontal bands (rows 0..27 = y=0..224) into BG palettes 2, 3, 4
-    # with balanced tile budgets (165+185+160 = 510 <= 511) so floating Street Fighter II HUD sits directly over the arena!
-    pats = [bytes(32)]
-    nt = np.zeros((32, 32), dtype=np.uint16)
-    band_specs = (
-        (0, 64, 0, 8, 2, 165),      # Sky/dome band (8 rows)
-        (64, 144, 8, 18, 3, 185),   # Mid architecture band (10 rows)
-        (144, 224, 18, 28, 4, 160), # Arena floor band (10 rows)
-    )
-    for y0, y1, r0, r1, pal_slot, budget in band_specs:
+    picture = np.zeros((224, 256), dtype=np.uint8)
+    pals = {}
+    stored = 1
+    for (y0, y1, r0, r1, pal_slot, budget), name in zip(STAGE_BANDS, ("top", "middle", "bottom")):
         band_im = im.crop((0, y0, 256, y1))
         q = band_im.quantize(colors=15, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
         raw_p = list(q.getpalette()[:45]) + [0] * 45
-        cols = [(0, 0, 0)] + [(raw_p[i], raw_p[i + 1], raw_p[i + 2]) for i in range(0, 45, 3)]
-        bg_cgram[pal_slot * 16 : pal_slot * 16 + 16] = _pal_words(cols)
+        pals[name] = [(raw_p[i], raw_p[i + 1], raw_p[i + 2]) for i in range(0, 45, 3)]
         idx_grid = np.asarray(q, dtype=np.uint8) + 1
-        raw = _tiles_4bpp(idx_grid)
         nrows = r1 - r0
-        # RGB representation of each 8x8 tile for perceptual nearest-tile matching
+        cells = idx_grid.reshape(nrows, 8, 32, 8).transpose(0, 2, 1, 3).reshape(-1, 8, 8)
+        # RGB of each 8x8 tile for perceptual nearest-tile matching
         rgb_band = im_rgb[y0:y1, :, :].reshape(nrows, 8, 32, 8, 3).transpose(0, 2, 1, 3, 4).reshape(-1, 192)
-        # Rank tiles by detail variance so flat sky/floor tiles merge first and crisp edges stay exact!
+        # Rank tiles by detail so flat sky/floor tiles merge first and crisp edges stay exact.
         variances = rgb_band.reshape(-1, 64, 3).var(axis=1).sum(axis=1)
         order = np.argsort(-variances)
-
-        band_known = {}
-        band_tids = []
-        band_rgbs = []
-        overflow = []
+        band_known, kept, kept_rgbs, overflow = {}, [], [], []
+        shown = cells.copy()
         for pos in order:
-            ty_rel, tx = divmod(int(pos), 32)
-            tile = raw[int(pos) * 32 : (int(pos) + 1) * 32]
-            if tile in band_known:
-                nt[r0 + ty_rel, tx] = band_known[tile] | (pal_slot << 10)
-            elif len(band_tids) < budget and len(pats) < 511:
-                tid = len(pats)
-                pats.append(tile)
-                band_known[tile] = tid
-                band_known.setdefault(tile.translate(rev), tid | 0x4000)
-                band_tids.append(tid)
-                band_rgbs.append(rgb_band[int(pos)])
-                nt[r0 + ty_rel, tx] = tid | (pal_slot << 10)
+            pos = int(pos)
+            key = cells[pos].tobytes()
+            if key in band_known:
+                continue
+            if len(kept) < budget and stored < 511:
+                stored += 1
+                band_known[key] = True
+                band_known.setdefault(cells[pos][:, ::-1].tobytes(), True)
+                kept.append(pos)
+                kept_rgbs.append(rgb_band[pos])
             else:
-                overflow.append((ty_rel, tx, int(pos)))
-
-        if overflow and band_rgbs:
-            bank_rgb = np.stack(band_rgbs, axis=0)  # (K, 192)
-            for ty_rel, tx, pos in overflow:
+                overflow.append(pos)
+        if overflow and kept:
+            bank_rgb = np.stack(kept_rgbs, axis=0)
+            for pos in overflow:
                 d = ((bank_rgb - rgb_band[pos]) ** 2).sum(axis=1)
-                best_tid = band_tids[int(np.argmin(d))]
-                nt[r0 + ty_rel, tx] = best_tid | (pal_slot << 10)
+                shown[pos] = cells[kept[int(np.argmin(d))]]
+        picture[y0:y1] = shown.reshape(nrows, 32, 8, 8).transpose(0, 2, 1, 3).reshape(nrows * 8, 256)
+    return Picture(dict(base=picture), pals)
 
+
+def pack_stage_bg(pic, hud_colors16, path=None):
+    """Stage tiles (<=16KB), 2KB map and 128-word CGRAM from a picture (exact). Tiles are stored
+    band by band in reading order, H-flips shared within a band."""
+    bg_cgram = [0] * 128
+    bg_cgram[0:16] = list(hud_colors16)
+    data = pic.frames["base"]
+    rev = bytes(int(f"{b:08b}"[::-1], 2) for b in range(256))
+    pats = [bytes(32)]
+    nt = np.zeros((32, 32), dtype=np.uint16)
+    for (y0, y1, r0, r1, pal_slot, _), name in zip(STAGE_BANDS, ("top", "middle", "bottom")):
+        bg_cgram[pal_slot * 16 : pal_slot * 16 + 16] = _pal_words([(0, 0, 0)] + [tuple(c) for c in pic.palettes[name]])
+        raw = _tiles_4bpp(np.ascontiguousarray(data[y0:y1]))
+        band_known = {pats[0]: 0}
+        for n in range((r1 - r0) * 32):
+            tile = raw[n * 32 : (n + 1) * 32]
+            if tile not in band_known:
+                band_known[tile] = len(pats)
+                band_known.setdefault(tile.translate(rev), len(pats) | 0x4000)
+                pats.append(tile)
+            ty_rel, tx = divmod(n, 32)
+            nt[r0 + ty_rel, tx] = band_known[tile] | (pal_slot << 10)
+    if len(pats) - 1 > STAGE_TILES:
+        raise tile_overflow(path, "bg", len(pats) - 1, STAGE_TILES, "each band its own, H-flips shared")
     tile_bytes = b"".join(pats).ljust(16384, b"\0")[:16384]
     return tile_bytes, nt.astype("<u2").tobytes(), bg_cgram
 

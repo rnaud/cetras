@@ -1,8 +1,11 @@
 """Late-eighties Paris display type, status plates and Mode 1 title illustration."""
+from pathlib import Path
+
 import numpy as np
 from PIL import Image
 
 from art import PANEL_CHARS, tiles, words
+import indexed_art
 
 # Seven bit scanlines, left to right. One blank column and one row per cell.
 FACE = {
@@ -126,9 +129,16 @@ def palette(pixels):
     return np.asarray(colors[:45]+[0]*(45-len(colors[:45])), dtype=np.int32).reshape(15,3)
 
 
-def banner(path):
-    # Assign a 15-color subpalette to each 8x8 region, refining the seven
-    # subpalettes with just the pixels that actually use them. Bank 0 is HUD.
+BANNER = indexed_art.Backdrop(
+    "title_banner", ((256, 112),), layers=tuple(f"banner{i}" for i in range(1, 8)),
+    note="Each 8x8 tile is drawn in exactly one layer frame `banner1`..`banner7`, and takes that "
+         "layer's palette (BG palettes 1-7). A sheet with one frame of any other name is all "
+         "`banner1`. Index 0 is transparent; every tile is stored, with no deduplication.")
+
+
+def banner_indexed(path):
+    """The high-colour step: resize to 256x112 and give each 8x8 tile one of seven 15-colour
+    palettes, refining them with just the pixels that use them. Returns the picture as layers."""
     with Image.open(path) as original:
         image = original.convert("RGB").resize((256,112),Image.Resampling.LANCZOS)
     rgb = np.asarray(image).reshape(14,8,32,8,3).transpose(0,2,1,3,4).reshape(448,64,3)
@@ -148,10 +158,48 @@ def banner(path):
         if best is None or cost < best[0]:
             best = cost, groups, np.asarray(ids)[groups,np.arange(448)], ramps
     _, groups, ids, ramps = best
+    cells = (ids + 1).astype(np.uint8).reshape(14,32,8,8)
+    frames = {}
+    for g in range(7):
+        layer = np.where((groups.reshape(14,32) == g)[:,:,None,None], cells, 0)
+        if layer.any():
+            frames[f"banner{g+1}"] = layer.transpose(0,2,1,3).reshape(112,256)
+    pals = {f"banner{g+1}": [tuple(int(v) * 8 for v in c) for c in ramps[g]] for g in range(7)}
+    return indexed_art.Picture(frames, pals)
+
+
+def pack_banner(pic, path=None):
+    """Banner tiles, map and BG palettes 0-7 from a picture given as layers (exact)."""
+    layers = {int(name[6:]) - 1: data for name, data in pic.frames.items()}
+    cells = np.zeros((14,32,8,8), dtype=np.uint8)
+    groups = np.zeros((14,32), dtype=np.int64)
+    owner = np.full((14,32), -1)
+    for g in sorted(layers):
+        tile_cells = layers[g].reshape(14,8,32,8).transpose(0,2,1,3)
+        used = tile_cells.any(axis=(2,3))
+        clash = used & (owner >= 0)
+        if clash.any():
+            ty, tx = (int(v[0]) for v in np.nonzero(clash))
+            where = path.name if path else "title_banner"
+            raise ValueError(f"{where}: tile at x={tx*8} y={ty*8} is drawn in both banner{owner[ty,tx]+1} "
+                             f"and banner{g+1}; a tile takes one palette")
+        owner[used] = g
+        groups[used] = g
+        cells[used] = tile_cells[used]
+    ramps = np.array([[[v >> 3 for v in c] for c in pic.palettes[f"banner{g+1}"]] for g in range(7)])
     pal = np.zeros((8,16),dtype="<u2")
     pal[1:,1:] = ramps @ np.array([1,32,1024])
     pal[0] = [0x1841,0x1841,0x7fff,0,0,0x1841,0x275f,0,0,0x1841,0x7f6d,0,0,0x1841,0x2dbf,0]
     grid = np.zeros((32,32),dtype="<u2")
-    grid[:14] = ((np.arange(448)+1) | ((groups+1)<<10)).reshape(14,32)
-    return dict(banner=bytes(32)+tiles((ids+1).astype("uint8").reshape(-1,8)),
+    grid[:14] = ((np.arange(448)+1) | ((groups.reshape(-1)+1)<<10)).reshape(14,32)
+    return dict(banner=bytes(32)+tiles(cells.reshape(-1,8)),
                 bannermap=words(grid), bannerpal=words(pal))
+
+
+def banner(path):
+    """Compile `art.title_banner`: NAME.pixels.json exactly when given that file, else NAME.png
+    through `banner_indexed`. Bank 0 is the HUD's."""
+    path = Path(path)
+    if path.name.endswith(".pixels.json"):
+        return pack_banner(indexed_art.load_backdrop(path, BANNER), path)
+    return pack_banner(banner_indexed(path), path)

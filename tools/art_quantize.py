@@ -2,7 +2,10 @@
 
 Each kit input given as `<name>.png` is cut, scaled and quantized exactly as a
 build would, and the indexed sheet that step produced is written as
-`<name>.pixels.json` (plus `<name>.preview.png` to look at). From then on the
+`<name>.pixels.json` (plus `<name>.preview.png` to look at). This covers the
+sprite, tile and portrait sheets and the full-screen pictures: the title
+banner, kart horizons, fighter stage backgrounds and the RPG battle backdrop.
+For a picture, the sheet is what the kit shows, after any tile merging. From then on the
 build reads the .pixels.json through the exact route, so the compiled bytes
 stay the same until someone edits the sheet by hand.
 """
@@ -50,8 +53,35 @@ def _entries(kit, game):
     return out
 
 
+def _backdrops(kit, game):
+    """(key, Backdrop, high-colour step, art names) for every full-screen picture a game names.
+    `horizon` covers art.horizon and every track's horizon; `bg` every fighter stage."""
+    import marquee
+    art_map, scene = game.get("art", {}), game.get("scene", {})
+    out = []
+    if "title_banner" in art_map:
+        out.append(("title_banner", marquee.BANNER, marquee.banner_indexed, [art_map["title_banner"]]))
+    if kit == "kart":
+        import kart_art
+        names = [art_map.get("horizon")] + [t.get("horizon") for t in scene["kart"]["tracks"]]
+        names = [n for i, n in enumerate(names) if n and n not in names[:i]]
+        if names:
+            out.append(("horizon", kart_art.HORIZON, kart_art.horizon_indexed, names))
+    elif kit == "fighter":
+        import fighter_art
+        names = [st.get("bg") for st in scene["fighter"]["stages"]]
+        names = [n for i, n in enumerate(names) if n and n not in names[:i]]
+        if names:
+            out.append(("bg", fighter_art.STAGE, fighter_art.stage_bg_indexed, names))
+    elif kit == "rpg" and "rpg_battle_bg" in art_map:
+        import rpg_art
+        out.append(("rpg_battle_bg", rpg_art.BATTLE_BG, rpg_art.battle_bg_indexed, [art_map["rpg_battle_bg"]]))
+    return out
+
+
 def keys(game):
-    return [key for key, _, _ in _entries(_kit(game), game)]
+    kit = _kit(game)
+    return [key for key, _, _ in _entries(kit, game)] + [key for key, _, _, _ in _backdrops(kit, game)]
 
 
 def quantize(project, key=None, force=False):
@@ -61,7 +91,8 @@ def quantize(project, key=None, force=False):
     art_map = game.get("art", {})
     kit = _kit(game)
     entries = _entries(kit, game)
-    known = [k for k, _, _ in entries]
+    backdrops = _backdrops(kit, game)
+    known = [k for k, _, _ in entries] + [k for k, _, _, _ in backdrops]
     if key is not None and key not in known:
         raise ValueError(f"--key {key}: not a quantizable input of this {kit or 'non-kit'} project "
                          f"(choose from {', '.join(known) or 'none'})")
@@ -100,5 +131,27 @@ def quantize(project, key=None, force=False):
         preview = indexed_art.write(ind, layout, out, force=force)
         written.append(dict(key=name, source=str(path), sheet=str(out), preview=str(preview),
                             frames=[r.name for r in layout.roles if r.name in ind.frames and ind.frames[r.name].any()]))
+    for name, bd, step, names in backdrops:
+        if key is not None and name != key:
+            continue
+        for art_name in names:
+            route, path = indexed_art.backdrop_input(root, art_name)
+            png = root / (art_name + ".png")
+            if route == "exact" and force and png.is_file():
+                route, path = "png", png
+            if route != "png":
+                reason = (f"already exact ({path.name}); pass --force to quantize {png.name} over it"
+                          if route == "exact" else f"no {png.name} (built-in art)")
+                if key is not None and len(names) == 1:
+                    raise ValueError(f"{name}: {reason}")
+                skipped.append(dict(key=name, name=art_name, reason=reason))
+                continue
+            pic = step(path)
+            out = root / (art_name + ".pixels.json")
+            preview = indexed_art.write_backdrop(pic, bd, out, force=force)
+            written.append(dict(key=name, source=str(path), sheet=str(out), preview=str(preview),
+                                frames=sorted(pic.frames)))
+    if key is not None and not written:
+        raise ValueError(f"{key}: nothing to quantize ({'; '.join(s['reason'] for s in skipped)})")
     return dict(ok=True, kit=kit, written=written, skipped=skipped,
                 note="the build now reads each written .pixels.json exactly; delete it to return to the PNG")
