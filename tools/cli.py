@@ -111,6 +111,8 @@ def arguments():
                    help="export: write one .tmj per room; import: write the maps back into game.json")
     s.add_argument("dir", type=Path, help="folder of Tiled files")
     s.add_argument("--project", type=Path, default=DEFAULT)
+    s.add_argument("--force", action="store_true",
+                   help="import even if game.json changed since the export")
     s = cmds.add_parser("import-pixels",
                         help="convert an indexed PNG from any pixel editor to an exact .pixels.json sheet")
     s.add_argument("png", type=Path)
@@ -485,12 +487,14 @@ def main(a):
         import tiled
         game = read(a.project / "game.json")
         if a.action == "export":
-            genre, names = tiled.export_project(game, a.dir)
+            genre, names = tiled.export_project(game, a.dir, digest(game))
             return dict(ok=True, genre=genre, maps=[str(a.dir / f"{n}.tmj") for n in names],
                         tileset=str(a.dir / "tiles.tsj"))
-        genre, names = tiled.import_project(game, a.dir)
+        genre, names = tiled.import_project(game, a.dir, None if a.force else digest(game))
+        check_game(game)
         save(a.project / "game.json", game)
-        return dict(ok=True, genre=genre, rooms=names, project=str(a.project / "game.json"))
+        return dict(ok=True, genre=genre, rooms=names, project=str(a.project / "game.json"),
+                    revision=digest(game))
     if cmd == "import-pixels":
         import pixels
         if not a.out.name.endswith(".pixels.json"):

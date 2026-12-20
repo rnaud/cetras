@@ -2,8 +2,9 @@
 
 Platformer stages, top-down rooms and RPG rooms are ASCII grids plus lists
 of placed things in game.json. `export_project` writes one Tiled map
-(.tmj) per room, sharing one tileset (tiles.tsj + tiles.png) whose tiles
-each carry a `char` property. `import_project` reads the maps back into
+(.tmj) per room, sharing one tileset (tiles.tsj + tiles.png) with a tile
+for every grid character the genre understands, each tile carrying a
+`char` property. `import_project` reads the maps back into
 game.json:
 
 - the tile layer `grid` becomes the room's grid, one character per tile;
@@ -16,6 +17,8 @@ game.json:
   `movers`, `chest`).
 
 game.json stays the source of truth; the Tiled files are an editing copy.
+The export records the project revision, and the CLI refuses an import
+over a game.json that changed since (unless --force).
 """
 
 import json
@@ -23,6 +26,18 @@ from pathlib import Path
 
 TILE = 16
 GENRES = {"platformer": "stages", "topdown": "rooms", "rpg": "rooms"}
+
+
+def legend(genre):
+    """Every grid character the genre's compiler understands."""
+    if genre == "platformer":
+        import scene_platformer
+        return set(scene_platformer.TILE_CHARS)
+    if genre == "topdown":
+        import scene_topdown
+        return set(scene_topdown.TILE_CHARS)
+    import scene_rpg
+    return set(scene_rpg.TILE_CHAR)
 
 
 def rooms(game):
@@ -114,18 +129,18 @@ def export_room(room, chars, out):
     return name
 
 
-def export_project(game, out):
+def export_project(game, out, revision=None):
     found = rooms(game)
     if not found:
         raise ValueError("this game has no grid levels (scene.platformer, scene.topdown or scene.rpg)")
     genre, key, levels = found
     out.mkdir(parents=True, exist_ok=True)
-    chars = sorted({ch for room in levels for row in room["grid"] for ch in row})
+    chars = sorted(legend(genre) | {ch for room in levels for row in room["grid"] for ch in row})
     write_tileset(chars, out)
     names = [export_room(room, chars, out) for room in levels]
     if len(set(names)) != len(names):
         raise ValueError(f"scene.{genre}.{key}: every room needs a unique id to export")
-    (out / "order.json").write_text(json.dumps(names) + "\n")
+    (out / "order.json").write_text(json.dumps(dict(rooms=names, revision=revision)) + "\n")
     return genre, names
 
 
@@ -202,13 +217,21 @@ def import_room(path, room):
     return new
 
 
-def import_project(game, src):
+def import_project(game, src, revision=None):
+    """Write the maps in `src` into `game`. When the export recorded the
+    project revision and `revision` is given, refuse if game.json changed
+    since the export."""
     found = rooms(game)
     if not found:
         raise ValueError("this game has no grid levels (scene.platformer, scene.topdown or scene.rpg)")
     genre, key, levels = found
-    order = json.loads((src / "order.json").read_text()) if (src / "order.json").exists() else [
-        r.get("id") for r in levels]
+    meta = json.loads((src / "order.json").read_text()) if (src / "order.json").exists() else {}
+    if isinstance(meta, list):
+        meta = dict(rooms=meta)
+    if revision and meta.get("revision") and meta["revision"] != revision:
+        raise ValueError("game.json changed since this export (revision "
+                         f"{meta['revision'][:12]} -> {revision[:12]}); export again, or pass --force")
+    order = meta.get("rooms") or [r.get("id") for r in levels]
     by_id = {r.get("id"): r for r in levels}
     updated = []
     for name in order:

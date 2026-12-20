@@ -32,8 +32,11 @@ def inputs(case):
         prev = -1
         for change in case[pad]:
             frame = change["frame"]
-            if not prev < frame < case["frames"]:
-                raise ValueError(f"{pad}: frames must increase within replay")
+            if frame >= case["frames"]:
+                raise ValueError(f"{pad}: input at frame {frame} is past the end of the replay "
+                                 f"(frames is {case['frames']}); raise frames or drop the event")
+            if frame <= prev:
+                raise ValueError(f"{pad}: input frames must increase ({frame} follows {prev})")
             prev = frame
             mask = sum(BUTTONS[k] for k in set(change["buttons"]))
             events.append(f"{frame}:{mask:x}")

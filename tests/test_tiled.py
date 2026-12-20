@@ -50,6 +50,24 @@ class TiledTest(unittest.TestCase):
         self.assertEqual(stage["enemies"][-1], {"x": 64, "y": 96, "kind": "drone", "hp": 1})
         self.assertEqual(list(stage["enemies"][-1]), ["x", "y", "kind", "hp"])
 
+    def test_tileset_has_every_genre_tile(self):
+        game = json.loads((ROOT / "games/astral-loom/game.json").read_text())
+        with tempfile.TemporaryDirectory() as tmp:
+            tiled.export_project(game, Path(tmp))
+            ts = json.loads((Path(tmp) / "tiles.tsj").read_text())
+        chars = {p["value"] for t in ts["tiles"] for p in t["properties"]}
+        self.assertTrue(tiled.legend("rpg") <= chars)
+        self.assertEqual(ts["tilecount"], len(chars))
+
+    def test_import_refuses_a_changed_project(self):
+        game = json.loads((ROOT / "games/cobalt-dash/game.json").read_text())
+        with tempfile.TemporaryDirectory() as tmp:
+            tiled.export_project(game, Path(tmp), revision="a" * 64)
+            with self.assertRaisesRegex(ValueError, "changed since this export"):
+                tiled.import_project(copy.deepcopy(game), Path(tmp), revision="b" * 64)
+            tiled.import_project(copy.deepcopy(game), Path(tmp), revision="a" * 64)
+            tiled.import_project(copy.deepcopy(game), Path(tmp), revision=None)
+
     def test_unknown_tile_is_an_error(self):
         game = json.loads((ROOT / "games/sunstone-keep/game.json").read_text())
         with tempfile.TemporaryDirectory() as tmp:

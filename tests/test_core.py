@@ -44,5 +44,20 @@ class CoreROM(unittest.TestCase):
                         bad["failures"])
 
 
+
+class ReplayInputs(unittest.TestCase):
+    def case(self, *frames):
+        return {"frames": 100, "p1": [{"frame": f, "buttons": []} for f in frames],
+                "p2": [], "checks": []}
+
+    def test_event_past_the_end_says_so(self):
+        with self.assertRaisesRegex(ValueError, "past the end of the replay"):
+            play.inputs(self.case(10, 100))
+
+    def test_out_of_order_events_say_so(self):
+        with self.assertRaisesRegex(ValueError, "must increase"):
+            play.inputs(self.case(20, 10))
+
+
 if __name__ == "__main__":
     unittest.main()
