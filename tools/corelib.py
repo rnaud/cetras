@@ -26,14 +26,40 @@ def stage(d):
     for header in sorted((CORE / "include/cetras").glob("*.h")):
         shutil.copyfile(header, include / header.name)
     sources = []
-    for src in sorted((CORE / "src").glob("*.c")):
+    for src in sorted((CORE / "src").glob("*.c")) + sorted((CORE / "src").glob("*.asm")):
         shutil.copyfile(src, d / src.name)
         sources.append(src.name)
     return sources
 
 
+KITS = ROOT / "kits"
+
+
+def use_kit(d, kit):
+    """Swap the generated build in `d` from engine/main.c to kits/<kit>.
+
+    emit() has already written project.h, gfx.asm and a Makefile for the
+    legacy runtime. A kit build keeps those, drops main.c and the engine
+    headers, stages core/ and compiles the kit with it."""
+    for name in ["main.c"] + [p.name for p in d.glob("*.h") if p.name != "project.h"]:
+        (d / name).unlink()
+    shutil.copyfile(KITS / kit / f"{kit}.c", d / f"{kit}.c")
+    staged = stage(d)
+    csrc = [f"{kit}.c"] + [s for s in staged if s.endswith(".c")]
+    asmsrc = [s for s in staged if s.endswith(".asm")]
+    make = (d / "Makefile").read_text().splitlines()
+    for i, line in enumerate(make):
+        if line.startswith("CSRC :="):
+            make[i] = "CSRC := " + " ".join(csrc)
+        elif line.startswith("ASMSRC :="):
+            make[i] = line + " " + " ".join(asmsrc)
+        elif line.startswith("LIB_MODULES :=") and " hdma" not in line:
+            make[i] = line + " hdma"
+    (d / "Makefile").write_text("\n".join(make) + "\n")
+
+
 def makefile(d, title, banks, csrc, asmsrc=("gfx.asm",), modules=("console", "dma", "sprite", "input",
-             "background", "audio"), sram=False, fastrom=False):
+             "background", "audio", "hdma"), sram=False, fastrom=False):
     from native import OPEN
     lines = []
     if fastrom:
@@ -86,7 +112,8 @@ def build_test(out_dir):
     sources = stage(d)
     shutil.copyfile(CORE / "tests/core_test.c", d / "main.c")
     (d / "gfx.asm").write_text("")
-    makefile(d, "CETRAS CORE TEST", 8, ["main.c"] + sources, asmsrc=(), sram=True)
+    makefile(d, "CETRAS CORE TEST", 8, ["main.c"] + [s for s in sources if s.endswith(".c")],
+             asmsrc=[s for s in sources if s.endswith(".asm")], sram=True)
     run(["make", "all"], d, timeout=300)
     return d / "game.sfc", inspect_rom(d / "game.sfc")
 

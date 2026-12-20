@@ -51,16 +51,6 @@ static u16 scene_cue(void) {
     if (boss)
         return CUE_BOSS;
 #endif
-#ifdef HAS_SCENE_SHMUP
-    if (!hearts || sh_boss_state == 3)
-        return 0;
-    if (sh_boss_state == 1 || sh_boss_state == 2)
-        return CUE_BOSS;
-    if (scene_level == 1)
-        return CUE_ROOM;
-    if (scene_level >= 2)
-        return CUE_DRIVE;
-#endif
 #ifdef HAS_SCENE_TOPDOWN
     if (!hearts)
         return 0;

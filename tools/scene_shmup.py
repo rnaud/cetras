@@ -150,55 +150,61 @@ def declarations(game):
         body = ", ".join(str(v) for v in vals)
         yield f"static const u16 {name}[{len(vals)}] = {{{body}}};"
 
-    if any(st.get("currents") for st in stages):
-        c_base, c_cnt = [], []
-        c_s, c_e, c_x0, c_x1, c_dx, c_dy = [], [], [], [], [], []
-        for st in stages:
-            cur = st.get("currents", [])
-            c_base.append(len(c_s))
-            c_cnt.append(len(cur))
-            for z in cur:
-                c_s.append(z["frame_start"])
-                c_e.append(z["frame_end"])
-                c_x0.append(z["x_min"])
-                c_x1.append(z["x_max"])
-                c_dx.append(z.get("dx", 0))
-                c_dy.append(z.get("dy", -1))
+    # The kit always reads these tables; a stage without zones has count 0.
+    # C has no empty arrays, so an unused table holds one unread 0.
+    pad = lambda vals: vals or [0]
+    c_base, c_cnt = [], []
+    c_s, c_e, c_x0, c_x1, c_dx, c_dy = [], [], [], [], [], []
+    for st in stages:
+        cur = st.get("currents", [])
+        c_base.append(len(c_s))
+        c_cnt.append(len(cur))
+        for z in cur:
+            c_s.append(z["frame_start"])
+            c_e.append(z["frame_end"])
+            c_x0.append(z["x_min"])
+            c_x1.append(z["x_max"])
+            c_dx.append(z.get("dx", 0))
+            c_dy.append(z.get("dy", -1))
+    if c_s:
         yield "#define HAS_SHMUP_CURRENTS 1"
-        for name, vals in (
-            ("sh_cur_base", c_base),
-            ("sh_cur_count", c_cnt),
-            ("sh_c_start", c_s),
-            ("sh_c_end", c_e),
-            ("sh_c_xmin", c_x0),
-            ("sh_c_xmax", c_x1),
-        ):
-            body = ", ".join(str(v) for v in vals)
-            yield f"static const u16 {name}[{len(vals)}] = {{{body}}};"
-        for name, vals in (("sh_c_dx", c_dx), ("sh_c_dy", c_dy)):
-            body = ", ".join(str(v) for v in vals)
-            yield f"static const s16 {name}[{len(vals)}] = {{{body}}};"
+    for name, vals in (
+        ("sh_cur_base", c_base),
+        ("sh_cur_count", c_cnt),
+        ("sh_c_start", c_s),
+        ("sh_c_end", c_e),
+        ("sh_c_xmin", c_x0),
+        ("sh_c_xmax", c_x1),
+    ):
+        vals = pad(vals)
+        body = ", ".join(str(v) for v in vals)
+        yield f"static const u16 {name}[{len(vals)}] = {{{body}}};"
+    for name, vals in (("sh_c_dx", c_dx), ("sh_c_dy", c_dy)):
+        vals = pad(vals)
+        body = ", ".join(str(v) for v in vals)
+        yield f"static const s16 {name}[{len(vals)}] = {{{body}}};"
 
-    if any(st.get("terrain") for st in stages):
-        t_base, t_cnt = [], []
-        t_s, t_e, t_top, t_bot = [], [], [], []
-        for st in stages:
-            ter = st.get("terrain", [])
-            t_base.append(len(t_s))
-            t_cnt.append(len(ter))
-            for z in ter:
-                t_s.append(z["frame_start"])
-                t_e.append(z["frame_end"])
-                t_top.append(z.get("top_y", 46))
-                t_bot.append(z.get("bot_y", 178))
+    t_base, t_cnt = [], []
+    t_s, t_e, t_top, t_bot = [], [], [], []
+    for st in stages:
+        ter = st.get("terrain", [])
+        t_base.append(len(t_s))
+        t_cnt.append(len(ter))
+        for z in ter:
+            t_s.append(z["frame_start"])
+            t_e.append(z["frame_end"])
+            t_top.append(z.get("top_y", 46))
+            t_bot.append(z.get("bot_y", 178))
+    if t_s:
         yield "#define HAS_SHMUP_TERRAIN 1"
-        for name, vals in (
-            ("sh_ter_base", t_base),
-            ("sh_ter_count", t_cnt),
-            ("sh_t_start", t_s),
-            ("sh_t_end", t_e),
-            ("sh_t_top", t_top),
-            ("sh_t_bot", t_bot),
-        ):
-            body = ", ".join(str(v) for v in vals)
-            yield f"static const u16 {name}[{len(vals)}] = {{{body}}};"
+    for name, vals in (
+        ("sh_ter_base", t_base),
+        ("sh_ter_count", t_cnt),
+        ("sh_t_start", t_s),
+        ("sh_t_end", t_e),
+        ("sh_t_top", t_top),
+        ("sh_t_bot", t_bot),
+    ):
+        vals = pad(vals)
+        body = ", ".join(str(v) for v in vals)
+        yield f"static const u16 {name}[{len(vals)}] = {{{body}}};"

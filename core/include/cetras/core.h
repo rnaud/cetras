@@ -26,6 +26,7 @@
 #include "bcd.h"
 #include "banner.h"
 #include "pool.h"
+#include "bands.h"
 #include "telemetry.h"
 
 #endif

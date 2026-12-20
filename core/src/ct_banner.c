@@ -16,6 +16,8 @@ void ct_banner_setup(const u8 *tiles, u16 tiles_size, const u8 *map, const u8 *p
 }
 
 void ct_banner_commit(void) {
+    if (!banner_size)
+        return; /* no banner: the title is drawn by the game's own layers */
     if (!ct_banner_phase) {
         setScreenOff();
         REG_TM = 0x05;

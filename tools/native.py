@@ -17,6 +17,7 @@ from score import LANES, declarations
 import circuit
 import scene
 import scene_fx
+import corelib
 import scene_world
 import scene_rungun
 import scene_topdown
@@ -338,7 +339,6 @@ def emit(d, game, blobs, pv, bundle=None):
             shutil.copyfile(ROOT / "engine/scene_fx.h", d / "scene_fx.h")
             header.extend(scene_fx.declarations(game))
         if scene_shmup.has_shmup(game):
-            shutil.copyfile(ROOT / "engine/scene_shmup.h", d / "scene_shmup.h")
             header.extend(scene_shmup.declarations(game))
         if scene_rungun.has_rungun(game):
             shutil.copyfile(ROOT / "engine/scene_rungun.h", d / "scene_rungun.h")
@@ -432,7 +432,9 @@ def emit(d, game, blobs, pv, bundle=None):
         header.extend(bundle.bindings())
     # Resolve far pointers before the VBlank deadline. Keep pointers inside
     # one linker section, including when the route reuses an earlier page.
-    if "resident_rows" in blobs:
+    if kit_for(game):
+        pass  # kits scroll whole maps; they have no column streaming
+    elif "resident_rows" in blobs:
         header.extend(streampack.lookup(blobs))
     else:
         header.append("static u8 *column_data(u16 n) { u16 offset; offset=(n&31)*576;")
@@ -443,10 +445,11 @@ def emit(d, game, blobs, pv, bundle=None):
                     header.append(f"case {i}: return ct_panel{source}+offset;")
             header.append("}")
         header.append("return ct_street+32+offset; }")
-    header.append("static u8 *column_map(u16 n) {")
-    if "morecolumns" in blobs:
-        header.append("if(n>=512) return ct_morecolumns+(n-512)*36;")
-    header.append("return ct_columns+n*36; }")
+    if not kit_for(game):
+        header.append("static u8 *column_map(u16 n) {")
+        if "morecolumns" in blobs:
+            header.append("if(n>=512) return ct_morecolumns+(n-512)*36;")
+        header.append("return ct_columns+n*36; }")
     if "hoist" in blobs:
         h = game["sections"]["hoist"]
         header.append("#define HAS_HOIST 1")
@@ -550,6 +553,16 @@ include $(OPENSNES)/make/common.mk
     elif game.get("scene", {}).get("saves") and not pv:
         make = "USE_FASTROM := 1\nUSE_SRAM := 1\nSRAM_SIZE := 3\n" + make
     (d / "Makefile").write_text(make)
+    kit = kit_for(game)
+    if kit:
+        corelib.use_kit(d, kit)
+
+
+def kit_for(game):
+    """The genre kit (kits/<name>/) that replaces engine/main.c, if any."""
+    if "scene" in game and scene_shmup.has_shmup(game):
+        return "shmup"
+    return None
 
 
 def build(game, blobs, pv=False, bundle=None, src=None):

@@ -7,7 +7,8 @@
  * Cue 5 is the jingle: it plays once and holds.
  *
  * One-shot effects (ct_note) share voices 3..5 by loudness; a loud effect
- * ducks the music for 12 updates.
+ * ducks the music for 12 updates. Before ct_music_song() (a game with no
+ * score), ct_note() plays the tone sample (id 0) at once instead.
  *
  * Call ct_music_frame() once per update with the cue the game wants. Pass
  * hold=1 while the screen is blanked or a transition runs: the cue keeps its

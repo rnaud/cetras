@@ -6,7 +6,7 @@ u16 ct_music_effect;
 
 static const u8 *song_phrases;
 static const u16 *song_base, *song_steps, *song_period, *song_levels;
-static u16 effect_pitch, effect_level, was_paused, duck;
+static u16 effect_pitch, effect_level, was_paused, duck, has_song;
 
 u16 ct_music_boot(const u8 *reed, u16 reed_size, const u8 *bass, u16 bass_size,
                   const u8 *brush, u16 brush_size) {
@@ -27,9 +27,16 @@ void ct_music_song(const u8 *phrases, const u16 *base, const u16 *steps,
     song_steps = steps;
     song_period = period;
     song_levels = levels;
+    has_song = 1;
 }
 
 void ct_note(u16 pitch, u16 volume) {
+    if (!has_song) {
+        /* No score owns the voices: play the tone sample at once. */
+        if (ct_sound && pitch)
+            audioPlaySampleEx(0, (u8)volume, AUDIO_PAN_CENTER, pitch);
+        return;
+    }
     if (pitch && volume >= effect_level) {
         effect_pitch = pitch;
         effect_level = volume;

@@ -1,74 +1,59 @@
-/* Shared SNES arcade horizontal R-Type shmup runtime (v2.5):
- * 8-way normalized fixed-point flight, forgiving 8x8 cockpit core hitbox,
- * 16 player shots (priority primary + spread + arcing depth-charges on A),
- * rendered muzzle flash, physical R-Type Force Pod (front/rear docking, free-park
- * turret launch via L/R/X, bullet shield, boss ram, co-op sharing),
- * 2-tier 32x32 Wave Cannon (2 independent slots for co-op), underwater currents,
- * multi-phase 64x64 bosses with telegraphs & underwater gimmicks (suction, mines, ink cloud),
- * live BCD score, stage retry on game over, hardware screen shake, hitstop,
- * stereo polyphonic SPC700 SFX, and dual-slot journaled SRAM saves. */
+/* Shoot 'em up kit for CETRAS: horizontal scrolling, built on core/.
+ *
+ * Two ships, 8-way movement, three weapons and a charge beam, an
+ * attachable option pod, enemy waves from ROM tables, area currents,
+ * narrowing terrain, multi-phase bosses, a BCD score and journaled saves.
+ *
+ * The generated project.h supplies the asset symbols, the stage/wave/boss
+ * tables and SHMUP_* constants (tools/scene_shmup.py). Everything else this
+ * file needs comes from core. */
+#include "cetras/core.h"
+#include "project.h"
 
-#ifdef HAS_SCENE_SAVES
-#ifndef PV
-#include <snes/sram.h>
-#endif
-static u8 sh_journal[2][16];
-static u16 sh_jslot, sh_saved, sh_saved_stage, sh_saved_power;
+#define SH_BIG(id, x, y, slot, pal) ct_oam(id, x, y, CT_SLOT_TILE(slot), CT_OBJ_ATTR(pal, 3, 0), 1)
 
-static u16 sh_valid_save(u8 *p) {
-    if (p[0] != 67 || p[1] != 83 || p[2] != 2 || p[3] != SHMUP_STAGES)
-        return 0;
-    if (p[5] >= SHMUP_STAGES || p[6] > 3)
-        return 0;
-    return p[14] == sramChecksum(p, 14) && (p[14] ^ p[15]) == 255;
-}
+/* Sample ids loaded at boot (0 is the tone, 1..3 the score instruments). */
+#define SFX_BOOM 4
+#define SFX_ZAP 5
+#define SFX_CLANG 6
+#define SFX_ROAR 7
+#define ICON 452
 
+/* Game state read by the test harness (cetras/telemetry.h). */
+u16 telemetry[CT_TELEMETRY_WORDS];
+u16 scene_level, scene_upgrades, scene_shots_fired;
+u16 scene_events, scene_taken, scene_use;
+u16 sh_boss_state, sh_ink_ticks;
+
+typedef struct {
+    s16 x, y20;
+    u16 held, grounded;
+} Pilot;
+static Pilot players[2];
+static u16 title, clear, paused, hearts, immunity, active, ticks, grade, struck;
+static u16 hud, shown, label, result_dirty, reload, blanked;
+static s16 camera;
+static u16 horizon;
+
+static u16 sh_saved_stage, sh_saved_power;
 static void sh_read_saves(void) {
-    u16 i, delta;
-    sh_saved = sh_jslot = sh_saved_stage = sh_saved_power = 0;
-#ifndef PV
-    for (i = 0; i < 2; i++) {
-        if (sramLoadOffset(sh_journal[i], 16, i << 4) != SRAM_OK || !sh_valid_save(sh_journal[i]))
-            continue;
-        delta = (sh_journal[i][4] - sh_journal[sh_jslot][4]) & 255;
-        if (!sh_saved || (delta && delta < 128)) {
-            sh_saved = 1;
-            sh_jslot = i;
-            sh_saved_stage = sh_journal[i][5];
-            sh_saved_power = sh_journal[i][6];
-        }
+    if (ct_save_load()) {
+        sh_saved_stage = ct_save_byte(0);
+        sh_saved_power = ct_save_byte(1);
+    } else {
+        sh_saved_stage = sh_saved_power = 0;
     }
-#endif
 }
-
 static void sh_write_save(u16 stage, u16 power, u16 cleared) {
-#ifndef PV
-    u16 next = sh_saved ? (sh_jslot ^ 1) : 0;
-    u8 *p = sh_journal[next];
-    u16 i;
-    for (i = 0; i < 16; i++)
-        p[i] = 0;
-    p[0] = 67;
-    p[1] = 83;
-    p[2] = 2;
-    p[3] = SHMUP_STAGES;
-    p[4] = sh_saved ? ((sh_journal[sh_jslot][4] + 1) & 255) : 1;
-    p[5] = stage;
-    p[6] = power;
-    p[7] = cleared;
-    p[14] = sramChecksum(p, 14);
-    p[15] = p[14] ^ 255;
-    if (sramSaveOffset(p, 16, next << 4) == SRAM_OK) {
-        sh_saved = 1;
-        sh_jslot = next;
+    u8 payload[3];
+    payload[0] = (u8)stage;
+    payload[1] = (u8)power;
+    payload[2] = (u8)cleared;
+    if (ct_save_store(payload, 3)) {
         sh_saved_stage = stage;
         sh_saved_power = power;
     }
-#else
-    (void)stage; (void)power; (void)cleared;
-#endif
 }
-#endif
 
 /* Slot map in 16KB OBJ VRAM (actors, 32x32 slots 0..25):
  * 0..1: Hero frames | 2: 32x32 Wave Beam | 3..5: 32x32 Explosion frames 0..2
@@ -97,6 +82,22 @@ static void sh_write_save(u16 stage, u16 power, u16 cleared) {
 #define SH_MAX_PSHOTS  14
 #define SH_MAX_ESHOTS  12
 #define SH_MAX_EXPS    6
+/* Optional scene effects (tools/scene_fx.py defines them when the game's
+ * scene.graphics asks for them). Absent effects cost nothing at runtime. */
+#ifndef SCENE_PARTICLE_COUNT
+#define SCENE_PARTICLE_COUNT 0
+#define SCENE_PARTICLE_VX 0
+#define SCENE_PARTICLE_VY 0
+#endif
+#ifndef SCENE_FADE_TICKS
+#define SCENE_FADE_TICKS 0
+#endif
+#ifndef SCENE_FX_WATER
+#define SCENE_FX_WATER 0
+#define SCENE_WATER_LINE 44
+#define SCENE_WATER_CGADSUB 3
+#define SCENE_WATER_CYAN 0xc0
+#endif
 #ifndef SHMUP_PLAYER_SPEED
 #define SHMUP_PLAYER_SPEED 2
 #endif
@@ -166,8 +167,6 @@ static s16 sh_cur_vis_x, sh_cur_vis_dy;
 /* Live 5-digit BCD score (zero divisions on 65816!) + HUD trackers + 1-per-frame SFX priority queue */
 static u8 sh_score_d[5];
 static u16 sh_score_dirty, sh_hud_dirty, sh_warn_dirty, sh_wave_bar_shown, sh_boss_bar_shown;
-static u16 sh_sfx_pri, sh_sfx_v, sh_sfx_smp, sh_sfx_pitch, sh_sfx_vol;
-static s16 sh_sfx_x;
 static u16 sh_en_active;
 static const s8 sh_sin[16] = {0, 6, 11, 14, 16, 14, 11, 6, 0, -6, -11, -14, -16, -14, -11, -6};
 static const s8 sh_ring32[32] = {
@@ -193,25 +192,7 @@ static void sh_spawn_sparks(s16 x, s16 y, u16 n) {
 }
 
 static void sh_add_score(u16 tens) {
-    u16 i = 3;
-    u16 carry = tens;
-    while (carry) {
-        u16 sum = (u16)sh_score_d[i] + carry;
-        carry = 0;
-        while (sum >= 10) {
-            sum -= 10;
-            carry++;
-        }
-        sh_score_d[i] = (u8)sum;
-        if (!i) {
-            if (carry) {
-                sh_score_d[0] = sh_score_d[1] = sh_score_d[2] = sh_score_d[3] = 9;
-                sh_score_d[4] = 9;
-            }
-            break;
-        }
-        i--;
-    }
+    ct_bcd_add(sh_score_d, 5, 3, tens);
     sh_score_dirty = 1;
 }
 
@@ -223,47 +204,9 @@ static void sh_kill_score(u16 base_tens) {
     sh_add_score(pts);
 }
 
-static void sh_sfx(u16 voice, u16 sample, u16 pitch, u16 vol, s16 sx) {
-#ifdef HAS_ARCADE_SFX
-    /* Priority: roar/boom (vol>=110) > explosions/pickups > hits/shots; commit 1 APU call/frame */
-    if (vol >= sh_sfx_pri) {
-        sh_sfx_pri = vol;
-        sh_sfx_v = voice;
-        sh_sfx_smp = sample;
-        sh_sfx_pitch = pitch;
-        sh_sfx_vol = vol;
-        sh_sfx_x = sx;
-    }
-#else
-    (void)voice; (void)sample; (void)sx;
-    note(pitch, vol);
-#endif
-}
 
-static void sh_sfx_flush(void) {
-#ifdef HAS_ARCADE_SFX
-    if (sh_sfx_pri) {
-        sfx_play(sh_sfx_v, sh_sfx_smp, sh_sfx_pitch, sh_sfx_vol, sh_sfx_x);
-        sh_sfx_pri = 0;
-    }
-#endif
-}
 
-static void sh_shake(u16 dur, u16 mag) {
-#ifdef HAS_ARCADE_SFX
-    add_shake(dur, mag);
-#else
-    (void)dur; (void)mag;
-#endif
-}
 
-static void sh_hitstop(u16 dur) {
-#ifdef HAS_ARCADE_SFX
-    add_hitstop(dur);
-#else
-    (void)dur;
-#endif
-}
 
 static u16 sh_nearest_player(s16 ex) {
     s16 d0, d1;
@@ -276,37 +219,8 @@ static u16 sh_nearest_player(s16 ex) {
     return d1 < d0 ? 1 : 0;
 }
 
-static void sh_oam(u16 id, s16 x, s16 y, u16 tile, u16 pal, u16 large) {
-    u8 *m = oamMemory + (id << 2);
-    u8 *hi = oamMemory + 512 + (id >> 2);
-    u8 sh = (u8)((id & 3) << 1);
-    u8 mask = (u8)(3 << sh);
-    if (x < -31 || x > 255 || y >= 224) {
-        m[1] = 224;
-        return;
-    }
-    m[0] = (u8)(x & 255);
-    m[1] = (u8)y;
-    m[2] = (u8)(tile & 255);
-    m[3] = (u8)(0x30 | ((pal & 7) << 1) | ((tile >> 8) & 1));
-    *hi = (u8)((*hi & ~mask) | ((((x < 0) ? 1 : 0) | (large ? 2 : 0)) << sh));
-}
 
-static void sh_oam8(u16 id, s16 x, s16 y, u8 tile, u8 attr) {
-    u8 *m = oamMemory + (id << 2);
-    if (x < 0 || x > 248 || y >= 224) {
-        m[1] = 224;
-        return;
-    }
-    m[0] = (u8)x;
-    m[1] = (u8)y;
-    m[2] = tile;
-    m[3] = attr;
-}
 
-static void sh_big(u16 id, s16 x, s16 y, u16 slot, u16 pal) {
-    sh_oam(id, x, y, ((slot & 28) << 4) + ((slot & 3) << 2), pal, 1);
-}
 
 static void sh_spawn_exp(s16 x, s16 y) {
     u16 i, pick = 0, oldest = 0;
@@ -493,16 +407,14 @@ static void sh_reset(void) {
     immunity = 0;
     sh_gameover = 0;
     for (i = 0; i < 5; i++) sh_score_d[i] = 0;
-#ifdef HAS_SCENE_SAVES
     sh_read_saves();
-    if (!title && (pad_keys[0] & KEY_X) && sh_saved && sh_saved_stage < SHMUP_STAGES) {
+    if (!title && (pad_keys[0] & KEY_X) && ct_saved && sh_saved_stage < SHMUP_STAGES) {
         sh_power = sh_saved_power;
         scene_upgrades = sh_power ? 15 : 0;
         if (sh_power) sh_pod_state = 1;
         sh_load_stage(sh_saved_stage);
         return;
     }
-#endif
     sh_load_stage(0);
 }
 
@@ -512,9 +424,9 @@ static void sh_hurt(u16 who) {
     immunity = 68;
     struck = who;
     sh_spawn_exp(sh_sub_x[who], sh_sub_y[who]);
-    sh_shake(10, 3);
-    sh_hitstop(2);
-    sh_sfx(5, SFX_BOOM, 0x0B00, 122, sh_sub_x[who]);
+    ct_shake(10, 3);
+    ct_hitstop(2);
+    ct_sfx(5, SFX_BOOM, 0x0B00, 122, sh_sub_x[who]);
     /* Real arcade stakes: getting hit downgrades Lv2->Lv1 (knocks docked pod loose) or destroys Lv1 Force Pod! */
     if (who == sh_pod_owner) {
         if (sh_power >= 2) {
@@ -547,10 +459,10 @@ static void sh_damage_boss(u16 dmg) {
         sh_boss_hp -= dmg;
         if (!sh_boss_phase2 && sh_boss_hp <= (sh_boss_max >> 1)) {
             sh_boss_phase2 = 1;
-            sh_shake(14, 3);
-            sh_sfx(6, SFX_ROAR, 0x0D00, 124, sh_boss_x);
+            ct_shake(14, 3);
+            ct_sfx(6, SFX_ROAR, 0x0D00, 124, sh_boss_x);
         } else {
-            sh_sfx(4, SFX_CLANG, 0x1200, 86, sh_boss_x);
+            ct_sfx(4, SFX_CLANG, 0x1200, 86, sh_boss_x);
         }
     } else {
         sh_boss_hp = 0;
@@ -562,9 +474,9 @@ static void sh_damage_boss(u16 dmg) {
         scene_taken++;
         sh_add_score(100);
         sh_spawn_exp(sh_boss_x, sh_boss_y);
-        sh_shake(28, 3);
-        sh_hitstop(3);
-        sh_sfx(5, SFX_BOOM, 0x0800, 127, sh_boss_x);
+        ct_shake(28, 3);
+        ct_hitstop(3);
+        ct_sfx(5, SFX_BOOM, 0x0800, 127, sh_boss_x);
     }
 }
 
@@ -584,7 +496,7 @@ static void sh_fire_weapons(u16 i) {
             sh_spawn_pshot(sx + 10, sy - 10, 5, -2, 2);
             sh_spawn_pshot(sx + 10, sy + 10, 5, 2, 2);
         }
-        sh_sfx(3, SFX_ZAP, 0x1500, 86, sx);
+        ct_sfx(3, SFX_ZAP, 0x1500, 86, sx);
     } else if (sh_power == 1) {
         sh_spawn_pshot(sx + 16, sy, 7, 0, 1);
         if (sh_torp_mode) {
@@ -594,12 +506,12 @@ static void sh_fire_weapons(u16 i) {
             sh_spawn_pshot(sx + 12, sy - 6, 6, -1, 2);
             sh_spawn_pshot(sx + 12, sy + 6, 6, 1, 2);
         }
-        sh_sfx(3, SFX_ZAP, 0x1380, 84, sx);
+        ct_sfx(3, SFX_ZAP, 0x1380, 84, sx);
     } else {
         sh_spawn_pshot(sx + 16, sy, 6, 0, 0);
         if (sh_torp_mode)
             sh_spawn_pshot(sx + 10, sy + 6, 5, 0, 4);
-        sh_sfx(3, SFX_ZAP, 0x1200, 80, sx);
+        ct_sfx(3, SFX_ZAP, 0x1200, 80, sx);
     }
     /* Launched Force Pod fires a synced forward twin bolt; rear-docked pod fires a tail bolt! */
     if (i == sh_pod_owner && sh_pod_state == 2) {
@@ -643,7 +555,6 @@ static void sh_step_players(void) {
         if (sh_boss_suction)
             sh_sub_x4[i] += 7;
 
-#ifdef HAS_SHMUP_CURRENTS
         {
             u16 ci, cbase = sh_cur_base[scene_level], ccnt = sh_cur_count[scene_level];
             s16 cur_x = sh_sub_x4[i] >> 4;
@@ -663,7 +574,6 @@ static void sh_step_players(void) {
                 }
             }
         }
-#endif
 
         if (sh_sub_x4[i] < (22 << 4))  sh_sub_x4[i] = 22 << 4;
         if (sh_sub_x4[i] > (220 << 4)) sh_sub_x4[i] = 220 << 4;
@@ -682,7 +592,7 @@ static void sh_step_players(void) {
         /* Select toggles between Spread Laser and Homing Torpedoes once unlocked! */
         if (sh_torp_unlocked && (fresh & KEY_SELECT)) {
             sh_torp_mode ^= 1;
-            sh_sfx(7, SFX_CLANG, sh_torp_mode ? 0x1B00 : 0x1500, 88, sh_sub_x[i]);
+            ct_sfx(7, SFX_CLANG, sh_torp_mode ? 0x1B00 : 0x1500, 88, sh_sub_x[i]);
         }
 
         /* L, R, or X toggles physical Force Pod: Docked (front/rear) <-> Parked <-> Recall! */
@@ -696,10 +606,10 @@ static void sh_step_players(void) {
                 if (sh_pod_park_x > 214) sh_pod_park_x = 214;
                 sh_pod_park_y = sh_sub_y[i];
                 sh_pod_launch_cd = 16;
-                sh_sfx(7, SFX_CLANG, 0x1600, 96, sh_pod_x);
+                ct_sfx(7, SFX_CLANG, 0x1600, 96, sh_pod_x);
             } else {
                 sh_pod_state = 3;
-                sh_sfx(7, SFX_CLANG, 0x1100, 96, sh_pod_x);
+                ct_sfx(7, SFX_CLANG, 0x1100, 96, sh_pod_x);
             }
         }
 
@@ -708,7 +618,7 @@ static void sh_step_players(void) {
             sh_bomb_cd[i] = 18;
             scene_shots_fired++;
             sh_spawn_pshot(sh_sub_x[i] + 8, sh_sub_y[i] + 8, 3, -1, 3);
-            sh_sfx(3, SFX_ZAP, 0x0E00, 78, sh_sub_x[i]);
+            ct_sfx(3, SFX_ZAP, 0x0E00, 78, sh_sub_x[i]);
         }
 
         /* Press/hold Y: instant shot + 2-tier WAVE charge (Tier 1 at SHMUP_CHARGE_TICKS, Tier 2 MAX at 2x)! */
@@ -721,14 +631,14 @@ static void sh_step_players(void) {
             if (sh_charge[i] < max_charge) {
                 sh_charge[i]++;
                 if (sh_charge[i] == max_charge)
-                    sh_sfx(7, SFX_CLANG, 0x1D00, 88, sh_sub_x[i]);
+                    ct_sfx(7, SFX_CLANG, 0x1D00, 88, sh_sub_x[i]);
             }
             if (!sh_fire_cd[i] && sh_charge[i] < SHMUP_CHARGE_TICKS) {
                 sh_fire_cd[i] = 10;
                 scene_shots_fired++;
                 sh_muzzle[i] = 2;
                 sh_spawn_pshot(sh_sub_x[i] + 16, sh_sub_y[i], sh_power ? 7 : 6, 0, sh_power ? 1 : 0);
-                sh_sfx(3, SFX_ZAP, 0x1280, 72, sh_sub_x[i]);
+                ct_sfx(3, SFX_ZAP, 0x1280, 72, sh_sub_x[i]);
             }
         } else {
             if (sh_charge[i] >= SHMUP_CHARGE_TICKS && !sh_wave_live[i]) {
@@ -739,8 +649,8 @@ static void sh_step_players(void) {
                 sh_wave_x[i] = sh_sub_x[i] + 22;
                 sh_wave_y[i] = sh_sub_y[i];
                 scene_shots_fired++;
-                sh_shake(tier2 ? 10 : 6, tier2 ? 3 : 2);
-                sh_sfx(6, SFX_ROAR, tier2 ? 0x1680 : 0x1400, tier2 ? 124 : 118, sh_sub_x[i]);
+                ct_shake(tier2 ? 10 : 6, tier2 ? 3 : 2);
+                ct_sfx(6, SFX_ROAR, tier2 ? 0x1680 : 0x1400, tier2 ? 124 : 118, sh_sub_x[i]);
             }
             sh_charge[i] = 0;
         }
@@ -781,7 +691,7 @@ static void sh_step_pod(void) {
                     sh_pod_owner = j;
                     sh_pod_state = (dx < 0) ? 4 : 1;
                     sh_pod_flash = 4;
-                    sh_sfx(7, SFX_CLANG, 0x1800, 90, sh_pod_x);
+                    ct_sfx(7, SFX_CLANG, 0x1800, 90, sh_pod_x);
                     break;
                 }
             }
@@ -798,7 +708,7 @@ static void sh_step_pod(void) {
         else sh_pod_y = sh_sub_y[own];
         if (sh_pod_x == tx && sh_pod_y == sh_sub_y[own]) {
             sh_pod_state = want_rear ? 4 : 1;
-            sh_sfx(7, SFX_CLANG, 0x1800, 88, sh_pod_x);
+            ct_sfx(7, SFX_CLANG, 0x1800, 88, sh_pod_x);
         }
     }
     /* Force Pod safely scrapes cavern ceilings & seabed ridges without taking damage! */
@@ -821,13 +731,13 @@ static void sh_step_pod(void) {
                 sh_en_flash[j] = 4;
                 if (sh_en_hp[j] > 1) {
                     sh_en_hp[j] -= 1;
-                    sh_sfx(4, SFX_CLANG, 0x1400, 84, sh_pod_x);
+                    ct_sfx(4, SFX_CLANG, 0x1400, 84, sh_pod_x);
                 } else {
                     sh_en_live[j] = 0;
                     scene_taken++;
                     sh_kill_score(sh_en_kind[j] == 5 ? 15 : 10);
                     sh_spawn_exp(sh_en_x[j], sh_en_y[j]);
-                    sh_sfx(5, SFX_BOOM, 0x1200, 102, sh_en_x[j]);
+                    ct_sfx(5, SFX_BOOM, 0x1200, 102, sh_en_x[j]);
                 }
                 break;
             }
@@ -882,7 +792,7 @@ static void sh_step_pshots(void) {
             py = sh_floor_y - 1;
             sh_ps_vy[i] = -2;
             sh_ps_vx[i] = 3;
-            sh_sfx(4, SFX_CLANG, 0x1600, 66, px);
+            ct_sfx(4, SFX_CLANG, 0x1600, 66, px);
         }
         if (px < -8 || px > 260 || py < 40 || py > 192) {
             sh_ps_live[i] = 0;
@@ -903,15 +813,15 @@ static void sh_step_pshots(void) {
                     sh_en_flash[j] = 4;
                     if (sh_en_hp[j] > dmg) {
                         sh_en_hp[j] -= dmg;
-                        sh_sfx(4, SFX_CLANG, 0x1500, 76, sh_en_x[j]);
+                        ct_sfx(4, SFX_CLANG, 0x1500, 76, sh_en_x[j]);
                     } else {
                         sh_en_live[j] = 0;
                         scene_taken++;
                         sh_kill_score(sh_en_kind[j] == 3 || sh_en_kind[j] == 5 ? 15 : 10);
                         sh_spawn_exp(sh_en_x[j], sh_en_y[j]);
                         if (sh_en_kind[j] == 5 || sh_en_kind[j] == 3)
-                            sh_shake(5, 2);
-                        sh_sfx(5, SFX_BOOM, sh_en_kind[j] == 5 ? 0x0D00 : 0x1100, 106, sh_en_x[j]);
+                            ct_shake(5, 2);
+                        ct_sfx(5, SFX_BOOM, sh_en_kind[j] == 5 ? 0x0D00 : 0x1100, 106, sh_en_x[j]);
                     }
                     break;
                 }
@@ -945,14 +855,14 @@ static void sh_step_pshots(void) {
                 sh_en_flash[j] = 4;
                 if (sh_en_hp[j] > sh_wave_dmg[w]) {
                     sh_en_hp[j] -= sh_wave_dmg[w];
-                    sh_sfx(4, SFX_CLANG, 0x1300, 96, sh_en_x[j]);
+                    ct_sfx(4, SFX_CLANG, 0x1300, 96, sh_en_x[j]);
                 } else {
                     sh_en_live[j] = 0;
                     scene_taken++;
                     sh_kill_score(20);
                     sh_spawn_exp(sh_en_x[j], sh_en_y[j]);
-                    sh_shake(4, 2);
-                    sh_sfx(5, SFX_BOOM, 0x0F00, 114, sh_en_x[j]);
+                    ct_shake(4, 2);
+                    ct_sfx(5, SFX_BOOM, 0x0F00, 114, sh_en_x[j]);
                 }
             }
         }
@@ -975,9 +885,9 @@ static void sh_step_pshots(void) {
             if (dx >= -34 && dx <= 30 && dy >= -32 && dy <= 32) {
                 sh_wave_live[w] = 0;
                 sh_spawn_exp(sh_boss_x - 16, sh_wave_y[w]);
-                sh_shake(8, 3);
-                sh_hitstop(2);
-                sh_sfx(5, SFX_BOOM, 0x0A00, 122, sh_boss_x);
+                ct_shake(8, 3);
+                ct_hitstop(2);
+                ct_sfx(5, SFX_BOOM, 0x0A00, 122, sh_boss_x);
                 sh_damage_boss(sh_wave_dmg[w]);
             }
         }
@@ -1040,7 +950,7 @@ static void sh_step_enemies(void) {
                 } else {
                     sh_spawn_eshot(sh_en_x[i] - 12, sh_en_y[i], k == 4 ? -4 : -3, vy, k == 1);
                 }
-                sh_sfx(4, SFX_ZAP, 0x0B80, 62, sh_en_x[i]);
+                ct_sfx(4, SFX_ZAP, 0x0B80, 62, sh_en_x[i]);
             }
         }
         /* Diegetic low-HP damage sparks on armored enemies (hp == 1 after taking hits) */
@@ -1074,7 +984,7 @@ static void sh_step_enemies(void) {
                     }
                     scene_upgrades |= 15;
                     if (hearts < 4) hearts++;
-                    sh_sfx(7, SFX_CLANG, k == 6 ? 0x1C00 : 0x1900, 110, sh_sub_x[j]);
+                    ct_sfx(7, SFX_CLANG, k == 6 ? 0x1C00 : 0x1900, 110, sh_sub_x[j]);
                     break;
                 }
             } else if (dx >= -13 && dx <= 13 && dy >= -10 && dy <= 10) {
@@ -1167,7 +1077,7 @@ static void sh_step_boss(void) {
                 /* Kraken King: Phase 2 Ink Cloud + Jellyfish + aimed barrage */
                 if (sh_boss_phase2 && (sh_boss_pat & 3) == 2) {
                     sh_ink_ticks = 90;
-                    sh_sfx(6, SFX_ROAR, 0x0B00, 118, sh_boss_x);
+                    ct_sfx(6, SFX_ROAR, 0x0B00, 118, sh_boss_x);
                 }
                 if (sh_boss_phase2 && (sh_boss_pat & 3) == 3) {
                     sh_spawn_enemy_runtime(0, sh_boss_x - 24, sh_boss_y - 20, 1, 2, 0);
@@ -1182,7 +1092,7 @@ static void sh_step_boss(void) {
                     sh_spawn_eshot(sh_boss_x - 24, sh_boss_y + 18, -3, 2, 0);
                 }
             }
-            sh_sfx(4, SFX_ZAP, 0x0900, 92, sh_boss_x);
+            ct_sfx(4, SFX_ZAP, 0x0900, 92, sh_boss_x);
         }
         /* Diegetic low-HP damage sparks on Boss below 50% / 25% HP */
         if (sh_boss_phase2 && (sh_boss_tick & ((sh_boss_hp <= (sh_boss_max >> 2)) ? 7 : 15)) == 0) {
@@ -1197,23 +1107,21 @@ static void sh_step_boss(void) {
         }
     } else if (sh_boss_state == 3) {
         sh_boss_tick++;
-        if (sh_boss_tick == 4)  { sh_spawn_exp(sh_boss_x - 18, sh_boss_y - 16); sh_sfx(5, SFX_BOOM, 0x0A00, 120, sh_boss_x - 18); }
-        if (sh_boss_tick == 12) { sh_spawn_exp(sh_boss_x + 16, sh_boss_y + 14); sh_sfx(6, SFX_BOOM, 0x0C00, 118, sh_boss_x + 16); }
-        if (sh_boss_tick == 20) { sh_spawn_exp(sh_boss_x - 14, sh_boss_y + 16); sh_sfx(5, SFX_BOOM, 0x0900, 122, sh_boss_x - 14); }
-        if (sh_boss_tick == 28) { sh_spawn_exp(sh_boss_x + 14, sh_boss_y - 16); sh_sfx(6, SFX_BOOM, 0x0B00, 120, sh_boss_x + 14); }
-        if (sh_boss_tick == 35) { sh_spawn_exp(sh_boss_x, sh_boss_y);           sh_sfx(5, SFX_BOOM, 0x0780, 127, sh_boss_x); sh_shake(14, 3); }
+        if (sh_boss_tick == 4)  { sh_spawn_exp(sh_boss_x - 18, sh_boss_y - 16); ct_sfx(5, SFX_BOOM, 0x0A00, 120, sh_boss_x - 18); }
+        if (sh_boss_tick == 12) { sh_spawn_exp(sh_boss_x + 16, sh_boss_y + 14); ct_sfx(6, SFX_BOOM, 0x0C00, 118, sh_boss_x + 16); }
+        if (sh_boss_tick == 20) { sh_spawn_exp(sh_boss_x - 14, sh_boss_y + 16); ct_sfx(5, SFX_BOOM, 0x0900, 122, sh_boss_x - 14); }
+        if (sh_boss_tick == 28) { sh_spawn_exp(sh_boss_x + 14, sh_boss_y - 16); ct_sfx(6, SFX_BOOM, 0x0B00, 120, sh_boss_x + 14); }
+        if (sh_boss_tick == 35) { sh_spawn_exp(sh_boss_x, sh_boss_y);           ct_sfx(5, SFX_BOOM, 0x0780, 127, sh_boss_x); ct_shake(14, 3); }
         for (i = 0; i < SH_MAX_ESHOTS; i++) sh_es_live[i] = 0;
         for (i = 0; i < SH_MAX_ENEMIES; i++) sh_en_live[i] = 0;
         if (sh_boss_tick == 40 && scene_level + 1 < SHMUP_STAGES) {
-#ifdef HAS_SCENE_SAVES
             sh_write_save(scene_level + 1, sh_power, (1u << (scene_level + 1)) - 1);
-#endif
         }
         if (sh_boss_tick >= 44) {
             if (scene_level + 1 < SHMUP_STAGES) {
                 u16 next_st = scene_level + 1;
                 if (hearts < 4) hearts++;
-                sh_sfx(7, SFX_CLANG, 0x1A00, 108, 128);
+                ct_sfx(7, SFX_CLANG, 0x1A00, 108, 128);
                 sh_load_stage(next_st);
             } else {
                 sh_boss_state = 4;
@@ -1221,7 +1129,7 @@ static void sh_step_boss(void) {
                 sh_crown_x = sh_boss_x;
                 sh_crown_y = sh_boss_y;
                 sh_boss_tick = 0;
-                sh_sfx(7, SFX_CLANG, 0x1C00, 114, sh_boss_x);
+                ct_sfx(7, SFX_CLANG, 0x1C00, 114, sh_boss_x);
             }
         }
     } else if (sh_boss_state == 4 && sh_crown_live) {
@@ -1234,12 +1142,10 @@ static void sh_step_boss(void) {
         if ((dx >= -20 && dx <= 20 && dy >= -20 && dy <= 20) || sh_boss_tick >= 50) {
             sh_crown_live = 0;
             grade = hearts >= 3 ? 3 : 2;
-#ifdef HAS_SCENE_SAVES
             sh_write_save(scene_level, sh_power, (1u << SHMUP_STAGES) - 1);
-#endif
             result_dirty = clear = 1;
             hud = CLEARMAP_ADDR;
-            sh_sfx(7, SFX_CLANG, 0x1E00, 118, 128);
+            ct_sfx(7, SFX_CLANG, 0x1E00, 118, 128);
         }
     }
 }
@@ -1267,7 +1173,7 @@ static void sh_step_eshots(void) {
                 sh_es_live[i] = 0;
                 sh_pod_flash = 4;
                 sh_spawn_sparks(ex, ey, 1);
-                sh_sfx(4, SFX_CLANG, 0x1A00, 74, sh_pod_x);
+                ct_sfx(4, SFX_CLANG, 0x1A00, 74, sh_pod_x);
                 continue;
             }
         }
@@ -1311,12 +1217,10 @@ static void sh_step_eshots(void) {
 
 static void sh_step(void) {
     u16 i, base, cnt;
-#ifdef HAS_ARCADE_SFX
-    if (hitstop_ticks) {
-        hitstop_ticks--;
+    if (ct_hitstop_ticks) {
+        ct_hitstop_ticks--;
         return;
     }
-#endif
     if (immunity)
         immunity--;
     if (sh_chain_t) {
@@ -1329,7 +1233,6 @@ static void sh_step(void) {
     sh_cur_vis = 0;
     sh_ceil_y = 46;
     sh_floor_y = 178;
-#ifdef HAS_SHMUP_TERRAIN
     {
         u16 ti, tbase = sh_ter_base[scene_level], tcnt = sh_ter_count[scene_level];
         for (ti = 0; ti < tcnt; ti++) {
@@ -1340,7 +1243,6 @@ static void sh_step(void) {
             }
         }
     }
-#endif
     if (sh_boss_state == 0)
         camera++;
     else if (sh_boss_state == 1 && (sh_stage_tick & 1))
@@ -1370,8 +1272,8 @@ static void sh_step(void) {
         sh_boss_suction = 0;
         sh_warn_dirty = 1;
         sh_boss_bar_shown = 99;
-        sh_shake(8, 2);
-        sh_sfx(6, SFX_ROAR, 0x0A00, 112, 220);
+        ct_shake(8, 2);
+        ct_sfx(6, SFX_ROAR, 0x0A00, 112, 220);
     }
 
     sh_step_pshots();
@@ -1379,7 +1281,7 @@ static void sh_step(void) {
         sh_step_enemies();
     sh_step_boss();
     sh_step_eshots();
-    sh_sfx_flush();
+    ct_sfx_flush();
 }
 
 static void sh_draw(void) {
@@ -1390,16 +1292,16 @@ static void sh_draw(void) {
     sub_slot = (ticks >> 2) & 1;
     for (i = 0; i < 2; i++) {
         if (!hide && i < active && hearts && !(immunity && (ticks & 2)))
-            sh_big(i, sh_sub_x[i] - 16, sh_sub_y[i] - 16, sub_slot, i);
+            SH_BIG(i, sh_sub_x[i] - 16, sh_sub_y[i] - 16, sub_slot, i);
         else
             oamMemory[(i << 2) + 1] = 224;
     }
 
     /* OAM 2: Physical R-Type Force Pod (OR Victory Relic during finale!) */
     if (!hide && sh_crown_live) {
-        sh_big(2, sh_crown_x - 16, sh_crown_y - 16, 9, 2);
+        SH_BIG(2, sh_crown_x - 16, sh_crown_y - 16, 9, 2);
     } else if (!hide && sh_pod_state && hearts) {
-        sh_big(2, sh_pod_x - 16, sh_pod_y - 16, 8, sh_pod_flash ? 7 : 2);
+        SH_BIG(2, sh_pod_x - 16, sh_pod_y - 16, 8, sh_pod_flash ? 7 : 2);
     } else {
         oamMemory[(2 << 2) + 1] = 224;
     }
@@ -1410,10 +1312,10 @@ static void sh_draw(void) {
         u16 tele = (sh_boss_state == 2 && (sh_boss_cd <= 10 || sh_boss_suction) && (ticks & 2));
         bslot = 10 + (bk << 2);
         bpal = sh_boss_flash ? 2 : (tele ? 7 : (sh_boss_phase2 && (ticks & 4) ? 7 : (bk == 1 ? 6 : 3)));
-        sh_big(3, sh_boss_x - 32, sh_boss_y - 32, bslot + 0, bpal);
-        sh_big(4, sh_boss_x,      sh_boss_y - 32, bslot + 1, bpal);
-        sh_big(5, sh_boss_x - 32, sh_boss_y,      bslot + 2, bpal);
-        sh_big(6, sh_boss_x,      sh_boss_y,      bslot + 3, bpal);
+        SH_BIG(3, sh_boss_x - 32, sh_boss_y - 32, bslot + 0, bpal);
+        SH_BIG(4, sh_boss_x,      sh_boss_y - 32, bslot + 1, bpal);
+        SH_BIG(5, sh_boss_x - 32, sh_boss_y,      bslot + 2, bpal);
+        SH_BIG(6, sh_boss_x,      sh_boss_y,      bslot + 3, bpal);
     } else {
         for (i = 3; i <= 6; i++)
             oamMemory[(i << 2) + 1] = 224;
@@ -1426,7 +1328,7 @@ static void sh_draw(void) {
             u16 eslot = (k == 0) ? 6 : (k == 1 ? 7 : ((k == 2 || k == 6) ? 8 : (k == 3 ? 23 : (k == 4 ? 24 : 25))));
             u16 epal = sh_en_flash[i] ? 2 : (k == 0 ? 3 : (k == 1 ? 6 : (k == 2 ? ((ticks & 4) ? 7 : 2) : (k == 6 ? ((ticks & 4) ? 2 : 3) : (k == 3 ? 6 : (k == 4 ? 3 : 6))))));
             s16 jx = (k == 4 && sh_en_tick[i] < 16 && (ticks & 2)) ? 1 : 0;
-            sh_big(7 + i, sh_en_x[i] - 16 + jx, sh_en_y[i] - 16, eslot, epal);
+            SH_BIG(7 + i, sh_en_x[i] - 16 + jx, sh_en_y[i] - 16, eslot, epal);
         } else {
             oamMemory[((7 + i) << 2) + 1] = 224;
         }
@@ -1434,11 +1336,11 @@ static void sh_draw(void) {
 
     /* OAM 17 (P1) & OAM 112 (P2): 32x32 R-Type Charged Crescent Wave Cannon Beams */
     if (!hide && sh_wave_live[0])
-        sh_big(17, sh_wave_x[0] - 16, sh_wave_y[0] - 16, 2, 2);
+        SH_BIG(17, sh_wave_x[0] - 16, sh_wave_y[0] - 16, 2, 2);
     else
         oamMemory[(17 << 2) + 1] = 224;
     if (!hide && sh_wave_live[1])
-        sh_big(112, sh_wave_x[1] - 16, sh_wave_y[1] - 16, 2, 2);
+        SH_BIG(112, sh_wave_x[1] - 16, sh_wave_y[1] - 16, 2, 2);
     else
         oamMemory[(112 << 2) + 1] = 224;
 
@@ -1446,7 +1348,7 @@ static void sh_draw(void) {
     for (i = 0; i < SH_MAX_EXPS; i++) {
         if (!hide && sh_ex_live[i]) {
             u16 frame = sh_ex_tick[i] >= 10 ? 2 : (sh_ex_tick[i] >= 5 ? 1 : 0);
-            sh_big(18 + i, sh_ex_x[i] - 16, sh_ex_y[i] - 16, 3 + frame, 7);
+            SH_BIG(18 + i, sh_ex_x[i] - 16, sh_ex_y[i] - 16, 3 + frame, 7);
         } else {
             oamMemory[((18 + i) << 2) + 1] = 224;
         }
@@ -1455,7 +1357,7 @@ static void sh_draw(void) {
     /* OAM 24..27: 4 HUD Hearts (8x8) */
     for (i = 0; i < 4; i++) {
         if (!hide && i < hearts)
-            sh_oam8(24 + i, 128 + (i << 3), 16, (u8)((ICON + 16) & 255), (u8)(0x38 | (((ICON + 16) >> 8) & 1)));
+            ct_oam8(24 + i, 128 + (i << 3), 16, (u8)((ICON + 16) & 255), (u8)(0x38 | (((ICON + 16) >> 8) & 1)));
         else
             oamMemory[((24 + i) << 2) + 1] = 224;
     }
@@ -1467,12 +1369,12 @@ static void sh_draw(void) {
             if (sh_ps_kind[i] >= 2) {
                 u8 tl = (sh_ps_kind[i] == 3) ? (u8)(SH_DEPTH & 255) : ((sh_ps_kind[i] == 4) ? (u8)(SH_HOMING & 255) : (u8)(SH_PODSH & 255));
                 u8 at = (sh_ps_kind[i] == 3) ? 0x3F : 0x35;
-                sh_oam8(o, sh_ps_x[i] - 4, sh_ps_y[i] - 4, tl, at);
+                ct_oam8(o, sh_ps_x[i] - 4, sh_ps_y[i] - 4, tl, at);
                 oamMemory[((o + 1) << 2) + 1] = 224;
             } else {
                 u8 tl = (sh_ps_kind[i] == 1) ? (u8)(SH_TWIN_L & 255) : (u8)(SH_TORP_L & 255);
-                sh_oam8(o,     sh_ps_x[i] - 8, sh_ps_y[i] - 4, tl,     0x35);
-                sh_oam8(o + 1, sh_ps_x[i],     sh_ps_y[i] - 4, tl + 1, 0x35);
+                ct_oam8(o,     sh_ps_x[i] - 8, sh_ps_y[i] - 4, tl,     0x35);
+                ct_oam8(o + 1, sh_ps_x[i],     sh_ps_y[i] - 4, tl + 1, 0x35);
             }
         } else {
             oamMemory[(o << 2) + 1] = 224;
@@ -1483,7 +1385,7 @@ static void sh_draw(void) {
         u16 o = 108 + (i - 12);
         if (!hide && sh_ps_live[i]) {
             u8 tl = (sh_ps_kind[i] == 3) ? (u8)(SH_DEPTH & 255) : ((sh_ps_kind[i] == 4) ? (u8)(SH_HOMING & 255) : (u8)(SH_PODSH & 255));
-            sh_oam8(o, sh_ps_x[i] - 4, sh_ps_y[i] - 4, tl, (sh_ps_kind[i] == 3) ? 0x3F : 0x35);
+            ct_oam8(o, sh_ps_x[i] - 4, sh_ps_y[i] - 4, tl, (sh_ps_kind[i] == 3) ? 0x3F : 0x35);
         } else {
             oamMemory[(o << 2) + 1] = 224;
         }
@@ -1497,12 +1399,12 @@ static void sh_draw(void) {
                 s16 ex = sh_es_x[i], ey = sh_es_y[i];
                 u16 o = 52 + (i << 2);
                 if (sh_es_big[i]) {
-                    sh_oam8(o,     ex - 8, ey - 8, (u8)(SH_ORB_TL & 255), 0x3F);
-                    sh_oam8(o + 1, ex,     ey - 8, (u8)(SH_ORB_TR & 255), 0x3F);
-                    sh_oam8(o + 2, ex - 8, ey,     (u8)(SH_ORB_BL & 255), 0x3F);
-                    sh_oam8(o + 3, ex,     ey,     (u8)(SH_ORB_BR & 255), 0x3F);
+                    ct_oam8(o,     ex - 8, ey - 8, (u8)(SH_ORB_TL & 255), 0x3F);
+                    ct_oam8(o + 1, ex,     ey - 8, (u8)(SH_ORB_TR & 255), 0x3F);
+                    ct_oam8(o + 2, ex - 8, ey,     (u8)(SH_ORB_BL & 255), 0x3F);
+                    ct_oam8(o + 3, ex,     ey,     (u8)(SH_ORB_BR & 255), 0x3F);
                 } else {
-                    sh_oam8(o, ex - 4, ey - 4, (u8)(SH_ORB8 & 255), 0x3F);
+                    ct_oam8(o, ex - 4, ey - 4, (u8)(SH_ORB8 & 255), 0x3F);
                     om[5] = 224; om[9] = 224; om[13] = 224;
                 }
             } else if (om[1] != 224) {
@@ -1515,11 +1417,11 @@ static void sh_draw(void) {
      * OAM 110..111: Animated Submarine Propeller Bubble Wake (SH_WAKE) */
     for (i = 0; i < 2; i++) {
         if (!hide && i < active && sh_muzzle[i] && hearts)
-            sh_oam8(106 + i, sh_sub_x[i] + 14, sh_sub_y[i] - 4, (u8)(SH_FLASH & 255), 0x35);
+            ct_oam8(106 + i, sh_sub_x[i] + 14, sh_sub_y[i] - 4, (u8)(SH_FLASH & 255), 0x35);
         else
             oamMemory[((106 + i) << 2) + 1] = 224;
         if (!hide && i < active && hearts && !(immunity && (ticks & 2)))
-            sh_oam8(110 + i, sh_sub_x[i] - 19 - ((ticks >> 1) & 3), sh_sub_y[i] - 2 + ((ticks >> 2) & 1), (u8)(SH_WAKE & 255), 0x35);
+            ct_oam8(110 + i, sh_sub_x[i] - 19 - ((ticks >> 1) & 3), sh_sub_y[i] - 2 + ((ticks >> 2) & 1), (u8)(SH_WAKE & 255), 0x35);
         else
             oamMemory[((110 + i) << 2) + 1] = 224;
     }
@@ -1531,7 +1433,7 @@ static void sh_draw(void) {
         for (i = 0; i < 3; i++) {
             s16 bx = sh_boss_suction ? (sh_boss_x - 36 - ((t3 + (i << 5)) & 63)) : (sh_cur_vis_x - 12 + (s16)(i << 3) + (s16)(i << 2));
             s16 by = sh_boss_suction ? (sh_boss_y - 16 + (s16)(i << 4)) : (sh_cur_vis_dy < 0 ? (184 - ((t2 + (i << 5)) & 127)) : (52 + ((t2 + (i << 5)) & 127)));
-            sh_oam8(113 + i, bx, by, (u8)(SH_BUBBLE & 255), 0x35);
+            ct_oam8(113 + i, bx, by, (u8)(SH_BUBBLE & 255), 0x35);
         }
     } else {
         oamMemory[(113 << 2) + 1] = 224;
@@ -1541,17 +1443,17 @@ static void sh_draw(void) {
 
     /* OAM 116: Dedicated Boss Telegraph Warning Badge (SH_WARN) */
     if (!hide && sh_boss_state == 2 && (sh_boss_cd <= 12 || sh_boss_suction) && (ticks & 2))
-        sh_oam8(116, sh_boss_x - 36, sh_boss_y - 24, (u8)(SH_WARN & 255), 0x3F);
+        ct_oam8(116, sh_boss_x - 36, sh_boss_y - 24, (u8)(SH_WARN & 255), 0x3F);
     else
         oamMemory[(116 << 2) + 1] = 224;
 
     /* OAM 117..118: Scrolling Cavern Ceiling / Seabed Ridge Visual Blocks (Slot 25) */
     if (!hide && sh_ceil_y > 46)
-        sh_big(117, 256 - ((camera << 1) & 255) - 16, sh_ceil_y - 30, 25, 6);
+        SH_BIG(117, 256 - ((camera << 1) & 255) - 16, sh_ceil_y - 30, 25, 6);
     else
         oamMemory[(117 << 2) + 1] = 224;
     if (!hide && sh_floor_y < 178)
-        sh_big(118, 256 - (((camera << 1) + 96) & 255) - 16, sh_floor_y + 2, 25, 6);
+        SH_BIG(118, 256 - (((camera << 1) + 96) & 255) - 16, sh_floor_y + 2, 25, 6);
     else
         oamMemory[(118 << 2) + 1] = 224;
 
@@ -1559,7 +1461,7 @@ static void sh_draw(void) {
     for (i = 0; i < SH_MAX_SPARKS; i++) {
         if (!hide && sh_sp_t[i]) {
             u8 sat = (sh_sp_t[i] > 8) ? 0x35 : ((sh_sp_t[i] > 4) ? 0x3F : 0x39);
-            sh_oam8(100 + i, sh_sp_x[i] - 4, sh_sp_y[i] - 4, (u8)(SH_FLASH & 255), sat);
+            ct_oam8(100 + i, sh_sp_x[i] - 4, sh_sp_y[i] - 4, (u8)(SH_FLASH & 255), sat);
         } else {
             oamMemory[((100 + i) << 2) + 1] = 224;
         }
@@ -1568,9 +1470,9 @@ static void sh_draw(void) {
     /* OAM 119: HUD Active Weapon Loadout Icon (Homing Torpedo vs Depth-Charge Ready) */
     if (!hide && hearts) {
         if (sh_torp_mode)
-            sh_oam8(119, 160, 16, (u8)(SH_HOMING & 255), 0x35);
+            ct_oam8(119, 160, 16, (u8)(SH_HOMING & 255), 0x35);
         else if (!sh_bomb_cd[0])
-            sh_oam8(119, 160, 16, (u8)(SH_DEPTH & 255), 0x3F);
+            ct_oam8(119, 160, 16, (u8)(SH_DEPTH & 255), 0x3F);
         else
             oamMemory[(119 << 2) + 1] = 224;
     } else {
@@ -1578,38 +1480,28 @@ static void sh_draw(void) {
     }
 
     /* Telemetry for CETRAS replay & verification */
-#ifndef PV
     oam_update_flag = 1;
-#endif
-    telemetry[49] = sh_boss_state;
-    telemetry[50] = sh_boss_hp;
-    telemetry[51] = sh_boss_x;
-    telemetry[66] = scene_events;
-    telemetry[67] = sh_boss_state ? 1 : 0;
-    telemetry[68] = scene_taken;
-    telemetry[69] = sh_power;
-    telemetry[70] = active;
-    telemetry[71] = !hearts;
-    telemetry[102] = scene_level;
-    telemetry[103] = scene_upgrades;
-#ifdef HAS_SCENE_SAVES
-    telemetry[104] = sh_saved;
-#else
-    telemetry[104] = 0;
-#endif
-    telemetry[105] = scene_shots_fired;
+    telemetry[CT_T_BOSS] = sh_boss_state;
+    telemetry[CT_T_BOSS_HP] = sh_boss_hp;
+    telemetry[CT_T_BOSS_X] = sh_boss_x;
+    telemetry[CT_T_EVENTS] = scene_events;
+    telemetry[CT_T_LIVE] = sh_boss_state ? 1 : 0;
+    telemetry[CT_T_TAKEN] = scene_taken;
+    telemetry[CT_T_LAST_ACTOR] = sh_power;
+    telemetry[CT_T_LAST_PLAYER] = active;
+    telemetry[CT_T_LOST] = !hearts;
+    telemetry[CT_T_LEVEL] = scene_level;
+    telemetry[CT_T_UPGRADES] = scene_upgrades;
+    telemetry[CT_T_SAVED] = ct_saved;
+    telemetry[CT_T_SHOTS_FIRED] = scene_shots_fired;
 }
 
 static void sh_vblank(void) {
     u16 wseg, bseg, k, half_t;
     if (title || clear || blanked) {
-#ifndef PV
-        while (REG_HVBJOY & 0x80) {
-        }
-#endif
+        ct_frame_begin();
         return;
     }
-#ifdef HAS_HUD_FRAME
     /* Live 4-segment glowing cyan WAVE Charge Bar (Row 2, cols 21..24):
      * 2 bars = Tier 1 ready (SHMUP_CHARGE_TICKS), 4 bars = Tier 2 MAX (2 * SHMUP_CHARGE_TICKS) */
     half_t = SHMUP_CHARGE_TICKS >> 1;
@@ -1662,25 +1554,309 @@ static void sh_vblank(void) {
             REG_VMDATAH = 0x20;
         }
     }
-#endif
     if (sh_warn_dirty) {
         u16 dlg_idx = (sh_warn_dirty == 2) ? (SHMUP_STAGES << 1) : (SHMUP_STAGES + scene_level);
         sh_warn_dirty = 0;
-#ifdef LVLDLG_SIZE
         dmaCopyVram(ct_lvldlg + dlg_idx * 56, HUDMAP_ADDR + 26 * 32 + 2, 56);
-#endif
     }
     if (!sh_hud_dirty)
         return;
     sh_hud_dirty = 0;
-#ifdef LVLHUD_SIZE
     dmaCopyVram(ct_lvlhud + scene_level * 44, HUDMAP_ADDR + 32 + 4, 22);
     dmaCopyVram(ct_lvlhud + scene_level * 44 + 22, HUDMAP_ADDR + 64 + 4, 22);
-#endif
-#ifdef LVLDLG_SIZE
     dmaCopyVram(ct_lvldlg + scene_level * 56, HUDMAP_ADDR + 26 * 32 + 2, 56);
-#endif
-#ifdef LVLPAL_SIZE
     dmaCopyCGram(ct_lvlpal + scene_level * 256, 0, 256);
+}
+
+/* ------------------------------------------------------------------------
+ * Session flow: title, pause, co-op join, game over and clear.
+ * ---------------------------------------------------------------------- */
+
+/* Ambient particles (bubbles): four 8x8 sprites drifting up. */
+#define FX_PARTICLES SCENE_PARTICLE_COUNT
+static s16 fx_px[FX_PARTICLES + 1], fx_py[FX_PARTICLES + 1];
+
+static void particles_reset(void) {
+    u16 i;
+    for (i = 0; i < FX_PARTICLES; i++) {
+        fx_px[i] = 28 + i * 38;
+        fx_py[i] = 48 + ((i * 31) & 127);
+    }
+}
+
+static void particles_step(void) {
+    u16 i;
+    for (i = 0; i < FX_PARTICLES; i++) {
+        fx_px[i] += SCENE_PARTICLE_VX;
+        fx_py[i] += SCENE_PARTICLE_VY;
+        if (((ticks + (i << 3)) & 31) < 16)
+            fx_px[i] += ((ticks & 3) == 0);
+        else
+            fx_px[i] -= ((ticks & 3) == 0);
+        if (fx_px[i] < 8)
+            fx_px[i] = 246;
+        else if (fx_px[i] > 248)
+            fx_px[i] = 10;
+        if (fx_py[i] < 36)
+            fx_py[i] = 200;
+        else if (fx_py[i] > 204)
+            fx_py[i] = 40;
+    }
+}
+
+static void particles_draw(void) {
+    u16 i, hide = title || clear;
+    for (i = 0; i < FX_PARTICLES; i++)
+        ct_oam8(100 + i, fx_px[i], hide ? 224 : fx_py[i], (u8)(SH_BUBBLE & 255), 0x35);
+}
+
+static void spawn(Pilot *p, s16 x) {
+    p->x = x;
+    p->y20 = 191 * 20;
+    p->held = 0;
+    p->grounded = 1;
+}
+
+static void reset_stage(void) {
+    spawn(&players[0], 40);
+    spawn(&players[1], 72);
+    active = 1;
+    camera = ticks = clear = paused = 0;
+    hud = HUDMAP_ADDR;
+    hearts = 3;
+    sh_reset();
+    particles_reset();
+    ct_fade_reset();
+    immunity = 0;
+}
+
+static void show_title(void) {
+    reset_stage();
+    title = 1;
+    hud = INTRO_ADDR;
+}
+
+static void step(void) {
+    ct_input_frame();
+    if (title) {
+        if (!(ct_pad_down[0] & KEY_START) && !(pad_keys[1] & KEY_START))
+            return;
+        title = 0;
+        hud = HUDMAP_ADDR;
+        if (ct_saved && ((pad_keys[0] & KEY_X) || (pad_keys[1] & KEY_X))) {
+            sh_power = sh_saved_power;
+            if (sh_power) sh_pod_state = 1;
+            scene_upgrades = sh_power ? 15 : 0;
+            sh_load_stage(sh_saved_stage);
+        }
+    } else if (ct_pad_down[0] & KEY_START) {
+        if (!hearts) {
+            reset_stage();
+            return;
+        }
+        if (clear)
+            reset_stage();
+        else
+            paused = !paused;
+        return;
+    }
+    if (clear || paused || !hearts)
+        return;
+    if (active == 1 && (pad_keys[1] & KEY_START)) {
+        active = 2;
+        spawn(&players[1], (players[0].x & 255) > 223 ? players[0].x - 20 : players[0].x + 20);
+    }
+    scene_use = (pad_keys[0] & ~players[0].held & KEY_Y) ? 1 : 0;
+    if (active == 2 && (pad_keys[1] & ~players[1].held & KEY_Y))
+        scene_use |= 2;
+    sh_step();
+    particles_step();
+    if (SCENE_FADE_TICKS != 0 && !title)
+        ct_fade_step(SCENE_FADE_TICKS);
+}
+
+#ifdef HAS_SCORE
+static u16 music_cue(void) {
+    if (title)
+        return 0;
+    if (clear)
+        return CT_CUE_JINGLE;
+    if (!hearts || sh_boss_state == 3)
+        return 0;
+    if (sh_boss_state == 1 || sh_boss_state == 2)
+        return 4;
+    return scene_level == 0 ? 1 : (scene_level == 1 ? 2 : 3);
+}
 #endif
+
+static void music(void) {
+#ifdef HAS_SCORE
+    ct_music_frame(music_cue(), paused, blanked || reload || title);
+#endif
+    telemetry[CT_T_SFX_PITCH] = ct_music_effect;
+    telemetry[CT_T_SCORE_CUE] = ct_music_cue;
+    telemetry[CT_T_SCORE_STEP] = ct_music_beat;
+    telemetry[CT_T_SCORE_PHASE] = ct_music_phase;
+    telemetry[CT_T_SCORE_MASK] = ct_music_sustained;
+    telemetry[CT_T_SCORE_EVENTS] = ct_music_attacks;
+    telemetry[CT_T_AUDIO_FAULTS] = ct_audio_faults;
+}
+
+static void render(void) {
+    telemetry[CT_T_SPRITE_DMA] = 0;
+    sh_draw();
+    particles_draw();
+    telemetry[CT_T_X1] = players[0].x;
+    telemetry[CT_T_Y1] = players[0].y20 / 20;
+    telemetry[CT_T_X2] = players[1].x;
+    telemetry[CT_T_Y2] = players[1].y20 / 20;
+    telemetry[CT_T_CAMERA] = camera;
+    telemetry[CT_T_CLEAR] = clear;
+    telemetry[CT_T_TICKS] = ticks;
+    telemetry[CT_T_PLAYERS] = active;
+    telemetry[CT_T_PAUSED] = paused;
+    telemetry[CT_T_AUDIO] = ct_sound;
+    telemetry[CT_T_GROUNDED] = players[0].grounded;
+    telemetry[CT_T_TITLE] = title;
+    telemetry[CT_T_HEARTS] = hearts;
+    telemetry[CT_T_GRADE] = grade;
+    telemetry[CT_T_STREET_X1] = players[0].x;
+    telemetry[CT_T_STREET_X2] = players[1].x;
+    telemetry[CT_T_STREET_CAMERA] = camera;
+    horizon = camera >> 1;
+    telemetry[CT_T_HORIZON] = horizon & 255;
+}
+
+/* Water: a surface line, two shimmering shallow bands and a deep band
+ * (darker during the ink cloud). Off on the title and clear screens. */
+static void water_vblank(void) {
+    u8 top, col, upper, mid, deep_sub, deep_col, sub, shim;
+    if (title || clear || !SCENE_FX_WATER) {
+        ct_bands_off();
+        return;
+    }
+    top = sh_water[scene_level] ? sh_water[scene_level] : SCENE_WATER_LINE;
+    col = SCENE_WATER_CYAN;
+    shim = (u8)(((ticks >> 3) & 3) == 1 || ((ticks >> 3) & 3) == 2 ? 2 : 0);
+    if (top < 36) top = 36;
+    if (top > 80) top = 80;
+    upper = (u8)((col & 0xe0) | (((col & 31) + shim + 1) & 31));
+    mid = (u8)((col & 0xe0) | (col & 31));
+    sub = SCENE_WATER_CGADSUB;
+    if (sh_ink_ticks) {
+        upper = 0xe8;
+        mid = 0xea;
+        sub = deep_sub = 0x83;
+        deep_col = 0xec;
+    } else {
+        deep_sub = scene_level ? 0x83 : SCENE_WATER_CGADSUB;
+        deep_col = scene_level ? (u8)(0xe0 | (3 + scene_level))
+                               : (u8)((col & 0xe0) | ((col & 31) > 1 ? (col & 31) - 1 : 0));
+    }
+    ct_bands_set(0, top, 0, 0xe0);
+    ct_bands_set(1, 52, sub, upper);
+    ct_bands_set(2, 52, sub, mid);
+    ct_bands_set(3, (u8)(200 - top - 104), deep_sub, deep_col);
+    ct_bands_set(4, 1, 0, 0xe0);
+    ct_bands_end(5);
+}
+
+/* VBlank work that follows the session: title banner, BG1 reload after it,
+ * results panel and the HUD status label. */
+static void commit_screen(void) {
+    u16 next_label;
+    if (title) {
+        reload = blanked = 0;
+        ct_banner_commit();
+        return;
+    }
+    if (ct_banner_leave(ct_colors, 0x17))
+        reload = 1;
+    if (blanked == 1) {
+        dmaCopyVram(ct_street + STREET_SIZE / 2, STREET_ADDR + STREET_SIZE / 4, STREET_SIZE / 2);
+        dmaCopyVram(ct_streetmap, STREETMAP_ADDR, 4096);
+        blanked = 2;
+    } else if (blanked == 2) {
+        setScreenOn();
+        blanked = 0;
+    }
+    if (reload) {
+        setScreenOff();
+        dmaCopyVram(ct_street, STREET_ADDR, STREET_SIZE / 2);
+        reload = 0;
+        blanked = 1;
+    }
+    if (result_dirty) {
+        dmaCopyVram(ct_resultrows + (grade == 3 ? RESULTROWS_SIZE / 2 : 0), CLEARMAP_ADDR + 224,
+                    RESULTROWS_SIZE / 2);
+        result_dirty = 0;
+    }
+    next_label = !hearts ? 3 : (paused ? 4 : (scene_taken >= sc_lvl_goal[scene_level] &&
+                     (scene_events & sc_lvl_req[scene_level]) == sc_lvl_req[scene_level] ? 2 : 0));
+    if (label != next_label) {
+        label = next_label;
+        dmaCopyVram(ct_labels + label * 24, HUDMAP_ADDR + 130, 24);
+    }
+}
+
+int main(void) {
+    consoleInit();
+    ct_save_setup('C', 'S', 2, SHMUP_STAGES, SHMUP_STAGES, 4);
+    sh_read_saves();
+    ct_audio_boot(ct_tone, TONE_SIZE);
+#ifdef HAS_SCORE
+    if (!ct_sound || !ct_music_boot(ct_reed, REED_SIZE, ct_bass, BASS_SIZE, ct_brush, BRUSH_SIZE)) {
+        ct_audio_faults = 1;
+        ct_sound = 0;
+    }
+#endif
+    /* ct_sample counts the first refusal; later samples are skipped. */
+    if (ct_sound && ct_sample(SFX_BOOM, ct_sfxboom, SFXBOOM_SIZE))
+        if (ct_sample(SFX_ZAP, ct_sfxzap, SFXZAP_SIZE))
+            if (ct_sample(SFX_CLANG, ct_sfxclang, SFXCLANG_SIZE))
+                ct_sample(SFX_ROAR, ct_sfxroar, SFXROAR_SIZE);
+#ifdef HAS_SCORE
+    ct_music_song(ct_phrases, cue_base, cue_steps, cue_period, cue_levels);
+#endif
+    oamInit(OBJ_SIZE8_L32, 3);
+    setMode(BG_MODE1, 8);
+    upload();
+    bgSetGfxPtr(0, STREET_ADDR);
+    bgSetGfxPtr(1, SKY_ADDR);
+    bgSetGfxPtr(2, HUD_ADDR);
+    bgSetMapPtr(0, STREETMAP_ADDR, SC_64x32);
+    bgSetMapPtr(1, SKYMAP_ADDR, SC_64x32);
+    ct_oam_park(108, 24);
+    ct_bands_init(5);
+#ifdef BANNER_SIZE /* the game has an illustrated title (art.title_banner) */
+    ct_banner_setup(ct_banner, BANNER_SIZE, ct_bannermap, ct_bannerpal, STREET_ADDR, STREETMAP_ADDR);
+#endif
+    show_title();
+    label = 0xffff;
+    shown = hud;
+    bgSetMapPtr(2, hud, SC_32x32);
+    setMainScreen(0x17);
+    setScreenOn();
+    /* Start the first update on a full visible frame. */
+    while (!(REG_HVBJOY & 0x80)) {
+    }
+    while (REG_HVBJOY & 0x80) {
+    }
+    while (1) {
+        step();
+        music();
+        render();
+        ct_game_wait();
+        commit_screen();
+        water_vblank();
+        if (SCENE_FADE_TICKS != 0 && !title && !blanked)
+            ct_fade_commit(SCENE_FADE_TICKS);
+        sh_vblank();
+        if (hud != shown) {
+            shown = hud;
+            bgSetMapPtr(2, shown, SC_32x32);
+        }
+        ct_scroll_commit(camera, horizon, !title && !paused);
+    }
+    return 0;
 }

@@ -15,7 +15,7 @@
 #define SCENE_BOUNCE 48
 #endif
 
-#if !defined(HAS_SCENE_WORLD) && !defined(HAS_SCENE_SHMUP) && !defined(HAS_SCENE_RUNGUN) && !defined(HAS_SCENE_TOPDOWN) && !defined(HAS_SCENE_KART) && !defined(HAS_SCENE_FIGHTER) && !defined(HAS_SCENE_PLATFORMER) && !defined(HAS_SCENE_RPG)
+#if !defined(HAS_SCENE_WORLD) && !defined(HAS_SCENE_RUNGUN) && !defined(HAS_SCENE_TOPDOWN) && !defined(HAS_SCENE_KART) && !defined(HAS_SCENE_FIGHTER) && !defined(HAS_SCENE_PLATFORMER) && !defined(HAS_SCENE_RPG)
 static void scene_reset(void) {
     u16 i;
     hearts = SCENE_HEARTS;
@@ -43,7 +43,7 @@ static u16 scene_contact(u16 i, Actor *p) {
 }
 #endif
 
-#if !defined(HAS_SCENE_SHMUP) && !defined(HAS_SCENE_RUNGUN) && !defined(HAS_SCENE_TOPDOWN) && !defined(HAS_SCENE_KART) && !defined(HAS_SCENE_FIGHTER) && !defined(HAS_SCENE_PLATFORMER) && !defined(HAS_SCENE_RPG)
+#if !defined(HAS_SCENE_RUNGUN) && !defined(HAS_SCENE_TOPDOWN) && !defined(HAS_SCENE_KART) && !defined(HAS_SCENE_FIGHTER) && !defined(HAS_SCENE_PLATFORMER) && !defined(HAS_SCENE_RPG)
 static void scene_hurt(u16 who) {
     struck = who - 1;
     immunity = SCENE_IMMUNITY;
@@ -52,7 +52,7 @@ static void scene_hurt(u16 who) {
 }
 #endif
 
-#if !defined(HAS_SCENE_WORLD) && !defined(HAS_SCENE_SHMUP) && !defined(HAS_SCENE_RUNGUN) && !defined(HAS_SCENE_TOPDOWN) && !defined(HAS_SCENE_KART) && !defined(HAS_SCENE_FIGHTER) && !defined(HAS_SCENE_PLATFORMER) && !defined(HAS_SCENE_RPG)
+#if !defined(HAS_SCENE_WORLD) && !defined(HAS_SCENE_RUNGUN) && !defined(HAS_SCENE_TOPDOWN) && !defined(HAS_SCENE_KART) && !defined(HAS_SCENE_FIGHTER) && !defined(HAS_SCENE_PLATFORMER) && !defined(HAS_SCENE_RPG)
 static void scene_step(s16 leader) {
     u16 i, bit, before, phase, effect, mask, who;
     Actor *p;
