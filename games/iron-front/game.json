@@ -1,15 +1,7 @@
 {
   "format": 1,
   "title": "IRON FRONT",
-  "district": "DOCKYARD",
   "distance": 512,
-  "movement": {
-    "speed": 2,
-    "jump": 66,
-    "gravity": 3,
-    "buffer": 5,
-    "grace": 3
-  },
   "melody": [
     60,
     64,
@@ -24,7 +16,6 @@
     "sky": "sky_nb3",
     "street": "street_nb3",
     "ground": "ground_nb3",
-    "objects": "button",
     "title_banner": "title_banner_nb3",
     "hud_portrait": "hud_portrait_nb3",
     "rungun_pack": "rungun_nb3"
@@ -266,31 +257,8 @@
       "443022"
     ]
   },
-  "sections": {
-    "version": 1,
-    "pages": [
-      {
-        "name": "FUSE ROOM",
-        "shift": 0,
-        "platforms": [],
-        "exit": "open",
-        "material": "timber",
-        "scenery": []
-      },
-      {
-        "name": "REACTOR",
-        "shift": 0,
-        "platforms": [],
-        "exit": "open",
-        "material": "timber",
-        "scenery": []
-      }
-    ]
-  },
   "scene": {
     "version": 1,
-    "camera_lead": 108,
-    "hearts": 2,
     "instruction": "Y FIRE B JUMP X BOMB L AIM",
     "objective": {
       "collect": 1,

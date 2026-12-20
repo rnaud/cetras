@@ -180,7 +180,7 @@ def route_data(game, blobs, stage=None, indexed_rescues=False):
     if room:
         a, b, top = room["ledge"]
         platforms.extend((a, b, top * 20, 256, 256, 0))
-    params = dict(game["movement"], distance=game["distance"])
+    params = dict(game.get("movement", {}), distance=game["distance"])  # kit games have none
     if not puzzle:
         params.update(
             count=len(game["rescue"]),
@@ -550,71 +550,6 @@ include $(OPENSNES)/make/common.mk
     kit = kit_for(game)
     if kit:
         corelib.use_kit(d, kit)
-
-
-# Fields of game.json that a kit game carries for the shared scene runtime but
-# its kit does not use, so validate can say so. Measured by changing each field
-# in the showcase games and rebuilding: none of these changes kit behaviour.
-# scene.entities stays listed although its names still feed
-# scene.objective.require, which picks the clear-screen label.
-_KIT_COMMON = {
-    "movement": "use the kit's own settings under scene.<genre> (e.g. jump, run_speed)",
-    "scene.hearts": "use scene.<genre>.hearts where the kit offers it",
-    "scene.camera_lead": "the kit runs its own camera",
-    "scene.camera": "the kit runs its own camera",
-    "scene.rules": "the kit has its own damage and invulnerability rules",
-    "scene.entities": "the kit spawns its own enemies from scene.<genre>; only entity names "
-                      "used by scene.objective.require matter",
-    "palettes": "the kit's palettes come from its art",
-    "district": "not shown by kit games",
-}
-KIT_IGNORES = {
-    "shmup": dict(_KIT_COMMON),
-    "rungun": dict(_KIT_COMMON, sections="the kit builds stages from scene.rungun"),
-    "topdown": dict(_KIT_COMMON, sections="the kit builds rooms from scene.topdown"),
-    "kart": dict(_KIT_COMMON, sections="the kit builds tracks from scene.kart",
-                 animation="kart sprites come from the kart art"),
-    "fighter": dict(_KIT_COMMON, sections="the kit builds arenas from scene.fighter"),
-    "platformer": dict(_KIT_COMMON, sections="the kit builds stages from scene.platformer"),
-    "rpg": dict(_KIT_COMMON, sections="the kit builds rooms from scene.rpg"),
-}
-
-
-def kit_ignored(game):
-    """Paths in game.json that this game's kit ignores, if it has a kit."""
-    kit = kit_for(game)
-    if not kit:
-        return []
-    found = []
-    for path in KIT_IGNORES[kit]:
-        node = game
-        for key in path.split("."):
-            node = node.get(key) if isinstance(node, dict) else None
-        if node is not None:
-            found.append(path)
-    return found
-
-
-def kit_warnings(game):
-    """One line per ignored field, naming the kit setting to use instead where there is one."""
-    import contract
-    kit = kit_for(game)
-    if not kit:
-        return []
-    settings = contract.KIT_SETTINGS[kit]
-    lines = []
-    for path in kit_ignored(game):
-        why = KIT_IGNORES[kit][path].replace("<genre>", kit)
-        if path == "scene.hearts":
-            why = (f"use scene.{kit}.hearts" if "hearts" in settings
-                   else "this kit has no lives setting")
-        elif path == "movement":
-            props = contract.SCENE["properties"]["scene"]["properties"][kit]["properties"]
-            knobs = [f"scene.{kit}.{k}" for k in ("jump", "run_speed", "walk_speed", "player_speed")
-                     if k in props]
-            why = f"use {', '.join(knobs)}" if knobs else "this kit has no movement settings"
-        lines.append(f"{path}: ignored by the {kit} kit ({why})")
-    return lines
 
 
 def kit_for(game):

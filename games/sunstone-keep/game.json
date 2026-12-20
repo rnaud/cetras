@@ -1,15 +1,7 @@
 {
   "format": 1,
   "title": "SUNSTONE KEEP",
-  "district": "SUNSTONE SANDS",
   "distance": 256,
-  "movement": {
-    "speed": 2,
-    "jump": 66,
-    "gravity": 3,
-    "buffer": 5,
-    "grace": 3
-  },
   "melody": [
     60,
     64,
@@ -24,7 +16,6 @@
     "sky": "grid",
     "street": "hall",
     "ground": "deck",
-    "objects": "button",
     "title_banner": "title_banner_nb3",
     "hud_portrait": "hud_portrait_nb3",
     "topdown_tiles": "tileset_nb3",
@@ -267,23 +258,8 @@
       "443022"
     ]
   },
-  "sections": {
-    "version": 1,
-    "pages": [
-      {
-        "name": "FUSE ROOM",
-        "shift": 0,
-        "platforms": [],
-        "exit": "open",
-        "material": "timber",
-        "scenery": []
-      }
-    ]
-  },
   "scene": {
     "version": 1,
-    "camera_lead": 108,
-    "hearts": 2,
     "instruction": "Y SCIMITAR  X PRISM  A BOMB",
     "objective": {
       "collect": 1,
@@ -312,10 +288,6 @@
     ],
     "hud_frame": true,
     "saves": true,
-    "camera": {
-      "mode": "locked",
-      "lock_x": 0
-    },
     "topdown": {
       "stage_label": "AREA",
       "clear_label": "KEEP SAVED",

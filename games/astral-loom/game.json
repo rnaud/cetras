@@ -1,15 +1,7 @@
 {
   "format": 1,
   "title": "ASTRAL LOOM",
-  "district": "STAR HAVEN",
   "distance": 256,
-  "movement": {
-    "speed": 2,
-    "jump": 66,
-    "gravity": 3,
-    "buffer": 5,
-    "grace": 3
-  },
   "melody": [
     69,
     72,
@@ -24,7 +16,6 @@
     "sky": "grid",
     "street": "hall",
     "ground": "deck",
-    "objects": "button",
     "title_banner": "title_banner_nb3",
     "hud_portrait": "hud_portrait_nb3",
     "rpg_tiles": "tileset_nb3",
@@ -649,8 +640,6 @@
   },
   "scene": {
     "version": 1,
-    "camera_lead": 80,
-    "hearts": 3,
     "hud_frame": true,
     "hud_style": "celestial_grimoire",
     "saves": true,
@@ -680,10 +669,6 @@
         ]
       }
     ],
-    "camera": {
-      "mode": "locked",
-      "lock_x": 0
-    },
     "rpg": {
       "start_room": 0,
       "start_x": 64,
@@ -877,18 +862,5 @@
         }
       ]
     }
-  },
-  "sections": {
-    "version": 1,
-    "pages": [
-      {
-        "name": "FUSE ROOM",
-        "shift": 0,
-        "platforms": [],
-        "exit": "open",
-        "material": "timber",
-        "scenery": []
-      }
-    ]
   }
 }

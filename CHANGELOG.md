@@ -83,10 +83,11 @@ was built from (`ref` in `docs/example-roms.json`), and
   defaults to the value the kit hard-coded before, so the showcase ROMs
   are unchanged. `scene.<genre>.title_lines` replaces the two descriptive
   lines of the title screen.
-- `validate`, `apply` and `test` on a kit game return `warnings` naming
-  fields the kit ignores (`movement`, `scene.hearts`, `sections`, …) and the
-  kit setting to use instead. The list is `KIT_IGNORES` in
-  `tools/native.py`.
+- A kit game validates against its own schema,
+  `./cetras schema scene --kit <genre>`: the scene schema less the fields
+  that kit does not read (`KIT_UNUSED` and `KIT_OPTIONAL` in
+  `tools/contract.py`). Validate rejects them and names the kit setting to
+  use instead. `capabilities --project` reports the kit as `project.kit`.
 - `clear_label` now shows all 12 characters the schema allows (it was
   cut to 11). `scene.graphics` on a platformer game is now a validate
   error instead of a compile error.
@@ -105,6 +106,12 @@ was built from (`ref` in `docs/example-roms.json`), and
   build from `kits/<genre>/`. Native hooks that relied on `engine/main.c`
   internals in such a project need porting to the kit.
 - PVSnesLib builds of those genres are no longer supported.
+- Kit projects must drop the fields their kit does not read: `movement`,
+  `scene.camera_lead`, `scene.camera`, `scene.hearts`, `scene.rules` and
+  `art.objects`. While `scene.hud_frame` is on they must also drop
+  `sections` (except shmup) and `district` (unless a one-word title has no
+  `art.title_banner`). `./cetras migrate --project DIR` lists them and
+  `--apply` removes them. The ROM does not change.
 - The starter-kit package now includes `core/`, `kits/`, `VERSION` and
   this file.
 

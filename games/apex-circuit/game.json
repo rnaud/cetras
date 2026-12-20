@@ -1,15 +1,7 @@
 {
   "format": 1,
   "title": "APEX CIRCUIT",
-  "district": "CLOUD ARCH",
   "distance": 256,
-  "movement": {
-    "speed": 2,
-    "jump": 66,
-    "gravity": 3,
-    "buffer": 5,
-    "grace": 3
-  },
   "melody": [
     60,
     64,
@@ -24,7 +16,6 @@
     "sky": "grid",
     "street": "hall",
     "ground": "deck",
-    "objects": "button",
     "title_banner": "title_banner_nb3",
     "hud_portrait": "hud_portrait_nb3",
     "horizon": "horizon_nb3",
@@ -268,23 +259,8 @@
       "443022"
     ]
   },
-  "sections": {
-    "version": 1,
-    "pages": [
-      {
-        "name": "FUSE ROOM",
-        "shift": 0,
-        "platforms": [],
-        "exit": "open",
-        "material": "timber",
-        "scenery": []
-      }
-    ]
-  },
   "scene": {
     "version": 1,
-    "camera_lead": 108,
-    "hearts": 2,
     "instruction": "B GAS L DRIFT X ITEM",
     "objective": {
       "collect": 1,
@@ -313,10 +289,6 @@
     ],
     "hud_frame": true,
     "saves": true,
-    "camera": {
-      "mode": "locked",
-      "lock_x": 0
-    },
     "kart": {
       "stage_label": "SKY CUP",
       "clear_label": "GRAND PRIX",

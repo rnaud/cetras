@@ -3,6 +3,8 @@ from copy import deepcopy
 import json
 from pathlib import Path
 
+from contract import drop_kit_unread
+
 GENRES = ("platformer", "shmup", "rungun", "topdown", "racing", "rpg", "fighter")
 
 
@@ -22,6 +24,14 @@ def _ent(eid, x, y, effect, frame="on", ticks=24, dx=0, dy=0, layer="team",
 
 
 def build_preset(root, genre, title):
+    game, replays = _preset(root, genre, title)
+    # The scene template also serves the generic runtime. Drop what this
+    # genre's kit does not read (contract.KIT_UNUSED and KIT_OPTIONAL).
+    drop_kit_unread(game)
+    return game, replays
+
+
+def _preset(root, genre, title):
     game = _base_scene(root)
     game["title"] = title
 
@@ -209,12 +219,10 @@ def build_preset(root, genre, title):
     if genre == "topdown":
         game["district"] = "VAULT KEYS"
         game["distance"] = 256
-        game["sections"]["pages"] = [game["sections"]["pages"][0]]
         game["scene"].update(
             instruction="Y SWORD X BOOMERANG L SHIELD",
             hud_frame=True,
             saves=True,
-            camera={"mode": "locked", "lock_x": 0},
             objective={"collect": 1, "finish": "instant"},
             entities=[_ent("chest", 188, 174, "take", pal=2)],
             topdown={
@@ -300,12 +308,10 @@ def build_preset(root, genre, title):
     if genre == "racing":
         game["district"] = "TURBO OVAL"
         game["distance"] = 256
-        game["sections"]["pages"] = [game["sections"]["pages"][0]]
         game["scene"].update(
             instruction="B GAS L DRIFT X ITEM",
             hud_frame=True,
             saves=True,
-            camera={"mode": "locked", "lock_x": 0},
             objective={"collect": 1, "finish": "instant"},
             entities=[_ent("cup", 188, 174, "take", pal=2)],
             kart={
@@ -370,7 +376,6 @@ def build_preset(root, genre, title):
             instruction="D-PAD MOVE  B ACT  Y CRIT",
             hud_frame=True,
             saves=True,
-            camera={"mode": "locked", "lock_x": 0},
             rpg={
                 "start_room": 0,
                 "start_x": 40,
@@ -590,7 +595,6 @@ def build_preset(root, genre, title):
             instruction="Y PUNCH B KICK X WAVE A UP",
             hud_frame=True,
             saves=True,
-            camera={"mode": "locked", "lock_x": 0},
             fighter={
                 "stage_label": "MATCH",
                 "clear_label": "CHAMPION",

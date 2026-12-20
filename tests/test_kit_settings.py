@@ -1,4 +1,4 @@
-"""Kit settings come from game data, and validate names the fields a kit ignores."""
+"""Kit settings come from game data. tests/test_kit_schema.py covers the fields kits ignore."""
 import copy
 import hashlib
 import json
@@ -13,7 +13,6 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from art import compile_art
 from contract import check_game
-import native
 
 
 def cli(*args):
@@ -61,23 +60,6 @@ class KitSettings(unittest.TestCase):
             rc, out = cli("test", "--project", str(project))
             self.assertEqual(rc, 0, out)
             self.assertTrue(out["ok"], out)
-
-    def test_validate_warns_about_ignored_fields(self):
-        rc, out = cli("validate", "--project", "games/cobalt-dash")
-        self.assertEqual(rc, 0, out)
-        warnings = out.get("warnings", [])
-        self.assertTrue(any("movement" in w for w in warnings), warnings)
-        self.assertTrue(any("scene.hearts" in w for w in warnings), warnings)
-
-    def test_every_kit_has_an_ignore_list(self):
-        self.assertEqual(set(native.KIT_IGNORES), {"shmup", "rungun", "topdown", "kart",
-                                                    "fighter", "platformer", "rpg"})
-        game = json.loads((ROOT / "games/sunken-crown/game.json").read_text())
-        names = native.kit_ignored(game)
-        self.assertIn("movement", names)
-        liberation = json.loads((ROOT / "games/liberation/game.json").read_text())
-        self.assertEqual(native.kit_ignored(liberation), [])
-        self.assertEqual(native.kit_warnings(liberation), [])
 
 
 if __name__ == "__main__":

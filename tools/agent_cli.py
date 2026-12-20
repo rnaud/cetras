@@ -7,7 +7,7 @@ import re
 import subprocess
 
 import budget
-from contract import check_game, digest, merge
+from contract import check_game, digest, kit_of, merge
 import project_code
 
 
@@ -55,7 +55,9 @@ def project_info(project):
     native = schema == "native"
     hooks = not native and (project / "src/hooks.h").is_file()
     layout = native and isinstance(game["native"], dict) and "layout" in game["native"]
-    return dict(schema=schema, revision=digest(game), validated=False,
+    # A kit game meets `./cetras schema scene --kit KIT`, the scene schema less
+    # the fields that kit does not read.
+    return dict(schema=schema, kit=kit_of(game), revision=digest(game), validated=False,
                 entry="src/main.c" if native else "src/hooks.h" if hooks else "engine/main.c",
                 backends=["open"] if native or hooks else ["open", "pv"],
                 replays=sorted(p.name for p in (project / "replays").glob("*.json") if p.is_file()),

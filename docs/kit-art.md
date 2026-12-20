@@ -256,16 +256,23 @@ hero_walk serves the down and side walks; hero_side faces right and is mirrored 
 
 ## 1. What every kit game needs
 
-The scene schema (`tools/contract.py:365`) requires `art.sky`, `art.street`,
-`art.ground` and `art.objects`. It also requires the top-level `animation` and
-`palettes` blocks (`tools/contract.py:273-277`). In kit games:
+A kit game validates against its kit's schema, `./cetras schema scene --kit
+<genre>` (`kit_schema` in `tools/contract.py`). That is the scene schema less
+the fields the kit does not read, listed in `KIT_UNUSED` and `KIT_OPTIONAL`.
+Naming one of them fails validation (code `schema.forbidden` for the fields no
+kit reads) and says what to use instead. `./cetras migrate --project DIR --apply` removes them from an older
+project. The generic scene runtime keeps the full scene schema.
 
 | Input | What happens |
 | --- | --- |
-| `sky`, `street`, `ground` | `compile_art` always loads all three and runs them through the shared backdrop pipeline (`tools/art.py:1516`, `:1542`, `:1575`). A missing file stops the build at `tools/art.py:1475`. Shmup and rungun show the result. Platformer reads `sky` again as a PNG (§4.6). Topdown, kart, fighter and rpg throw the result away (they replace the `sky`/`street` blobs). The showcase games for those kits point the three keys at the starter sheets `grid`, `hall` and `deck` (`.pixels.json`). |
-| `objects` | Required by the schema but never read by any kit. It is only read by the generic scene runtime (`tools/art.py:2441`). |
-| `animation.p1/p2` atlases | Still loaded (`tools/art.py:1803`, via `tools/motion.py:273`), so the files they name must exist. No kit source mentions the resulting motion blobs (a grep of `kits/` for `motion` finds nothing). |
-| `palettes.p1/p2` | Written into OBJ palettes 0 and 1, then overwritten by every kit's own sprite palettes. |
+| `sky`, `street`, `ground` | Required. `compile_art` always loads all three and runs them through the shared backdrop pipeline (`tools/art.py:1516`, `:1542`, `:1575`). A missing file stops the build at `tools/art.py:1475`. Shmup and rungun show the result. Platformer reads `sky` again as a PNG (§4.6). Topdown, kart, fighter and rpg throw the result away (they replace the `sky`/`street` blobs). The showcase games for those kits point the three keys at the starter sheets `grid`, `hall` and `deck` (`.pixels.json`). |
+| `objects` | Not allowed. Only the generic scene runtime reads it (`tools/art.py:2454`). |
+| `animation` | Required. The `p1`/`p2` atlases are loaded (`tools/art.py:1818`, via `tools/motion.py:273`), so the files they name must exist. Their pose blobs are placed in every kit ROM, although no kit source reads them. `animation.win_ticks` sets `WIN_TICKS`: rungun, topdown, fighter, platformer and rpg hold the clear screen for `2 * win_ticks` updates. |
+| `palettes.p1/p2` | Required with `animation`. Written into OBJ palettes 0 and 1, then overwritten by every kit's own sprite palettes. |
+| `movement`, `scene.camera_lead`, `scene.camera`, `scene.hearts`, `scene.rules` | Not allowed. Kits run their own physics, camera, lives and damage. Use the kit settings under `scene.<genre>` (`jump`, `run_speed`, `walk_speed`, `hearts`) where the kit has them. |
+| `district` | Optional. Shown on the HUD while `scene.hud_frame` is off, and under a one-word title on a title screen without `art.title_banner`. Not allowed otherwise. |
+| `sections` | Required by shmup, which draws one backdrop panel per page. Optional for the other kits, which build their levels from `scene.<genre>` and show the first page's name only while `scene.hud_frame` is off. With the frame on it is not allowed. Without it, the build assumes one empty page per 256 pixels of `distance`. |
+| `scene.entities` | Required. `scene.objective.collect` counts them, and `scene.objective.require` names them. |
 
 ### The shared backdrop pipeline (shown by shmup and rungun)
 
