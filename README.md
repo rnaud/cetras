@@ -24,6 +24,12 @@ The engine version is in `VERSION`, and breaking changes are listed in the [chan
 
 Art can come from any source: `./cetras import-pixels` brings in indexed PNGs from a pixel editor exactly, and grid levels can be edited in Tiled (`./cetras tiled export|import`). AI art generation (Nano Banana 3) is optional and never runs during a build.
 
+A faster edit loop:
+
+- `./cetras editor --project P --out DIR` writes a [browser level editor](tools/editor/index.html) for grid levels (platformer stages, top-down and RPG rooms). Open `DIR/index.html` with no server and no network. You can paint with the genre's tile legend; place, move and delete enemies, NPCs and encounters; and edit room fields. Then save a whole game.json, or a merge patch for `./cetras apply --patch FILE --expect REVISION`.
+- `./cetras watch --project P [--replay R] [--debug]` polls game.json, art/, replays/ and src/. On each change it validates, rebuilds, reruns the replay and refreshes `.cache/watch/NAME.png`, printing one JSON line per cycle. `--emulator CMD` restarts an emulator on the new ROM.
+- `--debug` on `build`, `test` and `replay` compiles with `CT_DEBUG`. In every kit game, core then draws a CPU meter: the screen is dimmed from the scanline where each update's work ended down to VBlank, so a band that starts higher means a heavier frame.
+
 ### Example games
 
 | Game | Genre | Built from |

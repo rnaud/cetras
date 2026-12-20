@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CETRAS level editor</title>
+<!-- Static page, no network. `./cetras editor --project P --out DIR` writes data.js
+     (tile legends from the generators, plus the project's game.json) next to it. -->
+<style>
+  :root { --bg:#15161c; --panel:#1f2129; --line:#30333f; --text:#e6e6ea; --dim:#9a9caa; --accent:#6cc4ff; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:13px/1.4 system-ui, sans-serif; background:var(--bg); color:var(--text); }
+  header { display:flex; gap:12px; align-items:center; padding:8px 12px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  header h1 { font-size:14px; margin:0 8px 0 0; }
+  main { display:grid; grid-template-columns: 230px 1fr 280px; gap:0; min-height:calc(100vh - 48px); }
+  aside, section { padding:10px 12px; }
+  aside { background:var(--panel); border-right:1px solid var(--line); overflow:auto; }
+  aside.right { border-right:none; border-left:1px solid var(--line); }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--dim); margin:14px 0 6px; }
+  button, select, input, textarea { font:inherit; color:var(--text); background:#2a2d38; border:1px solid var(--line); border-radius:4px; padding:4px 8px; }
+  button { cursor:pointer; }
+  button:hover { border-color:var(--accent); }
+  button.on { background:var(--accent); color:#000; border-color:var(--accent); }
+  .tiles button { display:flex; gap:8px; align-items:center; width:100%; margin:2px 0; text-align:left; padding:3px 6px; }
+  .tiles .sw { flex:none; width:22px; height:22px; border-radius:3px; display:grid; place-items:center; font:bold 13px monospace; color:#fff; text-shadow:0 1px 1px #000; }
+  .tiles .lb { color:var(--dim); font-size:12px; overflow:hidden; text-overflow:ellipsis; }
+  .tiles button.on .lb { color:#000; }
+  #rooms button { display:block; width:100%; text-align:left; margin:2px 0; }
+  #stage { overflow:auto; }
+  canvas { image-rendering:pixelated; border:1px solid var(--line); cursor:crosshair; display:block; }
+  label { display:block; margin:6px 0 2px; color:var(--dim); font-size:12px; }
+  .row { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+  textarea { width:100%; min-height:44px; font-family:monospace; font-size:12px; }
+  input[type=text], input[type=number], select.full { width:100%; }
+  #status { color:var(--dim); margin-left:auto; }
+  #status.err { color:#ff7b7b; }
+  .hint { color:var(--dim); font-size:12px; }
+  code { background:#2a2d38; padding:1px 4px; border-radius:3px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>CETRAS level editor</h1>
+  <label class="row" style="margin:0">Open game.json <input type="file" id="file" accept=".json,application/json"></label>
+  <div class="row">
+    <button id="mode-tiles" class="on" title="T">Paint tiles</button>
+    <button id="mode-objects" title="O">Objects</button>
+  </div>
+  <div class="row">
+    <button id="undo" title="Ctrl+Z">Undo</button>
+    <button id="save-game">Save game.json</button>
+    <button id="save-patch">Save merge patch</button>
+  </div>
+  <span id="status">No game loaded.</span>
+</header>
+<main>
+  <aside>
+    <h2>Rooms</h2>
+    <div id="rooms"></div>
+    <h2>Tiles</h2>
+    <div id="tiles" class="tiles"></div>
+  </aside>
+  <section id="stage">
+    <canvas id="map" width="16" height="16"></canvas>
+    <p class="hint" id="hint"></p>
+    <p class="hint">Apply a saved patch with <code id="apply-cmd">./cetras apply --patch PATCH.json --expect REVISION</code>.</p>
+  </section>
+  <aside class="right">
+    <h2>Room fields</h2>
+    <div id="fields"></div>
+    <h2>Objects</h2>
+    <div class="row"><select id="layer"></select><span class="hint">layer for new objects</span></div>
+    <div id="object"></div>
+  </aside>
+</main>
+<script src="data.js" onerror="window.CETRAS_EDITOR = window.CETRAS_EDITOR || null"></script>
+<script>
+"use strict";
+const DATA = window.CETRAS_EDITOR || {};
+const LEGENDS = DATA.legends || {};
+const CELL = 24;                      // canvas pixels per grid cell
+const GENRES = { platformer: "stages", topdown: "rooms", rpg: "rooms" };
+// Object layers each genre's kit reads, and what a new object holds.
+const LAYERS = {
+  platformer: { enemies: "list" },
+  topdown: { enemies: "list" },
+  rpg: { encounters: "list", npc: "single" },
+};
+
+const S = { game: null, genre: null, room: 0, brush: null, mode: "tiles", selected: null,
+            original: null, revision: DATA.revision || null, undo: [], drag: null, painting: false };
+const $ = id => document.getElementById(id);
+
+function status(text, err) { $("status").textContent = text; $("status").className = err ? "err" : ""; }
+
+function findRooms(game) {
+  const scene = (game && game.scene) || {};
+  for (const [genre, key] of Object.entries(GENRES))
+    if (scene[genre] && Array.isArray(scene[genre][key]) && scene[genre][key].length)
+      return { genre, key, rooms: scene[genre][key] };
+  return null;
+}
+function rooms() { return S.game.scene[S.genre][GENRES[S.genre]]; }
+function room() { return rooms()[S.room]; }
+function legend() { return LEGENDS[S.genre] || { tiles: [], kinds: [], tile_px: 16 }; }
+function scale() { return CELL / (legend().tile_px || 16); }
+const isThing = v => v && typeof v === "object" && !Array.isArray(v) && "x" in v && "y" in v;
+const isThings = v => Array.isArray(v) && v.length > 0 && v.every(isThing);
+
+function colour(ch) {
+  if (ch === "." || ch === ",") return ch === "." ? "#181828" : "#20283a";
+  let h = 0;
+  for (const c of ch) h = (h + c.codePointAt(0) * 97) >>> 0;
+  h = Number((BigInt(h) * 2654435761n * 2n) % 16777216n);
+  return `rgb(${64 + (h & 127)},${64 + ((h >> 8) & 127)},${64 + ((h >> 16) & 127)})`;
+}
+
+function load(game, revision) {
+  const found = findRooms(game);
+  if (!found) { status("This game.json has no platformer stages, top-down rooms or RPG rooms.", true); return; }
+  if (!LEGENDS[found.genre]) { status("data.js has no legend for " + found.genre + ": run ./cetras editor.", true); return; }
+  S.game = game; S.genre = found.genre; S.room = 0; S.selected = null; S.undo = [];
+  S.original = JSON.parse(JSON.stringify(found.rooms));
+  S.revision = revision || null;
+  S.brush = legend().tiles.length > 1 ? legend().tiles[1].char : legend().tiles[0].char;
+  $("apply-cmd").textContent = "./cetras apply --patch PATCH.json --expect " + (S.revision || "REVISION");
+  status(`${game.title || "game"}: ${found.genre}, ${found.rooms.length} ${found.key}`);
+  renderAll();
+}
+
+function snapshot() {
+  S.undo.push(JSON.stringify(rooms()));
+  if (S.undo.length > 200) S.undo.shift();
+}
+function undo() {
+  if (!S.undo.length) return;
+  S.game.scene[S.genre][GENRES[S.genre]] = JSON.parse(S.undo.pop());
+  S.room = Math.min(S.room, rooms().length - 1); S.selected = null;
+  renderAll();
+}
+
+function renderAll() { renderRooms(); renderTiles(); renderFields(); renderLayers(); renderObject(); draw(); }
+
+function renderRooms() {
+  const box = $("rooms"); box.textContent = "";
+  rooms().forEach((r, i) => {
+    const b = document.createElement("button");
+    b.textContent = `${i}: ${r.id || ""} ${r.name ? "· " + r.name : ""}`;
+    b.className = i === S.room ? "on" : "";
+    b.onclick = () => { S.room = i; S.selected = null; renderAll(); };
+    box.appendChild(b);
+  });
+}
+
+function renderTiles() {
+  const box = $("tiles"); box.textContent = "";
+  for (const t of legend().tiles) {
+    const b = document.createElement("button");
+    b.dataset.char = t.char;
+    b.title = `${t.char}  (tile ${t.id})  ${t.label}`;
+    b.className = t.char === S.brush ? "on" : "";
+    const sw = document.createElement("span"); sw.className = "sw"; sw.style.background = colour(t.char); sw.textContent = t.char;
+    const lb = document.createElement("span"); lb.className = "lb"; lb.textContent = t.label;
+    b.append(sw, lb);
+    b.onclick = () => { S.brush = t.char; setMode("tiles"); renderTiles(); };
+    box.appendChild(b);
+  }
+}
+
+function fieldInput(r, key) {
+  const v = r[key];
+  const wrap = document.createElement("div");
+  const l = document.createElement("label"); l.textContent = key; wrap.appendChild(l);
+  let input;
+  const choices = key === "theme" ? legend().themes : key === "chest_item" ? legend().chest_items : null;
+  if (choices && choices.length && typeof v === "string") {
+    input = document.createElement("select"); input.className = "full";
+    for (const c of choices) { const o = document.createElement("option"); o.value = o.textContent = c; input.appendChild(o); }
+    input.value = v;
+    input.onchange = () => { snapshot(); r[key] = input.value; };
+  } else if (typeof v === "string" || typeof v === "number" || typeof v === "boolean") {
+    input = document.createElement("input");
+    input.type = typeof v === "number" ? "number" : "text";
+    input.value = String(v);
+    input.onchange = () => {
+      snapshot();
+      r[key] = typeof v === "number" ? Number(input.value) : typeof v === "boolean" ? input.value === "true" : input.value;
+      if (key === "id" || key === "name") renderRooms();
+    };
+  } else {
+    input = document.createElement("textarea");
+    input.value = JSON.stringify(v);
+    input.onchange = () => {
+      try { const parsed = JSON.parse(input.value); snapshot(); r[key] = parsed; input.style.borderColor = ""; draw(); }
+      catch (e) { input.style.borderColor = "#ff7b7b"; status(key + ": " + e.message, true); }
+    };
+  }
+  input.name = key; input.dataset.field = key;
+  wrap.appendChild(input);
+  return wrap;
+}
+
+function renderFields() {
+  const box = $("fields"); box.textContent = "";
+  const r = room();
+  for (const key of Object.keys(r)) {
+    if (key === "grid" || isThings(r[key]) || isThing(r[key]) || key in (LAYERS[S.genre] || {})) continue;
+    box.appendChild(fieldInput(r, key));
+  }
+  const g = r.grid;
+  const p = document.createElement("p"); p.className = "hint";
+  p.textContent = `grid ${g[0].length} × ${g.length} cells of ${legend().tile_px}px`;
+  box.appendChild(p);
+}
+
+function layerNames() {
+  const names = new Set(Object.keys(LAYERS[S.genre] || {}));
+  const r = room();
+  for (const k of Object.keys(r)) if (isThings(r[k]) || isThing(r[k])) names.add(k);
+  return [...names];
+}
+function renderLayers() {
+  const sel = $("layer"), keep = sel.value; sel.textContent = "";
+  for (const n of layerNames()) { const o = document.createElement("option"); o.value = o.textContent = n; sel.appendChild(o); }
+  if (layerNames().includes(keep)) sel.value = keep;
+}
+
+// Every placed object in the room: {layer, index (null for a single), thing}.
+function things() {
+  const r = room(), out = [];
+  for (const layer of layerNames()) {
+    const v = r[layer];
+    if (Array.isArray(v)) v.forEach((t, i) => isThing(t) && out.push({ layer, index: i, thing: t }));
+    else if (isThing(v)) out.push({ layer, index: null, thing: v });
+  }
+  return out;
+}
+
+function newThing(layer, x, y) {
+  if (S.genre === "rpg" && layer === "encounters") return { enemy: 0, x, y };
+  if (layer === "npc") return { x, y, msg: 0 };
+  const kinds = legend().kinds;
+  return { x, y, kind: kinds[0] || "enemy", hp: 2 };
+}
+
+function addThing(x, y) {
+  const layer = $("layer").value; if (!layer) return;
+  const r = room(); snapshot();
+  const t = newThing(layer, x, y);
+  if ((LAYERS[S.genre] || {})[layer] === "single" || isThing(r[layer])) { r[layer] = t; S.selected = { layer, index: null }; }
+  else { if (!Array.isArray(r[layer])) r[layer] = []; r[layer].push(t); S.selected = { layer, index: r[layer].length - 1 }; }
+  renderObject(); draw();
+}
+
+function selectedThing() {
+  if (!S.selected) return null;
+  const v = room()[S.selected.layer];
+  const t = S.selected.index === null ? v : (v || [])[S.selected.index];
+  return isThing(t) ? t : null;
+}
+
+function deleteSelected() {
+  const t = selectedThing(); if (!t) return;
+  const r = room(); snapshot();
+  if (S.selected.index === null) delete r[S.selected.layer];
+  else r[S.selected.layer].splice(S.selected.index, 1);
+  S.selected = null; renderAll();
+}
+
+function renderObject() {
+  const box = $("object"); box.textContent = "";
+  const t = selectedThing();
+  if (!t) { const p = document.createElement("p"); p.className = "hint";
+    p.textContent = S.mode === "objects" ? "Click empty space to add, drag to move, click to select. Delete key removes." : "Switch to Objects to place things.";
+    box.appendChild(p); return; }
+  const h = document.createElement("p"); h.textContent = `${S.selected.layer}${S.selected.index === null ? "" : " #" + S.selected.index}`; box.appendChild(h);
+  for (const key of Object.keys(t)) {
+    const wrap = document.createElement("div");
+    const l = document.createElement("label"); l.textContent = key; wrap.appendChild(l);
+    let input;
+    if (key === "kind" && legend().kinds.length) {
+      input = document.createElement("select"); input.className = "full";
+      for (const k of legend().kinds) { const o = document.createElement("option"); o.value = o.textContent = k; input.appendChild(o); }
+      input.value = t[key];
+      input.onchange = () => { snapshot(); t[key] = input.value; draw(); };
+    } else {
+      input = document.createElement("input");
+      input.type = typeof t[key] === "number" ? "number" : "text";
+      input.value = typeof t[key] === "object" ? JSON.stringify(t[key]) : String(t[key]);
+      input.onchange = () => {
+        snapshot();
+        const v = input.value;
+        t[key] = typeof t[key] === "number" ? Number(v) : typeof t[key] === "boolean" ? v === "true" : typeof t[key] === "object" ? JSON.parse(v) : v;
+        draw();
+      };
+    }
+    input.dataset.prop = key;
+    wrap.appendChild(input); box.appendChild(wrap);
+  }
+  const del = document.createElement("button"); del.textContent = "Delete object"; del.id = "delete-object";
+  del.style.marginTop = "10px"; del.onclick = deleteSelected; box.appendChild(del);
+}
+
+function draw() {
+  if (!S.game) return;
+  const c = $("map"), g = room().grid, ctx = c.getContext("2d");
+  const w = Math.max(...g.map(row => [...row].length));
+  c.width = w * CELL; c.height = g.length * CELL;
+  ctx.font = "bold 13px monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  g.forEach((row, y) => [...row].forEach((ch, x) => {
+    ctx.fillStyle = colour(ch); ctx.fillRect(x * CELL, y * CELL, CELL, CELL);
+    if (ch !== ".") { ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.fillText(ch, x * CELL + CELL / 2, y * CELL + CELL / 2 + 1); }
+  }));
+  ctx.strokeStyle = "rgba(255,255,255,.06)";
+  for (let x = 0; x <= w; x++) { ctx.beginPath(); ctx.moveTo(x * CELL + .5, 0); ctx.lineTo(x * CELL + .5, c.height); ctx.stroke(); }
+  for (let y = 0; y <= g.length; y++) { ctx.beginPath(); ctx.moveTo(0, y * CELL + .5); ctx.lineTo(c.width, y * CELL + .5); ctx.stroke(); }
+  const k = scale(), sel = selectedThing();
+  for (const { layer, thing } of things()) {
+    const px = thing.x * k, py = thing.y * k;
+    ctx.fillStyle = layer === "npc" ? "#7dffb0" : layer === "encounters" ? "#ffcf6c" : "#ff6c8a";
+    ctx.beginPath(); ctx.arc(px, py, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.lineWidth = thing === sel ? 3 : 1; ctx.strokeStyle = thing === sel ? "#fff" : "#000"; ctx.stroke(); ctx.lineWidth = 1;
+    ctx.fillStyle = "#fff"; ctx.font = "11px system-ui"; ctx.textAlign = "left";
+    const tag = thing.kind ?? (thing.enemy !== undefined ? "enemy " + thing.enemy : layer);
+    ctx.fillText(String(tag), px + 9, py - 8);
+    ctx.font = "bold 13px monospace"; ctx.textAlign = "center";
+  }
+  $("hint").textContent = S.mode === "tiles"
+    ? `Painting "${S.brush}". Click or drag to paint, right-click to pick a tile.`
+    : "Objects: click empty space to add to the chosen layer, drag to move, Delete removes the selected one.";
+}
+
+function cellAt(ev) {
+  const r = $("map").getBoundingClientRect();
+  return { x: Math.floor((ev.clientX - r.left) / CELL), y: Math.floor((ev.clientY - r.top) / CELL),
+           px: (ev.clientX - r.left) / scale(), py: (ev.clientY - r.top) / scale() };
+}
+
+function paint(x, y) {
+  const g = room().grid;
+  if (y < 0 || y >= g.length || x < 0) return;
+  const row = [...g[y]];
+  if (x >= row.length || row[x] === S.brush) return;
+  row[x] = S.brush; g[y] = row.join(""); draw();
+}
+
+function hit(px, py) {
+  const k = scale();
+  let best = null, dist = 10 / k;
+  for (const t of things()) {
+    const d = Math.hypot(t.thing.x - px, t.thing.y - py);
+    if (d <= dist) { best = t; dist = d; }
+  }
+  return best;
+}
+
+const snap = v => Math.max(0, Math.round(v / 4) * 4);   // 4 px steps
+
+$("map").addEventListener("contextmenu", ev => ev.preventDefault());
+$("map").addEventListener("mousedown", ev => {
+  if (!S.game) return;
+  const p = cellAt(ev);
+  if (S.mode === "tiles") {
+    if (ev.button === 2) { const ch = [...room().grid[p.y] || ""][p.x]; if (ch) { S.brush = ch; renderTiles(); draw(); } return; }
+    snapshot(); S.painting = true; paint(p.x, p.y); return;
+  }
+  const found = hit(p.px, p.py);
+  if (found) {
+    S.selected = { layer: found.layer, index: found.index };
+    snapshot(); S.drag = found.thing; renderObject(); draw();
+  } else { addThing(snap(p.px), snap(p.py)); }
+});
+window.addEventListener("mousemove", ev => {
+  if (!S.game) return;
+  const p = cellAt(ev);
+  if (S.painting) paint(p.x, p.y);
+  else if (S.drag) { S.drag.x = snap(p.px); S.drag.y = snap(p.py); draw(); }
+});
+window.addEventListener("mouseup", () => {
+  if (S.drag) renderObject();
+  S.painting = false; S.drag = null;
+});
+window.addEventListener("keydown", ev => {
+  if (ev.target.matches("input, textarea, select")) return;
+  if ((ev.ctrlKey || ev.metaKey) && ev.key === "z") { ev.preventDefault(); undo(); }
+  else if (ev.key === "Delete" || ev.key === "Backspace") deleteSelected();
+  else if (ev.key === "t") setMode("tiles");
+  else if (ev.key === "o") setMode("objects");
+});
+
+function setMode(m) {
+  S.mode = m; $("mode-tiles").className = m === "tiles" ? "on" : ""; $("mode-objects").className = m === "objects" ? "on" : "";
+  $("map").style.cursor = m === "tiles" ? "crosshair" : "pointer";
+  renderObject(); draw();
+}
+$("mode-tiles").onclick = () => setMode("tiles");
+$("mode-objects").onclick = () => setMode("objects");
+$("undo").onclick = undo;
+
+function download(name, value) {
+  const blob = new Blob([JSON.stringify(value, null, 2) + "\n"], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+// A JSON merge patch replaces arrays whole, so the patch carries the edited room list.
+function mergePatch() {
+  const now = rooms();
+  if (JSON.stringify(now) === JSON.stringify(S.original)) return {};
+  return { scene: { [S.genre]: { [GENRES[S.genre]]: now } } };
+}
+$("save-game").onclick = () => { if (S.game) { download("game.json", S.game); status("Saved game.json"); } };
+$("save-patch").onclick = () => {
+  if (!S.game) return;
+  download("level-patch.json", mergePatch());
+  status("Saved level-patch.json: ./cetras apply --patch level-patch.json --expect " + (S.revision || "REVISION"));
+};
+
+$("file").addEventListener("change", async ev => {
+  const f = ev.target.files[0]; if (!f) return;
+  try { load(JSON.parse(await f.text()), null); }
+  catch (e) { status(f.name + ": " + e.message, true); }
+});
+
+window.cetrasEditor = { state: S, mergePatch, load };   // for scripted tests
+if (DATA.game) load(JSON.parse(JSON.stringify(DATA.game)), DATA.revision);
+else if (!window.CETRAS_EDITOR) status("No data.js: run ./cetras editor --project P --out DIR and open DIR/index.html.", true);
+</script>
+</body>
+</html>

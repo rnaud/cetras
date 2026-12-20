@@ -114,6 +114,19 @@ def arguments():
     s.add_argument("--project", type=Path, default=DEFAULT)
     s.add_argument("--force", action="store_true",
                    help="import even if game.json changed since the export")
+    s = cmds.add_parser("editor", help="write the browser level editor for grid levels (platformer, top-down, RPG)")
+    s.add_argument("--project", type=Path, default=DEFAULT)
+    s.add_argument("--out", type=Path, required=True, help="folder for index.html and data.js")
+    s = cmds.add_parser("watch", help="rebuild and replay on every change, one JSON line per cycle")
+    s.add_argument("--project", type=Path, default=DEFAULT)
+    s.add_argument("--replay", type=Path, help="replay to run each cycle (default: Start, then walk right)")
+    s.add_argument("--frames", type=int, help="cut the replay to this many frames")
+    s.add_argument("--capture", type=Path, help="PNG refreshed each cycle (default .cache/watch/NAME.png)")
+    s.add_argument("--debug", action="store_true", help="build with CT_DEBUG (CPU meter)")
+    s.add_argument("--emulator", help="command to restart with the ROM after each good build")
+    s.add_argument("--interval", type=float, default=0.5, help="seconds between polls")
+    s.add_argument("--once", action="store_true", help="run one cycle and exit")
+    s.add_argument("--cycles", type=int, help="stop after this many cycles")
     s = cmds.add_parser("import-pixels",
                         help="convert an indexed PNG from any pixel editor to an exact .pixels.json sheet")
     s.add_argument("png", type=Path)
@@ -280,6 +293,9 @@ def arguments():
             s.add_argument("--out", type=Path, help="optional path to write the synthesized replay JSON")
         if command in ("build", "replay", "test", "preview", "diagnose"):
             s.add_argument("--sdk", choices=["open", "pv"], default="open")
+        if command in ("build", "replay", "test"):
+            s.add_argument("--debug", action="store_true",
+                           help="compile with CT_DEBUG: CPU meter and kit debug overlays")
         if command in ("replay", "preview", "diagnose"):
             s.add_argument("case", help="replay JSON file, or - for stdin")
         if command == "preview":
@@ -511,6 +527,17 @@ def main(a):
         save(a.project / "game.json", game)
         return dict(ok=True, genre=genre, rooms=names, project=str(a.project / "game.json"),
                     revision=digest(game))
+    if cmd == "editor":
+        import editor
+        game = read(a.project / "game.json")
+        genre = editor.export(game, a.out, digest(game))
+        return dict(ok=True, genre=genre, page=str(a.out / "index.html"), data=str(a.out / "data.js"),
+                    revision=digest(game))
+    if cmd == "watch":
+        import watch
+        summary = watch.watch(a.project, a.replay, a.frames, a.capture, a.debug, a.emulator,
+                              a.interval, 1 if a.once else a.cycles)
+        return dict(ok=summary["last_ok"], **summary)
     if cmd == "import-pixels":
         import pixels
         if not a.out.name.endswith(".pixels.json"):
@@ -817,13 +844,15 @@ def main(a):
         except Exception:
             pass
 
+    debug = getattr(a, "debug", False)
+
     def compile_rom(use_pv):
         if not bundle:
-            output = build(game, blobs, use_pv, src=src)
+            output = build(game, blobs, use_pv, src=src, debug=debug)
         else:
-            output = build(game, blobs, use_pv, bundle)
+            output = build(game, blobs, use_pv, bundle, debug=debug)
             output["campaign"] = dict(bundle.report, linked=True)
-        if not use_pv and output.get("rom"):
+        if not use_pv and not debug and output.get("rom"):
             _sync_desktop(output["rom"])
         return output
 
