@@ -10,21 +10,35 @@ Build native Super Nintendo games from the command line. Describe a game to a co
 
 These are emulator captures. [Browse the cartridges and controls](docs/demos.md). The downloads contain standalone games. You can play them in an SNES emulator without installing the engine.
 
-## New on main
+## How the engine is organised
 
-- **[Playable Web SNES Arcade 2.0 (GitHub Pages)](https://rnaud.github.io/cetras/):** Play all **24 compiled `.sfc` cartridges** directly in your browser with a tactile **below-the-game Super Famicom controller deck** (zero screen overlay), toggleable CRT scanlines, real cover art for all 24 cartridges, keyboard + USB/Bluetooth gamepads, fullscreen, and direct `.sfc` downloads powered by open-source EmulatorJS (Snes9x WebAssembly), built fresh from source on every push to `main` via [`.github/workflows/pages.yml`](.github/workflows/pages.yml).
-- **[Astral Loom (original 16-bit Turn-Based JRPG)](games/astral-loom/game.json):** 4-realm 60 fps SNES Turn-Based JRPG (`scene_rpg`, `celestial_grimoire` velvet-indigo & antique-gold HUD) starring Lyra & Cael across Star Haven, Astral Step, Glass Spire, and Loom Sanctum with instant PPU layer-flip battle transitions, **Timed-Hit Crits (1.5×)**, **Starbolt / Loom Mend / Gear Cleave / Chrono Break Arts**, Guard (+4 MP), XP level-ups, a colossal **64×64 multi-phase Eclipse Weaver Boss**, and SRAM saves (`./tools/build-examples astral-loom --check`).
-- **[Solar Strike (original Clockwork Automaton 1v1 fighter)](games/solar-strike/game.json):** 3-stage 60 fps Clockwork & Porcelain Automaton dueler (`scene_fighter`, `clockwork_duel` burgundy-lacquer brass HUD with twin 9-tile solid life bars & 99s golden clock) across Celestial Brass Orrery, Sunken Glass Conservatory, and Obsidian Foundry with **Just-Frame Clockwork Parry (`L`/`R`)**, **3-hit chain-cancel combos (`Y→B→X/A`)**, 6f input buffer, 2P Versus + CPU Arcade ladder, stereo BRR SFX, SPC700 soundtrack, and SRAM saves (`./tools/build-examples solar-strike --check`).
-- **[Cobalt Dash (original Cavern Acrobat action platformer)](games/cobalt-dash/game.json):** 3-cavern 60 fps scrolling platformer (`scene_platformer`, `crystal_cavern` amethyst-turquoise HUD with live 4-orb hex Phase-Blink gauge) starring a bioluminescent Moth-Cloaked Cave Acrobat across Spore Cave, Prism Chasm, and Magma Geode with **Mid-Air Moth-Flutter Double-Jump**, **6f Coyote Time & Jump Buffer**, **invulnerable Phase-Blink (`L`/`R`/`A`) with cyan afterimage ghost**, 45° slopes, wall-jump, crystal lance, Geode Leviathan bosses, 2P Co-op, and SRAM saves (`./tools/build-examples cobalt-dash --check`).
-- **[Apex Circuit (original Dieselpunk Mode 7 Sky-Skiff racer)](games/apex-circuit/README.md):** 3-circuit 60 fps SNES Mode 7 Sky Cup racer (`scene_kart`, `diesel_cockpit` checkered-flag carbon-slate HUD + live 32×32 minimap) with twin-turbine brass Sky-Skiffs, **per-track riveted sky-bridge / canyon viaduct / nebula Mode 7 floors & Brass Wind-Pylon props** across Cloud Arch, Rust Mesa, and Aether Peak, **2-tier Drift Surge** (Amber Mini-Turbo → Electric-Cyan Overdrive), Aether Cubes, EMP Orbs, true 144-scanline Mode 7 HDMA, and SRAM cup + Best Lap saves (`./tools/build-examples apex-circuit --check`).
-- **[Iron Front (3-stage industrial run-and-gun)](games/iron-front/README.md):** 3-stage 60 fps SNES run-and-gun (`scene_rungun`, `steel_tactical` olive-drab & caution-stripe HUD) across 3 distinct Nano Banana 3 parallax stages (Dockyard, Sky Bridge, Iron Citadel) with 8-way aiming + `L`/`R` aim-lock, Spread/Heavy MG/Grenades, Bayonet Slash, 3 multi-phase 64×64 bosses, 2P Co-op, and SRAM saves (`./tools/build-examples iron-front --check`).
-- **[Sunstone Keep (original Desert Nomad Alchemist action RPG)](games/sunstone-keep/README.md):** 12-room 60 fps SNES action-adventure (`scene_topdown`, `desert_tablet` carved sandstone & lapis HUD) starring a Gold-Masked Desert Nomad Alchemist across sandstone temple & tomb rooms (`SUN COURT`, `OASIS BANK`, `DUNE GROVE`, `SANCTUM`, `TWIN VAULT`) with **Elemental Alchemy Shatter Crits (2× Sun-Scimitar dmg on Prism-stunned foes)**, Alchemical Bombs (`A`), cracked walls, Winged Obsidian Sphinx boss, 2P Co-op, and SRAM saves (`./tools/build-examples sunstone-keep --check`).
-- **[Sunken Crown (deep-sea bathysphere horizontal shmup)](games/sunken-crown/README.md):** 3-stage 60 fps horizontal underwater SNES shoot-'em-up (`brass_sonar` deep sea-teal & double-piped brass bulkhead HUD) with multi-band underwater HDMA depth shading, cavern ceiling & seabed collision, **Homing Torpedoes** 3rd loadout (`Select`), arcing Depth-Charges (`A`), Force Pod (`L`/`R`/`X`, co-op shareable), 2-tier Wave Cannon, multi-act stages, active boss hazards, live 5-digit BCD score, SPC700 soundtrack, 4 stereo BRR SFX samples, and dual-slot SRAM saves (`./tools/build-examples sunken-crown --check`).
-- **[Libération 0.21 — Faithful Port of liberation-1944](games/liberation/patches/paris-overhaul.json):** Opt-in `combat_overhaul: "arcade"` edition (`./tools/build-examples liberation-overhaul --check`) preserving all 0.15–0.20 ROMs bit-for-bit while bringing `liberation-1944`'s authentic mechanics to SNES: 10 starting arcing **Molotov Cocktails** (`X`) with lingering 150-tick ground petrol fire, **Catch-and-Return** enemy stick-grenades (`RETOUR !`), 22-frame **Dodge Roll** (`A`) with bullet i-frames, shoot-to-free hostages, no point-blank enemy ground fire, 5-dmg close-quarters melee, 3-shot rifles, variable-height jumps, `L`/`R` aim-lock, stereo BRR arcade SFX + screen shake/hitstop, 5-heart co-op Boss Rush, and authentic `missions.json` street/boss progression (with zero invented escort/defend/relay fronts or rescue walls).
-- **[Upgraded Tech Demos (all 11 cartridges)](docs/demos.md):** Aurora Run 0.3 adds Shield/Turbo pickups and a Wave 3 3D polygon **Dreadnought Boss**; all 10 Mode demos (`ember-pass`, `neon-velocity`, `moon-tide`, `crown-of-io`, `magma-vault`, `glass-city`, `sonic-garden`, `coral-flight`, `eclipse`, `twin-comets`) feature responsive physical collision, active enemy fire, 2-axis altitude flight, express throttle, and 2× sequencer-synced rhythm streams (`./cetras demos test`).
-- **Arcade `shmup`, `rungun`, `topdown` & `racing` (Mode 7) starters:** `./cetras new` now ships dedicated 60 fps SNES runtimes across `shmup`, `rungun`, `topdown` (Zelda-style 2-room vault), and `racing` (real Mode 7 kart oval), plus an automated Zero-Fork 1.0 trial (`tests/test_zero_fork.py`).
-- **[Libération 0.20](games/liberation/TIMING.md):** Verified in Luna (`./tools/build-examples liberation-timing --check`), reducing peak Montmartre wait scanline from 222 to 190 with identical state, OAM, SRAM, and captures, alongside a reproducible hands-free console diagnostic.
-- **Engine Milestones 0.7–1.0 (build & emulator verified):** Data-driven triggers/rules/enemies/cameras, native hooks, HDMA graphics effects, offline `art-bible` acceptance, multi-pool resource planning & repair, multi-level progression/SRAM saves, ARAM audio planner, 6 genre starters, `./cetras simulate`, `./cetras mcp`, `./cetras migrate`, CI, and reproducible MIT starter-kit packaging. Original NTSC physical console testing remains open; see [HANDOFF.md](HANDOFF.md) and [ROADMAP.md](ROADMAP.md). The `v0.3.1` download links above predate these additions.
+| Part | What it is |
+| --- | --- |
+| [`core/`](core/README.md) | Genre-neutral C library (plus hand-written 65816 sprite writers): frame and input, sprites, screen shake and hitstop, sound effects, music sequencer, journaled SRAM saves, title banner, HDMA bands. Each module has a check in a self-test ROM. |
+| [`kits/`](kits/README.md) | One file per genre on core: shmup, run-and-gun, top-down, kart (Mode 7), fighter, platformer, RPG. |
+| `engine/` | The Libération street runtime and the generic `scene` runtime used by the starters. |
+| `tools/` | The `cetras` CLI: project schema, asset conversion, builds, replays, previews and packaging. |
+| `games/`, `tools/lab/`, `templates/` | The example games, graphics studies and starters. They build from the engine in this tree. |
+
+The engine version is in `VERSION`, and breaking changes are listed in the [changelog](CHANGELOG.md). Published ROMs record the commit they were built from, so the engine can change without breaking them; `./tools/build-examples --check` rebuilds each one from its commit and compares hashes.
+
+Art can come from any source: `./cetras import-pixels` brings in indexed PNGs from a pixel editor exactly, and grid levels can be edited in Tiled (`./cetras tiled export|import`). AI art generation (Nano Banana 3) is optional and never runs during a build.
+
+### Example games
+
+| Game | Genre | Built from |
+| --- | --- | --- |
+| [Libération 0.15–0.21](games/liberation/) | Co-op street action, seven districts | `engine/` |
+| [Sunken Crown](games/sunken-crown/README.md) | Underwater horizontal shmup | `kits/shmup` |
+| [Iron Front](games/iron-front/README.md) | Run-and-gun | `kits/rungun` |
+| [Sunstone Keep](games/sunstone-keep/README.md) | Top-down action adventure | `kits/topdown` |
+| [Apex Circuit](games/apex-circuit/README.md) | Mode 7 racer | `kits/kart` |
+| [Solar Strike](games/solar-strike/game.json) | 1v1 fighter | `kits/fighter` |
+| [Cobalt Dash](games/cobalt-dash/game.json) | Scrolling platformer | `kits/platformer` |
+| [Astral Loom](games/astral-loom/game.json) | Turn-based RPG | `kits/rpg` |
+| [Aurora Run and ten graphics studies](docs/demos.md) | Mode 7, polygons, HDMA | `tools/lab/` |
+
+The [web arcade](https://rnaud.github.io/cetras/) runs every cartridge in the browser with EmulatorJS.
 
 ![Select your crew](docs/screens/crew-title.png) ![Marcel and Camille in action](docs/screens/crew-boss.png)
 
@@ -36,7 +50,7 @@ These are emulator captures. [Browse the cartridges and controls](docs/demos.md)
 
 Follow a rescue from a [district file](games/liberation/patches/paris-montmartre.json) into [native gameplay](engine/main.c). Inspect [Mode 7 flight](tools/lab/reef.py), [train reflections](tools/lab/terminal.py) or a [software triangle renderer](engine/facets.asm). The projects include accepted art inputs, music, controller routes and build recipes.
 
-After setup, try one example or compare all 23 source recipes (the 12 published `v0.3.1` cartridges plus Solar Strike, Cobalt Dash, Apex Circuit 2.0, Iron Front 2.0, Sunstone Keep 2.0, Sunken Crown 2.6, and Libération 0.17–0.21) with their recorded hashes. Every built ROM is also exported automatically to the gitignored `roms/` directory for direct emulator playtesting.
+After setup, try one example or rebuild all 24 recipes from their pinned commits and compare them with their recorded hashes. Every built ROM is also exported automatically to the gitignored `roms/` directory for direct emulator playtesting.
 
 ```sh
 ./tools/build-examples liberation --check
@@ -90,6 +104,6 @@ Commands return JSON. Failed checks exit nonzero. Replays can report game state,
 
 ## Scope and credits
 
-This repository includes the engine, three base starters plus seven reusable genre starters, Libération 0.15–0.21, Sunken Crown 2.5, Iron Front, and eleven playable graphics studies. The target is a stock NTSC SNES. Checks so far use emulation. Physical cartridge timing and save retention remain unverified.
+This repository includes the engine (core, seven genre kits and the shared runtime), three base starters plus seven genre starters, Libération 0.15–0.21, seven genre showcase games, and eleven playable graphics studies. The target is a stock NTSC SNES. Checks so far use emulation. Physical cartridge timing and save retention remain unverified.
 
 The CETRAS engine and original starter code use the [MIT License](LICENSE). The example game projects, art, soundtracks and screenshots are published for study and are separate from the engine license. See [example scope and credits](docs/examples.md#scope-and-credits). The ROM downloads include the OpenSNES and PVSnesLib notices. The installer fetches [OpenSNES](https://github.com/k0b3n4irb/opensnes), [PVSnesLib](https://github.com/alekmaul/pvsneslib), [Luna](https://github.com/k0b3n4irb/luna) and [other pinned dependencies](tools/dependencies.json) under their respective licenses.
