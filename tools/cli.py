@@ -191,7 +191,7 @@ def arguments():
     s.add_argument("--project", type=Path, default=DEFAULT)
     ab_mode = s.add_mutually_exclusive_group(required=True)
     ab_mode.add_argument("--init", action="store_true", help="initialize art-bible.json from project art")
-    ab_mode.add_argument("--accept", metavar="ASSET", help="validate and accept one art asset offline")
+    ab_mode.add_argument("--accept", metavar="ASSET", help="validate and accept one art asset offline, or all")
     ab_mode.add_argument("--verify", action="store_true", help="verify all accepted assets against art-bible.json")
     s.add_argument("--style", default="16-bit SNES pixel art, crisp silhouettes, high-contrast 4bpp palettes")
     s.add_argument("--reference", type=Path, help="optional reference sheet to record SHA-256 provenance")
