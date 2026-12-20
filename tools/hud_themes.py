@@ -18,69 +18,69 @@ HUD_STYLES = (
 
 
 def hud_palette16(style):
-    """Return 16 BGR555 words for BG3 palettes 0..3 (4x 4-color 2bpp ramps)."""
+    """Return 16 BGR555 words for BG3 palettes 0..3 — 7 radically distinct genre color worlds."""
     if style == "clockwork_duel":
-        # Rich deep burgundy-lacquer backing + warm ivory text + burnished bronze/gold + electric cyan parry/super!
-        bg = _bgr555(36, 10, 14)
+        # FIGHTER (Street Fighter II): Molten Yellow-to-Crimson Flame + Hot-Magenta Super + Pure White!
+        bg = _bgr555(36, 8, 12)
         return [
-            bg, bg, _bgr555(212, 168, 136), _bgr555(255, 246, 224),   # Pal 0: Ivory parchment & warm rose-bronze
-            0,  bg, _bgr555(204, 112, 28),  _bgr555(255, 224, 80),    # Pal 1: Burnished clockwork gold & amber
-            0,  bg, _bgr555(28, 168, 196),  _bgr555(168, 252, 255),   # Pal 2: Electric cyan steam/overclock
-            0,  bg, _bgr555(88, 26, 32),    _bgr555(228, 56, 64),     # Pal 3: Deep lacquer recess & crimson life
+            bg, _bgr555(20, 4, 8),   _bgr555(176, 160, 168), _bgr555(255, 252, 248),  # Pal 0: Crisp Arcade White/Silver
+            0,  _bgr555(20, 4, 8),   _bgr555(228, 48, 20),   _bgr555(255, 244, 64),   # Pal 1: SF2 Yellow-to-Flame-Red!
+            0,  _bgr555(20, 4, 8),   _bgr555(192, 36, 196),  _bgr555(255, 160, 255),  # Pal 2: Hot-Magenta / Plasma Super!
+            0,  _bgr555(20, 4, 8),   _bgr555(96, 16, 28),    _bgr555(224, 36, 48),    # Pal 3: Deep Crimson bar recess
         ]
     if style == "crystal_cavern":
-        # Deep amethyst-obsidian backing + moon-lavender text + glowing turquoise crystal bezel + amber relic!
-        bg = _bgr555(20, 10, 34)
+        # PLATFORMER (Mega Man X): Electric Cyan-Blue LIFE + Radioactive Acid-Lime Blink + Ice White!
+        bg = _bgr555(14, 12, 32)
         return [
-            bg, bg, _bgr555(164, 132, 220), _bgr555(242, 236, 255),   # Pal 0: Moon-lavender & star-white
-            0,  bg, _bgr555(32, 164, 188),  _bgr555(140, 252, 244),   # Pal 1: Luminous faceted turquoise crystal
-            0,  bg, _bgr555(216, 144, 36),  _bgr555(255, 232, 112),   # Pal 2: Glowing amber spore-gold
-            0,  bg, _bgr555(58, 32, 88),    _bgr555(184, 72, 140),    # Pal 3: Amethyst socket & magenta shard
+            bg, _bgr555(8, 8, 20),   _bgr555(116, 184, 224), _bgr555(236, 252, 255),  # Pal 0: Cyber Ice-White
+            0,  _bgr555(8, 8, 20),   _bgr555(20, 132, 236),  _bgr555(132, 252, 255),  # Pal 1: Mega Man X Electric Blue-Cyan!
+            0,  _bgr555(8, 8, 20),   _bgr555(40, 184, 56),   _bgr555(196, 255, 84),   # Pal 2: Radioactive Acid-Lime!
+            0,  _bgr555(8, 8, 20),   _bgr555(44, 28, 88),    _bgr555(136, 52, 184),   # Pal 3: Ultraviolet empty cells
         ]
     if style == "diesel_cockpit":
-        # Matte charcoal-carbon cockpit + crisp aviation white + checkered copper/brass + lime-green RPM turbo!
-        bg = _bgr555(22, 24, 28)
+        # MODE 7 RACER (F-Zero / Ferrari / SMK): Pure White + Motorsport Red-Orange + Neon Tachometer Green!
+        bg = _bgr555(20, 22, 26)
         return [
-            bg, bg, _bgr555(156, 164, 176), _bgr555(252, 252, 252),   # Pal 0: Aviation steel & bright white
-            0,  bg, _bgr555(196, 108, 36),  _bgr555(248, 200, 72),    # Pal 1: Brushed copper & brass bezel
-            0,  bg, _bgr555(44, 184, 88),   _bgr555(152, 252, 132),   # Pal 2: Emerald-lime RPM / turbo green
-            0,  bg, _bgr555(56, 58, 64),    _bgr555(232, 72, 48),     # Pal 3: Carbon recess & redline amber
+            bg, _bgr555(10, 12, 16), _bgr555(168, 176, 192), _bgr555(255, 255, 255),  # Pal 0: Pure Motorsport White
+            0,  _bgr555(10, 12, 16), _bgr555(212, 24, 24),   _bgr555(255, 136, 64),   # Pal 1: Racing Red & Flame Orange!
+            0,  _bgr555(10, 12, 16), _bgr555(24, 168, 60),   _bgr555(128, 255, 100),  # Pal 2: Tachometer Neon Green!
+            0,  _bgr555(10, 12, 16), _bgr555(52, 56, 68),    _bgr555(128, 132, 144),  # Pal 3: Slate Carbon empty bars
         ]
     if style == "desert_tablet":
-        # Warm sun-baked sandstone tablet backing + ivory carved runes + gilded terracotta relief + lapis turquoise!
-        bg = _bgr555(46, 30, 16)
+        # TOP-DOWN ZELDA (A Link to the Past): Warm Mahogany Sandstone + Parchment + Terracotta Copper + Forest Jade + Ruby!
+        bg = _bgr555(54, 26, 12)
         return [
-            bg, bg, _bgr555(204, 164, 116), _bgr555(255, 248, 228),   # Pal 0: Sandstone & ivory carved glyphs
-            0,  bg, _bgr555(196, 128, 40),  _bgr555(255, 220, 92),    # Pal 1: Carved desert gold & ochre relief
-            0,  bg, _bgr555(36, 136, 188),  _bgr555(120, 232, 255),   # Pal 2: Inlaid lapis-lazuli turquoise
-            0,  bg, _bgr555(86, 54, 30),    _bgr555(208, 76, 60),     # Pal 3: Carved recess & terracotta ruby
+            bg, bg,                  _bgr555(204, 164, 108), _bgr555(255, 244, 208),  # Pal 0: Warm Cream Parchment
+            0,  bg,                  _bgr555(184, 88, 32),   _bgr555(252, 196, 92),   # Pal 1: Carved Terracotta Copper
+            0,  bg,                  _bgr555(28, 144, 56),   _bgr555(108, 236, 120),  # Pal 2: Forest Emerald-Jade!
+            0,  bg,                  _bgr555(100, 48, 24),   _bgr555(224, 52, 56),    # Pal 3: Mahogany recess & Ruby Hearts
         ]
     if style == "steel_tactical":
-        # Military olive-drab gunmetal backing + stencil khaki-white + caution hazard-amber + warhead crimson!
-        bg = _bgr555(20, 28, 18)
+        # RUN-AND-GUN (Contra III / Metal Slug): Military Olive-Drab + Ammo-Crate Khaki + Signal-Flare Yellow + Ordnance Scarlet!
+        bg = _bgr555(22, 34, 18)
         return [
-            bg, bg, _bgr555(132, 156, 116), _bgr555(244, 248, 228),   # Pal 0: Olive steel & stencil off-white
-            0,  bg, _bgr555(196, 140, 24),  _bgr555(252, 216, 48),    # Pal 1: Industrial caution hazard-amber
-            0,  bg, _bgr555(184, 56, 36),   _bgr555(255, 132, 68),    # Pal 2: Ordnance orange-crimson
-            0,  bg, _bgr555(44, 56, 40),    _bgr555(148, 60, 48),     # Pal 3: Armored recess & dark rust
+            bg, _bgr555(12, 20, 10), _bgr555(148, 160, 104), _bgr555(244, 240, 196),  # Pal 0: Ammo-Crate Khaki Cream
+            0,  _bgr555(12, 20, 10), _bgr555(212, 116, 16),  _bgr555(255, 224, 40),   # Pal 1: Signal-Flare Yellow-Amber
+            0,  _bgr555(12, 20, 10), _bgr555(188, 28, 24),   _bgr555(255, 108, 68),   # Pal 2: Ordnance Signal Scarlet!
+            0,  _bgr555(12, 20, 10), _bgr555(48, 64, 40),    _bgr555(108, 116, 76),   # Pal 3: Gunmetal Olive recess
         ]
     if style == "brass_sonar":
-        # Deep bathysphere sea-teal backing + sonar-foam cyan + patinated brass rivets + glowing aqua!
-        bg = _bgr555(8, 28, 36)
+        # HORIZONTAL SHMUP (R-Type III / Gradius III): Deep Abyssal Teal + Phosphor Seafoam + Coral-Orange + Electric Sea-Green!
+        bg = _bgr555(6, 36, 44)
         return [
-            bg, bg, _bgr555(104, 188, 196), _bgr555(232, 255, 252),   # Pal 0: Sea-glass & sonar foam
-            0,  bg, _bgr555(176, 116, 40),  _bgr555(248, 212, 88),    # Pal 1: Patinated Nautilus brass
-            0,  bg, _bgr555(24, 176, 168),  _bgr555(120, 255, 232),   # Pal 2: Bioluminescent sonar aqua
-            0,  bg, _bgr555(28, 62, 72),    _bgr555(172, 68, 72),     # Pal 3: Porthole shadow & pressure red
+            bg, _bgr555(4, 18, 24),  _bgr555(92, 188, 160),  _bgr555(228, 255, 240),  # Pal 0: Phosphor Seafoam-White
+            0,  _bgr555(4, 18, 24),  _bgr555(204, 52, 28),   _bgr555(255, 148, 76),   # Pal 1: Vibrant Coral-Vermilion!
+            0,  _bgr555(4, 18, 24),  _bgr555(24, 168, 112),  _bgr555(112, 255, 184),  # Pal 2: Bioluminescent Sea-Green!
+            0,  _bgr555(4, 18, 24),  _bgr555(24, 68, 84),    _bgr555(68, 128, 144),   # Pal 3: Abyssal Steel empty gauge
         ]
     if style == "celestial_grimoire":
-        # Deep midnight-velvet JRPG window + moonlit silver text + antique star-gold filigree + astral cyan MP!
-        bg = _bgr555(12, 14, 38)
+        # CLASSIC 16-BIT JRPG (Final Fantasy VI / Chrono Trigger): Royal Sapphire-Blue Window + Pearl White + Blossom Peach + Periwinkle + Mint HP!
+        bg = _bgr555(16, 32, 112)
         return [
-            bg, bg, _bgr555(152, 160, 216), _bgr555(248, 248, 255),   # Pal 0: Starlight silver & crisp white
-            0,  bg, _bgr555(188, 128, 44),  _bgr555(255, 224, 112),   # Pal 1: Antique celestial gold filigree
-            0,  bg, _bgr555(44, 156, 216),  _bgr555(148, 244, 255),   # Pal 2: Astral sapphire & glowing cyan MP
-            0,  bg, _bgr555(36, 132, 92),   _bgr555(104, 248, 172),   # Pal 3: Emerald HP bar & shaded emerald text
+            bg, bg,                  _bgr555(136, 156, 232), _bgr555(252, 252, 255),  # Pal 0: Royal FF6 Blue & Pearl White!
+            0,  bg,                  _bgr555(208, 112, 128), _bgr555(255, 212, 172),  # Pal 1: Blossom Peach-Rose Filigree!
+            0,  bg,                  _bgr555(116, 92, 228),  _bgr555(212, 188, 255),  # Pal 2: Luminous Periwinkle-Violet!
+            0,  bg,                  _bgr555(28, 160, 100),  _bgr555(104, 252, 164),  # Pal 3: Bright Mint-Emerald HP!
         ]
     # Classic default (exact legacy palette for bit-for-bit compatibility!)
     slate = _bgr555(12, 22, 38)
@@ -249,20 +249,17 @@ def apply_hud_theme_tiles(draw_art, style, glyph=None):
             "01100000",
             "00000000",
         ])
-        # Apply full 4-way outline on transparent ASCII digits/letters + subtle per-genre font weight!
-        for code in list(range(48, 58)) + list(range(65, 91)):
-            g = glyph(code)
-            fg = (g == 2) | (g == 3)
-            if not np.any(fg):
-                continue
-            if style == "diesel_cockpit":
-                # Sleek racing italic slant on top 3 rows!
-                sfg = np.zeros_like(fg)
-                sfg[:3, 1:] = fg[:3, :-1]
-                sfg[3:, :] = fg[3:, :]
-                fg = sfg
+        # Render the game's completely bespoke 7x7 genre bitmap font from hud_fonts.py!
+        import hud_fonts
+        font_map = hud_fonts.STYLE_FONTS.get(style, {})
+        for ch, rows_txt in font_map.items():
+            fg = np.zeros((8, 8), dtype=bool)
+            for ry, rstr in enumerate(rows_txt[:7]):
+                for rx, bit in enumerate(rstr[:7]):
+                    if bit == "#":
+                        fg[ry, rx] = True
             out = np.zeros((8, 8), dtype=np.uint8)
-            # 4-way + bottom-right outline in dark ink (1)
+            # 4-way + drop-shadow outline in dark ink (1) so floating glyphs stay razor-sharp over bright art!
             for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1), (1, 1)):
                 y0, y1 = max(0, dy), min(8, 8 + dy)
                 x0, x1 = max(0, dx), min(8, 8 + dx)
@@ -270,23 +267,36 @@ def apply_hud_theme_tiles(draw_art, style, glyph=None):
                 sx0, sx1 = max(0, -dx), min(8, 8 - dx)
                 out[y0:y1, x0:x1][fg[sy0:sy1, sx0:sx1]] = 1
             if style == "celestial_grimoire":
-                # Crisp JRPG bright white with subtle lower-row shading
+                # Classic Square JRPG crisp pure white with delicate 1px bottom-right periwinkle drop-shadow
+                out[1:8, 1:8][fg[:7, :7]] = 2
+                out[fg] = 3
+            elif style == "desert_tablet":
+                # Classic Zelda ALttP carved crisp serif (bright ivory top 5 rows, warm lower bevel)
                 for y in range(8):
                     out[y][fg[y]] = 3 if y < 5 else 2
-            elif style == "steel_tactical":
-                # Chunky military stencil: bold bright upper 4 rows
+            elif style == "clockwork_duel":
+                # Street Fighter II molten yellow-to-flame-red arcade gradient!
                 for y in range(8):
                     out[y][fg[y]] = 3 if y < 4 else 2
-            elif style == "clockwork_duel":
-                # Arcade metallic gold/ivory split bevel
-                for y in range(8):
-                    out[y][fg[y]] = 3 if y < 3 else (2 if y < 6 else 3)
-            else:
+            elif style == "crystal_cavern":
+                # Mega Man X cyber-tech crisp top-edge neon highlight
                 for y in range(8):
                     out[y][fg[y]] = 3 if y < 3 else 2
-            g[:] = out
+            elif style == "diesel_cockpit":
+                # 7-segment LCD + motorsport crisp bright numerals & racing bevel
+                for y in range(8):
+                    out[y][fg[y]] = 3 if y < 4 else 2
+            elif style == "brass_sonar":
+                # R-Type III / Gradius III sharp horizontal scan-bevel arcade letters
+                for y in range(8):
+                    out[y][fg[y]] = 3 if (y in (0, 1, 2, 4)) else 2
+            else:
+                # Military stencil block: high-contrast bold upper 4 rows
+                for y in range(8):
+                    out[y][fg[y]] = 3 if y < 4 else 2
+            glyph(ord(ch))[:] = out
 
-        # Mirror distinctive genre font shading into opaque panel lettering (91..126) too!
+        # Mirror each bespoke genre font into opaque panel lettering (91..126) too!
         panel_chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 "
         for idx, ch in enumerate(panel_chars):
             if ch == " ":

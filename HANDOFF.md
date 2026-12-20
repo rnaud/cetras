@@ -12,7 +12,7 @@ Engine version `0.4.0-dev` (`VERSION`). See [CHANGELOG.md](CHANGELOG.md).
   `scene` runtime used by the starters and the other examples. It no
   longer contains any of the seven genres.
 - **HUDs.** Each of the seven showcase games has its own genre HUD layout
-  (merged from main's HUD redesign, `tools/hud_themes.py` and the kits).
+  and font (merged from main's HUD redesign: `tools/hud_themes.py`, `tools/hud_fonts.py` and the kits).
 - **Games stay in this repository** (`games/`, `tools/lab/`, `templates/`)
   and build from the engine in the same tree.
 - **Published ROMs are pinned, not frozen.** Each entry in
