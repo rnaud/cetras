@@ -123,6 +123,23 @@ EXPECTED_PHASE2 = dict(
 )
 
 
+EXPECTED_PHASE3 = dict(
+    section=3,
+    reg0=96 + 256 * 1,          # entity: patrol 4 updates, state timer, bounce at 98..103
+    reg1=2 + 16 * 1,            # bounce turned at min; fire cooldown counting
+    reg2=0 + 16 * 2 + 256 * 4,  # 3-way volley: vy -2, 0, +2
+    reg3=95 + 256 * 46,         # projectile moved by ct_shot_update
+    reg4=0x10000 - 4,           # aimed left at the target
+    reg5=5 + 256 * 3,           # spawn: fire delay + stagger per slot; kind hp
+    reg6=31,                    # damage: on-hit state, then low-hp state once; flash; live bits
+    reg7=0 + 16 * 4,            # timed state hands back to state 0
+    reg8=4,                     # last hit point kills; one entity left
+    reg9=6 + 16 + 64,           # hop: apex 6 px, lands; freed slot reused
+    reg10=9,                    # CT_ENT_TOUCH edges with box offset
+    reg11=16 + 2,               # CT_SHOT_TOUCH; out-of-bounds projectile removed
+)
+
+
 def build_test(out_dir):
     from native import run, inspect_rom
     d = Path(out_dir)
@@ -139,8 +156,9 @@ def test():
     import play
     with tempfile.TemporaryDirectory() as t:
         rom, report = build_test(t)
-        case = dict(frames=45, p1=[], p2=[], checks=[dict(frame=15, state=EXPECTED),
-                                                       dict(frame=40, state=EXPECTED_PHASE2)])
+        case = dict(frames=90, p1=[], p2=[], checks=[dict(frame=15, state=EXPECTED),
+                                                       dict(frame=40, state=EXPECTED_PHASE2),
+                                                       dict(frame=85, state=EXPECTED_PHASE3)])
         result = play.replay(rom, case)
         return dict(ok=not result["failures"], rom_bytes=report["bytes"],
                     failures=result["failures"], observed=result["last"])

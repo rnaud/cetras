@@ -12,7 +12,7 @@ the shared `engine/main.c` runtime.
 | `topdown/` | Sunstone Keep, the `topdown` starter | 1420 |
 | `kart/` | Apex Circuit, the `racing` starter | 1238 |
 | `fighter/` | Solar Strike | 1045 |
-| `platformer/` | Cobalt Dash | 1081 |
+| `platformer/` | Cobalt Dash, the `platformer` starter | 1094 |
 | `rpg/` | Astral Loom | 1344 |
 
 All seven genres are ported. `engine/main.c` no longer contains any of them;
@@ -34,6 +34,57 @@ A kit adapts to which data the project ships (no score, no title banner, no
 water). Use `#ifndef` defaults or a presence check like `#ifdef HAS_SCORE`.
 Do not add switches that keep an old ROM byte-identical. Published ROMs are
 pinned to the commit they were built from (`docs/example-roms.json`).
+
+## Entities as data
+
+The platformer kit runs its enemies, the boss and their projectiles on
+core's entity runtime (`core/include/cetras/entity.h`). Drone, turret, boss
+and orb are built-in kinds whose numbers are the ones the kit used to have
+in C (boss arena 436..488 is the boss state's bounce bounds). A game
+changes them, or adds kinds, in `scene.platformer.kinds`:
+
+```json
+"kinds": [
+  {"name": "hopper", "like": "drone", "hp": 3, "vx": 0,
+   "sprite": {"tile": 64, "pal": 4},
+   "states": [{"name": "hop",
+               "move": {"mode": "hop", "jump": 6, "period": 40},
+               "fire": {"cooldown": 40, "count": 3, "spread": 1}}]}
+]
+```
+
+and spawns it like any other: `{"x": 232, "y": 176, "kind": "hopper"}`.
+A kind takes its unset fields from `like` (default `drone`). States can
+chain (`ticks`, `next`), react to hits (`on_hit`) and the kind can switch
+state once at `low_hp` (`low_state`), which is how a boss gets phases.
+Flags `stomp`, `shoot`, `harm`, `boss` and `pickup` say what touching or
+shooting it does; the kit implements those rules. `death: "boss"` plays the
+two-stage boss explosion and ends the stage. `tests/test_platformer.py`
+builds a hopper project that jumps every 40 updates and fires a 3-way
+spread, with no C change, and checks it from replay RAM reads.
+
+Port check (Luna): Cobalt Dash's `dash` replay matches the pre-port ROM
+(e501a74) in telemetry on all 1220 frames and in screenshots at 10 frames.
+Worst wait scanline 98 before, 105 after (budget 108); the stage-load
+update is the worst one.
+
+Which kits could use it next, and what stops them today:
+
+- **run-and-gun**: the closest fit (walkers, turrets, a boss, enemy shots,
+  a flat floor at y = 186 that hop could land on). Blocked by 10 enemies
+  and 12 enemy shots against the 8/8 slots and by shots aimed with a
+  vertical speed (volleys aim on x only).
+- **shmup**: enemies move on a sine of a per-enemy clock around their
+  spawn height, at a per-spawn speed, and some home in on the nearer of two
+  players. That needs a sine movement mode with a per-entity clock and
+  per-spawn parameters, plus more than 8 slots.
+- **top-down**: enemies move on both axes, with tile collision and
+  knockback; core moves on x only (hop moves y). Needs a 2D chase mode and
+  a kit-side wall check after thinking.
+- Shmup, run-and-gun and top-down never advance `ticks` during play (see
+  below), so they would have to feed `ct_ent_ticks` from a counter that
+  does.
+- Kart, fighter and RPG have no entity crowd to share.
 
 ## Results (Luna, NTSC timing)
 

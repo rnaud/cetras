@@ -761,8 +761,86 @@ SCENE_PLATFORMER_ENEMY = {
     "properties": {
         "x": number(16, 496),
         "y": number(48, 192),
-        "kind": {"enum": ["drone", "turret", "boss"]},
+        "kind": string("^[a-z][a-z0-9_]{0,15}$"),
         "hp": number(1, 40),
+    },
+    "additionalProperties": False,
+}
+# Entity kinds (core/include/cetras/entity.h). An entry named drone, turret,
+# boss or orb changes that built-in kind; other names add kinds.
+# tools/scene_platformer.py checks names and references.
+KIND_NAME = string("^[a-z][a-z0-9_]{0,15}$")
+SCENE_PLATFORMER_STATE = {
+    "type": "object",
+    "required": ["name"],
+    "properties": {
+        "name": KIND_NAME,
+        "ticks": number(0, 4095),
+        "next": KIND_NAME,
+        "on_hit": KIND_NAME,
+        "move": {
+            "type": "object",
+            "required": ["mode"],
+            "properties": {
+                "mode": {"enum": ["none", "patrol", "bounce", "hop", "chase"]},
+                "every": {"enum": [1, 2, 4, 8, 16]},
+                "flip": {"enum": [2, 4, 8, 16, 32, 64, 128, 256]},
+                "min": number(0, 1023),
+                "max": number(0, 1023),
+                "speed": number(0, 8),
+                "jump": number(1, 12),
+                "period": number(1, 255),
+                "gravity": number(1, 4),
+            },
+            "additionalProperties": False,
+        },
+        "fire": {
+            "type": "object",
+            "required": ["cooldown"],
+            "properties": {
+                "cooldown": number(1, 255),
+                "count": number(1, 5),
+                "speed": number(1, 8),
+                "spread": number(0, 4),
+                "aim": {"enum": ["target", "left", "right", "facing"]},
+                "dx": number(-64, 64),
+                "dy": number(-64, 64),
+                "shot": KIND_NAME,
+            },
+            "additionalProperties": False,
+        },
+    },
+    "additionalProperties": False,
+}
+SCENE_PLATFORMER_KIND = {
+    "type": "object",
+    "required": ["name"],
+    "properties": {
+        "name": KIND_NAME,
+        "like": KIND_NAME,
+        "hp": number(1, 99),
+        "hitbox": obj(w=number(0, 64), h=number(0, 64), dy=number(-64, 64)),
+        "sprite": {
+            "type": "object",
+            "required": ["tile", "pal"],
+            "properties": {"tile": number(0, 511), "pal": number(0, 7), "large": {"type": "boolean"}},
+            "additionalProperties": False,
+        },
+        "flash": number(0, 60),
+        "fire_delay": number(0, 255),
+        "fire_stagger": number(0, 64),
+        "stomp": {"type": "boolean"},
+        "shoot": {"type": "boolean"},
+        "harm": {"type": "boolean"},
+        "boss": {"type": "boolean"},
+        "pickup": {"type": "boolean"},
+        "death": {"enum": ["burst", "boss"]},
+        "damage": number(0, 4),
+        "score": number(0, 9999),
+        "vx": number(-4, 4),
+        "low_hp": number(0, 99),
+        "low_state": KIND_NAME,
+        "states": array(SCENE_PLATFORMER_STATE, 1, 8),
     },
     "additionalProperties": False,
 }
@@ -786,6 +864,7 @@ SCENE["properties"]["scene"]["properties"]["platformer"] = {
     "required": ["stages"],
     "properties": {
         "stages": array(SCENE_PLATFORMER_STAGE, 1, 6),
+        "kinds": array(SCENE_PLATFORMER_KIND, 1, 16),
         "stage_label": string("^[A-Z][A-Z0-9 .-]{0,6}$"),
         "clear_label": string("^[A-Z][A-Z0-9 .-]{0,11}$"),
         "clear_title": string("^[A-Z][A-Z0-9 .-]{0,11}$"),
@@ -1116,6 +1195,9 @@ def check_game(g):
         if g["animation"].get("height") != 40 or "cast" in g["animation"]:
             raise ValueError("$.animation: scenes and circuits require 40px cells without cast")
         (scene if custom else circuit).describe(g)
+    if custom and g["scene"].get("platformer"):
+        import scene_platformer
+        scene_platformer.check(g["scene"]["platformer"])
     if custom and g["scene"].get("platformer") and "graphics" in g["scene"]:
         raise ValueError("$.scene.graphics: the platformer kit does not support fade, particles "
                          "or water yet; remove scene.graphics")

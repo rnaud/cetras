@@ -42,14 +42,60 @@ means Sunken Crown doesn't link that function.
 | banner | `banner.h` | Illustrated Mode 1 title screen streamed over BG1 in three VBlanks, then restored. Optional: does nothing until `ct_banner_setup()`. | 409 |
 | bands | `bands.h` | HDMA colour-math bands (water, fog, tinted floors) and a fade-in. Band writes are macros, so they compile to plain stores. | 196 |
 | pool | `pool.h` | First-free slot allocation for fixed entity arrays. | — |
+| entity | `entity.h` | Data-driven enemies, pickups and projectiles: kinds and state machines read from ROM tables the game supplies (`ct_kinds`, `ct_states`), movement modes, volleys, damage with on-hit and low-hp states, inline hit tests. Spawn, think and projectile update are assembly (`src/ct_entity_fast.asm`). | — |
 | math | `math.h` | `CT_ABS/MIN/MAX/CLAMP`, inclusive box overlap, Q8 fixed-point macros, `ct_rng()`. | — |
 | telemetry | `telemetry.h` | Named slots of the 106-word state block that replays check. Header only. | 0 |
+
+## Entities (`entity.h`)
+
+A new enemy, pickup or projectile is a row of numbers, not C. The game
+links two tables of 16-bit words: `ct_kinds[]` (16 words per kind: flags,
+hit points, hitbox half-size and offset, sprite, hit flash, fire delay,
+death effect, contact damage, first state, low-hp state, score, spawn
+velocity) and `ct_states[]` (16 words per state: duration and next state,
+movement mode and its four parameters, volley cooldown, count, speed,
+spread, offset, aim and projectile kind, on-hit state). Field names are the
+`CT_K_*` and `CT_S_*` macros. The platformer kit gets them from
+`scene.platformer.kinds` (`tools/scene_platformer.py`).
+
+Per update the game sets `ct_ent_ticks`, the fire window
+(`ct_ent_view_lo/hi`) and the aim point (`ct_ent_aim_x`), calls
+`ct_entity_think(i)` for each live slot (or `ct_entity_update()`), and
+`ct_shot_update()` with the projectile bounds set. Core moves entities,
+counts timers, switches states and spawns volleys. What touching an entity
+means (stomp, hurt, collect) stays in the kit, which reads the `CT_KF_*`
+flags and tests contact with `CT_ENT_TOUCH` / `CT_SHOT_TOUCH`; those are
+macros over per-slot copies of the hitbox, so a test costs no call.
+
+Movement modes: none, patrol (step mask, flip mask), bounce between two x
+bounds, hop (jumps from its spawn height every N updates, turns toward the
+aim point), chase (toward the aim point). Core has no gravity, tiles or
+players; a kit that needs ground under a walking enemy corrects y after
+`ct_entity_think`.
+
+Boss phases: a state can time out into the next (`CT_S_TIME`,
+`CT_S_NEXT`), a hit can switch state (`CT_S_ON_HIT`), and falling to
+`CT_K_LOW_HP` switches to `CT_K_LOW_STATE` once.
+
+Capacity is `CT_ENT_MAX` (8) entities and `CT_SHOT_MAX` (8) projectiles;
+`ct_entity_init(n, m)` uses fewer. `ct_entity_debug_draw()` marks every
+live hitbox's corners in spare OAM; it exists only when the build defines
+`CT_DEBUG` (the one `#ifdef` in core, and it adds code rather than changing
+behaviour).
+
+A game that doesn't call the module needn't define the tables: the
+linker drops the module with its references.
 
 ## Calling conventions and costs
 
 - All functions follow the cc65816 convention: arguments are 16-bit words
   on the stack, results in A, and A/X/Y are clobbered. `ct_oam` and
   `ct_oam8` are hand-written to the same contract (`src/ct_sprite_fast.asm`).
+- The entity hot paths are assembly for the same reason: keeping the slot
+  in Y and the table row in X avoids recomputing `kind * 16 + field` for
+  every access. In Cobalt Dash the C version of the runtime cost up to 13
+  more lines than the kit's inline enemy code; the assembly brought the
+  worst update back to 105 (from 98 before the port, budget 108).
 - Calls between C files are `jsl` and can't be inlined. Keep per-sprite or
   per-entity work in the kit and call core for the parts that are the same
   everywhere. For something called dozens of times per update, add an
