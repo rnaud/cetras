@@ -233,11 +233,12 @@ static u8 kt_atan2(s16 dx, s16 dy) {
 }
 
 static u16 kt_glyph(char c, u16 attr) {
-    if (c >= 'A' && c <= 'Z') return attr | (u16)(91 + (c - 'A'));
-    if (c >= '0' && c <= '9') return attr | (u16)(117 + (c - '0'));
-    if (c == '-') return attr | 17;
-    if (c == '.') return attr | 44;
-    return attr | 127;
+    if (c >= 'A' && c <= 'Z') return attr | (u16)c;
+    if (c >= '0' && c <= '9') return attr | (u16)c;
+    if (c == '-') return attr | 45;
+    if (c == '.') return attr | 46;
+    if (c == '/') return attr | 47;
+    return 0;
 }
 
 static void kt_put_row(u16 *row, u16 col, const char *s, u16 attr) {
@@ -250,31 +251,31 @@ static void kt_refresh_hud(void) {
     u16 i, spd_bars;
     char s1[15], s2[15];
     for (i = 0; i < 14; i++) {
-        kt_hud_r1[i] = 0x2000 | 127;
-        kt_hud_r2[i] = 0x2000 | 127;
+        kt_hud_r1[i] = 0;
+        kt_hud_r2[i] = 0;
     }
-    /* Row 1 cols 16..29: "LAP 1-3   1ST " */
-    s1[0]='L'; s1[1]='A'; s1[2]='P'; s1[3]=' ';
-    s1[4]=(char)('1' + kt_lap); s1[5]='-'; s1[6]=(char)('0' + kt_max_laps);
-    s1[7]=' '; s1[8]=' ';
-    s1[9]=(char)('1' + kt_rank);
-    s1[10]=kt_rank==0?'S':(kt_rank==1?'N':(kt_rank==2?'R':'T'));
-    s1[11]=kt_rank==0?'T':(kt_rank==1?'D':(kt_rank==2?'D':'H'));
+    /* Top-Left floating telemetry (Row 1, cols 1..12): "1ST  LAP 1/2" */
+    s1[0]=(char)('1' + kt_rank);
+    s1[1]=kt_rank==0?'S':(kt_rank==1?'N':(kt_rank==2?'R':'T'));
+    s1[2]=kt_rank==0?'T':(kt_rank==1?'D':(kt_rank==2?'D':'H'));
+    s1[3]=' '; s1[4]=' ';
+    s1[5]='L'; s1[6]='A'; s1[7]='P'; s1[8]=' ';
+    s1[9]=(char)('1' + kt_lap); s1[10]='/'; s1[11]=(char)('0' + kt_max_laps);
     s1[12]=0;
     kt_put_row(kt_hud_r1, 0, s1, 0x2400);
+    for (i = 5; i < 12; i++) if (kt_hud_r1[i]) kt_hud_r1[i] = (kt_hud_r1[i] & 0xE3FF) | 0x2000;
 
-    /* Row 2 cols 16..29: "SPD .... NITRO" */
+    /* Top-Right floating F-Zero/SMK RPM bar (Row 2, cols 21..30): "SPD [======]" */
     s2[0]='S'; s2[1]='P'; s2[2]='D'; s2[3]=' ';
-    spd_bars = (u16)(kt_spd > 0 ? (kt_spd >> 4) : 0);
-    if (spd_bars > 4) spd_bars = 4;
-    for (i = 0; i < 4; i++) s2[4 + i] = (i < spd_bars) ? 'I' : '.';
-    s2[8]=' ';
-    if (kt_item == 1) { s2[9]='A'; s2[10]='E'; s2[11]='T'; s2[12]='H'; s2[13]='R'; }
-    else if (kt_item == 2) { s2[9]='P'; s2[10]='U'; s2[11]='L'; s2[12]='S'; s2[13]='E'; }
-    else if (kt_boost) { s2[9]='S'; s2[10]='U'; s2[11]='R'; s2[12]='G'; s2[13]='E'; }
-    else { s2[9]='-'; s2[10]='-'; s2[11]='-'; s2[12]='-'; s2[13]='-'; }
-    s2[14]=0;
-    kt_put_row(kt_hud_r2, 0, s2, kt_boost ? 0x2400 : 0x2800);
+    s2[4]=0;
+    kt_put_row(kt_hud_r2, 0, s2, 0x2000);
+    spd_bars = (u16)(kt_spd > 0 ? (kt_spd >> 3) : 0);
+    if (spd_bars > 6) spd_bars = 6;
+    for (i = 0; i < 6; i++) {
+        kt_hud_r2[4 + i] = (i < spd_bars)
+            ? ((kt_boost ? 0x2400 : 0x2800) | 28)
+            : (0x2C00 | 27);
+    }
     kt_hud_dirty = 1;
 }
 
@@ -316,11 +317,10 @@ static void kt_apply_track_pal(u8 trk) {
     REG_BG2SC = ((SKYMAP_ADDR >> 10) << 2) | 1;
     dmaCopyCGram(ct_lvlpal + ((u16)trk << 8), 0, 256);
 #ifdef LVLHUD_SIZE
-    dmaCopyVram(ct_lvlhud + (u16)trk * 44, HUDMAP_ADDR + 32 + 4, 22);
-    dmaCopyVram(ct_lvlhud + (u16)trk * 44 + 22, HUDMAP_ADDR + 64 + 4, 22);
+    dmaCopyVram(ct_lvlhud + (u16)trk * 22, HUDMAP_ADDR + 64 + 1, 22);
 #endif
-    dmaCopyVram((u8 *)kt_hud_r1, HUDMAP_ADDR + 32 + 16, 28);
-    dmaCopyVram((u8 *)kt_hud_r2, HUDMAP_ADDR + 64 + 16, 28);
+    dmaCopyVram((u8 *)kt_hud_r1, HUDMAP_ADDR + 32 + 1, 24);
+    dmaCopyVram((u8 *)kt_hud_r2, HUDMAP_ADDR + 64 + 21, 20);
     kt_hud_dirty = 0;
     kt_pal_dirty = 0;
     kt_vram_trk = trk;
@@ -957,9 +957,9 @@ static void kt_draw(void) {
         oam++;
     }
 
-    /* Live 32x32 Track Minimap + Racer Blips (OAM 27..31, top-right corner of viewport!) */
+    /* Live 32x32 Track Minimap + Racer Blips (OAM 27..31, Super Mario Kart / F-Zero bottom-right corner!) */
     if (!hide) {
-        s16 mmx = 220, mmy = 38;
+        s16 mmx = 216, mmy = 182;
         kt_oam(27, mmx + ((kt_x16 >> 9) & 31) - 2, mmy + ((kt_y16 >> 9) & 31) - 2, 164, 0, 0, 0);
         for (i = 0; i < 3; i++) {
             if (i < nr) {
@@ -1076,8 +1076,20 @@ static void kt_vblank(void) {
 #endif
 
     if (kt_hud_dirty) {
-        dmaCopyVram((u8 *)kt_hud_r1, HUDMAP_ADDR + 32 + 16, 28);
-        dmaCopyVram((u8 *)kt_hud_r2, HUDMAP_ADDR + 64 + 16, 28);
+        static const char *const it_lbl[4] = { "-----", "AETHR", "PULSE", "SURGE" };
+        const char *il = kt_item == 1 ? it_lbl[1] : (kt_item == 2 ? it_lbl[2] : (kt_boost ? it_lbl[3] : it_lbl[0]));
+        u16 ic;
+        u8 ia = (kt_item || kt_boost) ? 0x24 : 0x20;
+        dmaCopyVram((u8 *)kt_hud_r1, HUDMAP_ADDR + 32 + 1, 24);
+        dmaCopyVram((u8 *)kt_hud_r2, HUDMAP_ADDR + 64 + 21, 20);
+        REG_VMAIN = 0x80;
+        REG_VMADDL = (HUDMAP_ADDR + 32 + 26) & 255;
+        REG_VMADDH = (HUDMAP_ADDR + 32 + 26) >> 8;
+        for (ic = 0; ic < 5; ic++) {
+            char ch = il[ic];
+            REG_VMDATAL = ch == '-' ? 45 : (u8)ch;
+            REG_VMDATAH = ia;
+        }
         kt_hud_dirty = 0;
     }
 #ifndef PV

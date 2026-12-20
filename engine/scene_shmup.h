@@ -1452,10 +1452,10 @@ static void sh_draw(void) {
         }
     }
 
-    /* OAM 24..27: 4 HUD Hearts (8x8) */
+    /* OAM 24..27: 4 Floating Arcade Top-Right HUD Hearts (x=216..240, y=8 -> right beside HULL!) */
     for (i = 0; i < 4; i++) {
         if (!hide && i < hearts)
-            sh_oam8(24 + i, 128 + (i << 3), 16, (u8)((ICON + 16) & 255), (u8)(0x38 | (((ICON + 16) >> 8) & 1)));
+            sh_oam8(24 + i, 216 + (i << 3), 8, (u8)((ICON + 16) & 255), (u8)(0x38 | (((ICON + 16) >> 8) & 1)));
         else
             oamMemory[((24 + i) << 2) + 1] = 224;
     }
@@ -1610,33 +1610,43 @@ static void sh_vblank(void) {
         return;
     }
 #ifdef HAS_HUD_FRAME
-    /* Live 4-segment glowing cyan WAVE Charge Bar (Row 2, cols 21..24):
-     * 2 bars = Tier 1 ready (SHMUP_CHARGE_TICKS), 4 bars = Tier 2 MAX (2 * SHMUP_CHARGE_TICKS) */
+    /* Iconic R-Type III / Gradius III Bottom WAVE-BEAM Charge Gauge (Row 26, cols 6..11, 6 segments!) */
     half_t = SHMUP_CHARGE_TICKS >> 1;
     if (!half_t) half_t = 1;
     wseg = 0;
-    if (sh_charge[0] >= (SHMUP_CHARGE_TICKS << 1)) wseg = 4;
-    else if (sh_charge[0] >= SHMUP_CHARGE_TICKS + half_t) wseg = 3;
-    else if (sh_charge[0] >= SHMUP_CHARGE_TICKS) wseg = 2;
-    else if (sh_charge[0] >= half_t) wseg = 1;
+    if (sh_charge[0] >= (SHMUP_CHARGE_TICKS << 1)) wseg = 6;
+    else if (sh_charge[0] >= SHMUP_CHARGE_TICKS + half_t) wseg = 5;
+    else if (sh_charge[0] >= SHMUP_CHARGE_TICKS) wseg = 3;
+    else if (sh_charge[0] >= half_t) wseg = 2;
+    else if (sh_charge[0] >= 4) wseg = 1;
     if (sh_hud_dirty || wseg != sh_wave_bar_shown) {
         sh_wave_bar_shown = wseg;
         REG_VMAIN = 0x80;
-        REG_VMADDL = (HUDMAP_ADDR + 64 + 21) & 255;
-        REG_VMADDH = (HUDMAP_ADDR + 64 + 21) >> 8;
-        for (k = 0; k < 4; k++) {
+        REG_VMADDL = (HUDMAP_ADDR + 26 * 32 + 6) & 255;
+        REG_VMADDH = (HUDMAP_ADDR + 26 * 32 + 6) >> 8;
+        for (k = 0; k < 6; k++) {
             REG_VMDATAL = (k < wseg) ? 19 : 18;
-            REG_VMDATAH = (k < wseg) ? (wseg == 4 ? 0x24 : 0x28) : 0x2C;
+            REG_VMDATAH = (k < wseg) ? (wseg == 6 ? 0x24 : 0x28) : 0x2C;
         }
     }
-    /* Top-right 5-column meter (Row 2, cols 26..30):
-     * Shows 5-segment crimson BOSS HP bar during boss fights, or live 5-digit SCORE during stages! */
+    /* Transparent Arcade Top-Left 1UP Score (Row 1, cols 5..9: floating outlined digits!) */
+    if (sh_hud_dirty || sh_score_dirty) {
+        sh_score_dirty = 0;
+        REG_VMAIN = 0x80;
+        REG_VMADDL = (HUDMAP_ADDR + 32 + 5) & 255;
+        REG_VMADDH = (HUDMAP_ADDR + 32 + 5) >> 8;
+        for (k = 0; k < 5; k++) {
+            REG_VMDATAL = (u8)(48 + sh_score_d[k]);
+            REG_VMDATAH = 0x20;
+        }
+    }
+    /* Bottom-Right Deck (Row 26, cols 15..29): Wide 10-pip Boss Armor Bar during Boss, or Stage Name during flight! */
     if (sh_boss_state == 1 || sh_boss_state == 2) {
-        u16 scaled = (sh_boss_hp << 2) + sh_boss_hp;
+        u16 scaled = (sh_boss_hp << 3) + (sh_boss_hp << 1); /* * 10 */
         bseg = 0;
         if (sh_boss_hp) {
             bseg = 1;
-            while (bseg < 5 && scaled > sh_boss_max) {
+            while (bseg < 10 && scaled > sh_boss_max) {
                 scaled -= sh_boss_max;
                 bseg++;
             }
@@ -1644,41 +1654,42 @@ static void sh_vblank(void) {
         if (sh_hud_dirty || bseg != sh_boss_bar_shown) {
             sh_boss_bar_shown = bseg;
             REG_VMAIN = 0x80;
-            REG_VMADDL = (HUDMAP_ADDR + 64 + 26) & 255;
-            REG_VMADDH = (HUDMAP_ADDR + 64 + 26) >> 8;
-            for (k = 0; k < 5; k++) {
+            REG_VMADDL = (HUDMAP_ADDR + 26 * 32 + 15) & 255;
+            REG_VMADDH = (HUDMAP_ADDR + 26 * 32 + 15) >> 8;
+            REG_VMDATAL = 92;  REG_VMDATAH = 0x24; /* B */
+            REG_VMDATAL = 105; REG_VMDATAH = 0x24; /* O */
+            REG_VMDATAL = 109; REG_VMDATAH = 0x24; /* S */
+            REG_VMDATAL = 109; REG_VMDATAH = 0x24; /* S */
+            REG_VMDATAL = 127; REG_VMDATAH = 0x20;
+            for (k = 0; k < 10; k++) {
                 REG_VMDATAL = (k < bseg) ? 19 : 18;
                 REG_VMDATAH = (k < bseg) ? 0x24 : 0x2C;
             }
         }
-    } else if (sh_hud_dirty || sh_score_dirty) {
-        sh_score_dirty = 0;
+    } else if (sh_boss_bar_shown != 99) {
         sh_boss_bar_shown = 99;
-        REG_VMAIN = 0x80;
-        REG_VMADDL = (HUDMAP_ADDR + 64 + 26) & 255;
-        REG_VMADDH = (HUDMAP_ADDR + 64 + 26) >> 8;
-        for (k = 0; k < 5; k++) {
-            REG_VMDATAL = (u8)(117 + sh_score_d[k]);
-            REG_VMDATAH = 0x20;
-        }
+#ifdef LVLDLG_SIZE
+        dmaCopyVram(ct_lvldlg + scene_level * 30, HUDMAP_ADDR + 26 * 32 + 15, 30);
+#endif
     }
 #endif
     if (sh_warn_dirty) {
         u16 dlg_idx = (sh_warn_dirty == 2) ? (SHMUP_STAGES << 1) : (SHMUP_STAGES + scene_level);
         sh_warn_dirty = 0;
 #ifdef LVLDLG_SIZE
-        dmaCopyVram(ct_lvldlg + dlg_idx * 56, HUDMAP_ADDR + 26 * 32 + 2, 56);
+        if (sh_boss_state != 1 && sh_boss_state != 2)
+            dmaCopyVram(ct_lvldlg + dlg_idx * 30, HUDMAP_ADDR + 26 * 32 + 15, 30);
 #endif
     }
     if (!sh_hud_dirty)
         return;
     sh_hud_dirty = 0;
 #ifdef LVLHUD_SIZE
-    dmaCopyVram(ct_lvlhud + scene_level * 44, HUDMAP_ADDR + 32 + 4, 22);
-    dmaCopyVram(ct_lvlhud + scene_level * 44 + 22, HUDMAP_ADDR + 64 + 4, 22);
+    dmaCopyVram(ct_lvlhud + scene_level * 18, HUDMAP_ADDR + 32 + 12, 18);
 #endif
 #ifdef LVLDLG_SIZE
-    dmaCopyVram(ct_lvldlg + scene_level * 56, HUDMAP_ADDR + 26 * 32 + 2, 56);
+    if (sh_boss_state != 1 && sh_boss_state != 2)
+        dmaCopyVram(ct_lvldlg + scene_level * 30, HUDMAP_ADDR + 26 * 32 + 15, 30);
 #endif
 #ifdef LVLPAL_SIZE
     dmaCopyCGram(ct_lvlpal + scene_level * 256, 0, 256);

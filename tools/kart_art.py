@@ -635,8 +635,9 @@ def _quantize_nb3_horizon(horizon_path):
     rgb_pal = [(pal_flat[i], pal_flat[i + 1], pal_flat[i + 2]) for i in range(0, 45, 3)]
     idx_48 = np.asarray(q, dtype=np.uint8) + 1  # 1..15
 
-    # Build 256x80 image (rows 0..3 behind HUD filled with solid sky color 1)
-    img = np.ones((80, 256), dtype=np.uint8)
+    # Build 256x80 image: stretch top sky gradient across rows 0..3 so floating racing HUD sits over real sky!
+    img = np.zeros((80, 256), dtype=np.uint8)
+    img[0:32, :] = np.repeat(idx_48[0:16, :], 2, axis=0)
     img[32:80, :] = idx_48
 
     # Deduplicate tiles (with horizontal flip sharing -> 128px mirror only uses <= 96 unique tiles!)

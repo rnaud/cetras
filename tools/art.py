@@ -679,7 +679,7 @@ def _ornate_hud_sheet(is_shmup=False, hud_portrait_path=None, hud_style="classic
     ])
     if hud_style and hud_style != "classic":
         import hud_themes
-        hud_themes.apply_hud_theme_tiles(draw_art, hud_style)
+        hud_themes.apply_hud_theme_tiles(draw_art, hud_style, glyph=glyph)
     return sheet
 
 
@@ -758,6 +758,26 @@ def overlay(game, proceed=None, root=None):
             for i, c in enumerate(text):
                 if c != " ":
                     grid[y, x + i] = ord(c) | 0x2000 | (pal << 10)
+
+        def float_cell(c, pal=0):
+            attr = 0x2000 | (pal << 10)
+            if c == " ":
+                return 0
+            if c == "-":
+                return attr | 45
+            if c == ".":
+                return attr | 46
+            if c == "/":
+                return attr | 47
+            if ("A" <= c <= "Z") or ("0" <= c <= "9"):
+                return attr | ord(c)
+            return 0
+
+        def float_line(y, text, x=None, pal=0):
+            if x is None:
+                x = (32 - len(text)) // 2
+            for i, c in enumerate(text):
+                grid[y, x + i] = float_cell(c, pal)
 
         def panel_cell(c, pal=0):
             attr = 0x2000 | (pal << 10)
@@ -860,22 +880,20 @@ def overlay(game, proceed=None, root=None):
                 line(26, "B JUMP   Y FIRE   SAVE ALL")
             return words(grid)
         if hud_frame:
-            # 4-row (32px) riveted antique-brass & Atlantean stone SNES HUD plaque.
-            grid[0:4, :] = 0x2000 | 127
-            grid[0, 1:31] = 0x2400 | 2
-            grid[3, 1:31] = 0xA400 | 2
-            grid[1:3, 0] = 0x2400 | 3
-            grid[1:3, 31] = 0x6400 | 3
-            grid[0, 0], grid[0, 31], grid[3, 0], grid[3, 31] = [
-                x | 1 for x in (0x2400, 0x6400, 0xA400, 0xE400)
-            ]
-            # 16x16 brass diving helmet portrait in cols 1..2, rows 1..2
-            grid[1, 1], grid[1, 2] = 0x2400 | 6, 0x2400 | 7
-            grid[2, 1], grid[2, 2] = 0x2400 | 8, 0x2400 | 9
-            # Beveled brass divider after portrait (col 3)
-            grid[0, 3], grid[3, 3] = 0x2400 | 4, 0xA400 | 4
-            grid[1, 3] = grid[2, 3] = 0x2400 | 3
             if mode in ("clear", "perfect"):
+                # Clear / Victory header plaque (consistent celebratory frame across genres)
+                grid[0:4, :] = 0x2000 | 127
+                grid[0, 1:31] = 0x2400 | 2
+                grid[3, 1:31] = 0xA400 | 2
+                grid[1:3, 0] = 0x2400 | 3
+                grid[1:3, 31] = 0x6400 | 3
+                grid[0, 0], grid[0, 31], grid[3, 0], grid[3, 31] = [
+                    x | 1 for x in (0x2400, 0x6400, 0xA400, 0xE400)
+                ]
+                grid[1, 1], grid[1, 2] = 0x2400 | 6, 0x2400 | 7
+                grid[2, 1], grid[2, 2] = 0x2400 | 8, 0x2400 | 9
+                grid[0, 3], grid[3, 3] = 0x2400 | 4, 0xA400 | 4
+                grid[1, 3] = grid[2, 3] = 0x2400 | 3
                 arc_cfg = game.get("scene", {}).get(
                     "shmup" if is_shmup else ("rungun" if is_rungun else ("topdown" if is_topdown else ("kart" if is_kart else ("fighter" if is_fighter else ("platformer" if is_platformer else "rpg"))))), {}
                 ) if (is_shmup or is_rungun or is_topdown or is_kart or is_fighter or is_platformer or is_rpg) else {}
@@ -885,117 +903,77 @@ def overlay(game, proceed=None, root=None):
                 grid[1, 16] = grid[2, 16] = 0x2400 | 3
                 framed_line(1, arc_cfg.get("clear_title", "ASTRAL DAWN" if is_rpg else ("TOURNEY WON" if is_fighter else ("DASH CLEAR" if is_platformer else ("CUP CHAMPION" if is_kart else ("QUEST CLEAR" if is_topdown else ("MISSION WON" if is_rungun else "VOYAGE CLEAR"))))))[:12], 18, pal=1)
                 framed_line(2, arc_cfg.get("clear_subtitle", "ECLIPSE END" if is_rpg else ("GRAND MASTER" if is_fighter else ("ZONE HERO" if is_platformer else ("1ST PLACE" if is_kart else ("RELIC CLAIMED" if is_topdown else ("FRONT CLEAR" if is_rungun else "CROWN SECURE"))))))[:12], 18, pal=2)
-            else:
-                if is_fighter:
-                    arc_cfg = game["scene"]["fighter"]
-                    seq_list = arc_cfg["stages"]
-                    # Authentic Arcade Fighting Top Bar: Twin 9-tile solid life bars + Center 99 Clock + Overclock!
-                    framed_line(1, "SOLAR", 4, pal=1)
-                    grid[2, 4:13] = 0x2400 | 19
-                    grid[0, 13], grid[3, 13] = 0x2400 | 4, 0xA400 | 4
-                    grid[1, 13] = grid[2, 13] = 0x2400 | 3
-                    framed_line(1, "TIME", 14, pal=0)
-                    framed_line(2, "99", 15, pal=1)
-                    grid[0, 18], grid[3, 18] = 0x2400 | 4, 0xA400 | 4
-                    grid[1, 18] = grid[2, 18] = 0x2400 | 3
-                    opp_name = seq_list[0].get("opponent", "FOE")[:8].rjust(8)
-                    framed_line(1, opp_name, 19, pal=2)
-                    grid[2, 19:28] = 0x2400 | 19
-                    grid[0, 28], grid[3, 28] = 0x2400 | 4, 0xA400 | 4
-                    grid[1, 28] = grid[2, 28] = 0x2400 | 3
-                    framed_line(1, "OC", 29, pal=2)
-                    grid[2, 29:31] = 0x2C00 | 18
-                elif is_rpg:
-                    arc_cfg = game["scene"]["rpg"]
-                    seq_list = arc_cfg["rooms"]
-                    n_lvls = len(seq_list)
-                    stage_lbl = arc_cfg.get("stage_label", "ZONE")
-                    framed_line(1, seq_list[0]["name"][:11].ljust(11), 4, pal=1)
-                    framed_line(2, f"{stage_lbl} 1-{n_lvls}".ljust(11)[:11], 4, pal=0)
-                    grid[0, 15], grid[3, 15] = 0x2400 | 4, 0xA400 | 4
-                    grid[1, 15] = grid[2, 15] = 0x2400 | 3
-                    framed_line(1, "LV 1  TONIC 3", 16, pal=1)
-                    framed_line(2, "HP36 MP14 XP 0", 16, pal=0)
-                elif is_platformer:
-                    arc_cfg = game["scene"]["platformer"]
-                    seq_list = arc_cfg["stages"]
-                    n_lvls = len(seq_list)
-                    stage_lbl = arc_cfg.get("stage_label", "CAVERN")
-                    framed_line(1, seq_list[0]["name"][:11].ljust(11), 4, pal=1)
-                    framed_line(2, f"{stage_lbl} 1-{n_lvls}".ljust(11)[:11], 4, pal=0)
-                    grid[0, 15], grid[3, 15] = 0x2400 | 4, 0xA400 | 4
-                    grid[1, 15] = grid[2, 15] = 0x2400 | 3
-                    framed_line(1, "LIFE", 16, pal=1)
-                    grid[2, 16:20] = 0x0C00 | 10
-                    grid[0, 20], grid[3, 20] = 0x2400 | 4, 0xA400 | 4
-                    grid[1, 20] = grid[2, 20] = 0x2400 | 3
-                    framed_line(1, "BLNK", 21, pal=2)
-                    grid[2, 21:25] = 0x2800 | 19
-                    grid[0, 25], grid[3, 25] = 0x2400 | 4, 0xA400 | 4
-                    grid[1, 25] = grid[2, 25] = 0x2400 | 3
-                    framed_line(1, "GEMS", 26, pal=1)
-                    grid[2, 26:31] = 0x2000 | 127
-                elif is_kart:
-                    arc_cfg = game["scene"]["kart"]
-                    seq_list = arc_cfg["tracks"]
-                    n_lvls = len(seq_list)
-                    stage_lbl = arc_cfg.get("stage_label", "CUP")
-                    framed_line(1, seq_list[0]["name"][:11].ljust(11), 4, pal=1)
-                    framed_line(2, f"{stage_lbl} 1-{n_lvls}".ljust(11)[:11], 4, pal=0)
-                    grid[0, 15], grid[3, 15] = 0x2400 | 4, 0xA400 | 4
-                    grid[1, 15] = grid[2, 15] = 0x2400 | 3
-                    grid[1, 16:31] = 0x2000 | 127
-                    grid[2, 16:31] = 0x2000 | 127
-                elif is_shmup or is_rungun or is_topdown:
-                    arc_cfg = game["scene"]["shmup" if is_shmup else ("rungun" if is_rungun else "topdown")]
-                    seq_list = arc_cfg["rooms"] if is_topdown else arc_cfg["stages"]
-                    n_lvls = len(seq_list)
-                    stage_lbl = arc_cfg.get("stage_label", "ROOM" if is_topdown else ("STAGE" if is_rungun else "DEPTH"))
-                    framed_line(1, seq_list[0]["name"][:11].ljust(11), 4, pal=1)
-                    framed_line(2, f"{stage_lbl} 1-{n_lvls}".ljust(11)[:11], 4, pal=0)
-                    grid[0, 15], grid[3, 15] = 0x2400 | 4, 0xA400 | 4
-                    grid[1, 15] = grid[2, 15] = 0x2400 | 3
-                    framed_line(1, "SOUL" if is_topdown else ("VITA" if is_rungun else "HULL"), 16, pal=1)
-                    grid[2, 16:20] = 0x0C00 | 10
-                    grid[0, 20], grid[3, 20] = 0x2400 | 4, 0xA400 | 4
-                    grid[1, 20] = grid[2, 20] = 0x2400 | 3
-                    framed_line(1, "ALCH" if is_topdown else ("ORD" if is_rungun else "WAVE"), 21, pal=2)
-                    grid[2, 21:25] = 0x2000 | 127 if is_topdown else (0x2C00 | 18)
-                    grid[0, 25], grid[3, 25] = 0x2400 | 4, 0xA400 | 4
-                    grid[1, 25] = grid[2, 25] = 0x2400 | 3
-                    framed_line(1, "RELC" if is_topdown else "BOSS", 26, pal=1)
-                    grid[2, 26:31] = 0x2000 | 127 if is_topdown else (0x2C00 | 18)
-                else:
-                    # Stage nameplate (cols 4..14, 11 chars)
-                    framed_line(1, game["district"][:11].ljust(11), 4, pal=1)
-                    n_lvls = len(game.get("scene", {}).get("levels", [1]))
-                    framed_line(2, f"DEPTH 1-{n_lvls}".ljust(11), 4, pal=0)
-                    # Divider -> LIFE compartment (cols 16..19)
-                    grid[0, 15], grid[3, 15] = 0x2400 | 4, 0xA400 | 4
-                    grid[1, 15] = grid[2, 15] = 0x2400 | 3
-                    framed_line(1, "LIFE", 16, pal=1)
-                    # Priority-0 recessed empty heart sockets (pal 3 ruby-dark) sit behind OAM hearts!
-                    grid[2, 16:20] = 0x0C00 | 10
-                    # Divider -> GEAR compartment (cols 21..24: all 4 upgrades!)
-                    grid[0, 20], grid[3, 20] = 0x2400 | 4, 0xA400 | 4
-                    grid[1, 20] = grid[2, 20] = 0x2400 | 3
-                    framed_line(1, "GEAR", 21, pal=2)
-                    # Recessed locked gear icons (pal 3 dark recessed socket) light up dynamically in VBlank!
-                    grid[2, 21] = 0x2C00 | 11
-                    grid[2, 22] = 0x2C00 | 12
-                    grid[2, 23] = 0x2C00 | 13
-                    grid[2, 24] = 0x2C00 | 15
-                    # Divider -> GOAL / Pearls compartment (cols 26..30)
-                    grid[0, 25], grid[3, 25] = 0x2400 | 4, 0xA400 | 4
-                    grid[1, 25] = grid[2, 25] = 0x2400 | 3
-                    framed_line(1, "GOAL", 26, pal=1)
-                    # Priority-0 recessed pearl sockets (pal 3 recessed) sit behind OAM pearls!
-                    grid[2, 27:30] = 0x0C00 | 14
-            if mode == "play" and not is_kart:
-                if is_topdown or is_platformer or is_rpg:
-                    # Seal 1-row seam between 20-row tilemap (rows 4..23) and bottom ribbon (rows 25..27)
-                    grid[24, :] = 0x2000 | 127
-                # Ornate Atlantean stone & riveted brass bottom dialogue ribbon (rows 25..27).
+            elif is_fighter:
+                # 1. FIGHTING GAME (Street Fighter II / Super Turbo style):
+                #    100% transparent floating symmetrical twin HP bars + giant center KO/99 clock + bottom-left Super meter!
+                arc_cfg = game["scene"]["fighter"]
+                seq_list = arc_cfg["stages"]
+                opp_name = seq_list[0].get("opponent", "FOE")[:8].rjust(8)
+                float_line(1, "SOLAR", 2, pal=1)
+                float_line(1, "KO", 15, pal=1)
+                float_line(1, opp_name, 22, pal=2)
+                grid[2, 2:11] = 0x2400 | 28
+                float_line(2, "99", 15, pal=1)
+                grid[2, 21:30] = 0x2400 | 28
+                # Bottom-left Super SF2 Turbo Overclock gauge (no bottom banner!)
+                float_line(26, "OC", 2, pal=2)
+                grid[26, 5:9] = 0x2C00 | 27
+            elif is_platformer:
+                # 2. ACTION PLATFORMER (Mega Man X / Super Metroid style):
+                #    Open cavern viewport (NO top bar, NO bottom bar!) + vertical left-edge LIFE & Phase-Blink towers!
+                arc_cfg = game["scene"]["platformer"]
+                seq_list = arc_cfg["stages"]
+                float_line(1, seq_list[0]["name"][:11], 1, pal=1)
+                grid[1, 26] = 0x2800 | 30
+                float_line(1, "000", 28, pal=0)
+                # Vertical LIFE energy tower (col 1, rows 3..12)
+                grid[3, 1] = 0x2400 | 22
+                grid[4:12, 1] = 0x2400 | 21
+                grid[12, 1] = 0x2400 | 23
+                # Vertical Phase-Blink energy column right beside LIFE (col 2, rows 7..12)
+                grid[7, 2] = 0x2800 | 22
+                grid[8:12, 2] = 0x2800 | 21
+                grid[12, 2] = 0x2800 | 23
+            elif is_kart:
+                # 3. MODE 7 RACER (Super Mario Kart / F-Zero style):
+                #    Open painted Mode 1 sky + floating corner rank/lap & RPM/item telemetry (+ bottom-right OAM minimap)!
+                arc_cfg = game["scene"]["kart"]
+                seq_list = arc_cfg["tracks"]
+                float_line(1, "1ST  LAP 1/2", 1, pal=1)
+                float_line(2, seq_list[0]["name"][:11], 1, pal=0)
+                float_line(1, "-----", 26, pal=0)
+                float_line(2, "SPD", 21, pal=0)
+                grid[2, 25:31] = 0x2C00 | 27
+            elif is_topdown:
+                # 4. TOP-DOWN ACTION-ADVENTURE (Zelda: A Link to the Past style):
+                #    Classic top sub-screen with [Y][X][A] framed weapon slots on left, Key/Relic center, - LIFE - hearts right!
+                arc_cfg = game["scene"]["topdown"]
+                seq_list = arc_cfg["rooms"]
+                grid[0:4, :] = 0x2000 | 127
+                grid[0, 1:31] = 0x2400 | 2
+                grid[3, 1:31] = 0xA400 | 2
+                grid[1:3, 0] = 0x2400 | 3
+                grid[1:3, 31] = 0x6400 | 3
+                grid[0, 0], grid[0, 31], grid[3, 0], grid[3, 31] = [
+                    x | 1 for x in (0x2400, 0x6400, 0xA400, 0xE400)
+                ]
+                # Left: 3 ALttP Equipped Weapon Slots (Y Sword, X Boomerang, A Bomb)
+                framed_line(1, "Y   X   A", 2, pal=1)
+                grid[2, 2] = 0x2000 | 24
+                grid[2, 6] = 0x2C00 | 25
+                grid[2, 10] = 0x2C00 | 26
+                grid[0, 12], grid[3, 12] = 0x2400 | 4, 0xA400 | 4
+                grid[1, 12] = grid[2, 12] = 0x2400 | 3
+                # Center: Room Name + Key/Relic counter
+                framed_line(1, seq_list[0]["name"].center(9)[:9], 13, pal=1)
+                framed_line(2, "K0 000", 14, pal=0)
+                grid[0, 22], grid[3, 22] = 0x2400 | 4, 0xA400 | 4
+                grid[1, 22] = grid[2, 22] = 0x2400 | 3
+                # Right: Iconic Zelda "- LIFE -" directly over open Heart Containers!
+                framed_line(1, "- LIFE -", 23, pal=1)
+                grid[2, 25:29] = 0x0C00 | 10
+                # Bottom sandstone lore tablet (sealing 20-row dungeon cleanly, no portrait badge!)
+                grid[24, :] = 0x2000 | 127
                 grid[25:28, :] = 0x2000 | 127
                 grid[25, 1:31] = 0x2000 | 5
                 grid[27, 1:31] = 0xA000 | 5
@@ -1004,10 +982,121 @@ def overlay(game, proceed=None, root=None):
                 grid[25, 0], grid[25, 31], grid[27, 0], grid[27, 31] = [
                     x | 1 for x in (0x2400, 0x6400, 0xA400, 0xE400)
                 ]
-                # Mini brass diver badge + glowing cyan corner jewel accent
-                grid[26, 1] = 0x2400 | 16
-                grid[26, 30] = 0x2800 | 15
                 framed_line(26, game["scene"]["instruction"].center(28)[:28], 2, pal=0)
+            elif is_rpg:
+                # 5. TURN-BASED JRPG (Chrono Trigger / Final Fantasy VI style):
+                #    Clean open single-pane midnight-velvet JRPG window (NO portrait box, NO vertical divider grid!)
+                #    Dynamically flips top bar to centered Enemy Nameplate + wide 16-tile HP gauge during Battle!
+                arc_cfg = game["scene"]["rpg"]
+                seq_list = arc_cfg["rooms"]
+                n_lvls = len(seq_list)
+                stage_lbl = arc_cfg.get("stage_label", "REALM")
+                grid[0:4, :] = 0x2000 | 127
+                grid[0, 1:31] = 0x2400 | 2
+                grid[3, 1:31] = 0xA400 | 2
+                grid[1:3, 0] = 0x2400 | 3
+                grid[1:3, 31] = 0x6400 | 3
+                grid[0, 0], grid[0, 31], grid[3, 0], grid[3, 31] = [
+                    x | 1 for x in (0x2400, 0x6400, 0xA400, 0xE400)
+                ]
+                framed_line(1, seq_list[0]["name"][:11].ljust(11), 2, pal=1)
+                framed_line(2, f"{stage_lbl} 1-{n_lvls}".ljust(11)[:11], 2, pal=0)
+                framed_line(1, "LV 1  TONIC 3", 16, pal=1)
+                framed_line(2, "HP36 MP10 XP 0", 16, pal=0)
+                # Bottom JRPG story narration window (sealing 20-row overworld, replaced by 8-row battle window in combat!)
+                grid[24, :] = 0x2000 | 127
+                grid[25:28, :] = 0x2000 | 127
+                grid[25, 1:31] = 0x2400 | 2
+                grid[27, 1:31] = 0xA400 | 2
+                grid[26, 0] = 0x2400 | 3
+                grid[26, 31] = 0x6400 | 3
+                grid[25, 0], grid[25, 31], grid[27, 0], grid[27, 31] = [
+                    x | 1 for x in (0x2400, 0x6400, 0xA400, 0xE400)
+                ]
+                framed_line(26, game["scene"]["instruction"].center(28)[:28], 2, pal=0)
+            elif is_shmup:
+                # 6. HORIZONTAL SHMUP (R-Type III / Gradius III style):
+                #    100% transparent floating arcade score/depth/hull across open ocean top
+                #    + iconic bottom-docked WAVE-BEAM Charge & Boss Armor console deck!
+                arc_cfg = game["scene"]["shmup"]
+                seq_list = arc_cfg["stages"]
+                n_lvls = len(seq_list)
+                stage_lbl = arc_cfg.get("stage_label", "DEPTH")
+                float_line(1, "1UP", 1, pal=1)
+                float_line(1, "00000", 5, pal=0)
+                float_line(1, f"{stage_lbl} 1-{n_lvls}".center(9)[:9], 12, pal=0)
+                float_line(1, "HULL", 22, pal=2)
+                # Bottom R-Type / Gradius Power & Wave-Beam Deck (rows 25..27)
+                grid[25:28, :] = 0x2000 | 127
+                grid[25, 1:31] = 0x2400 | 2
+                grid[27, 1:31] = 0xA400 | 2
+                grid[26, 0] = 0x2400 | 3
+                grid[26, 31] = 0x6400 | 3
+                grid[25, 0], grid[25, 31], grid[27, 0], grid[27, 31] = [
+                    x | 1 for x in (0x2400, 0x6400, 0xA400, 0xE400)
+                ]
+                framed_line(26, "WAVE", 1, pal=2)
+                grid[26, 6:12] = 0x2C00 | 18
+                grid[25, 13], grid[27, 13] = 0x2400 | 4, 0xA400 | 4
+                grid[26, 13] = 0x2400 | 3
+                framed_line(26, seq_list[0]["name"].center(15)[:15], 15, pal=1)
+            elif is_rungun:
+                # 7. ARCADE RUN-AND-GUN (Contra III / Metal Slug style):
+                #    Zero full-width bars! Floating top-left 1P/Hearts/ORD + floating top-right Stage/Boss over open sky,
+                #    and 100% open battlefield floor at the bottom!
+                arc_cfg = game["scene"]["rungun"]
+                seq_list = arc_cfg["stages"]
+                n_lvls = len(seq_list)
+                stage_lbl = arc_cfg.get("stage_label", "STAGE")
+                float_line(1, "1P", 1, pal=1)
+                float_line(2, "ORD", 1, pal=2)
+                grid[2, 5:9] = 0x2C00 | 27
+                float_line(1, seq_list[0]["name"].rjust(11)[:11], 20, pal=1)
+                float_line(2, f"{stage_lbl} 1-{n_lvls}".rjust(11)[:11], 20, pal=0)
+            else:
+                # Legacy classic world HUD plaque (preserves bit-for-bit compatibility!)
+                grid[0:4, :] = 0x2000 | 127
+                grid[0, 1:31] = 0x2400 | 2
+                grid[3, 1:31] = 0xA400 | 2
+                grid[1:3, 0] = 0x2400 | 3
+                grid[1:3, 31] = 0x6400 | 3
+                grid[0, 0], grid[0, 31], grid[3, 0], grid[3, 31] = [
+                    x | 1 for x in (0x2400, 0x6400, 0xA400, 0xE400)
+                ]
+                grid[1, 1], grid[1, 2] = 0x2400 | 6, 0x2400 | 7
+                grid[2, 1], grid[2, 2] = 0x2400 | 8, 0x2400 | 9
+                grid[0, 3], grid[3, 3] = 0x2400 | 4, 0xA400 | 4
+                grid[1, 3] = grid[2, 3] = 0x2400 | 3
+                framed_line(1, game["district"][:11].ljust(11), 4, pal=1)
+                n_lvls = len(game.get("scene", {}).get("levels", [1]))
+                framed_line(2, f"DEPTH 1-{n_lvls}".ljust(11), 4, pal=0)
+                grid[0, 15], grid[3, 15] = 0x2400 | 4, 0xA400 | 4
+                grid[1, 15] = grid[2, 15] = 0x2400 | 3
+                framed_line(1, "LIFE", 16, pal=1)
+                grid[2, 16:20] = 0x0C00 | 10
+                grid[0, 20], grid[3, 20] = 0x2400 | 4, 0xA400 | 4
+                grid[1, 20] = grid[2, 20] = 0x2400 | 3
+                framed_line(1, "GEAR", 21, pal=2)
+                grid[2, 21] = 0x2C00 | 11
+                grid[2, 22] = 0x2C00 | 12
+                grid[2, 23] = 0x2C00 | 13
+                grid[2, 24] = 0x2C00 | 15
+                grid[0, 25], grid[3, 25] = 0x2400 | 4, 0xA400 | 4
+                grid[1, 25] = grid[2, 25] = 0x2400 | 3
+                framed_line(1, "GOAL", 26, pal=1)
+                grid[2, 27:30] = 0x0C00 | 14
+                if mode == "play":
+                    grid[25:28, :] = 0x2000 | 127
+                    grid[25, 1:31] = 0x2000 | 5
+                    grid[27, 1:31] = 0xA000 | 5
+                    grid[26, 0] = 0x2400 | 3
+                    grid[26, 31] = 0x6400 | 3
+                    grid[25, 0], grid[25, 31], grid[27, 0], grid[27, 31] = [
+                        x | 1 for x in (0x2400, 0x6400, 0xA400, 0xE400)
+                    ]
+                    grid[26, 1] = 0x2400 | 16
+                    grid[26, 30] = 0x2800 | 15
+                    framed_line(26, game["scene"]["instruction"].center(28)[:28], 2, pal=0)
         else:
             line(1, game["district"], 2)
             if "scene" in game:
@@ -1429,7 +1518,9 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False,
     def strip(im, a, b, bank):
         return group([im.crop((0, a, 256, b))], bank)[0]
 
-    if game.get("scene", {}).get("hud_frame"):
+    sc_cfg = game.get("scene", {})
+    open_sky_hud = bool(sc_cfg.get("shmup") or sc_cfg.get("rungun"))
+    if sc_cfg.get("hud_frame") and not open_sky_hud:
         blobs["sky"], blobs["skymap"] = layer(
             [(strip(sky, 32, 56, 1), 32, 1), (strip(sky, 56, 96, 2), 56, 2)]
         )
@@ -1965,23 +2056,31 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False,
             if c == ".":
                 return attr | 44
             return attr | 127
+        def _sh_float(c, pal=0):
+            attr = 0x2000 | (pal << 10)
+            if c == " ":
+                return 0
+            if c == "-":
+                return attr | 45
+            if c == ".":
+                return attr | 46
+            if ("A" <= c <= "Z") or ("0" <= c <= "9"):
+                return attr | ord(c)
+            return 0
         blobs["lvlhud"] = words([
-            w
+            _sh_float(c, 0)
             for idx, st in enumerate(stages, 1)
-            for w in (
-                [_sh_word(c, 1) for c in st["name"].ljust(11)[:11]]
-                + [_sh_word(c, 0) for c in f"{stage_lbl} {idx}-{n_st}".ljust(11)[:11]]
-            )
+            for c in f"{stage_lbl} {idx}-{n_st}".center(9)[:9]
         ])
         dlgs = (
-            [st["dialogue"] for st in stages]
-            + [f"WARNING - {st['boss']['name']}" for st in stages]
-            + ["GAME OVER - START TO RETRY"]
+            [st["name"] for st in stages]
+            + [f"WARN {st['boss']['name']}" for st in stages]
+            + ["GAME OVER"]
         )
         blobs["lvldlg"] = words([
-            _sh_word(c, 1 if idx >= n_st else 0)
+            _sh_word(c, 1 if idx >= n_st else 1)
             for idx, txt in enumerate(dlgs)
-            for c in txt.center(28)[:28]
+            for c in txt.center(15)[:15]
         ])
         pal_bytes = bytearray()
         for st in stages:
@@ -2040,28 +2139,30 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False,
         n_st = len(stages)
         def _rg_word(c, pal=0):
             attr = 0x2000 | (pal << 10)
-            if c in PANEL_CHARS:
-                return attr | (91 + PANEL_CHARS.index(c))
+            if c == " ":
+                return 0
             if c == "-":
-                return attr | 17
+                return attr | 45
             if c == ".":
-                return attr | 44
-            return attr | 127
+                return attr | 46
+            if ("A" <= c <= "Z") or ("0" <= c <= "9"):
+                return attr | ord(c)
+            return 0
         blobs["lvlhud"] = words([
             w
             for idx, st in enumerate(stages, 1)
             for w in (
-                [_rg_word(c, 1) for c in st["name"].ljust(11)[:11]]
-                + [_rg_word(c, 0) for c in f"{stage_lbl} {idx}-{n_st}".ljust(11)[:11]]
+                [_rg_word(c, 1) for c in st["name"].rjust(11)[:11]]
+                + [_rg_word(c, 0) for c in f"{stage_lbl} {idx}-{n_st}".rjust(11)[:11]]
             )
         ])
-        dlgs = [st["dialogue"] for st in stages] + [f"WARNING - {st['boss']['name']}" for st in stages]
+        dlgs = ["" for _ in stages] + [f"WARNING - {st['boss']['name']}" for st in stages]
         blobs["lvldlg"] = words([
             _rg_word(c, 1 if idx >= n_st else 0)
             for idx, txt in enumerate(dlgs)
             for c in txt.center(28)[:28]
         ])
-        # Per-stage dedicated Nano Banana 3 sky/street worlds (if configured on stages) + stage palettes!
+        # Per-stage dedicated Nano Banana 3 sky/street worlds (full-height sky 0..96 behind floating Contra HUD!)
         has_stage_bg = any("sky" in st or "street" in st for st in stages)
         pal_bytes = bytearray()
         for s_idx, st in enumerate(stages):
@@ -2069,15 +2170,19 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False,
             if has_stage_bg:
                 st_sky_name = st.get("sky", art["sky"])
                 st_str_name = st.get("street", art["street"])
-                s_sky = image(st_sky_name).resize((256, 104), Image.Resampling.LANCZOS)
+                st_sky_im = image(st_sky_name)
+                st_sky_arr = np.asarray(st_sky_im.convert("RGB"), dtype=np.float32)
+                # Auto-trim any flat top margin so fiery clouds reach all the way to y=0 behind floating Contra HUD!
+                row_stds = st_sky_arr.std(axis=(1, 2))
+                non_flat = np.where(row_stds > 6.0)[0]
+                if len(non_flat) > 0 and int(non_flat[0]) > 0 and int(non_flat[0]) < st_sky_im.height // 2:
+                    st_sky_im = st_sky_im.crop((0, int(non_flat[0]), st_sky_im.width, st_sky_im.height))
+                s_sky = st_sky_im.resize((256, 104), Image.Resampling.LANCZOS)
                 def _s_strip(im, a, b, bank):
                     d, p = indexed([im.crop((0, a, 256, b))])
                     lv_colors[bank * 16 : bank * 16 + 16] = p
                     return d[0]
-                if game.get("scene", {}).get("hud_frame"):
-                    sk_b, sm_b = layer([(_s_strip(s_sky, 32, 56, 1), 32, 1), (_s_strip(s_sky, 56, 96, 2), 56, 2)])
-                else:
-                    sk_b, sm_b = layer([(_s_strip(s_sky, 0, 56, 1), 0, 1), (_s_strip(s_sky, 56, 96, 2), 56, 2)])
+                sk_b, sm_b = layer([(_s_strip(s_sky, 0, 56, 1), 0, 1), (_s_strip(s_sky, 56, 96, 2), 56, 2)])
                 sg = np.frombuffer(sm_b, dtype="<u2").reshape(32, 32).copy()
                 if len(sk_b) == 385 * 32 and np.all(sg[:12] & 1023):
                     sk_b = sk_b[-32:] + sk_b[32:-32]
@@ -2160,12 +2265,9 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False,
                 return attr | 44
             return attr | 127
         blobs["lvlhud"] = words([
-            w
-            for idx, rm in enumerate(rooms, 1)
-            for w in (
-                [_td_word(c, 1) for c in rm["name"].ljust(11)[:11]]
-                + [_td_word(c, 0) for c in f"{stage_lbl} {idx}-{n_rm}".ljust(11)[:11]]
-            )
+            _td_word(c, 1)
+            for rm in rooms
+            for c in rm["name"].center(9)[:9]
         ])
         dlgs = [rm["dialogue"] for rm in rooms] + [
             "SANCTUM GUARDIAN AWAKENS",
@@ -2200,20 +2302,19 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False,
         colors[:128] = kart_art.build_theme_cgram(tracks[0]["theme"], colors[:16], nb3_sky_pals)
         def _kt_word(c, pal=0):
             attr = 0x2000 | (pal << 10)
-            if c in PANEL_CHARS:
-                return attr | (91 + PANEL_CHARS.index(c))
+            if c == " ":
+                return 0
             if c == "-":
-                return attr | 17
+                return attr | 45
             if c == ".":
-                return attr | 44
-            return attr | 127
+                return attr | 46
+            if ("A" <= c <= "Z") or ("0" <= c <= "9"):
+                return attr | ord(c)
+            return 0
         blobs["lvlhud"] = words([
-            w
-            for idx, tr in enumerate(tracks, 1)
-            for w in (
-                [_kt_word(c, 1) for c in tr["name"].ljust(11)[:11]]
-                + [_kt_word(c, 0) for c in f"{stage_lbl} {idx}-{n_tr}".ljust(11)[:11]]
-            )
+            _kt_word(c, 0)
+            for tr in tracks
+            for c in tr["name"].ljust(11)[:11]
         ])
     elif "scene" in game and "fighter" in game["scene"]:
         import fighter_art
@@ -2241,21 +2342,21 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False,
         colors[128:256] = ft_obj_pals
         def _ft_word(c, pal=0):
             attr = 0x2000 | (pal << 10)
-            if c in PANEL_CHARS:
-                return attr | (91 + PANEL_CHARS.index(c))
+            if c == " ":
+                return 0
             if c == "-":
-                return attr | 17
+                return attr | 45
             if c == ".":
-                return attr | 44
-            return attr | 127
+                return attr | 46
+            if ("A" <= c <= "Z") or ("0" <= c <= "9"):
+                return attr | ord(c)
+            return 0
         blobs["lvlhud"] = words([
-            w
-            for idx, st in enumerate(stages, 1)
-            for w in (
-                [_ft_word(c, 2) for c in st["opponent"][:8].rjust(8)]
-            )
+            _ft_word(c, 2)
+            for st in stages
+            for c in st["opponent"][:8].rjust(8)
         ])
-        dlgs = [st["dialogue"] for st in stages] + [
+        dlgs = ["" for _ in stages] + [
             "K.O. - P1 WINS THE ROUND",
             "K.O. - RIVAL WINS ROUND",
             "DEFEATED - START TO RETRY",
@@ -2315,20 +2416,19 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False,
         colors[128:256] = pl_obj_pals
         def _pl_word(c, pal=0):
             attr = 0x2000 | (pal << 10)
-            if c in PANEL_CHARS:
-                return attr | (91 + PANEL_CHARS.index(c))
+            if c == " ":
+                return 0
             if c == "-":
-                return attr | 17
+                return attr | 45
             if c == ".":
-                return attr | 44
-            return attr | 127
+                return attr | 46
+            if ("A" <= c <= "Z") or ("0" <= c <= "9"):
+                return attr | ord(c)
+            return 0
         blobs["lvlhud"] = words([
-            w
-            for idx, st in enumerate(stages, 1)
-            for w in (
-                [_pl_word(c, 1) for c in st["name"].ljust(11)[:11]]
-                + [_pl_word(c, 0) for c in f"{stage_lbl} {idx}-{n_st}".ljust(11)[:11]]
-            )
+            _pl_word(c, 1)
+            for st in stages
+            for c in st["name"].ljust(11)[:11]
         ])
         dlgs = [st["dialogue"] for st in stages]
         blobs["lvldlg"] = words([

@@ -784,11 +784,8 @@ static void pl_draw_oam(void) {
                 else
                     oamMemory[((32 + i) << 2) + 1] = 224;
             }
-            /* HUD Hearts (OAM 28..31) */
-            for (i = 0; i < 4; i++) {
-                if (i < hearts) pl_oam(28 + i, 124 + (i << 3), 12, 136, 5, 0, 0);
-                else oamMemory[((28 + i) << 2) + 1] = 224;
-            }
+            /* Vertical Mega Man X LIFE tower replaces horizontal OAM hearts! */
+            for (i = 0; i < 4; i++) oamMemory[((28 + i) << 2) + 1] = 224;
             while (oam < 28) {
                 oamMemory[(oam << 2) + 1] = 224;
                 oam++;
@@ -900,35 +897,45 @@ static void pl_vblank(void) {
         while (val >= 100) { val -= 100; d0++; }
         while (val >= 10)  { val -= 10;  d1++; }
         REG_VMAIN = 0x80;
-        REG_VMADDL = (HUDMAP_ADDR + 64 + 27) & 255;
-        REG_VMADDH = (HUDMAP_ADDR + 64 + 27) >> 8;
-        REG_VMDATAL = (u8)(117 + d0); REG_VMDATAH = 0x20;
-        REG_VMDATAL = (u8)(117 + d1); REG_VMDATAH = 0x20;
-        REG_VMDATAL = (u8)(117 + val); REG_VMDATAH = 0x20;
+        REG_VMADDL = (HUDMAP_ADDR + 32 + 28) & 255;
+        REG_VMADDH = (HUDMAP_ADDR + 32 + 28) >> 8;
+        REG_VMDATAL = (u8)(48 + d0); REG_VMDATAH = 0x20;
+        REG_VMDATAL = (u8)(48 + d1); REG_VMDATAH = 0x20;
+        REG_VMDATAL = (u8)(48 + val); REG_VMDATAH = 0x20;
     }
-    /* Live 4-pip Crystal Phase-Blink Energy Bar (row 2, cols 21..24) */
+    /* Iconic Mega Man X Vertical Left-Edge LIFE Tower (col 1, rows 4..11) + Vertical Phase-Blink Column (col 2, rows 8..11)! */
     {
         u16 bseg = pl_dash_cd[0] == 0 ? 4 : (pl_dash_cd[0] <= 6 ? 3 : (pl_dash_cd[0] <= 12 ? 2 : (pl_dash_cd[0] <= 18 ? 1 : 0)));
-        if (pl_hud_dirty || bseg != pl_blnk_shown) {
-            u16 bk;
-            pl_blnk_shown = bseg;
+        u16 hseg = hearts > 4 ? 4 : hearts;
+        u16 pack = (hseg << 4) | bseg;
+        if (pl_hud_dirty || pack != pl_blnk_shown) {
+            u16 r;
+            pl_blnk_shown = pack;
             REG_VMAIN = 0x80;
-            REG_VMADDL = (HUDMAP_ADDR + 64 + 21) & 255;
-            REG_VMADDH = (HUDMAP_ADDR + 64 + 21) >> 8;
-            for (bk = 0; bk < 4; bk++) {
-                REG_VMDATAL = (bk < bseg) ? 19 : 18;
-                REG_VMDATAH = (bk < bseg) ? 0x28 : 0x2C;
+            /* Vertical LIFE tower: 8 stacked cells (rows 4..11, fills from bottom row 11 upward!) */
+            for (r = 0; r < 8; r++) {
+                u16 lit = (7 - r) < (hseg << 1);
+                u16 addr = HUDMAP_ADDR + ((4 + r) << 5) + 1;
+                REG_VMADDL = addr & 255;
+                REG_VMADDH = addr >> 8;
+                REG_VMDATAL = lit ? 21 : 20;
+                REG_VMDATAH = lit ? 0x24 : 0x2C;
+            }
+            /* Vertical Phase-Blink energy column: 4 stacked amber cells right beside LIFE (col 2, rows 8..11!) */
+            for (r = 0; r < 4; r++) {
+                u16 lit = (3 - r) < bseg;
+                u16 addr = HUDMAP_ADDR + ((8 + r) << 5) + 2;
+                REG_VMADDL = addr & 255;
+                REG_VMADDH = addr >> 8;
+                REG_VMDATAL = lit ? 21 : 20;
+                REG_VMDATAH = lit ? 0x28 : 0x2C;
             }
         }
     }
     if (pl_hud_dirty) {
         pl_hud_dirty = 0;
 #ifdef LVLHUD_SIZE
-        dmaCopyVram(ct_lvlhud + pl_stage * 44, HUDMAP_ADDR + 32 + 4, 22);
-        dmaCopyVram(ct_lvlhud + pl_stage * 44 + 22, HUDMAP_ADDR + 64 + 4, 22);
-#endif
-#ifdef LVLDLG_SIZE
-        dmaCopyVram(ct_lvldlg + pl_stage * 56, HUDMAP_ADDR + 26 * 32 + 2, 56);
+        dmaCopyVram(ct_lvlhud + pl_stage * 22, HUDMAP_ADDR + 32 + 1, 22);
 #endif
 #ifdef LVLPAL_SIZE
         dmaCopyCGram(ct_lvlpal + pl_stage * 256, 0, 256);

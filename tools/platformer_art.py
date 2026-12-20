@@ -125,6 +125,10 @@ def build_platformer_sky(sky_path, hud_colors16):
                     known[tile] = len(pats)
                     pats.append(tile)
                 nt[4 + ty, tx] = known[tile] | (1 << 10)
+        for r in range(4):
+            nt[r, :] = nt[4, :]
+        for r in range(25, 28):
+            nt[r, :] = nt[24, :]
         nt_b = nt.astype("<u2").tobytes()
         pal = _pal_words([(0, 0, 0), (18, 28, 68), (32, 48, 108), (64, 72, 136), (118, 96, 152), (184, 128, 148), (236, 172, 136), (255, 212, 156)])
         return b"".join(pats), nt_b + nt_b, pal
@@ -156,6 +160,11 @@ def build_platformer_sky(sky_path, hud_colors16):
                 known[tile] = n
                 known.setdefault(tile.translate(rev), n | 0x4000)
             nt[4 + ty, tx] = known[tile] | (1 << 10)
+    # Fill top ceiling (rows 0..3) and lower bedrock margin (rows 25..27) so open Mega Man X viewport has zero seams!
+    for r in range(4):
+        nt[r, :] = nt[4 + (3 - r), :] ^ 0x8000
+    for r in range(25, 28):
+        nt[r, :] = nt[24, :]
     nt_b = nt.astype("<u2").tobytes()
     return b"".join(pats), nt_b + nt_b, pal_w
 

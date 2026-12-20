@@ -112,7 +112,7 @@ static const s8 rpg_pop_arc[16] = { 0, -4, -8, -11, -13, -14, -14, -13, -12, -12
 
 /* VBlank DMA staging buffers */
 static u8 rpg_room_dirty, rpg_top_dirty, rpg_win_dirty, rpg_log_dirty, rpg_dlg_dirty;
-static u16 rpg_top_r1[14], rpg_top_r2[14];
+static u16 rpg_top_r1[28], rpg_top_r2[28];
 static u16 rpg_win_buf[256]; /* 8 rows x 32 cols = BG3 rows 20..27 */
 static u16 rpg_dlg_buf[28];  /* 28 cols = BG3 row 26 overworld message */
 static char rpg_log[29];
@@ -207,33 +207,37 @@ static void rpg_set_ow_msg(const char *s) {
 
 static void rpg_refresh_top(void) {
     u16 i;
-    for (i = 0; i < 14; i++) {
+    for (i = 0; i < 28; i++) {
         rpg_top_r1[i] = 0x207F;
         rpg_top_r2[i] = 0x207F;
     }
     if (!rpg_mode) {
-        /* Overworld top-right: "LV 1  TONIC 3 " / "HP 36  MP 14  " */
-        rpg_put(rpg_top_r1, 0, "LV ", 1);
-        rpg_top_r1[3] = 0x2000 | (u16)(117 + rpg_lv);
-        rpg_put(rpg_top_r1, 5, "TONIC ", 2);
-        rpg_top_r1[11] = 0x2400 | (u16)(117 + (rpg_tonics > 9 ? 9 : rpg_tonics));
-        rpg_put(rpg_top_r2, 0, "HP", 3);
-        rpg_put_num2(rpg_top_r2, 2, rpg_hp[0], 0);
-        rpg_put(rpg_top_r2, 5, "MP", 2);
-        rpg_put_num2(rpg_top_r2, 7, rpg_mp[0], 0);
-        rpg_put(rpg_top_r2, 10, "XP", 1);
-        rpg_put_num2(rpg_top_r2, 12, rpg_xp, 0);
+        /* Overworld JRPG Header right pane (cols 14..27 -> screen cols 16..29): "LV 1  TONIC 3" / "HP36 MP10 XP 0" */
+        rpg_put(rpg_top_r1, 14, "LV ", 1);
+        rpg_top_r1[17] = 0x2000 | (u16)(117 + rpg_lv);
+        rpg_put(rpg_top_r1, 19, "TONIC ", 2);
+        rpg_top_r1[25] = 0x2400 | (u16)(117 + (rpg_tonics > 9 ? 9 : rpg_tonics));
+        rpg_put(rpg_top_r2, 14, "HP", 3);
+        rpg_put_num2(rpg_top_r2, 16, rpg_hp[0], 0);
+        rpg_put(rpg_top_r2, 19, "MP", 2);
+        rpg_put_num2(rpg_top_r2, 21, rpg_mp[0], 0);
+        rpg_put(rpg_top_r2, 24, "XP", 1);
+        rpg_put_num2(rpg_top_r2, 26, rpg_xp, 0);
     } else {
-        /* Battle top-right: Enemy Name + Smoothly Rolling 10-tile HP Gauge! */
+        /* Iconic FF6 / Chrono Trigger Centered Battle Enemy Nameplate + Wide 16-Tile Emerald HP Bar! */
         u16 bars = 0;
+        const char *en = rpg_e_name[rpg_b_enemy];
+        u16 len = 0, pad;
+        while (en[len]) len++;
+        pad = len < 28 ? ((28 - len) >> 1) : 0;
         if (rpg_b_ehp_vis && rpg_b_emhp) {
-            bars = (u16)(((u16)rpg_b_ehp_vis * 10 + rpg_b_emhp - 1) / rpg_b_emhp);
-            if (bars > 10) bars = 10;
+            bars = (u16)(((u16)rpg_b_ehp_vis * 16 + rpg_b_emhp - 1) / rpg_b_emhp);
+            if (bars > 16) bars = 16;
         }
-        rpg_put(rpg_top_r1, 0, rpg_e_name[rpg_b_enemy], rpg_e_boss[rpg_b_enemy] ? 1 : 2);
-        rpg_put(rpg_top_r2, 0, "HP ", 1);
-        for (i = 0; i < 10; i++) {
-            rpg_top_r2[3 + i] = i < bars ? 0x2C13 : 0x2C12;
+        rpg_put(rpg_top_r1, pad, en, rpg_e_boss[rpg_b_enemy] ? 1 : 2);
+        rpg_put(rpg_top_r2, 4, "HP ", 1);
+        for (i = 0; i < 16; i++) {
+            rpg_top_r2[7 + i] = i < bars ? 0x2C13 : 0x2C12;
         }
     }
     rpg_top_dirty = 1;
@@ -1144,8 +1148,8 @@ static void rpg_vblank(void) {
             REG_VMDATAL = t3 & 255; REG_VMDATAH = t3 >> 8;
         }
 #ifdef LVLHUD_SIZE
-        dmaCopyVram(ct_lvlhud + (u16)rpg_room * 44, HUDMAP_ADDR + 32 + 4, 22);
-        dmaCopyVram(ct_lvlhud + (u16)rpg_room * 44 + 22, HUDMAP_ADDR + 64 + 4, 22);
+        dmaCopyVram(ct_lvlhud + (u16)rpg_room * 44, HUDMAP_ADDR + 32 + 2, 22);
+        dmaCopyVram(ct_lvlhud + (u16)rpg_room * 44 + 22, HUDMAP_ADDR + 64 + 2, 22);
 #endif
         rpg_room_dirty = 0;
 #ifndef PV
@@ -1168,8 +1172,17 @@ static void rpg_vblank(void) {
         rpg_log_dirty = 0;
     }
     if (rpg_top_dirty) {
-        dmaCopyVram((u8 *)rpg_top_r1, HUDMAP_ADDR + 32 + 16, 28);
-        dmaCopyVram((u8 *)rpg_top_r2, HUDMAP_ADDR + 64 + 16, 28);
+        if (rpg_mode) {
+            dmaCopyVram((u8 *)rpg_top_r1, HUDMAP_ADDR + 32 + 2, 56);
+            dmaCopyVram((u8 *)rpg_top_r2, HUDMAP_ADDR + 64 + 2, 56);
+        } else {
+            dmaCopyVram((u8 *)(rpg_top_r1 + 14), HUDMAP_ADDR + 32 + 16, 28);
+            dmaCopyVram((u8 *)(rpg_top_r2 + 14), HUDMAP_ADDR + 64 + 16, 28);
+#ifdef LVLHUD_SIZE
+            dmaCopyVram(ct_lvlhud + (u16)rpg_room * 44, HUDMAP_ADDR + 32 + 2, 22);
+            dmaCopyVram(ct_lvlhud + (u16)rpg_room * 44 + 22, HUDMAP_ADDR + 64 + 2, 22);
+#endif
+        }
         rpg_top_dirty = 0;
     }
     if (rpg_dlg_dirty && !rpg_mode) {

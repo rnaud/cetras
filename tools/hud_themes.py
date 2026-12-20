@@ -92,10 +92,210 @@ def hud_palette16(style):
     ]
 
 
-def apply_hud_theme_tiles(draw_art, style):
-    """Override border, divider, corner jewel, and gauge pip 2bpp tiles for a unique per-game HUD silhouette."""
+def apply_hud_theme_tiles(draw_art, style, glyph=None):
+    """Override border, divider, corner jewel, gauge pip, and genre-specific HUD tiles (20..30) + font styling."""
     if style == "classic":
         return
+
+    # Shared genre-specific HUD tiles in free slots 20..30 (0 = hardware transparent!)
+    # Tiles 20..23: Vertical Mega Man X-style energy tower (transparent sides!)
+    draw_art(20, [
+        "01222210",
+        "01111110",
+        "01211210",
+        "01111110",
+        "01222210",
+        "01111110",
+        "01211210",
+        "01111110",
+    ])
+    draw_art(21, [
+        "01333310",
+        "01332210",
+        "01222210",
+        "01111110",
+        "01333310",
+        "01332210",
+        "01222210",
+        "01111110",
+    ])
+    draw_art(22, [
+        "00000000",
+        "00000000",
+        "00111100",
+        "01333310",
+        "01222210",
+        "01111110",
+        "01222210",
+        "01111110",
+    ])
+    draw_art(23, [
+        "01222210",
+        "01111110",
+        "01222210",
+        "01333310",
+        "00111100",
+        "00000000",
+        "00000000",
+        "00000000",
+    ])
+    # Tiles 24..26: Zelda ALttP compact equipped item icons (Sword, Boomerang, Bomb)
+    draw_art(24, [
+        "11111131",
+        "11111331",
+        "11113321",
+        "11133211",
+        "12132111",
+        "11221111",
+        "12112111",
+        "11111111",
+    ])
+    draw_art(25, [
+        "11111111",
+        "11333311",
+        "13322331",
+        "13211121",
+        "11111121",
+        "11111231",
+        "11112211",
+        "11111111",
+    ])
+    draw_art(26, [
+        "11111311",
+        "11113111",
+        "11122111",
+        "11233211",
+        "12332221",
+        "12322221",
+        "11222211",
+        "11111111",
+    ])
+    # Tiles 27..28: Floating transparent arcade horizontal meter segments (SF2/F-Zero/Contra!)
+    draw_art(27, [
+        "00000000",
+        "11111111",
+        "12222221",
+        "12111121",
+        "12111121",
+        "12222221",
+        "11111111",
+        "00000000",
+    ])
+    draw_art(28, [
+        "00000000",
+        "11111111",
+        "13333331",
+        "13333321",
+        "12222221",
+        "12222221",
+        "11111111",
+        "00000000",
+    ])
+    # Tile 29: Floating rounded pill corner (0 outside, dark 1 inside, beveled 3/2 rim)
+    draw_art(29, [
+        "00000000",
+        "00111111",
+        "01333333",
+        "01322222",
+        "01321111",
+        "01321111",
+        "01321111",
+        "01321111",
+    ])
+    # Tile 30: Default emblem (overridden per style below!)
+    draw_art(30, [
+        "00011000",
+        "00133100",
+        "01332310",
+        "13322231",
+        "01222210",
+        "00122100",
+        "00011000",
+        "00000000",
+    ])
+
+    # Upgrade floating transparent ASCII glyphs (45..90) with crisp 4-way dark outline
+    # so text floating directly over bright skies/water/arenas is 100% razor-sharp!
+    if glyph is not None:
+        import numpy as np
+        # Stamp transparent outlined '-', '.', '/' at ASCII 45, 46, 47
+        draw_art(45, [
+            "00000000",
+            "00000000",
+            "01111110",
+            "13333331",
+            "12222221",
+            "01111110",
+            "00000000",
+            "00000000",
+        ])
+        draw_art(46, [
+            "00000000",
+            "00000000",
+            "00000000",
+            "00000000",
+            "00111000",
+            "01331000",
+            "01221000",
+            "00110000",
+        ])
+        draw_art(47, [
+            "00000110",
+            "00001310",
+            "00013210",
+            "00132100",
+            "01321000",
+            "01210000",
+            "01100000",
+            "00000000",
+        ])
+        # Apply full 4-way outline on transparent ASCII digits/letters + subtle per-genre font weight!
+        for code in list(range(48, 58)) + list(range(65, 91)):
+            g = glyph(code)
+            fg = (g == 2) | (g == 3)
+            if not np.any(fg):
+                continue
+            if style == "diesel_cockpit":
+                # Sleek racing italic slant on top 3 rows!
+                sfg = np.zeros_like(fg)
+                sfg[:3, 1:] = fg[:3, :-1]
+                sfg[3:, :] = fg[3:, :]
+                fg = sfg
+            out = np.zeros((8, 8), dtype=np.uint8)
+            # 4-way + bottom-right outline in dark ink (1)
+            for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1), (1, 1)):
+                y0, y1 = max(0, dy), min(8, 8 + dy)
+                x0, x1 = max(0, dx), min(8, 8 + dx)
+                sy0, sy1 = max(0, -dy), min(8, 8 - dy)
+                sx0, sx1 = max(0, -dx), min(8, 8 - dx)
+                out[y0:y1, x0:x1][fg[sy0:sy1, sx0:sx1]] = 1
+            if style == "celestial_grimoire":
+                # Crisp JRPG bright white with subtle lower-row shading
+                for y in range(8):
+                    out[y][fg[y]] = 3 if y < 5 else 2
+            elif style == "steel_tactical":
+                # Chunky military stencil: bold bright upper 4 rows
+                for y in range(8):
+                    out[y][fg[y]] = 3 if y < 4 else 2
+            elif style == "clockwork_duel":
+                # Arcade metallic gold/ivory split bevel
+                for y in range(8):
+                    out[y][fg[y]] = 3 if y < 3 else (2 if y < 6 else 3)
+            else:
+                for y in range(8):
+                    out[y][fg[y]] = 3 if y < 3 else 2
+            g[:] = out
+
+        # Mirror distinctive genre font shading into opaque panel lettering (91..126) too!
+        panel_chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 "
+        for idx, ch in enumerate(panel_chars):
+            if ch == " ":
+                continue
+            src = glyph(ord(ch))
+            dst = glyph(91 + idx)
+            dst[:] = 1
+            dst[src == 2] = 2
+            dst[src == 3] = 3
 
     if style == "clockwork_duel":
         # Ornate clockwork gear-tooth corner + scalloped filigree rail + solid arcade fighting life bars!
