@@ -21,11 +21,15 @@ was built from (`ref` in `docs/example-roms.json`), and
   effects, music sequencer, journaled saves, BCD, title banner, HDMA bands,
   pools, math, telemetry slots). See `core/README.md`. Sprite writers are
   hand-written 65816 assembly.
-- **`kits/`**: genres move out of `engine/main.c` into one kit file each,
-  built on core. `shmup` is done. The other six genres are in progress
-  (see `kits/README.md`).
-- `engine/main.c` no longer contains the shmup. The 23 other example ROMs
-  build byte-identical to before.
+- **`kits/`**: all seven genres (shmup, run-and-gun, top-down, kart,
+  fighter, platformer, RPG) move out of `engine/main.c` into one kit file
+  each, built on core. Each port replays identically to the old runtime in
+  Luna, with lower worst-case timing (see `kits/README.md`).
+- `engine/main.c` and the `engine/scene_<genre>.h` headers no longer
+  contain those genres. The 17 examples that don't use a kit build
+  byte-identical to their published ROMs.
+- `core/` adds `ct_sfx_cancel()` and the `CT_T_BONUS` and `CT_T_GRADE`
+  telemetry slots.
 
 ### Reproducibility
 
@@ -35,6 +39,15 @@ was built from (`ref` in `docs/example-roms.json`), and
 - The five recipes that compile differently on macOS and Linux record one
   hash per platform. The cause is cc65816 register allocation in
   Libération's `move_actor`, not the preprocessor.
+
+### Tools
+
+- `./cetras import-pixels` converts an indexed PNG from any pixel editor
+  into a `.pixels.json` sheet exactly. AI art generation is optional.
+- `./cetras tiled export|import` round-trips grid levels (platformer
+  stages, top-down and RPG rooms) through Tiled `.tmj` maps. game.json
+  stays the source of truth; an export followed by an import changes
+  nothing.
 
 ### Testing
 
@@ -46,8 +59,10 @@ was built from (`ref` in `docs/example-roms.json`), and
 
 ### Breaking
 
-- Shmup projects build from `kits/shmup/shmup.c`. Native hooks that relied
-  on `engine/main.c` internals in a shmup project need porting to the kit.
+- Shmup, run-and-gun, top-down, kart, fighter, platformer and RPG projects
+  build from `kits/<genre>/`. Native hooks that relied on `engine/main.c`
+  internals in such a project need porting to the kit.
+- PVSnesLib builds of those genres are no longer supported.
 - The starter-kit package now includes `core/`, `kits/`, `VERSION` and
   this file.
 

@@ -35,7 +35,7 @@ means Sunken Crown doesn't link that function.
 | input | `input.h` | `ct_input_frame()` fills `ct_pad_now[2]` and new presses in `ct_pad_down[2]`. | 45 |
 | sprite | `sprite.h` | `ct_oam()` (large/small, culls off-screen, sets X-high and size bits) and `ct_oam8()` in assembly; `ct_oam_hide()`, `ct_oam_park()`. | 184 + 32 tables + 80 |
 | fx | `fx.h` | Screen shake and hitstop timers; `ct_scroll_commit()` writes BG1/BG2 scroll with shake applied. | 278 |
-| sfx | `sfx.h` | APU boot, BRR sample loading with fault counting, one prioritised effect per update with screen-X pan. | 376 |
+| sfx | `sfx.h` | APU boot, BRR sample loading with fault counting, one prioritised effect per update with screen-X pan (`ct_sfx`, `ct_sfx_flush`, `ct_sfx_cancel`). | 376 |
 | music | `music.h` | Three-lane phrase sequencer for the CETRAS score format, cue changes, pause, ducking, and `ct_note()` one-shot effects. | 1068 |
 | save | `save.h` | Two-slot journaled SRAM saves: magic, sequence number, up to 9 payload bytes, checksum and its complement, with range checks on load. | 953 |
 | bcd | `bcd.h` | Decimal score digits that saturate at all nines. | 130 |
@@ -56,8 +56,9 @@ means Sunken Crown doesn't link that function.
   assembly version, as the sprite writers do.
 - In Sunken Crown the assembly sprite writers turned a 6-line average loss
   from the move to separate files into a gain. The worst co-op update went
-  from scanline 223 (old runtime) to 205. These are Luna measurements, not
-  console measurements.
+  from scanline 223 (old runtime) to 205. All seven kits are at or below
+  the old runtime's worst case (`kits/README.md`). These are Luna
+  measurements, not console measurements.
 
 ## Rules for core code
 

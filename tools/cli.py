@@ -106,6 +106,11 @@ def arguments():
     mode = s.add_mutually_exclusive_group()
     mode.add_argument("--generate", metavar="JOB")
     mode.add_argument("--stage-actor", metavar="JOB", help="validate and stage a cached pose atlas offline")
+    s = cmds.add_parser("tiled", help="edit grid levels (platformer, top-down, RPG) in the Tiled map editor")
+    s.add_argument("action", choices=["export", "import"],
+                   help="export: write one .tmj per room; import: write the maps back into game.json")
+    s.add_argument("dir", type=Path, help="folder of Tiled files")
+    s.add_argument("--project", type=Path, default=DEFAULT)
     s = cmds.add_parser("import-pixels",
                         help="convert an indexed PNG from any pixel editor to an exact .pixels.json sheet")
     s.add_argument("png", type=Path)
@@ -476,6 +481,16 @@ def main(a):
         drift = cartridge.differences(report["scenarios"], fresh["scenarios"])
         return dict(**summary, ok=fresh["ok"] and not drift,
                     emulator=run([LUNA, "--version"]).strip(), rerun=fresh, differences=drift)
+    if cmd == "tiled":
+        import tiled
+        game = read(a.project / "game.json")
+        if a.action == "export":
+            genre, names = tiled.export_project(game, a.dir)
+            return dict(ok=True, genre=genre, maps=[str(a.dir / f"{n}.tmj") for n in names],
+                        tileset=str(a.dir / "tiles.tsj"))
+        genre, names = tiled.import_project(game, a.dir)
+        save(a.project / "game.json", game)
+        return dict(ok=True, genre=genre, rooms=names, project=str(a.project / "game.json"))
     if cmd == "import-pixels":
         import pixels
         if not a.out.name.endswith(".pixels.json"):

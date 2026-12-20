@@ -5,10 +5,21 @@ A kit is one C file that runs a whole genre on top of `core/` (see
 the generated `project.h` (assets plus the game's data tables), instead of
 the shared `engine/main.c` runtime.
 
-| Kit | Games | Status |
+| Kit | Games | Lines |
 | --- | --- | --- |
-| `shmup/` | Sunken Crown, the `shmup` starter | Ported. Replays pass with no missed updates. |
-| rungun, topdown, kart, fighter, platformer, rpg | Iron Front, Sunstone Keep, Apex Circuit, Solar Strike, Cobalt Dash, Astral Loom | Still built by `engine/main.c` |
+| `shmup/` | Sunken Crown, the `shmup` starter | 1869 |
+| `rungun/` | Iron Front, the `rungun` starter | 1400 |
+| `topdown/` | Sunstone Keep, the `topdown` starter | 1420 |
+| `kart/` | Apex Circuit, the `racing` starter | 1238 |
+| `fighter/` | Solar Strike | 1045 |
+| `platformer/` | Cobalt Dash | 1081 |
+| `rpg/` | Astral Loom | 1344 |
+
+All seven genres are ported. `engine/main.c` no longer contains any of them;
+what remains there is the Libération street runtime and the generic
+`scene` runtime (`scene_world.h`) used by the other examples and starters.
+The `fighter` starter template is a generic combat scene, not
+`scene.fighter`, so it still builds from `engine/main.c`.
 
 `tools/native.py` picks the kit (`kit_for`) and `tools/corelib.py use_kit`
 swaps the build over.
@@ -24,16 +35,35 @@ water). Use `#ifndef` defaults or a presence check like `#ifdef HAS_SCORE`.
 Do not add switches that keep an old ROM byte-identical. Published ROMs are
 pinned to the commit they were built from (`docs/example-roms.json`).
 
-## Shmup kit results (Luna, NTSC timing)
+## Results (Luna, NTSC timing)
 
-Sunken Crown replays, before (`engine/main.c`) and after (`kits/shmup`):
+Each port was checked against the ROM the old runtime built from the same
+commit: per-frame telemetry over every replay frame, and screenshots at
+title, gameplay, boss and clear frames. All seven match exactly.
 
-| Replay | Worst wait scanline before | After | Missed updates |
-| --- | --- | --- | --- |
-| coop_voyage | 223 | 205 | 0 |
-| voyage | 184 | 170 | 0 |
+| Game | Replay | Worst wait scanline before | After | Missed updates |
+| --- | --- | --- | --- | --- |
+| Sunken Crown | coop_voyage | 223 | 205 | 0 |
+| Sunken Crown | voyage | 184 | 170 | 0 |
+| Iron Front | coop | 217 | 213 | 0 |
+| Iron Front | solo | 199 | 196 | 0 |
+| Sunstone Keep | quest | 161 | 158 | 0 |
+| Sunstone Keep | elder_bombs | 140 | 138 | 0 |
+| Apex Circuit | grand_prix | 219 | 205 | 0 |
+| Solar Strike | arcade | 99 | 82 | 0 |
+| Cobalt Dash | dash | 112 | 100 | 0 |
+| Astral Loom | journey | 196 | 190 | 0 |
 
-State telemetry matches frame for frame, and screenshots at title,
-gameplay, boss and clear frames are pixel-identical. Most of the gain comes
-from `core/src/ct_sprite_fast.asm`. These are emulator measurements; the kit
-has not been run on a physical console.
+Most of the gain comes from `core/src/ct_sprite_fast.asm`. A few light
+screens (title, clear) got 1 to 7 lines slower; none comes near a budget.
+
+Known differences that do not show in these games:
+
+- `ct_oam` culls sprites above y = -31; several old helpers culled at y < 0.
+  The fighter, platformer and top-down kits keep the stricter cull locally.
+- PVSnesLib builds of kit genres are not supported. No recipe uses them.
+- The old runtime never advanced `ticks` during top-down, run-and-gun and
+  shmup play, so blinks keyed on it never showed. The kits keep that to
+  stay identical; fixing it is a gameplay change for a new release.
+
+These are emulator measurements. No kit has been run on a physical console.
