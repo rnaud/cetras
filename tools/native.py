@@ -564,6 +564,8 @@ def kit_for(game):
         return "shmup"
     if "scene" in game and scene_platformer.has_platformer(game):
         return "platformer"
+    if "scene" in game and scene_rpg.has_rpg(game):
+        return "rpg"
     return None
 
 
