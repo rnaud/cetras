@@ -289,7 +289,6 @@
     "hud_frame": true,
     "saves": true,
     "platformer": {
-      "stage_label": "CAVERN",
       "clear_label": "ABYSS CLEAR",
       "clear_title": "GROTTO HERO",
       "clear_subtitle": "CRYSTAL MOTH",

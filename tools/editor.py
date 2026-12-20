@@ -23,12 +23,17 @@ TILE = tiled.TILE
 
 
 def _labels(module):
-    """The comment after each `"c": n,  # comment` line of a TILE dict."""
+    """The comment after each `"c": n,  # comment` line of a TILE dict, or each
+    `#   'c' = n label` line of a comment block."""
     found = {}
     for line in Path(module.__file__).read_text().splitlines():
         m = re.match(r'\s*"((?:\\\\|[^"])+)":\s*\d+,\s*#\s*(.+)', line)
         if m:
             found[m.group(1).encode().decode("unicode_escape")] = m.group(2).strip()
+            continue
+        m = re.match(r"\s*#\s*'(.)'\s*=\s*\d+\s+(.+)", line)
+        if m:
+            found.setdefault(m.group(1), m.group(2).strip())
     return found
 
 

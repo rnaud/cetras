@@ -91,6 +91,32 @@ was built from (`ref` in `docs/example-roms.json`), and
 - `clear_label` now shows all 12 characters the schema allows (it was
   cut to 11). `scene.graphics` on a platformer game is now a validate
   error instead of a compile error.
+- Fixes from a second reuse trial (a fresh agent building a top-down game
+  from the docs alone):
+  - `validate` on a kit game adds a `kit` section: the kit's source file,
+    its levels as the kit builds them, and where each piece of kit art
+    comes from. `capabilities --project` lists the state fields the kit
+    writes (`project.state`). [docs/kit-state.md](docs/kit-state.md) gives
+    each kit's clear condition, field meanings and music cues.
+  - Validate checks top-down and RPG room links (`start_room`, exits,
+    encounter enemies), rejects a game with two kit blocks, and rejects
+    another kit's scene block or art keys.
+  - An `art.<kit>_*` key that names no file is an error instead of a silent
+    fall-back to built-in art.
+  - Name limits now match what each HUD draws: top-down rooms 9
+    characters, kart tracks 11, fighter opponents 8.
+  - Replays reject an invariant with `min` above `max`, or one whose
+    `from` is past the end.
+  - `build` copies the ROM to `roms/`; `watch` keys its capture by project
+    path and replays the starter replay by default.
+  - Up to `CETRAS_LUNA_JOBS` Luna emulators run at once across cetras
+    commands (default: 3, or fewer on a smaller machine; it was 1). A
+    command waiting for a free slot says so once.
+  - Grid fields carry their cell legend in the schema, and the browser
+    editor labels RPG cells from it.
+  - Starters: every kit starter replay has a scanline budget and
+    invariants; the top-down starter rooms fit the HUD; `ART.md` lists the
+    starter's own art keys.
 
 ### Testing
 
@@ -112,6 +138,11 @@ was built from (`ref` in `docs/example-roms.json`), and
   `sections` (except shmup) and `district` (unless a one-word title has no
   `art.title_banner`). `./cetras migrate --project DIR` lists them and
   `--apply` removes them. The ROM does not change.
+- `stage_label` is rejected in top-down, kart, fighter and platformer games,
+  whose HUDs never drew it; `migrate --apply` removes it. Top-down room
+  names over 9 characters, kart track names over 11 and fighter opponent
+  names over 8 no longer validate:
+  shorten them (Sunstone Keep's rooms were renamed).
 - The starter-kit package now includes `core/`, `kits/`, `VERSION` and
   this file.
 

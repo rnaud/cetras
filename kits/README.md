@@ -11,15 +11,18 @@ the shared `engine/main.c` runtime.
 | `rungun/` | Iron Front, the `rungun` starter | 1400 |
 | `topdown/` | Sunstone Keep, the `topdown` starter | 1420 |
 | `kart/` | Apex Circuit, the `racing` starter | 1238 |
-| `fighter/` | Solar Strike | 1045 |
+| `fighter/` | Solar Strike, the `fighter` starter | 1045 |
 | `platformer/` | Cobalt Dash, the `platformer` starter | 1094 |
-| `rpg/` | Astral Loom | 1344 |
+| `rpg/` | Astral Loom, the `rpg` starter | 1344 |
 
 All seven genres are ported. `engine/main.c` no longer contains any of them;
 what remains there is the Libération street runtime and the generic
 `scene` runtime (`scene_world.h`) used by the other examples and starters.
-The `fighter` starter template is a generic combat scene, not
-`scene.fighter`, so it still builds from `engine/main.c`.
+The `rpg` and `fighter` starters build from their kits too.
+
+[docs/kit-state.md](../docs/kit-state.md) lists what each kit does that its
+`game.json` doesn't say: when it clears, what the replay state fields mean
+there, its music cues and its HUD text limits.
 
 `tools/native.py` picks the kit (`kit_for`) and `tools/corelib.py use_kit`
 swaps the build over.

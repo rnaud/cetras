@@ -19,6 +19,7 @@ sheet it produced, so it can be inspected, fixed by hand and then built
 exactly.
 """
 from dataclasses import dataclass, field
+import errno
 import json
 from pathlib import Path
 
@@ -149,14 +150,21 @@ def find(root, name):
 
 def kit_input(root, art, key):
     """How a kit reads `art.<key>`: ("exact", NAME.pixels.json) when that file exists,
-    ("png", NAME.png) for the high-colour route, else (None, None) for built-in art."""
+    ("png", NAME.png) for the high-colour route, or (None, None) for built-in art
+    when the key is left out. A key that names no file is an error, so a typo
+    can't fall back to built-in art unnoticed."""
     if root is None or key not in art:
         return None, None
     exact = find(root, art[key])
     if exact is not None:
         return "exact", exact
     png = Path(root) / (art[key] + ".png")
-    return ("png", png) if png.is_file() else (None, None)
+    if not png.is_file():
+        raise FileNotFoundError(
+            errno.ENOENT, f"art.{key} names {art[key]!r}, but neither {art[key]}.pixels.json "
+            f"nor {art[key]}.png is in {root}; fix the name, or leave the key out for "
+            "the kit's built-in art", str(png))
+    return "png", png
 
 
 def spec(ind, layout):

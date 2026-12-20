@@ -196,7 +196,6 @@ def describe(game):
     stages = spec["stages"]
     return dict(
         version=1,
-        stage_label=spec.get("stage_label", "ZONE"),
         stages=[
             dict(
                 id=st["id"],

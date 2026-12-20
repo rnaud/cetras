@@ -288,7 +288,6 @@
     "hud_frame": true,
     "saves": true,
     "fighter": {
-      "stage_label": "MATCH",
       "clear_label": "TOURNAMENT",
       "clear_title": "SOLAR PRIME",
       "clear_subtitle": "SOLAR PRIME",

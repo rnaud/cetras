@@ -11,7 +11,7 @@ from PIL import Image
 
 from art import VRAM
 from motion import pixel_checks
-from contract import digest, FIELDS
+from contract import digest, FIELDS, kit_of
 from native import CACHE, LUNA, run
 from play import replay, strict
 
@@ -287,7 +287,9 @@ def review(product, case, root, assets, selected=None, game=None, art_root=None)
             summary["max_sprite_dma"] = max(
                 t["sprite_dma"] + t.get("boss_dma", 0) for t in trace.values()
             )
-            if selected:
+            # Kits draw their own sprites, not the animation atlases, so
+            # there are no atlas poses to compare in a kit game.
+            if selected and not kit_of(game):
                 roster = product.get("campaign",{}).get("gallery",{}).get("roster")
                 samples = pixel_checks(game, art_root, trace, out, selected, roster)
                 probe.details["pose_checks"] = samples

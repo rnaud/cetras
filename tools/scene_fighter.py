@@ -20,7 +20,6 @@ def describe(game):
     stages = spec["stages"]
     return dict(
         version=1,
-        stage_label=spec.get("stage_label", "MATCH"),
         stages=[
             dict(
                 id=st["id"],

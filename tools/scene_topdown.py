@@ -49,7 +49,6 @@ def describe(game):
     rooms = spec["rooms"]
     return dict(
         version=1,
-        stage_label=spec.get("stage_label", "ROOM"),
         rooms=[
             dict(
                 id=rm["id"],

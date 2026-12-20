@@ -5,6 +5,50 @@ from pathlib import Path
 
 from contract import drop_kit_unread
 
+# The art keys each starter's kit reads beyond the shared backdrops, title
+# banner and HUD portrait (docs/kit-art.md).
+KIT_ART = {
+    "platformer": ("platformer_sprites", "platformer_tiles"),
+    "shmup": ("shmup_pack",),
+    "rungun": ("rungun_pack",),
+    "topdown": ("topdown_sprites", "topdown_tiles"),
+    "racing": ("kart_sprites", "kart_pylons", "horizon"),
+    "rpg": ("rpg_tiles", "rpg_overworld", "rpg_battle_sprites", "rpg_battle_bg"),
+    "fighter": ("fighter_sprites",),
+}
+
+
+def art_notes(genre, game):
+    """ART.md for a new genre starter: where its art comes from and what to
+    replace before it ships."""
+    art = game.get("art", {})
+    used = ", ".join(f"`{k}` = {v}" for k, v in sorted(art.items()))
+    own = [k for k in KIT_ART[genre] if k not in art]
+    lines = [
+        f"# Art in this {genre} starter",
+        "",
+        f"The project names these sheets in `game.json`: {used}, and `robot` as its",
+        "animation atlas. They are CETRAS's original indexed starter art, copied into `art/`.",
+    ]
+    if own:
+        lines += ["", "The kit draws everything else from its built-in art until you add "
+                  + ", ".join(f"`art.{k}`" for k in own) + "."]
+    lines += ["", "Formats and sizes: docs/kit-art.md. A showcase game needs its own",
+              "illustrated title banner (`art.title_banner`), HUD and art (AGENTS.md); record",
+              "where each piece came from, for example in this file."]
+    return "\n".join(lines) + "\n"
+
+
+def _guards(budget, hearts=True):
+    """A starter replay's scanline budget (its measured peak plus headroom) and
+    the invariants every playthrough keeps."""
+    invariants = [{"state": f, "never_decreases": True} for f in ("level", "taken", "saved")]
+    if hearts:
+        invariants.append({"state": "hearts", "from": 60, "min": 1, "max": 4})
+    invariants.append({"state": "audio_faults", "max": 0})
+    return {"max_wait_scanline": budget, "invariants": invariants}
+
+
 GENRES = ("platformer", "shmup", "rungun", "topdown", "racing", "rpg", "fighter")
 
 
@@ -43,7 +87,6 @@ def _preset(root, genre, title):
             hud_frame=True,
             saves=True,
             platformer={
-                "stage_label": "STAGE",
                 "clear_label": "PASS CLEAR",
                 "clear_title": "HILL RUNNER",
                 "clear_subtitle": "TRAIL OPEN",
@@ -207,6 +250,7 @@ def _preset(root, genre, title):
         p1.sort(key=lambda step: step["frame"])
         replay = {
             "frames": 620,
+            **_guards(130),
             "p1": p1,
             "p2": [],
             "checks": [
@@ -226,7 +270,6 @@ def _preset(root, genre, title):
             objective={"collect": 1, "finish": "instant"},
             entities=[_ent("chest", 188, 174, "take", pal=2)],
             topdown={
-                "stage_label": "ROOM",
                 "clear_label": "VAULT CLEAR",
                 "clear_title": "QUEST CLEAR",
                 "clear_subtitle": "RELIC FOUND",
@@ -240,7 +283,7 @@ def _preset(root, genre, title):
                 "rooms": [
                     {
                         "id": "glade",
-                        "name": "VAULT GATE",
+                        "name": "THE GATE",
                         "dialogue": "HIT SWITCH AND ENTER NORTH",
                         "theme": "overworld",
                         "exits": {"north": 1},
@@ -263,7 +306,7 @@ def _preset(root, genre, title):
                     },
                     {
                         "id": "sanctum",
-                        "name": "RELIC ROOM",
+                        "name": "RELIC DEN",
                         "dialogue": "CLAIM THE SUNSTONE CHEST",
                         "theme": "sanctum",
                         "exits": {"south": 0},
@@ -287,6 +330,7 @@ def _preset(root, genre, title):
         )
         replay = {
             "frames": 230,
+            **_guards(140),
             "p1": [
                 {"frame": 40, "buttons": ["start"]},
                 {"frame": 41, "buttons": []},
@@ -315,7 +359,6 @@ def _preset(root, genre, title):
             objective={"collect": 1, "finish": "instant"},
             entities=[_ent("cup", 188, 174, "take", pal=2)],
             kart={
-                "stage_label": "CUP",
                 "clear_label": "RACE CLEAR",
                 "clear_title": "CUP WINNER",
                 "clear_subtitle": "GOLD TROPHY",
@@ -344,6 +387,7 @@ def _preset(root, genre, title):
         )
         replay = {
             "frames": 668,
+            **_guards(160, hearts=False),
             "p1": [
                 {"frame": 40, "buttons": ["start"]}, {"frame": 41, "buttons": []},
                 {"frame": 42, "buttons": ["b"]}, {"frame": 83, "buttons": ["b", "l", "left"]},
@@ -579,6 +623,7 @@ def _preset(root, genre, title):
                     f += 6
         replay = {
             "frames": 960,
+            **_guards(160),
             "p1": p1,
             "p2": [],
             "checks": [
@@ -596,7 +641,6 @@ def _preset(root, genre, title):
             hud_frame=True,
             saves=True,
             fighter={
-                "stage_label": "MATCH",
                 "clear_label": "CHAMPION",
                 "clear_title": "RING CHAMP",
                 "clear_subtitle": "BELT WON",

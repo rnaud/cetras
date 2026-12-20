@@ -290,7 +290,6 @@
     "hud_frame": true,
     "saves": true,
     "kart": {
-      "stage_label": "SKY CUP",
       "clear_label": "GRAND PRIX",
       "clear_title": "CUP WINNER",
       "clear_subtitle": "GOLD TROPHY",

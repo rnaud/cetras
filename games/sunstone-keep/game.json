@@ -289,7 +289,6 @@
     "hud_frame": true,
     "saves": true,
     "topdown": {
-      "stage_label": "AREA",
       "clear_label": "KEEP SAVED",
       "clear_title": "QUEST CLEAR",
       "clear_subtitle": "SUNSTONE WON",
@@ -417,7 +416,7 @@
         },
         {
           "id": "shadow_hall",
-          "name": "SHADOW HALL",
+          "name": "DARK HALL",
           "dialogue": "OPEN SANCTUM GATE TO NORTH",
           "theme": "dungeon",
           "exits": {
@@ -485,7 +484,7 @@
         },
         {
           "id": "elder_camp",
-          "name": "ELDER CAMP",
+          "name": "ELDER HUT",
           "dialogue": "TALK TO ELDER FOR BOMBS A",
           "theme": "overworld",
           "exits": {
@@ -509,8 +508,8 @@
         },
         {
           "id": "river_bank",
-          "name": "OASIS BANK",
-          "dialogue": "CROSS RIVER TO MIRROR HALL",
+          "name": "OASIS",
+          "dialogue": "CROSS RIVER TO THE MIRRORS",
           "theme": "overworld",
           "exits": {
             "east": 1,
@@ -546,7 +545,7 @@
         },
         {
           "id": "waterworks",
-          "name": "WATERWORKS",
+          "name": "CISTERN",
           "dialogue": "FLIP SWITCH TO OPEN VAULT",
           "theme": "dungeon",
           "exits": {
@@ -583,7 +582,7 @@
         },
         {
           "id": "cracked_crypt",
-          "name": "CRYPT WALL",
+          "name": "CRYPT",
           "dialogue": "PRESS A TO BOMB CRACKED WALL",
           "theme": "dungeon",
           "exits": {
@@ -619,7 +618,7 @@
         },
         {
           "id": "mirror_hall",
-          "name": "MIRROR HALL",
+          "name": "MIRRORS",
           "dialogue": "DEFLECT ARROWS WITH Y SWORD",
           "theme": "dungeon",
           "exits": {
@@ -662,7 +661,7 @@
         },
         {
           "id": "moss_grove",
-          "name": "DUNE GROVE",
+          "name": "DUNE WOOD",
           "dialogue": "SLASH BUSHES FOR GEMS",
           "theme": "overworld",
           "exits": {
@@ -698,7 +697,7 @@
         },
         {
           "id": "twin_vault",
-          "name": "TWIN VAULT",
+          "name": "VAULTS",
           "dialogue": "DEFEAT THE TWIN KNIGHTS",
           "theme": "sanctum",
           "exits": {

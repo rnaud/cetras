@@ -29,7 +29,7 @@ Engine version `0.4.0-dev` (`VERSION`). See [CHANGELOG.md](CHANGELOG.md).
 | Working-tree builds | The 17 recipes that don't use a kit build byte-identical to their published ROMs. The 7 kit games build new ROMs (expected: they now come from `kits/`) |
 | Kit ports | For each kit game, every replay frame's telemetry and screenshots at title, gameplay, boss and clear frames match the ROM the old runtime built from the same commit (details in `kits/README.md`) |
 | Timing | Every kit game's worst wait scanline is at or below the old runtime's; each replay carries a `max_wait_scanline` budget and state invariants |
-| Test suite | All 34 `tests/test_*.py` modules pass, including `test_core` (a self-test ROM for every core module, entities included), `test_golden_assets`, `test_exact_art`, `test_kit_schema`, `test_editor` and `test_music_import` |
+| Test suite | All 35 `tests/test_*.py` modules pass, including `test_core` (a self-test ROM for every core module, entities included), `test_golden_assets`, `test_exact_art`, `test_kit_schema`, `test_editor`, `test_music_import` and `test_kit_guards` |
 
 Not verified:
 
@@ -74,11 +74,11 @@ Not verified:
    scatter). Sunken Crown, Iron Front and Sunstone Keep still publish the
    ROMs pinned at their old `ref`; a new release of each needs a new `ref`
    and hash. The same holds for Cobalt Dash on the entity runtime.
-4. **Repeat the reuse trial.** Every finding from the first trial (LANTERN
-   RUN) has been addressed: kit starters, kit-only schemas, documented and
-   exact kit art, title text from data, preview and art-bible on kit games,
-   the Tiled tileset and revision guard, and replay input errors. A second
-   fresh-agent trial would show what is still missing.
+4. **Reuse trial loose ends.** A second fresh-agent trial (MOSS WARDEN, a
+   top-down game) shipped a clearing ROM with no engine edits. Its findings
+   are fixed (CHANGELOG, "Fixes from a second reuse trial") except two
+   top-down HUD details: the A slot shows a bomb icon before bombs are
+   found, and victory screens show a dotted strip above the bottom bar.
 5. **Art limits.** OBJ palettes 4 and 5 lose colours 1-4 to fixed icon
    colours after the kit writes them. Title banners, horizons, fighter
    stages and RPG battle backdrops have no exact-art route yet.

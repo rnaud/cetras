@@ -11,6 +11,7 @@ With --emulator CMD the watcher also restarts CMD ROM after every good build.
 it with Ctrl-C; the CLI then prints a closing summary line.
 """
 
+import hashlib
 import json
 import shutil
 import subprocess
@@ -31,6 +32,7 @@ DEFAULT_CASE = {
         {"frame": 200, "buttons": []},
     ],
     "p2": [],
+    "checks": [],
 }
 
 
@@ -98,7 +100,10 @@ def watch(project, replay=None, frames=None, capture=None, debug=False, emulator
     if not (project / "game.json").is_file():
         raise ValueError(f"no game.json in {project}")
     cetras = cetras or str(ROOT / "cetras")
-    capture = Path(capture) if capture else ROOT / ".cache" / "watch" / (project.name + ".png")
+    # Keyed by the project's full path too, so two checkouts of a project with
+    # the same directory name don't overwrite each other's capture.
+    tag = hashlib.sha1(str(project).encode()).hexdigest()[:8]
+    capture = Path(capture) if capture else ROOT / ".cache" / "watch" / f"{project.name}-{tag}.png"
     state_dir = capture.parent
     state_dir.mkdir(parents=True, exist_ok=True)
     case_path = state_dir / (project.name + ".case.json")

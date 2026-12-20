@@ -1,6 +1,6 @@
 # Iron Front (SNES Run-and-Gun Showcase)
 
-Original MIT-licensed 3-stage 60 fps SNES horizontal run-and-gun action game built on the shared `scene_rungun` engine (*Contra III* / *Metal Slug* arcade feel).
+Original MIT-licensed 3-stage 60 fps SNES horizontal run-and-gun action game built on the CETRAS run-and-gun kit (`kits/rungun/rungun.c`) (*Contra III* / *Metal Slug* arcade feel).
 
 ## Features
 - **8-Way Aiming + `L`/`R` Aim-Lock:** Shoot horizontally, straight up, diagonally, or straight down while airborne; hold `L` or `R` to plant your boots and aim cleanly in all 8 directions.

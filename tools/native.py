@@ -7,6 +7,8 @@ import os
 from pathlib import Path
 import re
 import shutil
+import sys
+import time
 import struct
 import subprocess
 import tempfile
@@ -36,18 +38,43 @@ PV = Path(os.environ.get("PVSNESLIB_HOME", CACHE / "pvsneslib/pvsneslib"))
 LUNA = Path(os.environ.get("LUNA_BIN", OPEN / "testing/bin/luna"))
 
 
+_LOCK_NOTED = []  # say once per command that it is queued for Luna
+# How many Luna emulators may run at once across every cetras command that
+# shares this cache. Each waits for a free slot before its timeout starts, so
+# a busy machine queues runs instead of timing them out.
+LUNA_JOBS = max(1, int(os.environ.get("CETRAS_LUNA_JOBS") or min(3, os.cpu_count() or 1)))
+
+
+def _luna_slot():
+    """An open lock file holding one of the LUNA_JOBS emulator slots."""
+    CACHE.mkdir(parents=True, exist_ok=True)
+    slots = [(CACHE / f"luna.lock.{i}" if i else CACHE / "luna.lock").open("a")
+             for i in range(LUNA_JOBS)]
+    noted = False
+    while True:
+        for slot in slots:
+            try:
+                fcntl.flock(slot, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                continue
+            for other in slots:
+                if other is not slot:
+                    other.close()
+            return slot
+        if not noted and not _LOCK_NOTED:
+            _LOCK_NOTED.append(True)
+            print(f"cetras: waiting for a free Luna emulator slot ({LUNA_JOBS} in use; "
+                  "CETRAS_LUNA_JOBS sets how many)", file=sys.stderr, flush=True)
+        noted = True
+        time.sleep(0.05)
+
+
 def run(args, cwd=None, timeout=120, allowed=(0,)):
     options = dict(cwd=cwd, capture_output=True, text=True, timeout=timeout)
-    if Path(args[0]) == LUNA:
-        # All CLI commands sharing this SDK queue here before starting the
-        # timeout. Keep the lock in the child if its parent is interrupted.
-        CACHE.mkdir(parents=True, exist_ok=True)
-        if fcntl is not None:
-            with (CACHE / "luna.lock").open("a") as slot:
-                fcntl.flock(slot, fcntl.LOCK_EX)
-                result = subprocess.run(args, pass_fds=(slot.fileno(),), **options)
-        else:
-            result = subprocess.run(args, **options)
+    if Path(args[0]) == LUNA and fcntl is not None:
+        # Keep the slot in the child if its parent is interrupted.
+        with _luna_slot() as slot:
+            result = subprocess.run(args, pass_fds=(slot.fileno(),), **options)
     else:
         result = subprocess.run(args, **options)
     if result.returncode not in allowed:

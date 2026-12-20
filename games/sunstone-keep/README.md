@@ -1,6 +1,6 @@
 # Sunstone Keep
 
-A 5-room 60 fps SNES top-down Zelda-style action-adventure showcase built on CETRAS's reusable `scene_topdown` runtime (`engine/scene_topdown.h`, `tools/scene_topdown.py`, `tools/topdown_art.py`).
+A 12-room 60 fps SNES top-down action-adventure showcase built on the CETRAS top-down kit (`kits/topdown/topdown.c`, with `tools/scene_topdown.py` and `tools/topdown_art.py` compiling its rooms and art).
 
 ## Controls
 - **D-Pad:** 4-way/8-way exploration with smooth *ALttP*-style corner-sliding 16×16 tile collision
@@ -10,12 +10,24 @@ A 5-room 60 fps SNES top-down Zelda-style action-adventure showcase built on CET
 - **Start:** Pause / Start (hold **X + Start** on Title to resume saved SRAM progress)
 - **2P Co-op:** Controller 2 joins directly as the azure-tunic companion!
 
-## Quest Flow (5 Connected Rooms)
-1. **Emerald Glade (Overworld):** Cut bushes for hearts/rupees, flip the floor switch, claim the **Golden Boomerang** chest, and head North.
-2. **Moat Courtyard (Overworld):** Use the **Boomerang** across the water moat to flip the island Crystal Switch and unbar both the East Armory and North Keep gates.
-3. **Sunken Armory (Dungeon East Wing):** Battle Darknut Knights and claim the **Sunblade (+1 Sword Power)** + **Keep Key**.
-4. **Shadow Hall (Dungeon Main Hall):** Unlock the iron Keep Door, defeat the Archer/Knight ambush or flip the hall switch to open the Sanctum.
-5. **Sunstone Sanctum (Boss Chamber):** Defeat the multi-phase 32×32 **Sunstone Guardian** and claim the **Sunstone Relic**!
+## Quest flow (12 connected rooms)
+
+The game starts in SUN COURT and clears when the SUNSTONE GUARDIAN in SANCTUM falls.
+
+| # | Room | Theme | Chest | Enemies | Exits |
+| --- | --- | --- | --- | --- | --- |
+| 0 | SUN COURT | overworld | boomerang | 2 slimes | N 1, E 5 |
+| 1 | COURTYARD | overworld | heart | archer, knight | S 0, E 2, N 3, W 6 |
+| 2 | ARMORY | dungeon | sword (and the keep key) | 2 knights | W 1, E 7, N 8 |
+| 3 | DARK HALL | dungeon | | knight, archer | S 1, N 4, W 9 |
+| 4 | SANCTUM | sanctum | | Sunstone Guardian (boss) | S 3 |
+| 5 | ELDER HUT | overworld | heart | | W 0, N 10 |
+| 6 | OASIS | overworld | | archer, slime | E 1, N 9 |
+| 7 | CISTERN | dungeon | | knight, archer | W 2, E 11 |
+| 8 | CRYPT | dungeon | bombs | 2 slimes | S 2 |
+| 9 | MIRRORS | dungeon | | 2 archers, knight | S 6, E 3 |
+| 10 | DUNE WOOD | overworld | bombs | 2 slimes | S 5 |
+| 11 | VAULTS | sanctum | heart | 2 knights | W 7 |
 
 ## Build & Verify
 ```sh

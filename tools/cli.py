@@ -77,6 +77,24 @@ def district_edit(base, overlay, changes):
     return result
 
 
+def export_rom(rom, project, patch=None, campaign=False, pv=False):
+    """Copy a built ROM to the repository's gitignored roms/ (AGENTS.md) as
+    <project>[-<patch>][-campaign][-pv].sfc. Projects outside the repository,
+    and the scratch projects tests make under .cache/, are not exported."""
+    project = Path(project).resolve()
+    root = ROOT.resolve()
+    if root not in project.parents or (root / ".cache") in project.parents or project == root:
+        return None
+    name = project.name
+    if patch and str(patch) != "-":
+        name += "-" + Path(patch).stem
+    name += ("-campaign" if campaign else "") + ("-pv" if pv else "")
+    dest = root / "roms" / (name + ".sfc")
+    dest.parent.mkdir(exist_ok=True)
+    shutil.copyfile(rom, dest)
+    return dest
+
+
 def arguments():
     p = agent_cli.Parser(prog="cetras", description=__doc__)
     cmds = p.add_subparsers(dest="command", required=True)
@@ -698,7 +716,12 @@ def main(a):
                 shutil.copyfile(ROOT / "templates/scene/art/shmup_starter.json", a.directory / "art/shmup_starter.json")
             elif a.template == "rungun":
                 shutil.copyfile(ROOT / "templates/scene/art/rungun_starter.json", a.directory / "art/rungun_starter.json")
-            shutil.copyfile(ROOT / "templates/scene/ART.md", a.directory / "ART.md")
+            named = json.dumps(game)
+            for sheet in sorted((a.directory / "art").iterdir()):
+                stem = sheet.name.split(".")[0]
+                if f'"{stem}"' not in named:
+                    sheet.unlink()  # starter art this game never names
+            (a.directory / "ART.md").write_text(genre_starters.art_notes(a.template, game))
             (a.directory / "replays").mkdir()
             for rname, rdata in replays.items():
                 save(a.directory / "replays" / rname, rdata)
@@ -809,6 +832,8 @@ def main(a):
     if cmd == "gestures":
         return encounters.gestures(game, blobs, a.report)
     if cmd == "validate":
+        if not bundle and contract.kit_of(game):
+            result["kit"] = agent_cli.kit_report(game, a.project / "art")
         return result
     if cmd == "apply":
         import fcntl
@@ -867,6 +892,11 @@ def main(a):
             output["campaign"] = dict(bundle.report, linked=True)
         if not use_pv and not debug and output.get("rom"):
             _sync_desktop(output["rom"])
+        if not debug and output.get("rom"):
+            exported = export_rom(output["rom"], a.project, getattr(a, "patch", None),
+                                  bundle is not None, use_pv)
+            if exported:
+                output["exported"] = str(exported)
         return output
 
     pv = getattr(a, "sdk", None) == "pv"

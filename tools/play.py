@@ -26,6 +26,13 @@ def patrol_owners(bodies):
 
 def inputs(case):
     validate(case, REPLAY)
+    for i, inv in enumerate(case.get("invariants", [])):
+        if "min" in inv and "max" in inv and inv["min"] > inv["max"]:
+            raise ValueError(f"invariants[{i}]: min {inv['min']} is above max {inv['max']} "
+                             f"for {inv['state']}, so every frame would fail")
+        if inv.get("from", 0) >= case["frames"]:
+            raise ValueError(f"invariants[{i}]: from {inv['from']} is past the end of the "
+                             f"replay (frames is {case['frames']}), so it checks nothing")
     args = []
     for pad, option in (("p1", "--input"), ("p2", "--input2")):
         events = []

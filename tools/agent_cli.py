@@ -47,6 +47,69 @@ def describe(parser):
     return dict(parameters=parameters, mutually_exclusive=groups)
 
 
+def kit_state(kit):
+    """Replay state fields the `kit` kit writes, read from its source: each
+    telemetry[...] slot it assigns, plus the music fields ct_music_publish
+    fills. Other fields stay 0 in that kit's games."""
+    import contract
+    root = Path(__file__).resolve().parent.parent
+    names = {m.group(1): int(m.group(2)) for m in re.finditer(
+        r"#define CT_T_(\w+) (\d+)", (root / "core/include/cetras/telemetry.h").read_text())}
+    source = (root / "kits" / kit / f"{kit}.c").read_text()
+    fields = contract.SCENE_WORLD_FIELDS
+    slots = set()
+    for m in re.finditer(r"telemetry\[\s*(?:CT_T_(\w+)|(\d+))\s*([+\]])", source):
+        if m.group(3) == "+":
+            continue  # computed slot, e.g. CT_T_ENTITY + 3 * i
+        slots.add(names[m.group(1)] if m.group(1) else int(m.group(2)))
+    if "ct_music_publish(telemetry)" in source:
+        slots.update(names[n] for n in ("SFX_PITCH", "SCORE_CUE", "SCORE_STEP", "SCORE_PHASE",
+                                        "SCORE_MASK", "SCORE_EVENTS", "AUDIO_FAULTS"))
+    if re.search(r"telemetry\[\s*CT_T_ENTITY\s*\+", source):
+        slots.update(range(names["ENTITY"], names["ENTITY"] + 30))
+    return [fields[i] for i in sorted(slots) if i < len(fields)]
+
+
+# Art keys each kit reads beyond the shared backdrops (docs/kit-art.md).
+KIT_ART_KEYS = {
+    "shmup": ("shmup_pack",),
+    "rungun": ("rungun_pack",),
+    "topdown": ("topdown_sprites", "topdown_tiles"),
+    "kart": ("kart_sprites", "kart_pylons", "horizon"),
+    "fighter": ("fighter_sprites",),
+    "platformer": ("platformer_sprites", "platformer_tiles"),
+    "rpg": ("rpg_tiles", "rpg_overworld", "rpg_battle_sprites", "rpg_battle_bg"),
+}
+
+
+def kit_report(game, art_root):
+    """What validate says about a kit game: the kit's source, its levels as
+    the kit builds them, and where each piece of kit art comes from."""
+    import importlib
+    import indexed_art
+    kit = kit_of(game)
+    spec = game["scene"][kit]
+    module = importlib.import_module(f"scene_{kit}")
+    levels = module.describe(game) if hasattr(module, "describe") else None
+    if levels is None:
+        key = next(k for k in ("stages", "rooms", "tracks") if k in spec)
+        levels = {key: [item.get("name") for item in spec[key]]}
+    art = game.get("art", {})
+    routes = {}
+    for key in KIT_ART_KEYS[kit] + ("title_banner", "hud_portrait"):
+        if key not in art:
+            routes[key] = "built-in" if key != "title_banner" else "none"
+        elif key in ("shmup_pack", "rungun_pack"):
+            routes[key] = "pack"
+        elif key in ("title_banner", "horizon", "rpg_battle_bg"):
+            exact = indexed_art.find(art_root, art[key])
+            routes[key] = "exact" if exact is not None else "png"
+        else:
+            routes[key] = indexed_art.kit_input(art_root, art, key)[0]
+    return dict(name=kit, entry=f"kits/{kit}/{kit}.c", levels=levels, art=routes,
+                state=kit_state(kit))
+
+
 def project_info(project):
     game = json.loads((project / "game.json").read_text())
     if not isinstance(game, dict):
@@ -57,13 +120,18 @@ def project_info(project):
     layout = native and isinstance(game["native"], dict) and "layout" in game["native"]
     # A kit game meets `./cetras schema scene --kit KIT`, the scene schema less
     # the fields that kit does not read.
-    return dict(schema=schema, kit=kit_of(game), revision=digest(game), validated=False,
-                entry="src/main.c" if native else "src/hooks.h" if hooks else "engine/main.c",
-                backends=["open"] if native or hooks else ["open", "pv"],
+    kit = kit_of(game)
+    info = dict(schema=schema, kit=kit, revision=digest(game), validated=False,
+                entry="src/main.c" if native else "src/hooks.h" if hooks
+                else f"kits/{kit}/{kit}.c" if kit else "engine/main.c",
+                backends=["open"] if native or hooks or kit else ["open", "pv"],
                 replays=sorted(p.name for p in (project / "replays").glob("*.json") if p.is_file()),
                 campaign=(project / "campaign.json").is_file(), components=schema == "scene",
                 layout=layout, check_vram=layout, sprite_budget=not native,
                 redraw=(project / "redraw.json").is_file())
+    if kit:
+        info["state"] = kit_state(kit)
+    return info
 
 
 def discover(args, kit):

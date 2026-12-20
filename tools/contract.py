@@ -652,10 +652,17 @@ SCENE_TOPDOWN_ROOM = {
     "required": ["id", "name", "dialogue", "grid"],
     "properties": {
         "id": ART,
-        "name": string("^[A-Z][A-Z0-9 .-]{0,10}$"),
+        "name": string("^[A-Z][A-Z0-9 .-]{0,8}$"),  # the HUD shows 9 characters
         "dialogue": string("^[A-Z0-9][A-Z0-9 .-]{0,27}$"),
         "theme": {"enum": ["overworld", "dungeon", "sanctum"]},
-        "grid": array(string("^[.#~BSLGCPXN]{16}$"), 10, 10),
+        "grid": dict(array(string("^[.#~BSLGCPXN]{16}$"), 10, 10), description=(
+            "10 rows of 16 cells. . floor; # wall; ~ water or pit (boomerang and arrows "
+            "fly over); B bush or pot (sword cuts it, may drop a pickup); S switch (step "
+            "or boomerang opens the room's gates); L locked door (opens with a key); G "
+            "gate (opens when the switch is on or the room's enemies are cleared); C "
+            "chest (grants chest_item; a relic clears the game); P torch or pillar "
+            "(solid, projectiles fly over); X cracked wall (bombs open it); N elder "
+            "(gives bombs and heals)")),
         "exits": {
             "type": "object",
             "required": [],
@@ -697,7 +704,7 @@ SCENE_KART_TRACK = {
     "required": ["id", "name", "dialogue", "theme", "laps", "waypoints"],
     "properties": {
         "id": ART,
-        "name": string("^[A-Z][A-Z0-9 .-]{0,12}$"),
+        "name": string("^[A-Z][A-Z0-9 .-]{0,10}$"),  # the HUD shows 11 characters
         "dialogue": string("^[A-Z0-9][A-Z0-9 .!?/-]{0,27}$"),
         "theme": {"enum": ["meadow", "canyon", "starlight", "cloud_arch", "rust_mesa", "aether_peak"]},
         "horizon": ART,
@@ -732,7 +739,7 @@ SCENE_FIGHTER_STAGE = {
     "properties": {
         "id": ART,
         "name": string("^[A-Z][A-Z0-9 .-]{0,10}$"),
-        "opponent": string("^[A-Z][A-Z0-9 .-]{0,10}$"),
+        "opponent": string("^[A-Z][A-Z0-9 .-]{0,7}$"),  # the HUD shows 8 characters
         "dialogue": string("^[A-Z0-9][A-Z0-9 .!?/-]{0,27}$"),
         "bg": ART,
         "hp": number(16, 120),
@@ -853,7 +860,9 @@ SCENE_PLATFORMER_STAGE = {
         "id": ART,
         "name": string("^[A-Z][A-Z0-9 .-]{0,10}$"),
         "dialogue": string("^[A-Z0-9][A-Z0-9 .!?/-]{0,27}$"),
-        "grid": array(string(r"^[.#W/=^FG\\]{32}$"), 10, 10),
+        "grid": dict(array(string(r"^[.#W/=^FG\\]{32}$"), 10, 10), description=(
+            "10 rows of 32 cells. . sky; # floor; W wall; / ramp up (left to right); \\ "
+            "ramp down; = one-way platform; ^ spikes; F checkpoint flag; G gem")),
         "tint": obj(rgb=string("^[0-9a-f]{6}$"), percent=number(0, 80)),
         "movers": array(SCENE_PLATFORMER_MOVER, 0, 2),
         "enemies": array(SCENE_PLATFORMER_ENEMY, 0, 6),
@@ -900,7 +909,10 @@ SCENE_RPG_ROOM = {
         "id": ART,
         "name": string("^[A-Z][A-Z0-9 .-]{0,10}$"),
         "dialogue": string("^[A-Z0-9][A-Z0-9 .!?/-]{0,27}$"),
-        "grid": array(string("^[.#~F,C=P]{16}$"), 10, 10),
+        "grid": dict(array(string("^[.#~F,C=P]{16}$"), 10, 10), description=(
+            "10 rows of 16 cells. . grass (walk); # wall; ~ water (solid); F fountain "
+            "(solid, heals HP and MP); , plaza (walk); C chest (solid, gives loot once); "
+            "= bridge (walk); P portal (walk)")),
         "exits": {
             "type": "object",
             "required": [],
@@ -988,6 +1000,9 @@ _KIT_UNUSED = {
     "art.objects": "the kit draws its own pickups and enemies from its art",
 }
 KIT_UNUSED = {kit: dict(_KIT_UNUSED) for kit in KIT_SETTINGS}
+# Only the shmup, run-and-gun and RPG HUDs draw a stage counter.
+for _kit in ("topdown", "kart", "fighter", "platformer"):
+    KIT_UNUSED[_kit][f"scene.{_kit}.stage_label"] = "this kit's HUD shows no stage counter"
 # Shmup also shows the shared backdrop, one panel per sections page, so it
 # keeps sections. The other kits build their maps from scene.<genre>.
 KIT_OPTIONAL = {
@@ -1084,6 +1099,17 @@ def kit_schema(kit):
             node["properties"][leaf] = dict(
                 node["properties"][leaf], description=f"optional for the {kit} kit: "
                 f"{kit_guidance(kit, path)}; leave it out otherwise")
+        # Another genre's settings and art belong to another kit.
+        scene_props = spec["properties"]["scene"]["properties"]
+        art_props = spec["properties"]["art"]["properties"]
+        for other in KIT_SETTINGS:
+            if other == kit:
+                continue
+            note = f"belongs to the {other} kit; this game uses the {kit} kit"
+            if other in scene_props:
+                scene_props[other] = {"not": {}, "description": note}
+            for key in [k for k in art_props if k.startswith(other + "_")]:
+                art_props[key] = {"not": {}, "description": note}
         _KIT_SCHEMAS[kit] = spec
     return _KIT_SCHEMAS[kit]
 
@@ -1317,6 +1343,29 @@ def check_score(score):
             raise ValueError(f"{path}.order: no sounding events")
 
 
+def check_room_links(scene_spec, kit):
+    """Room numbers that point at rooms: the start room, exits and RPG
+    encounters. The schema only bounds them by the largest possible game."""
+    spec = scene_spec.get(kit, {})
+    if kit not in ("topdown", "rpg"):
+        return
+    rooms = spec.get("rooms", [])
+    path = f"$.scene.{kit}"
+    if spec.get("start_room", 0) >= len(rooms):
+        raise ValueError(f"{path}.start_room: room {spec['start_room']} does not exist "
+                         f"(there are {len(rooms)} rooms, numbered from 0)")
+    for i, room in enumerate(rooms):
+        for side, target in room.get("exits", {}).items():
+            if target >= len(rooms) and not (kit == "topdown" and target == -1):
+                raise ValueError(f"{path}.rooms[{i}].exits.{side}: room {target} does not exist "
+                                 f"(there are {len(rooms)} rooms, numbered from 0"
+                                 + ("; -1 means no exit)" if kit == "topdown" else ")"))
+        for j, enc in enumerate(room.get("encounters", [])):
+            if enc["enemy"] >= len(spec.get("enemies", [])):
+                raise ValueError(f"{path}.rooms[{i}].encounters[{j}].enemy: enemy {enc['enemy']} "
+                                 f"does not exist (there are {len(spec['enemies'])}, numbered from 0)")
+
+
 def check_game(g):
     if isinstance(g, dict) and "native" in g:
         validate(g, NATIVE)
@@ -1325,8 +1374,15 @@ def check_game(g):
         return
     custom = isinstance(g, dict) and "scene" in g
     puzzle = custom or (isinstance(g, dict) and "circuit" in g)
+    if custom and isinstance(g["scene"], dict):
+        blocks = [k for k in KIT_SETTINGS if k in g["scene"]]
+        if len(blocks) > 1:
+            raise ValueError(f"$.scene: has settings for the {' and '.join(blocks)} kits; "
+                             "a game uses one kit, so keep one of these blocks")
     kit = kit_of(g) if custom else None
     validate(g, kit_schema(kit) if kit else SCENE if custom else CIRCUIT if puzzle else SCHEMA)
+    if kit:
+        check_room_links(g["scene"], kit)
     unread = kit_unread(g) if kit else []
     if unread:
         raise ValueError(f"$.{unread[0]}: unread by the {kit} kit in this game "
