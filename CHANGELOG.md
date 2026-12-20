@@ -50,6 +50,21 @@ was built from (`ref` in `docs/example-roms.json`), and
 - `scene.platformer.kinds` defines new enemy, pickup and projectile kinds
   in game.json, or changes the built-in drone, turret, boss and orb.
   `enemies[].kind` accepts any defined kind name.
+- The run-and-gun, top-down and shmup kits run their enemies and enemy
+  shots on the entity runtime too, with `scene.rungun.kinds`,
+  `scene.topdown.kinds` and `scene.shmup.kinds`. Iron Front, Sunstone Keep
+  and Sunken Crown replay identically (telemetry every frame, screenshots)
+  and stay within their timing budgets; see `kits/README.md`. Spawn and
+  wave `kind` fields take kind names; the shmup's old names remain as
+  aliases.
+- The entity runtime grows for them: 12 entities and 12 projectiles,
+  32-word kind and state rows, movement modes seek, walk, sine, glide and
+  steer, an own clock per entity, fire wind-up, volleys aimed on both axes,
+  arcing, landing and half-pixel projectiles, projectile hit tests against
+  two target points (`ct_shot_tx`, `ct_shot_events`), a crowd hit test in
+  assembly (`ct_entity_at`), a second aim point (`ct_ent_aim2_x/y`), a held
+  slot for death animations and four flags left to the kit
+  (`CT_KF_GAME0..3`).
 
 ### Reproducibility
 

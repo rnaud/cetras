@@ -2,7 +2,8 @@
  * harness reads after every frame wait (tools/corelib.py test). reg0..reg11
  * hold values; `clear` becomes 1 once the first phase has run. After 20
  * updates a second phase overwrites reg0..reg11 and sets `section` to 2;
- * after 50 a third (entities) sets it to 3. */
+ * after 50 a third (entities) sets it to 3, after 70 a fourth (more entity
+ * movement, wind-up, half-pixel projectiles, targets) 4. */
 #include "cetras/core.h"
 
 u16 ct_user[16]; /* ticks clear paused section reg0..reg11 */
@@ -13,22 +14,45 @@ static u16 live[6];
 static const u8 no_phrases[2];
 static const u16 no_cues[6], no_levels[3];
 
-/* Phase 3 entity tables: a walker (kind 0), its projectile (1), a hopper (2). */
+/* Entity tables. Phase 3: a walker (kind 0), its projectile (1), a hopper
+ * (2). Phase 4: a seeker with a wind-up (3), a walker keeping its rate (4),
+ * a half-pixel projectile (5), a swayer (6). */
 #define NS CT_NO_STATE
-const u16 ct_kinds[3 * CT_KIND_WORDS] = {
-    /* flags hp hw hh dy sprite flash delay stagger death damage state low_hp low_state score vx */
-    CT_KF_HARM | CT_KF_SHOOT, 3, 4, 4, (u16)-2, 0, 5, 2, 3, 0, 1, 0, 1, 4, 0, 1,
-    0, 1, 2, 2, 0, 0, 0, 0, 0, 0, 1, 3, 0, NS, 0, 0,
-    CT_KF_HARM, 1, 4, 4, 0, 0, 0, 0, 0, 0, 1, 5, 0, NS, 0, 0,
+#define Z4 0, 0, 0, 0
+#define Z12 Z4, Z4, Z4
+#define Z16 Z4, Z4, Z4, Z4
+#define MV(k) ((k) | CT_V_MVX)
+const u16 ct_kinds[7 * CT_KIND_WORDS] = {
+    /* flags hp hw hh dy sprite flash delay stagger death damage state low_hp low_state score vx
+       vy clock gravity land */
+    CT_KF_HARM | CT_KF_SHOOT, 3, 4, 4, (u16)-2, 0, 5, 2, 3, 0, 1, 0, 1, 4, 0, 1, Z4, Z12,
+    0, 1, 2, 2, 0, 0, 0, 0, 0, 0, 1, 3, 0, NS, 0, 0, Z4, Z12,
+    CT_KF_HARM, 1, 4, 4, 0, 0, 0, 0, 0, 0, 1, 5, 0, NS, 0, 0, Z4, Z12,
+    CT_KF_HARM | CT_KF_CLOCK | CT_KF_ALTERNATE | CT_KF_WINDOW, 2, 3, 3, 0, 0, 0, 2, 1, 0, 0, 6, 0, NS, 0, (u16)-1,
+    0, 5, 0, 0, Z12,
+    CT_KF_RATE, 1, 3, 3, 0, 0, 0, 0, 0, 0, 0, 7, 0, NS, 0, 1, Z4, Z12,
+    CT_KF_HALF, 1, 2, 2, 0, 0, 0, 0, 0, 0, 0, 9, 0, NS, 0, 0, Z4, Z12,
+    CT_KF_CLOCK, 1, 3, 3, 0, 0, 0, 0, 0, 0, 0, 8, 0, NS, 0, (u16)-3, Z4, Z12,
 };
-const u16 ct_states[6 * CT_STATE_WORDS] = {
-    /* time next move ma mb mc md | fire_cd n speed spread dx dy aim shot | on_hit */
-    4, 1, CT_MOVE_PATROL, 0, NS, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NS,
-    0, 1, CT_MOVE_BOUNCE, 0, 98, 103, 2, 3, 3, 4, 2, (u16)-1, (u16)-2, CT_AIM_TARGET, 1, 2,
-    0, 2, CT_MOVE_CHASE, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, NS,
-    0, 3, CT_MOVE_NONE, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NS,
-    2, 0, CT_MOVE_NONE, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NS, /* low-hp phase */
-    0, 5, CT_MOVE_HOP, NS, 3, 4, 1, 0, 0, 0, 0, 0, 0, 0, 0, NS,
+const u16 ct_states[10 * CT_STATE_WORDS] = {
+    /* time next move ma mb mc md | fire_cd volley aim aim_vy aim_lo aim_hi wind - | on_hit
+       track_zone track_lo track_hi */
+    4, 1, CT_MOVE_PATROL, 0xFFFF, NS, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NS, Z16,
+    0, 1, CT_MOVE_BOUNCE, 0xFFFF, 98, 103, 2, 3, 1, CT_AIM_TARGET, 0, 0, 0, 0, 0, 2, Z16,
+    0, 2, CT_MOVE_CHASE, 0xFFFF, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, NS, Z16,
+    0, 3, CT_MOVE_NONE, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NS, Z16,
+    2, 0, CT_MOVE_NONE, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NS, Z16, /* low-hp phase */
+    0, 5, CT_MOVE_HOP, 0, 3, 4, 1, 0, 0, 0, 0, 0, 0, 0, 0, NS, Z16,
+    0, 6, CT_MOVE_SEEK, 0xFFFF, 0, 1, 1, 3, 17, CT_AIM_TARGET, 0, 0, 0, 2, 0, NS, Z16,
+    0, 7, CT_MOVE_WALK, 0xFFFF, 10, 14, 2, 0, 0, 0, 0, 0, 0, 0, 0, NS, 2, 40, 60, 0, Z12,
+    0, 8, CT_MOVE_SINE, 0xAAAA, 1, 1, CT_STEP_ONE | (CT_STEP_NONE << 8), 0, 0, 0, 0, 0, 0, 0, 0, NS, Z16,
+    0, 9, CT_MOVE_NONE, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NS, Z16,
+};
+/* Volley 1: three projectiles of kind 1, speed 4 toward the target, vy -2, 0, +2.
+ * Volley 17: one of kind 5 at speed 4 along the target's main axis. */
+const u16 ct_volleys[23] = {
+    0, 3, MV(1), (u16)-1, (u16)-2, 4, (u16)-2, MV(1), (u16)-1, (u16)-2, 4, 0, MV(1), (u16)-1, (u16)-2, 4, 2,
+    1, 5 | CT_V_AXIS, 0, 0, 4, 0,
 };
 
 static void think0(u16 from, u16 to) {
@@ -78,6 +102,94 @@ static void phase3(void) {
     ct_shot_update();
     ct_user[15] += ct_shot_live[0] + ct_shot_live[1] + ct_shot_live[2] + ct_shot_live[3];
     ct_user[3] = 3;
+}
+
+/* Phase 4: seek, wind-up, axis volley, half pixels, targets, walk with
+ * tracking, kept rate, sine steps, glide, steer at the nearer aim point,
+ * ct_entity_at and held slots. */
+static void phase4(void) {
+    u16 r = 0, w2, w3, n;
+    ct_entity_init(4, 4);
+    ct_ent_view_lo = -1000;
+    ct_ent_view_hi = 1000;
+    ct_ent_aim_x = 50;
+    ct_ent_aim_y = 60;
+    ct_ent_aims = 1;
+    ct_shot_lo = 0;
+    ct_shot_hi = 255;
+    ct_shot_top = 0;
+    ct_shot_bottom = 223;
+    ct_entity_spawn(3, 40, 60);
+    ct_entity_spawn(3, 40, 60);
+    ct_user[4] = (ct_ent_vx[0] & 15) + 16 * (ct_ent_vx[1] & 15) + 256 * ct_ent_clock[1] + 4096 * ct_ent_cd[1];
+    r = ct_entity_think(0);
+    r += 2 * ct_entity_think(0); /* cooldown out: wind-up starts */
+    w2 = ct_ent_wind[0];
+    r += 4 * ct_entity_think(0);
+    w3 = ct_ent_wind[0];
+    r += 8 * ct_entity_think(0); /* fires along x */
+    ct_user[5] = ct_ent_x[0] + 256 * r;
+    ct_user[6] = w2 + 16 * w3 + 256 * ct_ent_cd[0];
+    ct_shot_vx[0] = 3; /* half pixels */
+    ct_shot_vy[0] = -1;
+    ct_shot_update();
+    ct_shot_update();
+    ct_user[7] = ct_shot_x[0] + 256 * ct_shot_y[0];
+    ct_shot_vx[0] = 0;
+    ct_shot_vy[0] = 0;
+    ct_shot_targets = 1;
+    ct_shot_tx[0] = 46;
+    ct_shot_tlo[0] = 55;
+    ct_shot_thi[0] = 65;
+    ct_shot_update();
+    ct_user[8] = ct_shot_live[0] + 16 * ct_shot_events;
+    ct_shot_live[0] = 0;
+    ct_shot_targets = 0;
+    n = ct_entity_spawn(4, 11, 50);
+    ct_entity_think(n);
+    ct_entity_think(n); /* turns at 14 */
+    ct_entity_think(n);
+    ct_user[9] = ct_ent_x[n] + 16 * (ct_ent_vx[n] & 15) + 256 * ct_ent_y[n];
+    ct_ent_fire[n] = 7;
+    ct_entity_enter(n, 7);
+    ct_ent_fire[0] = 9;
+    ct_entity_enter(0, 6);
+    ct_user[10] = ct_ent_fire[n] + 16 * ct_ent_fire[0];
+    n = ct_entity_spawn(6, 100, 80);
+    while (ct_ent_clock[n] < 19)
+        ct_entity_think(n);
+    ct_user[11] = ct_ent_x[n] + 256 * ct_ent_y[n];
+    ct_ent_md[n] = CT_STEP_EASE | (CT_STEP_VX << 8);
+    ct_entity_think(n);
+    ct_entity_think(n);
+    ct_ent_vx[n] = -1;
+    ct_entity_think(n);
+    ct_entity_think(n);
+    ct_user[12] = ct_ent_x[n];
+    ct_ent_move[n] = CT_MOVE_GLIDE;
+    ct_ent_ma[n] = 0xFFFF;
+    ct_ent_vx[n] = 2;
+    ct_ent_vy[n] = -1;
+    ct_entity_think(n);
+    ct_user[13] = ct_ent_x[n] + 256 * ct_ent_y[n];
+    ct_ent_move[n] = CT_MOVE_STEER;
+    ct_ent_mb[n] = 10;
+    ct_ent_mc[n] = 2;
+    ct_ent_vx[n] = -1;
+    ct_ent_aims = 2;
+    ct_ent_aim2_x = 80;
+    ct_ent_aim2_y = 100;
+    ct_entity_think(n); /* 4 ahead of the nearer point: no steering */
+    w2 = ct_ent_y[n];
+    ct_ent_x[n] = 100;
+    ct_entity_think(n); /* 19 ahead: steers down */
+    ct_user[14] = w2 + 256 * ct_ent_y[n];
+    r = ct_entity_at(41, 60, 0, 0, CT_KF_HARM);
+    ct_ent_live[0] = CT_ENT_HELD;
+    r += 4 * ct_entity_at(41, 60, 0, 0, CT_KF_HARM);
+    r += 16 * ct_entity_at(41, 60, 0, 0, CT_KF_PICKUP);
+    ct_user[15] = r;
+    ct_user[3] = 4;
 }
 
 /* Phase 2: sprite writers (assembly), bands, fx timers, effects, banner. */
@@ -181,6 +293,8 @@ int main(void) {
             phase2();
         if (i == 50)
             phase3();
+        if (i == 70)
+            phase4();
         ct_game_wait();
     }
     return 0;

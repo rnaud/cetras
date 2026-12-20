@@ -1,7 +1,6 @@
 """Scrolling Action Platformer runtime (scene_platformer) and Cobalt Dash showcase tests."""
 import json
 from pathlib import Path
-import struct
 import subprocess
 import sys
 import tempfile
@@ -105,7 +104,7 @@ class PlatformerTests(unittest.TestCase):
             rc, built = run_cli("build", "--project", str(proj))
             self.assertEqual(rc, 0, built)
             rom = Path(built["rom"])
-            trace = entity_trace(rom, 330, [("ct_ent_live", 2), ("ct_ent_kind", 2), ("ct_ent_y", 2),
+            trace = play.entity_trace(rom, 330, [("ct_ent_live", 2), ("ct_ent_kind", 2), ("ct_ent_y", 2),
                                             ("ct_shot_live", 8), ("ct_shot_vx", 8), ("ct_shot_vy", 8)])
 
         live = {f: t for f, t in trace.items() if t["ct_ent_live"][0]}
@@ -137,29 +136,6 @@ class PlatformerTests(unittest.TestCase):
             contract.check_game(game)
         spec["kinds"][0]["states"].append({"name": "b", "move": {"mode": "bounce", "min": 300, "max": 360}})
         contract.check_game(game)
-
-
-def entity_trace(rom, frames, arrays):
-    """Read core entity arrays at every frame wait of an idle run that
-    presses START at frame 25."""
-    sym = rom.with_suffix(".sym").read_text()
-    args = play.inputs(dict(frames=frames, p1=[{"frame": 25, "buttons": ["start"]}, {"frame": 28, "buttons": []}],
-                            p2=[], checks=[]))
-    peeks = []
-    for name, count in arrays:
-        peeks += ["--peek", f"{play.probe_address(sym, name)}:{2 * count:x}"]
-    with tempfile.TemporaryDirectory() as t:
-        play.run([play.LUNA, "state", rom, "--until-frame", str(frames), "--no-render",
-                  "--peek-at", play.probe_address(sym, "ct_game_wait"), *peeks,
-                  "--out", Path(t) / "state.json", *args], timeout=120)
-        hits = json.loads((Path(t) / "state.json").read_text())["peek_hits"]
-    out = {}
-    for hit in hits:
-        row = {}
-        for (name, count), peek in zip(arrays, hit["peeks"]):
-            row[name] = list(struct.unpack(f"<{count}h", bytes.fromhex(peek["bytes_hex"])))
-        out.setdefault(hit["frame"], row)
-    return out
 
 
 if __name__ == "__main__":

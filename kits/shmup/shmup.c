@@ -70,11 +70,6 @@ static void sh_write_save(u16 stage, u16 power, u16 cleared) {
 #define SH_TORP_R 329
 #define SH_TWIN_L 330
 #define SH_TWIN_R 331
-#define SH_ORB_TL 344
-#define SH_ORB_TR 345
-#define SH_ORB_BL 360
-#define SH_ORB_BR 361
-#define SH_ORB8   346
 #define SH_PODSH  347
 #define SH_BUBBLE 362
 #define SH_DEPTH  363
@@ -133,17 +128,24 @@ static s16 sh_ps_x[SH_MAX_PSHOTS], sh_ps_y[SH_MAX_PSHOTS], sh_ps_vx[SH_MAX_PSHOT
 static u16 sh_wave_live[2], sh_wave_dmg[2], sh_wave_spd[2];
 static s16 sh_wave_x[2], sh_wave_y[2];
 
-/* Active enemies, turrets & destructible terrain blocks (up to 10)
- * kind: 0=weaver, 1=striker, 2=powerup, 3=turret/mine, 4=diver/dart, 5=destructible block/reef */
-static u16 sh_en_live[SH_MAX_ENEMIES], sh_en_kind[SH_MAX_ENEMIES], sh_en_hp[SH_MAX_ENEMIES];
-static u16 sh_en_tick[SH_MAX_ENEMIES], sh_en_fire[SH_MAX_ENEMIES], sh_en_cd[SH_MAX_ENEMIES], sh_en_flash[SH_MAX_ENEMIES];
-static s16 sh_en_x[SH_MAX_ENEMIES], sh_en_y[SH_MAX_ENEMIES], sh_en_y0[SH_MAX_ENEMIES], sh_en_spd[SH_MAX_ENEMIES];
-
-/* Enemy plasma orbs (up to 12, Q1 half-pixel fixed-point: 1-bit shift on 65816 for smooth rings & spirals!) */
-static u16 sh_es_live[SH_MAX_ESHOTS], sh_es_big[SH_MAX_ESHOTS];
-static s16 sh_es_x[SH_MAX_ESHOTS], sh_es_y[SH_MAX_ESHOTS];
-static s16 sh_es_x2[SH_MAX_ESHOTS], sh_es_y2[SH_MAX_ESHOTS];
-static s8 sh_es_vx2[SH_MAX_ESHOTS], sh_es_vy2[SH_MAX_ESHOTS];
+/* Enemies, turrets, terrain blocks and power-ups (up to 10) and their orbs
+ * (up to 12, moving in half pixels) run on core's entity runtime
+ * (cetras/entity.h): kinds and states are data (ct_kinds, ct_states,
+ * ct_volleys from scene.shmup.kinds). Core moves them (sine sway, glide,
+ * steering at the nearer player), counts the fire cooldown inside the fire
+ * window and fires the aimed volleys. The kit keeps contact, pickups, the
+ * Force Pod, scoring and the bosses, which fire into the same orb pool. */
+#define SH_KIND_WEAVER 0  /* bosses drop these ... */
+#define SH_KIND_TURRET 3
+#define SH_KIND_ORB 7     /* ... and fire these */
+#define SH_KIND_PLASMA 8
+#define SH_KF_SMOKE CT_KF_GAME0  /* sparks at 1 hp */
+#define SH_KF_STURDY CT_KF_GAME1 /* survives touching a player */
+#define SH_KF_HEAVY CT_KF_GAME2  /* shakes the screen when destroyed */
+#define SH_KF_RISES CT_KF_GAME3  /* floats up during a boss fight */
+/* Small orbs (CT_KF_SHOOT projectiles) are blocked by the pod and cancelled
+ * by the tier-2 wave cannon; big plasma orbs pierce both. */
+#define SH_SHOT_SMALL(i) (CT_KIND(ct_shot_kind[i], CT_K_FLAGS) & CT_KF_SHOOT)
 
 /* 4 damped thermal explosion spark particles (OAM 100..103, zero Q4 shifts!) */
 #define SH_MAX_SPARKS 4
@@ -272,20 +274,7 @@ static void sh_spawn_pshot(s16 x, s16 y, s16 vx, s16 vy, u16 kind) {
 }
 
 static void sh_spawn_eshot2(s16 x, s16 y, s8 vx2, s8 vy2, u16 big_orb) {
-    u16 i;
-    for (i = 0; i < SH_MAX_ESHOTS; i++) {
-        if (!sh_es_live[i]) {
-            sh_es_live[i] = 1;
-            sh_es_big[i] = big_orb;
-            sh_es_x[i] = x;
-            sh_es_y[i] = y;
-            sh_es_x2[i] = (s16)(x << 1);
-            sh_es_y2[i] = (s16)(y << 1);
-            sh_es_vx2[i] = vx2;
-            sh_es_vy2[i] = vy2;
-            return;
-        }
-    }
+    ct_shot_spawn(big_orb ? SH_KIND_PLASMA : SH_KIND_ORB, x, y, vx2, vy2);
 }
 
 static void sh_spawn_eshot(s16 x, s16 y, s16 vx, s16 vy, u16 big_orb) {
@@ -301,24 +290,17 @@ static void sh_spawn_ring(s16 x, s16 y, u16 count, u16 phase, u16 spd_mul) {
     }
 }
 
+/* A wave's speed, hit points and fire rate replace the kind's; the first
+ * volley comes after the rate (at most 18 updates; 20 without one). */
 static void sh_spawn_enemy_runtime(u16 kind, s16 x, s16 y, u16 hp, s16 spd, u16 fire) {
-    u16 i;
-    for (i = 0; i < SH_MAX_ENEMIES; i++) {
-        if (!sh_en_live[i]) {
-            sh_en_live[i] = 1;
-            sh_en_kind[i] = kind;
-            sh_en_x[i] = x;
-            sh_en_y[i] = y;
-            sh_en_y0[i] = y;
-            sh_en_hp[i] = hp;
-            sh_en_spd[i] = spd;
-            sh_en_fire[i] = fire;
-            sh_en_cd[i] = fire ? (fire > 24 ? 18 : fire) : 20;
-            sh_en_tick[i] = 0;
-            sh_en_flash[i] = 0;
-            return;
-        }
-    }
+    u16 i = ct_entity_spawn(kind, x, y);
+    if (i >= SH_MAX_ENEMIES)
+        return;
+    ct_ent_hp[i] = hp;
+    ct_ent_vx[i] = -spd;
+    if (ct_ent_fire[i])
+        ct_ent_fire[i] = fire;
+    ct_ent_cd[i] = fire ? (fire > 24 ? 18 : fire) : 20;
 }
 
 static void sh_load_stage(u16 st) {
@@ -342,9 +324,14 @@ static void sh_load_stage(u16 st) {
     sh_cur_vis = 0;
     sh_gameover = 0;
     camera = 0;
-    for (i = 0; i < SH_MAX_ENEMIES; i++) sh_en_live[i] = 0;
+    ct_entity_init(SH_MAX_ENEMIES, SH_MAX_ESHOTS);
+    ct_ent_view_lo = 56; /* enemies fire while 56 < x < 242 */
+    ct_ent_view_hi = 242;
+    ct_shot_lo = -12;
+    ct_shot_hi = 268;
+    ct_shot_top = 36;
+    ct_shot_bottom = 196;
     for (i = 0; i < SH_MAX_PSHOTS; i++) sh_ps_live[i] = 0;
-    for (i = 0; i < SH_MAX_ESHOTS; i++) sh_es_live[i] = 0;
     for (i = 0; i < SH_MAX_EXPS; i++) sh_ex_live[i] = 0;
     for (i = 0; i < SH_MAX_SPARKS; i++) sh_sp_t[i] = 0;
     sh_sp_wr = 0;
@@ -727,22 +714,22 @@ static void sh_step_pod(void) {
     }
     if (!sh_pod_ram_cd) {
         for (j = 0; j < SH_MAX_ENEMIES; j++) {
-            if (!sh_en_live[j] || sh_en_kind[j] == 2 || sh_en_kind[j] == 6) continue;
-            dx = sh_pod_x - sh_en_x[j];
-            dy = sh_pod_y - sh_en_y[j];
+            if (!ct_ent_live[j] || !(ct_ent_flags[j] & CT_KF_SHOOT)) continue;
+            dx = sh_pod_x - ct_ent_x[j];
+            dy = sh_pod_y - ct_ent_y[j];
             if (dx >= -13 && dx <= 13 && dy >= -12 && dy <= 12) {
                 sh_pod_ram_cd = (sh_pod_state == 2) ? 10 : 14;
                 sh_pod_flash = 4;
-                sh_en_flash[j] = 4;
-                if (sh_en_hp[j] > 1) {
-                    sh_en_hp[j] -= 1;
+                ct_ent_flash[j] = 4;
+                if (ct_ent_hp[j] > 1) {
+                    ct_ent_hp[j] -= 1;
                     ct_sfx(4, SFX_CLANG, 0x1400, 84, sh_pod_x);
                 } else {
-                    sh_en_live[j] = 0;
+                    ct_ent_live[j] = 0;
                     scene_taken++;
-                    sh_kill_score(sh_en_kind[j] == 5 ? 15 : 10);
-                    sh_spawn_exp(sh_en_x[j], sh_en_y[j]);
-                    ct_sfx(5, SFX_BOOM, 0x1200, 102, sh_en_x[j]);
+                    sh_kill_score((ct_ent_flags[j] & SH_KF_STURDY) ? CT_KIND(ct_ent_kind[j], CT_K_SCORE) : 10);
+                    sh_spawn_exp(ct_ent_x[j], ct_ent_y[j]);
+                    ct_sfx(5, SFX_BOOM, 0x1200, 102, ct_ent_x[j]);
                 }
                 break;
             }
@@ -775,12 +762,12 @@ static void sh_step_pshots(void) {
                 ty = sh_boss_y;
             } else if (sh_en_active) {
                 for (j = 0; j < SH_MAX_ENEMIES; j++) {
-                    if (!sh_en_live[j] || sh_en_kind[j] == 2 || sh_en_kind[j] == 6) continue;
-                    if (sh_en_x[j] >= sh_ps_x[i] - 8) {
-                        dx = sh_en_x[j] - sh_ps_x[i];
+                    if (!ct_ent_live[j] || !(ct_ent_flags[j] & CT_KF_SHOOT)) continue;
+                    if (ct_ent_x[j] >= sh_ps_x[i] - 8) {
+                        dx = ct_ent_x[j] - sh_ps_x[i];
                         if (dx < best) {
                             best = dx;
-                            ty = sh_en_y[j];
+                            ty = ct_ent_y[j];
                         }
                     }
                 }
@@ -806,32 +793,27 @@ static void sh_step_pshots(void) {
         sh_ps_x[i] = px;
         sh_ps_y[i] = py;
         if (sh_en_active) {
-            for (j = 0; j < SH_MAX_ENEMIES; j++) {
-                if (!sh_en_live[j] || sh_en_kind[j] == 2 || sh_en_kind[j] == 6) continue;
-                dx = px - sh_en_x[j];
-                if (dx < -16 || dx > 16) continue;
-                dy = py - sh_en_y[j];
-                if (dy < -15 || dy > 15) continue;
-                {
-                    u16 dmg = (sh_ps_kind[i] == 1 || sh_ps_kind[i] == 3) ? 2 : 1;
-                    sh_ps_live[i] = 0;
-                    sh_en_flash[j] = 4;
-                    if (sh_en_hp[j] > dmg) {
-                        sh_en_hp[j] -= dmg;
-                        ct_sfx(4, SFX_CLANG, 0x1500, 76, sh_en_x[j]);
-                    } else {
-                        sh_en_live[j] = 0;
-                        scene_taken++;
-                        sh_kill_score(sh_en_kind[j] == 3 || sh_en_kind[j] == 5 ? 15 : 10);
-                        sh_spawn_exp(sh_en_x[j], sh_en_y[j]);
-                        if (sh_en_kind[j] == 5 || sh_en_kind[j] == 3)
-                            ct_shake(5, 2);
-                        ct_sfx(5, SFX_BOOM, sh_en_kind[j] == 5 ? 0x0D00 : 0x1100, 106, sh_en_x[j]);
-                    }
-                    break;
+            /* Shootable kinds' hitboxes (16 x 15 for the built-ins) */
+            j = ct_entity_at(px, py, 0, 0, CT_KF_SHOOT);
+            if (j < SH_MAX_ENEMIES) {
+                u16 dmg = (sh_ps_kind[i] == 1 || sh_ps_kind[i] == 3) ? 2 : 1;
+                sh_ps_live[i] = 0;
+                ct_ent_flash[j] = 4;
+                if (ct_ent_hp[j] > dmg) {
+                    ct_ent_hp[j] -= dmg;
+                    ct_sfx(4, SFX_CLANG, 0x1500, 76, ct_ent_x[j]);
+                } else {
+                    u16 f = ct_ent_flags[j];
+                    ct_ent_live[j] = 0;
+                    scene_taken++;
+                    sh_kill_score(CT_KIND(ct_ent_kind[j], CT_K_SCORE));
+                    sh_spawn_exp(ct_ent_x[j], ct_ent_y[j]);
+                    if (f & SH_KF_HEAVY)
+                        ct_shake(5, 2);
+                    ct_sfx(5, SFX_BOOM, (f & SH_KF_STURDY) ? 0x0D00 : 0x1100, 106, ct_ent_x[j]);
                 }
+                continue;
             }
-            if (!sh_ps_live[i]) continue;
         }
         if (sh_boss_state == 2) {
             dx = px - sh_boss_x;
@@ -853,34 +835,34 @@ static void sh_step_pshots(void) {
             continue;
         }
         for (j = 0; j < SH_MAX_ENEMIES; j++) {
-            if (!sh_en_live[j] || sh_en_kind[j] == 2 || sh_en_kind[j] == 6 || sh_en_flash[j]) continue;
-            dx = sh_wave_x[w] - sh_en_x[j];
-            dy = sh_wave_y[w] - sh_en_y[j];
+            if (!ct_ent_live[j] || !(ct_ent_flags[j] & CT_KF_SHOOT) || ct_ent_flash[j]) continue;
+            dx = sh_wave_x[w] - ct_ent_x[j];
+            dy = sh_wave_y[w] - ct_ent_y[j];
             if (dx >= -22 && dx <= 22 && dy >= -22 && dy <= 22) {
-                sh_en_flash[j] = 4;
-                if (sh_en_hp[j] > sh_wave_dmg[w]) {
-                    sh_en_hp[j] -= sh_wave_dmg[w];
-                    ct_sfx(4, SFX_CLANG, 0x1300, 96, sh_en_x[j]);
+                ct_ent_flash[j] = 4;
+                if (ct_ent_hp[j] > sh_wave_dmg[w]) {
+                    ct_ent_hp[j] -= sh_wave_dmg[w];
+                    ct_sfx(4, SFX_CLANG, 0x1300, 96, ct_ent_x[j]);
                 } else {
-                    sh_en_live[j] = 0;
+                    ct_ent_live[j] = 0;
                     scene_taken++;
                     sh_kill_score(20);
-                    sh_spawn_exp(sh_en_x[j], sh_en_y[j]);
+                    sh_spawn_exp(ct_ent_x[j], ct_ent_y[j]);
                     ct_shake(4, 2);
-                    ct_sfx(5, SFX_BOOM, 0x0F00, 114, sh_en_x[j]);
+                    ct_sfx(5, SFX_BOOM, 0x0F00, 114, ct_ent_x[j]);
                 }
             }
         }
         /* Tier-2 Wave Cannon cancels small enemy bullets for +5 tens BCD + spark burst! */
         if (sh_wave_spd[w] >= 8) {
             for (j = 0; j < SH_MAX_ESHOTS; j++) {
-                if (!sh_es_live[j] || sh_es_big[j]) continue;
-                dx = sh_wave_x[w] - sh_es_x[j];
-                dy = sh_wave_y[w] - sh_es_y[j];
+                if (!ct_shot_live[j] || !SH_SHOT_SMALL(j)) continue;
+                dx = sh_wave_x[w] - ct_shot_x[j];
+                dy = sh_wave_y[w] - ct_shot_y[j];
                 if (dx >= -20 && dx <= 20 && dy >= -20 && dy <= 20) {
-                    sh_es_live[j] = 0;
+                    ct_shot_live[j] = 0;
                     sh_add_score(5);
-                    sh_spawn_sparks(sh_es_x[j], sh_es_y[j], 2);
+                    sh_spawn_sparks(ct_shot_x[j], ct_shot_y[j], 2);
                 }
             }
         }
@@ -900,75 +882,38 @@ static void sh_step_pshots(void) {
 }
 
 static void sh_step_enemies(void) {
-    u16 i, j, k, tgt;
+    u16 i, j, f;
     s16 dx, dy;
+    ct_ent_aim_x = sh_sub_x[0];
+    ct_ent_aim_y = sh_sub_y[0];
+    ct_ent_aim2_x = sh_sub_x[1];
+    ct_ent_aim2_y = sh_sub_y[1];
+    ct_ent_aims = active;
     for (i = 0; i < SH_MAX_ENEMIES; i++) {
-        if (!sh_en_live[i]) continue;
-        k = sh_en_kind[i];
-        sh_en_tick[i]++;
-        if (sh_en_flash[i]) sh_en_flash[i]--;
+        if (!ct_ent_live[i]) continue;
+        f = ct_ent_flags[i];
+        /* Mines float up on odd updates of their clock during the boss fight. */
+        if ((f & SH_KF_RISES) && sh_boss_state == 2 && !(ct_ent_clock[i] & 1) && ct_ent_y[i] > 56)
+            ct_ent_y[i]--;
+        if (ct_entity_think(i))
+            ct_sfx(4, SFX_ZAP, 0x0B80, 62, ct_ent_x[i]);
 
-        if (k == 0) {
-            sh_en_x[i] -= sh_en_spd[i];
-            sh_en_y[i] = sh_en_y0[i] + sh_sin[(sh_en_tick[i] >> 2) & 15];
-        } else if (k == 1) {
-            if (sh_en_tick[i] > 28 && sh_en_tick[i] < 54)
-                sh_en_x[i] -= (sh_en_tick[i] & 1);
-            else
-                sh_en_x[i] -= sh_en_spd[i];
-            sh_en_y[i] = sh_en_y0[i] + (sh_sin[(sh_en_tick[i] >> 3) & 15] >> 1);
-        } else if (k == 2 || k == 6) {
-            sh_en_x[i] -= (sh_en_spd[i] > 1 && (sh_en_tick[i] & 1)) ? sh_en_spd[i] - 1 : sh_en_spd[i];
-            sh_en_y[i] = sh_en_y0[i] + (sh_sin[(sh_en_tick[i] >> 3) & 15] >> 2);
-        } else if (k == 3) {
-            sh_en_x[i] -= sh_en_spd[i];
-            /* Boss-dropped mines float gently upward when spawned near floor during boss fight */
-            if (sh_boss_state == 2 && (sh_en_tick[i] & 1) && sh_en_y[i] > 56)
-                sh_en_y[i]--;
-        } else if (k == 5) {
-            sh_en_x[i] -= sh_en_spd[i];
-        } else {
-            tgt = sh_nearest_player(sh_en_x[i]);
-            sh_en_x[i] -= sh_en_spd[i];
-            if (sh_en_x[i] > sh_sub_x[tgt] + 36) {
-                if (sh_en_y[i] < sh_sub_y[tgt] - 2) sh_en_y[i]++;
-                else if (sh_en_y[i] > sh_sub_y[tgt] + 2) sh_en_y[i]--;
-            }
-        }
-
-        if (sh_en_x[i] < -24) {
-            sh_en_live[i] = 0;
+        if (ct_ent_x[i] < -24) {
+            ct_ent_live[i] = 0;
             continue;
         }
-
-        if (sh_en_fire[i] && k != 2 && k != 5 && k != 6 && sh_en_x[i] < 242 && sh_en_x[i] > 56) {
-            if (!--sh_en_cd[i]) {
-                s16 ty;
-                s16 vy;
-                tgt = sh_nearest_player(sh_en_x[i]);
-                ty = sh_sub_y[tgt];
-                vy = (ty > sh_en_y[i] + 12) ? 1 : (ty < sh_en_y[i] - 12 ? -1 : 0);
-                sh_en_cd[i] = sh_en_fire[i];
-                if (k == 3) {
-                    sh_spawn_eshot(sh_en_x[i] - 10, sh_en_y[i] - 4, -3, vy - 1, 0);
-                    sh_spawn_eshot(sh_en_x[i] - 10, sh_en_y[i] + 4, -3, vy + 1, 0);
-                } else {
-                    sh_spawn_eshot(sh_en_x[i] - 12, sh_en_y[i], k == 4 ? -4 : -3, vy, k == 1);
-                }
-                ct_sfx(4, SFX_ZAP, 0x0B80, 62, sh_en_x[i]);
-            }
-        }
         /* Diegetic low-HP damage sparks on armored enemies (hp == 1 after taking hits) */
-        if ((k == 1 || k == 3 || k == 5) && sh_en_hp[i] == 1 && (ticks & 31) == (i & 31)) {
-            sh_spawn_sparks(sh_en_x[i], sh_en_y[i], 1);
+        if ((f & SH_KF_SMOKE) && ct_ent_hp[i] == 1 && (ticks & 31) == (i & 31)) {
+            sh_spawn_sparks(ct_ent_x[i], ct_ent_y[i], 1);
         }
 
         for (j = 0; j < active; j++) {
-            dx = sh_sub_x[j] - sh_en_x[i];
-            dy = sh_sub_y[j] - sh_en_y[i];
-            if (k == 2 || k == 6) {
+            dx = sh_sub_x[j] - ct_ent_x[i];
+            dy = sh_sub_y[j] - ct_ent_y[i];
+            if (f & CT_KF_PICKUP) {
                 if (dx >= -20 && dx <= 20 && dy >= -18 && dy <= 18) {
-                    sh_en_live[i] = 0;
+                    u16 gives = CT_KIND(ct_ent_kind[i], CT_K_DAMAGE);
+                    ct_ent_live[i] = 0;
                     if (sh_power < 2) {
                         sh_power++;
                         sh_add_score(25);
@@ -977,7 +922,7 @@ static void sh_step_enemies(void) {
                         sh_charge[j] = SHMUP_CHARGE_TICKS << 1;
                         sh_add_score(100);
                     }
-                    if (k == 6) {
+                    if (gives == 2) {
                         sh_torp_unlocked = 1;
                         sh_torp_mode = 1;
                     }
@@ -989,13 +934,13 @@ static void sh_step_enemies(void) {
                     }
                     scene_upgrades |= 15;
                     if (hearts < 4) hearts++;
-                    ct_sfx(7, SFX_CLANG, k == 6 ? 0x1C00 : 0x1900, 110, sh_sub_x[j]);
+                    ct_sfx(7, SFX_CLANG, gives == 2 ? 0x1C00 : 0x1900, 110, sh_sub_x[j]);
                     break;
                 }
             } else if (dx >= -13 && dx <= 13 && dy >= -10 && dy <= 10) {
-                if (k != 5) {
-                    sh_en_live[i] = 0;
-                    sh_spawn_exp(sh_en_x[i], sh_en_y[i]);
+                if (!(f & SH_KF_STURDY)) {
+                    ct_ent_live[i] = 0;
+                    sh_spawn_exp(ct_ent_x[i], ct_ent_y[i]);
                 }
                 sh_hurt(j);
                 break;
@@ -1066,7 +1011,7 @@ static void sh_step_boss(void) {
             } else if (bkind == 1) {
                 if (sh_boss_phase2 && (sh_boss_pat & 3) == 2) {
                     /* Drop a rising deep-sea mine that floats up from the floor! */
-                    sh_spawn_enemy_runtime(3, sh_boss_x - 18, 168, 2, 1, 0);
+                    sh_spawn_enemy_runtime(SH_KIND_TURRET, sh_boss_x - 18, 168, 2, 1, 0);
                 }
                 if (sh_boss_phase2 && (sh_boss_pat & 1)) {
                     sh_spawn_eshot(sh_boss_x - 28, sh_boss_y - 18, -4, -1, 0);
@@ -1085,8 +1030,8 @@ static void sh_step_boss(void) {
                     ct_sfx(6, SFX_ROAR, 0x0B00, 118, sh_boss_x);
                 }
                 if (sh_boss_phase2 && (sh_boss_pat & 3) == 3) {
-                    sh_spawn_enemy_runtime(0, sh_boss_x - 24, sh_boss_y - 20, 1, 2, 0);
-                    sh_spawn_enemy_runtime(0, sh_boss_x - 24, sh_boss_y + 20, 1, 2, 0);
+                    sh_spawn_enemy_runtime(SH_KIND_WEAVER, sh_boss_x - 24, sh_boss_y - 20, 1, 2, 0);
+                    sh_spawn_enemy_runtime(SH_KIND_WEAVER, sh_boss_x - 24, sh_boss_y + 20, 1, 2, 0);
                 }
                 if (sh_boss_phase2) {
                     sh_spawn_ring(sh_boss_x - 24, sh_boss_y, 6, (u16)((sh_boss_pat * 5) & 31), 2);
@@ -1117,8 +1062,8 @@ static void sh_step_boss(void) {
         if (sh_boss_tick == 20) { sh_spawn_exp(sh_boss_x - 14, sh_boss_y + 16); ct_sfx(5, SFX_BOOM, 0x0900, 122, sh_boss_x - 14); }
         if (sh_boss_tick == 28) { sh_spawn_exp(sh_boss_x + 14, sh_boss_y - 16); ct_sfx(6, SFX_BOOM, 0x0B00, 120, sh_boss_x + 14); }
         if (sh_boss_tick == 35) { sh_spawn_exp(sh_boss_x, sh_boss_y);           ct_sfx(5, SFX_BOOM, 0x0780, 127, sh_boss_x); ct_shake(14, 3); }
-        for (i = 0; i < SH_MAX_ESHOTS; i++) sh_es_live[i] = 0;
-        for (i = 0; i < SH_MAX_ENEMIES; i++) sh_en_live[i] = 0;
+        for (i = 0; i < SH_MAX_ESHOTS; i++) ct_shot_live[i] = 0;
+        for (i = 0; i < SH_MAX_ENEMIES; i++) ct_ent_live[i] = 0;
         if (sh_boss_tick == 40 && scene_level + 1 < SHMUP_STAGES) {
             sh_write_save(scene_level + 1, sh_power, (1u << (scene_level + 1)) - 1);
         }
@@ -1158,24 +1103,17 @@ static void sh_step_boss(void) {
 static void sh_step_eshots(void) {
     u16 i, j;
     s16 dx, dy, ex, ey;
+    ct_shot_update();
     for (i = 0; i < SH_MAX_ESHOTS; i++) {
-        if (!sh_es_live[i]) continue;
-        sh_es_x2[i] += sh_es_vx2[i];
-        sh_es_y2[i] += sh_es_vy2[i];
-        ex = sh_es_x2[i] >> 1;
-        ey = sh_es_y2[i] >> 1;
-        sh_es_x[i] = ex;
-        sh_es_y[i] = ey;
-        if (ex < -12 || ex > 268 || ey < 36 || ey > 196) {
-            sh_es_live[i] = 0;
-            continue;
-        }
+        if (!ct_shot_live[i]) continue;
+        ex = ct_shot_x[i];
+        ey = ct_shot_y[i];
         /* Physical Force Pod blocks small 8x8 bullets; big 16x16 plasma orbs PIERCE through! */
-        if (sh_pod_state && !sh_es_big[i]) {
+        if (sh_pod_state && SH_SHOT_SMALL(i)) {
             dx = sh_pod_x - ex;
             dy = sh_pod_y - ey;
             if (dx >= -10 && dx <= 10 && dy >= -10 && dy <= 10) {
-                sh_es_live[i] = 0;
+                ct_shot_live[i] = 0;
                 sh_pod_flash = 4;
                 sh_spawn_sparks(ex, ey, 1);
                 ct_sfx(4, SFX_CLANG, 0x1A00, 74, sh_pod_x);
@@ -1184,12 +1122,12 @@ static void sh_step_eshots(void) {
         }
         /* Split hurtbox: forgiving +/-4px for small 8x8 orbs vs +/-7px for 16x16 plasma orbs! */
         {
-            s16 r = sh_es_big[i] ? 7 : 4;
+            s16 r = ct_shot_hw[i];
             for (j = 0; j < active; j++) {
                 dx = sh_sub_x[j] - ex;
                 dy = sh_sub_y[j] - ey;
                 if (dx >= -r && dx <= r && dy >= -r && dy <= r) {
-                    sh_es_live[i] = 0;
+                    ct_shot_live[i] = 0;
                     sh_hurt(j);
                     break;
                 }
@@ -1266,7 +1204,7 @@ static void sh_step(void) {
     }
     sh_en_active = 0;
     for (i = 0; i < SH_MAX_ENEMIES; i++)
-        if (sh_en_live[i]) sh_en_active++;
+        if (ct_ent_live[i]) sh_en_active++;
     if (sh_boss_state == 0 && sh_wave_idx >= cnt && !sh_en_active) {
         sh_boss_state = 1;
         sh_boss_x = 276;
@@ -1329,12 +1267,13 @@ static void sh_draw(void) {
 
     /* OAM 7..16: 10 Active Enemies, Turrets, Divers, Terrain Blocks & Power-Up Pods (32x32) */
     for (i = 0; i < SH_MAX_ENEMIES; i++) {
-        if (!hide && sh_en_live[i]) {
-            u16 k = sh_en_kind[i];
-            u16 eslot = (k == 0) ? 6 : (k == 1 ? 7 : ((k == 2 || k == 6) ? 8 : (k == 3 ? 23 : (k == 4 ? 24 : 25))));
-            u16 epal = sh_en_flash[i] ? 2 : (k == 0 ? 3 : (k == 1 ? 6 : (k == 2 ? ((ticks & 4) ? 7 : 2) : (k == 6 ? ((ticks & 4) ? 2 : 3) : (k == 3 ? 6 : (k == 4 ? 3 : 6))))));
-            s16 jx = (k == 4 && sh_en_tick[i] < 16 && (ticks & 2)) ? 1 : 0;
-            SH_BIG(7 + i, sh_en_x[i] - 16 + jx, sh_en_y[i] - 16, eslot, epal);
+        if (!hide && ct_ent_live[i]) {
+            u16 sp = ct_ent_sprite[i];
+            u16 blink = CT_KIND(ct_ent_kind[i], CT_K_BLINK);
+            u16 epal = ct_ent_flash[i] ? 2 : ((blink && (ticks & 4)) ? blink - 1 : CT_SPRITE_PAL(sp));
+            /* Steering kinds shiver while they lock on. */
+            s16 jx = (ct_ent_move[i] == CT_MOVE_STEER && ct_ent_clock[i] < 16 && (ticks & 2)) ? 1 : 0;
+            ct_oam(7 + i, ct_ent_x[i] - 16 + jx, ct_ent_y[i] - 16, CT_SPRITE_TILE(sp), CT_OBJ_ATTR(epal, 3, 0), 1);
         } else {
             oamMemory[((7 + i) << 2) + 1] = 224;
         }
@@ -1401,16 +1340,19 @@ static void sh_draw(void) {
     {
         u8 *om = oamMemory + (52 << 2);
         for (i = 0; i < SH_MAX_ESHOTS; i++, om += 16) {
-            if (!hide && sh_es_live[i]) {
-                s16 ex = sh_es_x[i], ey = sh_es_y[i];
+            if (!hide && ct_shot_live[i]) {
+                s16 ex = ct_shot_x[i], ey = ct_shot_y[i];
                 u16 o = 52 + (i << 2);
-                if (sh_es_big[i]) {
-                    ct_oam8(o,     ex - 8, ey - 8, (u8)(SH_ORB_TL & 255), 0x3F);
-                    ct_oam8(o + 1, ex,     ey - 8, (u8)(SH_ORB_TR & 255), 0x3F);
-                    ct_oam8(o + 2, ex - 8, ey,     (u8)(SH_ORB_BL & 255), 0x3F);
-                    ct_oam8(o + 3, ex,     ey,     (u8)(SH_ORB_BR & 255), 0x3F);
+                u16 sp = ct_shot_sprite[i];
+                u8 tile = (u8)sp;
+                u8 attr = (u8)(CT_OBJ_ATTR(CT_SPRITE_PAL(sp), 3, 0) | ((sp >> 8) & 1));
+                if (CT_SPRITE_LARGE(sp)) {
+                    ct_oam8(o,     ex - 8, ey - 8, tile, attr);
+                    ct_oam8(o + 1, ex,     ey - 8, tile + 1, attr);
+                    ct_oam8(o + 2, ex - 8, ey,     tile + 16, attr);
+                    ct_oam8(o + 3, ex,     ey,     tile + 17, attr);
                 } else {
-                    ct_oam8(o, ex - 4, ey - 4, (u8)(SH_ORB8 & 255), 0x3F);
+                    ct_oam8(o, ex - 4, ey - 4, tile, attr);
                     om[5] = 224; om[9] = 224; om[13] = 224;
                 }
             } else if (om[1] != 224) {

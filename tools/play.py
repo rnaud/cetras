@@ -480,3 +480,27 @@ def strict(rom, case):
             timeout=120 + case["frames"] // 30,
         )
     )
+
+
+def entity_trace(rom, frames, arrays, start=25):
+    """Read 16-bit RAM arrays [(symbol, count)] at every frame wait of an
+    idle run that presses START at frame `start`: {frame: {symbol: [values]}}."""
+    rom = Path(rom)
+    sym = rom.with_suffix(".sym").read_text()
+    args = inputs(dict(frames=frames, p1=[{"frame": start, "buttons": ["start"]},
+                                          {"frame": start + 3, "buttons": []}], p2=[], checks=[]))
+    peeks = []
+    for name, count in arrays:
+        peeks += ["--peek", f"{probe_address(sym, name)}:{2 * count:x}"]
+    with tempfile.TemporaryDirectory() as t:
+        run([LUNA, "state", rom, "--until-frame", str(frames), "--no-render",
+             "--peek-at", probe_address(sym, "ct_game_wait"), *peeks,
+             "--out", Path(t) / "state.json", *args], timeout=120)
+        hits = json.loads((Path(t) / "state.json").read_text())["peek_hits"]
+    out = {}
+    for hit in hits:
+        row = {}
+        for (name, count), peek in zip(arrays, hit["peeks"]):
+            row[name] = list(struct.unpack(f"<{count}h", bytes.fromhex(peek["bytes_hex"])))
+        out.setdefault(hit["frame"], row)
+    return out

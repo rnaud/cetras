@@ -1,4 +1,5 @@
 """Top-down Zelda-style action-adventure compiler for CETRAS scene projects."""
+import entity_kinds
 
 TILE_CHARS = {
     ".": 0,  # walkable grass / dungeon floor
@@ -30,12 +31,78 @@ CHEST_ITEMS = {
     "bombs": 6,
 }
 
-ENEMY_KINDS = {
-    "slime": 0,
-    "knight": 1,
-    "archer": 2,
-    "boss": 3,
+# Built-in entity kinds (core/include/cetras/entity.h). Their values are the
+# ones the kit had in C before kinds became data; scene.topdown.kinds can
+# change them or add new kinds. The hitbox half-width is the contact reach.
+# Each enemy runs its own clock from slot * 17 and first fires 48 + 16 per
+# slot updates in; odd slots start walking right. "solid" kinds are kept out
+# of walls by the kit, "shoot" projectiles can be cut by the sword and
+# blocked by the shield, and the "boss" is drawn 32x32 and enters its
+# low_state when brought to half its hit points.
+BUILTIN_KINDS = {
+    "slime": dict(
+        hp=2, hitbox=dict(w=10, h=10, dy=0), sprite=dict(tile=32, pal=4), flash=6,
+        fire_delay=48, fire_stagger=16, shoot=True, harm=True, solid=True, alternate=True,
+        clock="own", clock_step=17, cooldown_in_view=True, death="loot", damage=1, score=0, vx=-1,
+        # Three updates of four, toward player 1 on each axis beyond 4 px.
+        states=[dict(name="seek", move=dict(mode="seek", beat="xxx.", zone=4, speed=1))],
+    ),
+    "knight": dict(
+        hp=3, sprite=dict(tile=36, pal=3),
+        states=[dict(name="seek", move=dict(mode="seek", beat="x.", zone=2, speed=1))],
+    ),
+    "archer": dict(
+        sprite=dict(tile=40, pal=5),
+        # Paces 24..232 on even updates; every 58 a 16-update wind-up, then
+        # an arrow along the axis player 1 is farther on.
+        states=[dict(name="pace", move=dict(mode="walk", beat="x.", min=24, max=232, speed=1),
+                     fire=dict(cooldown=58, wind=16, shots=[dict(shot="arrow", vx=3, axis=True)]))],
+    ),
+    "boss": dict(
+        hp=14, hitbox=dict(w=16, h=16), sprite=dict(tile=64, pal=6), solid=False, boss=True,
+        death="relic", low_state="rage",
+        # Paces 48..208 following player 1's y (60..156); a fireball cross
+        # after each wind-up. At half hit points: twice as fast, more often,
+        # with a fifth fireball at player 1.
+        states=[dict(name="guard", move=dict(mode="walk", beat="x.", min=48, max=208, speed=1,
+                                             track=dict(zone=12, lo=60, hi=156)),
+                     fire=dict(cooldown=46, wind=16, shots=[
+                         dict(shot="fireball", vx=2, mirror="none"), dict(shot="fireball", vx=-2, mirror="none"),
+                         dict(shot="fireball", vy=2, mirror="none"), dict(shot="fireball", vy=-2, mirror="none")])),
+                dict(name="rage", move=dict(mode="walk", every=1, min=48, max=208, speed=2,
+                                            track=dict(zone=12, lo=60, hi=156)),
+                     fire=dict(cooldown=32, wind=16, shots=[
+                         dict(shot="fireball", vx=2, mirror="none"), dict(shot="fireball", vx=-2, mirror="none"),
+                         dict(shot="fireball", vy=2, mirror="none"), dict(shot="fireball", vy=-2, mirror="none"),
+                         dict(shot="fireball", vx=2, vy=2, mirror="speed", flip_y=True)]))],
+    ),
+    "arrow": dict(
+        hp=1, hitbox=dict(w=8, h=8), sprite=dict(tile=102, pal=3, large=False), solid=False,
+        alternate=False, clock="global", states=[dict(name="fly")],
+    ),
+    "fireball": dict(like="arrow", sprite=dict(tile=103, pal=3, large=False), shoot=False),
 }
+
+# Built-in kinds a room places as enemies; the rest are projectiles.
+SPAWN_KINDS = ("slime", "knight", "archer", "boss")
+DEATHS = {"loot": 0, "relic": 1}
+GAME_FLAGS = ("solid",)  # CT_KF_GAME0: kept out of walls
+
+
+def compile_kinds(spec):
+    """(names, kind words, state words, volley words) of a top-down game."""
+    return entity_kinds.compile_kinds(BUILTIN_KINDS, spec.get("kinds", []), "$.scene.topdown.kinds",
+                                      "slime", DEATHS, "arrow", game_flags=GAME_FLAGS)
+
+
+def check(spec):
+    """Raise ValueError for kinds or enemies that do not resolve."""
+    names = compile_kinds(spec)[0]
+    for ri, rm in enumerate(spec["rooms"]):
+        for sp in rm.get("enemies", []):
+            if sp["kind"] not in names:
+                raise ValueError(f"$.scene.topdown.rooms[{ri}].enemies: unknown kind "
+                                 f"{sp['kind']!r}; define it in scene.topdown.kinds")
 
 
 def has_topdown(game):
@@ -92,6 +159,8 @@ def declarations(game):
     rm_en_base, rm_en_cnt = [], []
     grids = []
 
+    names, kind_words, state_words, volley_words = compile_kinds(spec)
+    yield from entity_kinds.tables(names, kind_words, state_words, volley_words)
     en_x, en_y, en_kind, en_hp = [], [], [], []
 
     for ri, rm in enumerate(rooms):
@@ -116,12 +185,13 @@ def declarations(game):
         spawns = rm.get("enemies", [])
         rm_en_cnt.append(len(spawns))
         for sp in spawns:
-            kind = ENEMY_KINDS[sp["kind"]]
+            if sp["kind"] not in names:
+                raise ValueError(f"$.scene.topdown.rooms[{ri}].enemies: unknown kind {sp['kind']!r}")
+            kind = names.index(sp["kind"])
             en_x.append(sp["x"])
             en_y.append(sp["y"])
             en_kind.append(kind)
-            default_hp = 14 if kind == 3 else (3 if kind == 1 else 2)
-            en_hp.append(sp.get("hp", default_hp))
+            en_hp.append(sp.get("hp", kind_words[kind * entity_kinds.KIND_WORDS + 1]))
 
     if not en_x:
         en_x, en_y, en_kind, en_hp = [0], [0], [0], [1]

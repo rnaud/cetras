@@ -1,4 +1,5 @@
 """Scrolling SNES action-platformer compiler (slopes, moving platforms, wall-jump, dash, bosses)."""
+import entity_kinds
 
 TILE_CHARS = {
     ".": 0,  # empty sky
@@ -46,138 +47,21 @@ BUILTIN_KINDS = {
 # Built-in kinds a level places as spawns (the orb is the enemy projectile).
 SPAWN_KINDS = ("drone", "turret", "boss")
 
-MOVES = {"none": 0, "patrol": 1, "bounce": 2, "hop": 3, "chase": 4}
-AIMS = {"target": 0, "left": 1, "right": 2, "facing": 3}
 DEATHS = {"burst": 0, "boss": 1}
-FLAGS = (("stomp", 1), ("shoot", 2), ("harm", 4), ("boss", 8), ("pickup", 16))
-NO_STATE = 0xFFFF
-
-
-def _resolved(kinds, name, path, seen=()):
-    """A kind's fields after following `like` (default: drone)."""
-    if name in seen:
-        raise ValueError(f"{path}.like: kinds refer to each other in a loop")
-    own = kinds[name]
-    parent = own.get("like", "drone" if name != "drone" else None)
-    if parent is None:
-        return dict(own)
-    if parent not in kinds:
-        raise ValueError(f"{path}.like: unknown kind {parent!r}")
-    base = _resolved(kinds, parent, f"$.scene.platformer.kinds.{parent}", seen + (name,))
-    merged = dict(base)
-    for key, value in own.items():
-        if key in ("hitbox", "sprite") and isinstance(value, dict):
-            merged[key] = {**base.get(key, {}), **value}
-        else:
-            merged[key] = value
-    merged.pop("like", None)
-    return merged
 
 
 def compile_kinds(spec):
-    """Entity kinds of a platformer game as (names, kind words, state words).
-
-    Built-in kinds come first in a fixed order; a game's scene.platformer.kinds
-    entries override them by name or add new ones after them."""
-    raw = dict(BUILTIN_KINDS)
-    seen = set()
-    for i, entry in enumerate(spec.get("kinds", [])):
-        name = entry["name"]
-        kind = {k: v for k, v in entry.items() if k != "name"}
-        if name in seen:
-            raise ValueError(f"$.scene.platformer.kinds[{i}].name: {name!r} is defined twice")
-        seen.add(name)
-        if name in BUILTIN_KINDS:
-            raw[name] = {**{k: v for k, v in BUILTIN_KINDS[name].items()}, **kind}
-        else:
-            raw[name] = kind
-    names = list(raw)
-    if len(names) > 16:
-        raise ValueError("$.scene.platformer.kinds: at most 12 new kinds")
-    resolved = {n: _resolved(raw, n, f"$.scene.platformer.kinds.{n}") for n in names}
-    # State indices: each kind's states in order, kinds in index order.
-    first = {}
-    states = []
-    for n in names:
-        first[n] = len(states)
-        for st in resolved[n]["states"]:
-            states.append((n, st))
-    if len(states) > 64:
-        raise ValueError("$.scene.platformer.kinds: at most 64 states in all")
-
-    def state_index(kind, ref, path):
-        local = [st.get("name") for st in resolved[kind]["states"]]
-        if ref not in local:
-            raise ValueError(f"{path}: kind {kind!r} has no state {ref!r}")
-        return first[kind] + local.index(ref)
-
-    def mask(value, path):
-        if value & (value - 1):
-            raise ValueError(f"{path}: expected a power of two")
-        return value - 1
-
-    kind_words = []
-    for n in names:
-        k = resolved[n]
-        path = f"$.scene.platformer.kinds.{n}"
-        flags = sum(bit for key, bit in FLAGS if k.get(key))
-        sp = k["sprite"]
-        sprite = sp["tile"] | (sp["pal"] << 9) | (int(bool(sp.get("large", True))) << 12)
-        low_state = NO_STATE
-        if k.get("low_hp"):
-            if "low_state" not in k:
-                raise ValueError(f"{path}.low_state: required with low_hp")
-            low_state = state_index(n, k["low_state"], f"{path}.low_state")
-        kind_words += [
-            flags, k["hp"], k["hitbox"]["w"], k["hitbox"]["h"], k["hitbox"]["dy"] & 0xFFFF,
-            sprite, k["flash"], k["fire_delay"], k["fire_stagger"], DEATHS[k["death"]],
-            k["damage"], first[n], k.get("low_hp", 0), low_state, k["score"], k["vx"] & 0xFFFF,
-        ]
-    state_words = []
-    for i, (n, st) in enumerate(states):
-        path = f"$.scene.platformer.kinds.{n}.states[{i - first[n]}]"
-        move = st.get("move", {"mode": "none"})
-        mode = move.get("mode", "none")
-        every = mask(move.get("every", 1), f"{path}.move.every")
-        ma = mb = mc = md = 0
-        if mode == "patrol":
-            ma, mb = every, mask(move.get("flip", 64), f"{path}.move.flip")
-        elif mode == "bounce":
-            if "min" not in move or "max" not in move:
-                raise ValueError(f"{path}.move: bounce needs min and max")
-            ma, mb, mc, md = every, move["min"], move["max"], move.get("speed", 1)
-        elif mode == "hop":
-            # core waits MC updates after a jump, then jumps on the next one.
-            ma, mb, mc, md = every, move.get("jump", 6), move.get("period", 40) - 1, move.get("gravity", 1)
-        elif mode == "chase":
-            ma, md = every, move.get("speed", 1)
-        fire = st.get("fire")
-        if fire:
-            shot = fire.get("shot", "orb")
-            if shot not in names:
-                raise ValueError(f"{path}.fire.shot: unknown kind {shot!r}")
-            fire_words = [fire["cooldown"], fire.get("count", 1), fire.get("speed", 2),
-                          fire.get("spread", 0), fire.get("dx", -10) & 0xFFFF,
-                          fire.get("dy", -14) & 0xFFFF, AIMS[fire.get("aim", "target")],
-                          names.index(shot)]
-        else:
-            fire_words = [0, 0, 0, 0, 0, 0, 0, 0]
-        ticks = st.get("ticks", 0)
-        nxt = state_index(n, st["next"], f"{path}.next") if "next" in st else i
-        if ticks and "next" not in st:
-            raise ValueError(f"{path}.next: required with ticks")
-        on_hit = state_index(n, st["on_hit"], f"{path}.on_hit") if "on_hit" in st else NO_STATE
-        state_words += [ticks, nxt, MOVES[mode], ma, mb & 0xFFFF, mc & 0xFFFF, md] + fire_words + [on_hit]
-    for n in names:
-        local = [st.get("name") for st in resolved[n]["states"]]
-        if len(set(local)) != len(local):
-            raise ValueError(f"$.scene.platformer.kinds.{n}.states: state names must differ")
-    return names, kind_words, state_words
+    """Entity kinds of a platformer game as (names, kind words, state words,
+    volley words). Built-in kinds come first in a fixed order; a game's
+    scene.platformer.kinds entries override them by name or add new ones
+    after them."""
+    return entity_kinds.compile_kinds(BUILTIN_KINDS, spec.get("kinds", []), "$.scene.platformer.kinds",
+                                      "drone", DEATHS, "orb", dict(dx=-10, dy=-14))
 
 
 def check(spec):
     """Raise ValueError for kinds or spawns that do not resolve."""
-    names, _, _ = compile_kinds(spec)
+    names = compile_kinds(spec)[0]
     for st in spec["stages"]:
         for sp in st.get("enemies", []):
             if sp["kind"] not in names:
@@ -297,10 +181,9 @@ def declarations(game):
     st_mv_base, st_mv_cnt = [], []
     mv_x0, mv_x1, mv_y = [], [], []
 
-    kind_names, kind_words, state_words = compile_kinds(spec)
-    yield f"const u16 ct_kinds[{len(kind_words)}] = {{{', '.join(map(str, kind_words))}}};"
-    yield f"const u16 ct_states[{len(state_words)}] = {{{', '.join(map(str, state_words))}}};"
-    kind_hp = {n: kind_words[i * 16 + 1] for i, n in enumerate(kind_names)}
+    kind_names, kind_words, state_words, volley_words = compile_kinds(spec)
+    yield from entity_kinds.tables(kind_names, kind_words, state_words, volley_words)
+    kind_hp = {n: kind_words[i * entity_kinds.KIND_WORDS + 1] for i, n in enumerate(kind_names)}
 
     for st in stages:
         gbytes, _ = compile_stage_tilemap_32(st["grid"])

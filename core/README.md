@@ -42,42 +42,71 @@ means Sunken Crown doesn't link that function.
 | banner | `banner.h` | Illustrated Mode 1 title screen streamed over BG1 in three VBlanks, then restored. Optional: does nothing until `ct_banner_setup()`. | 409 |
 | bands | `bands.h` | HDMA colour-math bands (water, fog, tinted floors) and a fade-in. Band writes are macros, so they compile to plain stores. | 196 |
 | pool | `pool.h` | First-free slot allocation for fixed entity arrays. | — |
-| entity | `entity.h` | Data-driven enemies, pickups and projectiles: kinds and state machines read from ROM tables the game supplies (`ct_kinds`, `ct_states`), movement modes, volleys, damage with on-hit and low-hp states, inline hit tests. Spawn, think and projectile update are assembly (`src/ct_entity_fast.asm`). | — |
+| entity | `entity.h` | Data-driven enemies, pickups and projectiles: kinds and state machines read from ROM tables the game supplies (`ct_kinds`, `ct_states`, `ct_volleys`), eleven movement modes, aimed volleys with wind-up, half-pixel and arcing projectiles, damage with on-hit and low-hp states, inline hit tests. Spawn, think, projectile update and the crowd hit test are assembly (`src/ct_entity_fast.asm`). | — |
 | math | `math.h` | `CT_ABS/MIN/MAX/CLAMP`, inclusive box overlap, Q8 fixed-point macros, `ct_rng()`. | — |
 | telemetry | `telemetry.h` | Named slots of the 106-word state block that replays check. Header only. | 0 |
 
 ## Entities (`entity.h`)
 
 A new enemy, pickup or projectile is a row of numbers, not C. The game
-links two tables of 16-bit words: `ct_kinds[]` (16 words per kind: flags,
-hit points, hitbox half-size and offset, sprite, hit flash, fire delay,
-death effect, contact damage, first state, low-hp state, score, spawn
-velocity) and `ct_states[]` (16 words per state: duration and next state,
-movement mode and its four parameters, volley cooldown, count, speed,
-spread, offset, aim and projectile kind, on-hit state). Field names are the
-`CT_K_*` and `CT_S_*` macros. The platformer kit gets them from
-`scene.platformer.kinds` (`tools/scene_platformer.py`).
+links three tables of 16-bit words: `ct_kinds[]` (32 words per kind:
+flags, hit points, hitbox half-size and offset, sprite, hit flash, fire
+delay and per-slot stagger, death effect, contact damage, first state,
+low-hp state, score, spawn velocity, own-clock step, projectile gravity
+and landing height, blink palette), `ct_states[]` (32 words per state:
+duration and next state, movement mode and its parameters, fire cooldown,
+volley, aim, wind-up, on-hit state, y tracking) and `ct_volleys[]` (a shot
+count, then kind, offset and velocity per shot, with mirror flags). Field
+names are the `CT_K_*`, `CT_S_*` and `CT_V_*` macros. The platformer,
+run-and-gun, top-down and shmup kits get them from `scene.<genre>.kinds`
+through `tools/entity_kinds.py`.
 
 Per update the game sets `ct_ent_ticks`, the fire window
-(`ct_ent_view_lo/hi`) and the aim point (`ct_ent_aim_x`), calls
+(`ct_ent_view_lo/hi`) and the aim point (`ct_ent_aim_x/y`, and
+`ct_ent_aim2_x/y` with `ct_ent_aims = 2` for a second player), calls
 `ct_entity_think(i)` for each live slot (or `ct_entity_update()`), and
 `ct_shot_update()` with the projectile bounds set. Core moves entities,
-counts timers, switches states and spawns volleys. What touching an entity
-means (stomp, hurt, collect) stays in the kit, which reads the `CT_KF_*`
-flags and tests contact with `CT_ENT_TOUCH` / `CT_SHOT_TOUCH`; those are
-macros over per-slot copies of the hitbox, so a test costs no call.
+counts timers, switches states and spawns volleys; `ct_entity_think`
+returns 1 on the update a volley leaves. What touching an entity means
+(stomp, hurt, collect) stays in the kit, which reads the `CT_KF_*` flags
+and tests contact with `CT_ENT_TOUCH` / `CT_SHOT_TOUCH` (macros over
+per-slot copies of the hitbox), or `ct_entity_at()` for the first slot a
+box touches (one assembly call per player shot instead of a C loop).
+`ct_shot_update()` can also test projectiles against up to two target
+points (`ct_shot_tx/tlo/thi`) and counts landings and hits in
+`ct_shot_events`, so a kit only scans the slots when something happened.
 
-Movement modes: none, patrol (step mask, flip mask), bounce between two x
-bounds, hop (jumps from its spawn height every N updates, turns toward the
-aim point), chase (toward the aim point). Core has no gravity, tiles or
-players; a kit that needs ground under a walking enemy corrects y after
-`ct_entity_think`.
+Movement modes, each stepping on a 16-bit beat of the global or the
+entity's own clock (`CT_KF_CLOCK`): none; patrol (flip mask); bounce
+between two x bounds; hop (jumps from its spawn height, turns toward the
+aim point); chase (toward the aim point beyond a dead zone, keeping
+entities of the same kind apart); advance (by vx while farther than a range
+ahead of the aim point); seek (toward the aim point on x then y); walk
+(turns at two x bounds, optionally follows the aim point's y within
+bounds); sine (sway around the spawn height, x stepped by speed codes on
+and off the beat); glide (vx, vy); steer (vx, and toward the nearer aim
+point's y while ahead of it). Core has no gravity, tiles or players: a kit
+that keeps entities out of walls checks after `ct_entity_think` and steps
+them back (the top-down kit does).
+
+Volleys aim on both axes: a shot can mirror its offset and speed when the
+aim point is left (`CT_V_MX`, `CT_V_MVX`) or above (`CT_V_MY`), add an
+aimed vertical speed (`CT_V_AIMY`), or fly along the aim point's main axis
+(`CT_V_AXIS`). A state can wind up for `CT_S_WIND` updates (standing
+still) before each volley. The cooldown runs anywhere and waits for the
+window, or with `CT_KF_WINDOW` runs only inside it. With `CT_KF_RATE` a
+rate the game set at spawn survives state changes. Projectiles can arc
+(`CT_K_GRAVITY` on a beat), land (`CT_K_LAND`, live becomes
+`CT_SHOT_LANDED`) and move in half pixels (`CT_KF_HALF`). `CT_KF_GAME0..3`
+are free for a kit's own rules.
 
 Boss phases: a state can time out into the next (`CT_S_TIME`,
 `CT_S_NEXT`), a hit can switch state (`CT_S_ON_HIT`), and falling to
-`CT_K_LOW_HP` switches to `CT_K_LOW_STATE` once.
+`CT_K_LOW_HP` switches to `CT_K_LOW_STATE` once (a kit with its own rule
+can enter `CT_K_LOW_STATE` itself). `CT_ENT_HELD` keeps a slot taken
+without thinking or touching, for a kit's death animation.
 
-Capacity is `CT_ENT_MAX` (8) entities and `CT_SHOT_MAX` (8) projectiles;
+Capacity is `CT_ENT_MAX` (12) entities and `CT_SHOT_MAX` (12) projectiles;
 `ct_entity_init(n, m)` uses fewer. `ct_entity_debug_draw()` marks every
 live hitbox's corners in spare OAM; it exists only when the build defines
 `CT_DEBUG` (the one `#ifdef` in core, and it adds code rather than changing
@@ -92,10 +121,14 @@ linker drops the module with its references.
   on the stack, results in A, and A/X/Y are clobbered. `ct_oam` and
   `ct_oam8` are hand-written to the same contract (`src/ct_sprite_fast.asm`).
 - The entity hot paths are assembly for the same reason: keeping the slot
-  in Y and the table row in X avoids recomputing `kind * 16 + field` for
+  in Y and the table row in X avoids recomputing `kind * 32 + field` for
   every access. In Cobalt Dash the C version of the runtime cost up to 13
   more lines than the kit's inline enemy code; the assembly brought the
-  worst update back to 105 (from 98 before the port, budget 108).
+  worst update back to 105 (from 98 before the port, budget 108), 106 with
+  the run-and-gun, top-down and shmup features added. In Iron Front the
+  first run-and-gun port cost 10 lines (coop 224, budget 220) until the
+  player-shot and enemy-shot hit tests moved into core assembly too
+  (`ct_entity_at`, `ct_shot_update` targets): now 215.
 - Calls between C files are `jsl` and can't be inlined. Keep per-sprite or
   per-entity work in the kit and call core for the parts that are the same
   everywhere. For something called dozens of times per update, add an

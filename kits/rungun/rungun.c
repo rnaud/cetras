@@ -99,11 +99,6 @@ static void rg_write_save(u16 stage, u16 weap, u16 cleared) {
  * 10..13: Boss 1 | 14..17: Boss 2 | 18..21: Boss 3 | 22: 8x8 bullets | 23: Crate | 24: Pickup | 25: Slash */
 #define RG_SHOT_L 328
 #define RG_TWIN_L 330
-#define RG_ORB_TL 344
-#define RG_ORB_TR 345
-#define RG_ORB_BL 360
-#define RG_ORB_BR 361
-#define RG_ORB8   346
 #define RG_SPRD8  347
 
 #define RG_FLOOR       186
@@ -116,6 +111,7 @@ static u16 rg_stage_tick, rg_spawn_idx, rg_weapon, rg_grenades;
 static u16 rg_fire_cd[2], rg_gren_cd[2], rg_crouch[2], rg_muzzle[2], rg_fbuf[2], rg_gbuf[2], rg_slash_tick, rg_slash_face;
 static s16 rg_slash_x, rg_slash_y, rg_mz_x[2], rg_mz_y[2];
 static u16 rg_en_active;
+static s16 rg_feet[2]; /* players[j].y20 / 20, once per step */
 
 /* 4-slot bullet impact spark pool (OAM 106..109) */
 static u16 rg_sp_t[4], rg_sp_wr;
@@ -125,15 +121,16 @@ static s16 rg_sp_x[4], rg_sp_y[4];
 static u16 rg_ps_live[RG_MAX_PSHOTS], rg_ps_kind[RG_MAX_PSHOTS], rg_ps_age[RG_MAX_PSHOTS];
 static s16 rg_ps_x[RG_MAX_PSHOTS], rg_ps_y[RG_MAX_PSHOTS], rg_ps_vx[RG_MAX_PSHOTS], rg_ps_vy[RG_MAX_PSHOTS];
 
-/* Enemies, crates & pickups (10): live=1 active, live=2 dying knockback tumble! */
-static u16 rg_en_live[RG_MAX_ENEMIES], rg_en_kind[RG_MAX_ENEMIES], rg_en_hp[RG_MAX_ENEMIES];
-static u16 rg_en_fire[RG_MAX_ENEMIES], rg_en_cd[RG_MAX_ENEMIES], rg_en_drop[RG_MAX_ENEMIES];
-static u16 rg_en_flash[RG_MAX_ENEMIES], rg_en_tick[RG_MAX_ENEMIES];
-static s16 rg_en_x[RG_MAX_ENEMIES], rg_en_y[RG_MAX_ENEMIES], rg_en_vx[RG_MAX_ENEMIES], rg_en_vy[RG_MAX_ENEMIES];
-
-/* Enemy shots & grenades (12): mode 0=8x8 bullet, 1=16x16 cannon shell, 2=gravity grenade */
-static u16 rg_es_live[RG_MAX_ESHOTS], rg_es_mode[RG_MAX_ESHOTS];
-static s16 rg_es_x[RG_MAX_ESHOTS], rg_es_y[RG_MAX_ESHOTS], rg_es_vx[RG_MAX_ESHOTS], rg_es_vy[RG_MAX_ESHOTS];
+/* Enemies, crates & pickups (10) and their shots (12) run on core's entity
+ * runtime (cetras/entity.h): kinds and states are data (ct_kinds, ct_states,
+ * ct_volleys from scene.rungun.kinds, tools/scene_rungun.py). A defeated
+ * soldier keeps its slot as CT_ENT_HELD for a 16-update knockback tumble;
+ * ct_ent_arg holds what a crate or pickup drops. Built-in kind indices: */
+#define RG_KIND_TROOPER 0
+#define RG_KIND_PICKUP 5
+#define RG_KIND_BULLET 6 /* boss shot modes 0..2: bullet, shell, grenade */
+#define RG_DEATH_SHATTER 1 /* CT_K_DEATH: crate (drops its pickup) */
+#define RG_DEATH_BLAST 2   /* CT_K_DEATH: vehicle */
 
 /* 3-frame 32x32 explosions (6) */
 static u16 rg_ex_live[RG_MAX_EXPS], rg_ex_tick[RG_MAX_EXPS];
@@ -204,40 +201,18 @@ static void rg_spawn_pshot(s16 wx, s16 wy, s16 vx, s16 vy, u16 kind) {
     }
 }
 
-static void rg_spawn_eshot(s16 wx, s16 wy, s16 vx, s16 vy, u16 mode) {
-    u16 i;
-    for (i = 0; i < RG_MAX_ESHOTS; i++) {
-        if (!rg_es_live[i]) {
-            rg_es_live[i] = 1;
-            rg_es_mode[i] = mode;
-            rg_es_x[i] = wx;
-            rg_es_y[i] = wy;
-            rg_es_vx[i] = vx;
-            rg_es_vy[i] = vy;
-            return;
-        }
-    }
-}
+#define rg_spawn_eshot(wx, wy, vx, vy, mode) ct_shot_spawn(RG_KIND_BULLET + (mode), wx, wy, vx, vy)
 
+/* Spawn a kind with per-spawn hit points, fire rate (for kinds that fire)
+ * and drop. */
 static void rg_spawn_actor(u16 kind, s16 wx, s16 wy, u16 hp, u16 fire, u16 drop) {
-    u16 i;
-    for (i = 0; i < RG_MAX_ENEMIES; i++) {
-        if (!rg_en_live[i]) {
-            rg_en_live[i] = 1;
-            rg_en_kind[i] = kind;
-            rg_en_x[i] = wx;
-            rg_en_y[i] = wy;
-            rg_en_hp[i] = hp;
-            rg_en_fire[i] = fire;
-            rg_en_cd[i] = fire ? 22 : 0;
-            rg_en_drop[i] = drop;
-            rg_en_flash[i] = 0;
-            rg_en_tick[i] = 0;
-            rg_en_vx[i] = 0;
-            rg_en_vy[i] = 0;
-            return;
-        }
-    }
+    u16 e = ct_entity_spawn(kind, wx, wy);
+    if (e == RG_MAX_ENEMIES)
+        return;
+    ct_ent_hp[e] = hp;
+    if (ct_ent_fire[e])
+        ct_ent_fire[e] = fire;
+    ct_ent_arg[e] = drop;
 }
 
 static void rg_load_stage(u16 st) {
@@ -256,9 +231,8 @@ static void rg_load_stage(u16 st) {
     rg_boss_pat = 0;
     rg_slash_tick = 0;
     camera = 0;
-    for (i = 0; i < RG_MAX_ENEMIES; i++) rg_en_live[i] = 0;
+    ct_entity_init(RG_MAX_ENEMIES, RG_MAX_ESHOTS);
     for (i = 0; i < RG_MAX_PSHOTS; i++) rg_ps_live[i] = 0;
-    for (i = 0; i < RG_MAX_ESHOTS; i++) rg_es_live[i] = 0;
     for (i = 0; i < RG_MAX_EXPS; i++) rg_ex_live[i] = 0;
     for (i = 0; i < 4; i++) rg_sp_t[i] = 0;
     rg_sp_wr = 0;
@@ -322,43 +296,42 @@ static void rg_hurt(u16 who) {
         show_title();
 }
 
+/* Slot j died (ct_entity_damage freed it): its kind's death effect. */
 static void rg_kill_enemy(u16 j, s16 kb_dir) {
-    u16 k = rg_en_kind[j];
-    s16 ex = rg_en_x[j], ey = rg_en_y[j];
-    u16 drop = rg_en_drop[j];
+    u16 death = CT_KIND(ct_ent_kind[j], CT_K_DEATH);
+    s16 ex = ct_ent_x[j], ey = ct_ent_y[j];
+    u16 drop = ct_ent_arg[j];
     scene_taken++;
     rg_spawn_exp(ex, ey - 14);
-    if (k == 4) {
+    if (death == RG_DEATH_SHATTER) {
         /* Destructible supply crate shatters & spawns weapon/grenade/medkit pickup! */
-        rg_en_live[j] = 0;
         ct_shake(5, 2);
         ct_sfx(5, SFX_BOOM, 0x0D00, 110, ex - camera);
         if (drop)
-            rg_spawn_actor(5, ex, ey, 1, 0, drop);
-    } else if (k == 3) {
-        rg_en_live[j] = 0;
+            rg_spawn_actor(RG_KIND_PICKUP, ex, ey, 1, 0, drop);
+    } else if (death == RG_DEATH_BLAST) {
         ct_shake(8, 3);
         ct_sfx(5, SFX_BOOM, 0x0900, 120, ex - camera);
     } else {
         /* 16-frame knockback tumble death animation (Metal Slug / Contra feel!) */
-        rg_en_live[j] = 2;
-        rg_en_tick[j] = 0;
-        rg_en_vx[j] = kb_dir ? 2 : -2;
-        rg_en_vy[j] = -4;
+        ct_ent_live[j] = CT_ENT_HELD;
+        ct_ent_clock[j] = 0;
+        ct_ent_vx[j] = kb_dir ? 2 : -2;
+        ct_ent_vy[j] = -4;
         ct_sfx(5, SFX_BOOM, 0x1100, 102, ex - camera);
     }
 }
 
+/* Live, shootable slot j (not a pickup, not tumbling). */
+#define RG_SHOOTABLE(j) (ct_ent_live[j] == 1 && (ct_ent_flags[j] & CT_KF_SHOOT))
+
 static void rg_damage_enemy(u16 j, u16 dmg, s16 kb_dir) {
-    if (rg_en_live[j] != 1 || rg_en_kind[j] == 5)
+    if (!RG_SHOOTABLE(j))
         return;
-    rg_en_flash[j] = 4;
-    if (rg_en_hp[j] > dmg) {
-        rg_en_hp[j] -= dmg;
-        ct_sfx(4, SFX_CLANG, 0x1500, 78, rg_en_x[j] - camera);
-    } else {
+    if (ct_entity_damage(j, dmg))
+        ct_sfx(4, SFX_CLANG, 0x1500, 78, ct_ent_x[j] - camera);
+    else
         rg_kill_enemy(j, kb_dir);
-    }
 }
 
 static void rg_damage_boss(u16 dmg) {
@@ -394,11 +367,10 @@ static void rg_detonate_grenade(s16 gx, s16 gy) {
     ct_shake(8, 3);
     ct_sfx(5, SFX_BOOM, 0x0980, 122, gx - camera);
     for (j = 0; j < RG_MAX_ENEMIES; j++) {
-        if (rg_en_live[j] != 1 || rg_en_kind[j] == 5) continue;
-        dx = gx - rg_en_x[j];
-        dy = gy - (rg_en_y[j] - 14);
-        if (dx >= -36 && dx <= 36 && dy >= -32 && dy <= 32)
-            rg_damage_enemy(j, 5, gx <= rg_en_x[j]);
+        if (!RG_SHOOTABLE(j)) continue;
+        /* the blast reaches 22 x 16 beyond the hitbox */
+        if (CT_ENT_TOUCH(j, gx, gy, 22, 16))
+            rg_damage_enemy(j, 5, gx <= ct_ent_x[j]);
     }
     if (rg_boss_state == 2) {
         dx = gx - rg_boss_x;
@@ -544,9 +516,9 @@ static void rg_step_players(void) {
                 rg_fbuf[i] = 0;
                 for (j = 0; j < RG_MAX_ENEMIES; j++) {
                     s16 ex, ey;
-                    if (rg_en_live[j] != 1 || rg_en_kind[j] == 5) continue;
-                    ex = rg_en_x[j] - p->x;
-                    ey = rg_en_y[j] - (p->y20 / 20);
+                    if (!RG_SHOOTABLE(j)) continue;
+                    ex = ct_ent_x[j] - p->x;
+                    ey = ct_ent_y[j] - (p->y20 / 20);
                     if (ex >= -26 && ex <= 26 && ey >= -22 && ey <= 22) {
                         slashed = 1;
                         rg_slash_tick = 6;
@@ -632,22 +604,17 @@ static void rg_step_pshots(void) {
         }
         /* Hit enemies & destructible supply crates */
         if (rg_en_active) {
-            for (j = 0; j < RG_MAX_ENEMIES; j++) {
-                if (rg_en_live[j] != 1 || rg_en_kind[j] == 5) continue;
-                dx = rg_ps_x[i] - rg_en_x[j];
-                dy = rg_ps_y[i] - (rg_en_y[j] - 14);
-                if (dx >= -14 && dx <= 14 && dy >= -16 && dy <= 16) {
-                    u16 k = rg_ps_kind[i];
-                    rg_ps_live[i] = 0;
-                    rg_spawn_spark(rg_ps_x[i], rg_ps_y[i]);
-                    if (k == 3)
-                        rg_detonate_grenade(rg_ps_x[i], rg_ps_y[i]);
-                    else
-                        rg_damage_enemy(j, k == 1 ? 2 : 1, rg_ps_vx[i] >= 0);
-                    break;
-                }
+            j = ct_entity_at(rg_ps_x[i], rg_ps_y[i], 0, 0, CT_KF_SHOOT);
+            if (j < RG_MAX_ENEMIES) {
+                u16 k = rg_ps_kind[i];
+                rg_ps_live[i] = 0;
+                rg_spawn_spark(rg_ps_x[i], rg_ps_y[i]);
+                if (k == 3)
+                    rg_detonate_grenade(rg_ps_x[i], rg_ps_y[i]);
+                else
+                    rg_damage_enemy(j, k == 1 ? 2 : 1, rg_ps_vx[i] >= 0);
+                continue;
             }
-            if (!rg_ps_live[i]) continue;
         }
         /* Hit 64x64 Boss */
         if (rg_boss_state == 2) {
@@ -667,83 +634,43 @@ static void rg_step_pshots(void) {
 }
 
 static void rg_step_enemies(void) {
-    u16 i, j, k;
+    u16 i, j, f;
     s16 dx, dy;
+    ct_ent_ticks = ticks;
+    ct_ent_aim_x = players[0].x;
+    ct_ent_aim_y = rg_feet[0];
+    ct_ent_view_lo = (s16)camera + 12;
+    ct_ent_view_hi = (s16)camera + 244;
     for (i = 0; i < RG_MAX_ENEMIES; i++) {
-        if (!rg_en_live[i]) continue;
-        rg_en_tick[i]++;
-        if (rg_en_live[i] == 2) {
+        if (!ct_ent_live[i]) continue;
+        if (ct_ent_live[i] == CT_ENT_HELD) {
             /* 16-frame knockback tumble death arc */
-            rg_en_x[i] += rg_en_vx[i];
-            rg_en_y[i] += rg_en_vy[i];
-            if (rg_en_tick[i] & 1) rg_en_vy[i]++;
-            if (rg_en_tick[i] >= 16) rg_en_live[i] = 0;
+            u16 t = ++ct_ent_clock[i];
+            ct_ent_x[i] += ct_ent_vx[i];
+            ct_ent_y[i] += ct_ent_vy[i];
+            if (t & 1) ct_ent_vy[i]++;
+            if (t >= 16) ct_ent_live[i] = 0;
             continue;
         }
-        if (rg_en_flash[i]) rg_en_flash[i]--;
-        k = rg_en_kind[i];
+        /* Movement and crossfire come from the kind's state (troopers run in
+         * and keep apart, grenadiers and tanks advance, snipers aim). */
+        if (ct_entity_think(i))
+            ct_sfx(4, SFX_ZAP, 0x0A80, 62, ct_ent_x[i] - camera);
 
-        if (k == 0) {
-            /* Trooper: runs toward player + 1D anti-clumping separation from sibling troopers */
-            dx = players[0].x - rg_en_x[i];
-            if (dx < -96) rg_en_x[i] -= 1;
-            else if (dx > 96) rg_en_x[i] += 1;
-            for (j = i + 1; j < RG_MAX_ENEMIES; j++) {
-                if (rg_en_live[j] == 1 && rg_en_kind[j] == 0) {
-                    s16 sd = rg_en_x[i] - rg_en_x[j];
-                    if (sd >= -16 && sd <= 16) {
-                        if (sd >= 0) { rg_en_x[i]++; rg_en_x[j]--; }
-                        else { rg_en_x[i]--; rg_en_x[j]++; }
-                    }
-                }
-            }
-        } else if (k == 1) {
-            /* Grenadier: advances to throwing range */
-            if (rg_en_x[i] > players[0].x + 112 && (rg_en_tick[i] & 1))
-                rg_en_x[i]--;
-        } else if (k == 3) {
-            /* Heavy Tankette: rumbles slowly forward */
-            if (rg_en_x[i] > players[0].x + 124 && (rg_en_tick[i] & 3) == 0)
-                rg_en_x[i]--;
-        }
-
-        if (rg_en_x[i] < (s16)camera - 40) {
-            rg_en_live[i] = 0;
+        if (ct_ent_x[i] < (s16)camera - 40) {
+            ct_ent_live[i] = 0;
             continue;
-        }
-
-        /* Simultaneous enemy crossfire & arcing grenades! */
-        if (rg_en_fire[i] && k <= 3 && rg_en_x[i] < (s16)camera + 244 && rg_en_x[i] > (s16)camera + 12) {
-            if (!--rg_en_cd[i]) {
-                s16 dir = (players[0].x < rg_en_x[i]) ? -1 : 1;
-                s16 py = (players[0].y20 / 20) - 14;
-                s16 vy = (py > rg_en_y[i] - 8) ? 2 : (py < rg_en_y[i] - 24 ? -2 : 0);
-                rg_en_cd[i] = rg_en_fire[i];
-                if (k == 0) {
-                    rg_spawn_eshot(rg_en_x[i] + dir * 10, rg_en_y[i] - 16, dir * 3, 0, 0);
-                } else if (k == 1) {
-                    /* Arcing enemy grenade! */
-                    rg_spawn_eshot(rg_en_x[i] + dir * 8, rg_en_y[i] - 22, dir * 2, -5, 2);
-                } else if (k == 2) {
-                    /* Rooftop sniper diagonal aimed shot */
-                    rg_spawn_eshot(rg_en_x[i] + dir * 10, rg_en_y[i] - 14, dir * 3, vy, 0);
-                } else {
-                    /* Heavy tankette blazing 16x16 cannon shell! */
-                    rg_spawn_eshot(rg_en_x[i] - 14, rg_en_y[i] - 18, -3, 0, 1);
-                }
-                ct_sfx(4, SFX_ZAP, 0x0A80, 62, rg_en_x[i] - camera);
-            }
         }
 
         /* Player pickup / contact */
+        f = ct_ent_flags[i];
         for (j = 0; j < active; j++) {
-            s16 py = (players[j].y20 / 20);
-            dx = players[j].x - rg_en_x[i];
-            dy = py - rg_en_y[i];
-            if (k == 5) {
+            dx = players[j].x - ct_ent_x[i];
+            dy = rg_feet[j] - ct_ent_y[i];
+            if (f & CT_KF_PICKUP) {
                 if (dx >= -18 && dx <= 18 && dy >= -22 && dy <= 22) {
-                    u16 d = rg_en_drop[i];
-                    rg_en_live[i] = 0;
+                    u16 d = ct_ent_arg[i];
+                    ct_ent_live[i] = 0;
                     if (d == 1) { rg_weapon = 1; scene_upgrades |= 1; }
                     else if (d == 2) { rg_weapon = 2; scene_upgrades |= 2; }
                     else if (d == 3) { rg_grenades = rg_grenades + 4 > 9 ? 9 : rg_grenades + 4; scene_upgrades |= 4; }
@@ -751,7 +678,7 @@ static void rg_step_enemies(void) {
                     ct_sfx(7, SFX_CLANG, 0x1980, 114, players[j].x - camera);
                     break;
                 }
-            } else if (k <= 3 && dx >= -11 && dx <= 11 && dy >= -16 && dy <= 16) {
+            } else if ((f & CT_KF_HARM) && dx >= -11 && dx <= 11 && dy >= -16 && dy <= 16) {
                 rg_hurt(j);
                 break;
             }
@@ -814,7 +741,7 @@ static void rg_step_boss(void) {
                 rg_spawn_eshot(rg_boss_x,      rg_boss_y - 10,  0, 3, 0);
                 rg_spawn_eshot(rg_boss_x + 12, rg_boss_y - 10,  2, 2, 0);
                 if (rg_boss_phase2 && (rg_boss_pat & 3) == 3)
-                    rg_spawn_actor(0, rg_boss_x - 10, RG_FLOOR, 2, 48, 0);
+                    rg_spawn_actor(RG_KIND_TROOPER, rg_boss_x - 10, RG_FLOOR, 2, 48, 0);
             } else {
                 /* Dread Mech Citadel: 4-way volley + mortar barrage */
                 rg_spawn_eshot(rg_boss_x - 26, rg_boss_y - 40, -3, 0, 1);
@@ -841,14 +768,14 @@ static void rg_step_boss(void) {
         if (rg_boss_tick == 35) { rg_spawn_exp(rg_boss_x,      rg_boss_y - 28); ct_sfx(5, SFX_BOOM, 0x0780, 127, rg_boss_x - camera); ct_shake(14, 3); }
         if (rg_boss_tick == 1) {
             for (i = 0; i < RG_MAX_ESHOTS; i++) {
-                if (rg_es_live[i]) {
-                    rg_spawn_spark(rg_es_x[i], rg_es_y[i]);
-                    rg_es_live[i] = 0;
+                if (ct_shot_live[i]) {
+                    rg_spawn_spark(ct_shot_x[i], ct_shot_y[i]);
+                    ct_shot_live[i] = 0;
                 }
             }
         }
-        for (i = 0; i < RG_MAX_ESHOTS; i++) rg_es_live[i] = 0;
-        for (i = 0; i < RG_MAX_ENEMIES; i++) rg_en_live[i] = 0;
+        for (i = 0; i < RG_MAX_ESHOTS; i++) ct_shot_live[i] = 0;
+        for (i = 0; i < RG_MAX_ENEMIES; i++) ct_ent_live[i] = 0;
         if (rg_boss_tick == 40 && scene_level + 1 < RG_STAGES) {
             if (RG_SAVES)
                 rg_write_save(scene_level + 1, rg_weapon, (1u << (scene_level + 1)) - 1);
@@ -874,38 +801,31 @@ static void rg_step_boss(void) {
 
 static void rg_step_eshots(void) {
     u16 i, j;
-    s16 dx, dy;
-    for (i = 0; i < RG_MAX_ESHOTS; i++) {
-        if (!rg_es_live[i]) continue;
-        rg_es_x[i] += rg_es_vx[i];
-        rg_es_y[i] += rg_es_vy[i];
-        if (rg_es_mode[i] == 2) {
-            if (ticks & 1) rg_es_vy[i]++;
-            if (rg_es_y[i] >= RG_FLOOR - 2) {
-                rg_es_live[i] = 0;
-                rg_spawn_exp(rg_es_x[i], RG_FLOOR - 8);
-                ct_sfx(5, SFX_BOOM, 0x0E00, 92, rg_es_x[i] - camera);
-                continue;
-            }
-        }
-        if (rg_es_x[i] < (s16)camera - 12 || rg_es_x[i] > (s16)camera + 268 ||
-            rg_es_y[i] < 36 || rg_es_y[i] > 204) {
-            rg_es_live[i] = 0;
-            continue;
-        }
-        /* Differentiated fair player hitbox: +/-4px for 8x8 bullets vs +/-7px for 16x16 shells! */
-        {
-            s16 r = (rg_es_mode[i] == 1) ? 7 : 4;
-            for (j = 0; j < active; j++) {
-                s16 py = (players[j].y20 / 20);
-                s16 top = rg_crouch[j] ? 14 : 24;
-                dx = players[j].x - rg_es_x[i];
-                dy = py - rg_es_y[i];
-                if (dx >= -r && dx <= r && dy >= 2 && dy <= top) {
-                    rg_es_live[i] = 0;
-                    rg_hurt(j);
-                    break;
-                }
+    /* Core moves them (grenades fall on odd ticks and land at the floor)
+     * and tests each against the players: within its hitbox's half-width of
+     * a player's x and from 2 px above the feet up to 24 (14 crouching). */
+    for (j = 0; j < active; j++) {
+        ct_shot_tx[j] = players[j].x;
+        ct_shot_tlo[j] = rg_feet[j] - (rg_crouch[j] ? 14 : 24);
+        ct_shot_thi[j] = rg_feet[j] - 2;
+    }
+    ct_shot_targets = active;
+    ct_ent_ticks = ticks;
+    ct_shot_lo = (s16)camera - 12;
+    ct_shot_hi = (s16)camera + 268;
+    ct_shot_top = 36;
+    ct_shot_bottom = 204;
+    ct_shot_update();
+    if (ct_shot_events) {
+        for (i = 0; i < RG_MAX_ESHOTS; i++) {
+            j = ct_shot_live[i];
+            if (j < CT_SHOT_LANDED) continue;
+            ct_shot_live[i] = 0;
+            if (j == CT_SHOT_LANDED) {
+                rg_spawn_exp(ct_shot_x[i], RG_FLOOR - 8);
+                ct_sfx(5, SFX_BOOM, 0x0E00, 92, ct_shot_x[i] - camera);
+            } else {
+                rg_hurt(j - CT_SHOT_HIT);
             }
         }
     }
@@ -931,6 +851,8 @@ static void rg_step(void) {
     rg_stage_tick++;
 
     rg_step_players();
+    for (i = 0; i < active; i++)
+        rg_feet[i] = players[i].y20 / 20;
 
     /* Trigger spawns as camera approaches their world X position */
     base = rg_sp_base[scene_level];
@@ -942,7 +864,7 @@ static void rg_step(void) {
 
     rg_en_active = 0;
     for (i = 0; i < RG_MAX_ENEMIES; i++)
-        if (rg_en_live[i]) rg_en_active++;
+        if (ct_ent_live[i]) rg_en_active++;
 
     rg_step_pshots();
     if (rg_en_active)
@@ -992,13 +914,13 @@ static void rg_draw(void) {
 
     /* OAM 7..16: 10 Active Enemies (with 12f pre-fire telegraph flash!) */
     for (i = 0; i < RG_MAX_ENEMIES; i++) {
-        if (!hide && rg_en_live[i]) {
-            u16 k = rg_en_kind[i];
-            u16 tele = (rg_en_live[i] == 1 && rg_en_fire[i] && k <= 3 && rg_en_cd[i] <= 12 && (ticks & 2));
-            u16 eslot = (k == 0) ? 6 : (k == 1 ? 7 : (k == 2 ? 8 : (k == 3 ? 9 : (k == 4 ? 23 : 24))));
-            u16 epal = rg_en_flash[i] ? 2 : (tele ? 7 : (k == 5 ? ((ticks & 4) ? 7 : 2) : (k >= 2 ? 6 : 3)));
-            u16 flip = (rg_en_live[i] == 2) ? 0xC0 : (players[0].x > rg_en_x[i] && k <= 2 ? 0x40 : 0);
-            RG_BIG(7 + i, rg_en_x[i] - camera - 16, rg_en_y[i] - 31, eslot, epal, flip);
+        u16 live = ct_ent_live[i];
+        if (!hide && live) {
+            u16 sp = ct_ent_sprite[i], f = ct_ent_flags[i];
+            u16 tele = (live == 1 && ct_ent_fire[i] && ct_ent_cd[i] <= 12 && (ticks & 2));
+            u16 epal = ct_ent_flash[i] ? 2 : (tele ? 7 : ((f & CT_KF_PICKUP) ? ((ticks & 4) ? 7 : 2) : CT_SPRITE_PAL(sp)));
+            u16 flip = (live == CT_ENT_HELD) ? 0xC0 : (players[0].x > ct_ent_x[i] && (f & CT_KF_FACE) ? 0x40 : 0);
+            ct_oam(7 + i, ct_ent_x[i] - camera - 16, ct_ent_y[i] - 31, CT_SPRITE_TILE(sp), CT_OBJ_ATTR(epal, 3, flip), 1);
         } else {
             oamMemory[((7 + i) << 2) + 1] = 224;
         }
@@ -1051,16 +973,20 @@ static void rg_draw(void) {
     /* OAM 52..99: 12 Enemy Bullets, 16x16 Tank Shells & Arcing Enemy Grenades */
     for (i = 0; i < RG_MAX_ESHOTS; i++) {
         u16 o = 52 + (i << 2);
-        if (!hide && rg_es_live[i]) {
-            s16 sx = rg_es_x[i] - camera;
-            s16 sy = rg_es_y[i];
-            if (rg_es_mode[i] == 1) {
-                ct_oam8(o,     sx - 8, sy - 8, (u8)(RG_ORB_TL & 255), 0x3F);
-                ct_oam8(o + 1, sx,     sy - 8, (u8)(RG_ORB_TR & 255), 0x3F);
-                ct_oam8(o + 2, sx - 8, sy,     (u8)(RG_ORB_BL & 255), 0x3F);
-                ct_oam8(o + 3, sx,     sy,     (u8)(RG_ORB_BR & 255), 0x3F);
+        if (!hide && ct_shot_live[i]) {
+            s16 sx = ct_shot_x[i] - camera;
+            s16 sy = ct_shot_y[i];
+            u16 sp = ct_shot_sprite[i];
+            u8 tile = (u8)(sp & 255);
+            u8 attr = (u8)(CT_OBJ_ATTR(CT_SPRITE_PAL(sp), 3, 0) | ((sp >> 8) & 1));
+            if (CT_SPRITE_LARGE(sp)) {
+                /* 16x16 from four 8x8 tiles: tile, tile + 1, tile + 16, tile + 17 */
+                ct_oam8(o,     sx - 8, sy - 8, tile, attr);
+                ct_oam8(o + 1, sx,     sy - 8, tile + 1, attr);
+                ct_oam8(o + 2, sx - 8, sy,     tile + 16, attr);
+                ct_oam8(o + 3, sx,     sy,     tile + 17, attr);
             } else {
-                ct_oam8(o, sx - 4, sy - 4, (u8)(RG_ORB8 & 255), 0x3F);
+                ct_oam8(o, sx - 4, sy - 4, tile, attr);
                 oamMemory[((o + 1) << 2) + 1] = 224;
                 oamMemory[((o + 2) << 2) + 1] = 224;
                 oamMemory[((o + 3) << 2) + 1] = 224;

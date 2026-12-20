@@ -7,12 +7,12 @@ the shared `engine/main.c` runtime.
 
 | Kit | Games | Lines |
 | --- | --- | --- |
-| `shmup/` | Sunken Crown, the `shmup` starter | 1869 |
-| `rungun/` | Iron Front, the `rungun` starter | 1400 |
-| `topdown/` | Sunstone Keep, the `topdown` starter | 1420 |
+| `shmup/` | Sunken Crown, the `shmup` starter | 1822 |
+| `rungun/` | Iron Front, the `rungun` starter | 1354 |
+| `topdown/` | Sunstone Keep, the `topdown` starter | 1370 |
 | `kart/` | Apex Circuit, the `racing` starter | 1238 |
 | `fighter/` | Solar Strike | 1045 |
-| `platformer/` | Cobalt Dash, the `platformer` starter | 1094 |
+| `platformer/` | Cobalt Dash, the `platformer` starter | 1088 |
 | `rpg/` | Astral Loom | 1344 |
 
 All seven genres are ported. `engine/main.c` no longer contains any of them;
@@ -37,11 +37,12 @@ pinned to the commit they were built from (`docs/example-roms.json`).
 
 ## Entities as data
 
-The platformer kit runs its enemies, the boss and their projectiles on
-core's entity runtime (`core/include/cetras/entity.h`). Drone, turret, boss
-and orb are built-in kinds whose numbers are the ones the kit used to have
-in C (boss arena 436..488 is the boss state's bounce bounds). A game
-changes them, or adds kinds, in `scene.platformer.kinds`:
+The platformer, run-and-gun, top-down and shmup kits run their enemies and
+enemy projectiles on core's entity runtime
+(`core/include/cetras/entity.h`). Each kit's built-in kinds carry the
+numbers it used to have in C, and a game changes them, or adds kinds, in
+`scene.<genre>.kinds` (`./cetras schema scene --kit <genre>` lists the
+fields). For example, a platformer hopper:
 
 ```json
 "kinds": [
@@ -53,37 +54,58 @@ changes them, or adds kinds, in `scene.platformer.kinds`:
 ]
 ```
 
-and spawns it like any other: `{"x": 232, "y": 176, "kind": "hopper"}`.
-A kind takes its unset fields from `like` (default `drone`). States can
-chain (`ticks`, `next`), react to hits (`on_hit`) and the kind can switch
-state once at `low_hp` (`low_state`), which is how a boss gets phases.
-Flags `stomp`, `shoot`, `harm`, `boss` and `pickup` say what touching or
-shooting it does; the kit implements those rules. `death: "boss"` plays the
-two-stage boss explosion and ends the stage. `tests/test_platformer.py`
-builds a hopper project that jumps every 40 updates and fires a 3-way
-spread, with no C change, and checks it from replay RAM reads.
+spawned like any other: `{"x": 232, "y": 176, "kind": "hopper"}`. A
+kind takes its unset fields from `like`. States can chain (`ticks`,
+`next`), wind up before firing (`fire.wind`), react to hits (`on_hit`),
+and the kind can switch state once at `low_hp` (`low_state`), which is how
+a boss gets phases. A `fire` lists `shots`, each with a projectile kind,
+offset and speed: `mirror` (`both`, `speed` or `none`) turns it toward a
+target on the left, `flip_y` toward one above, `aim_y` adds the state's
+aimed vertical speed, and `axis` sends it along the target's main axis.
+Projectile kinds can arc (`gravity`), land (`land`) and move in half
+pixels (`half`). Flags `stomp`, `shoot`, `harm`, `boss` and `pickup` say
+what touching or shooting it does; the kit implements those rules, plus
+flags of its own:
 
-Port check (Luna): Cobalt Dash's `dash` replay matches the pre-port ROM
-(e501a74) in telemetry on all 1220 frames and in screenshots at 10 frames.
-Worst wait scanline 98 before, 105 after (budget 108); the stage-load
-update is the worst one.
+| Kit | Built-in kinds | Kit flags and deaths | Stays in the kit |
+| --- | --- | --- | --- |
+| platformer | drone, turret, boss, orb | death `boss` | stomp and shot rules, boss explosion |
+| run-and-gun | trooper, grenadier, sniper, tank, crate, pickup; bullet, shell, grenade | deaths `tumble`, `shatter`, `blast` | the stage boss (`bosses[]`), knockback tumble, crate drops, explosions where grenades land |
+| top-down | slime, knight, archer, boss; arrow, fireball | flag `solid` (stays out of walls), death `relic` | spawn grace, stun, knockback, wall checks, the boss's rage at half hp, shield blocks |
+| shmup | weaver, striker, powerup, turret, diver, block, torpedo; orb, plasma | flags `smoke`, `sturdy`, `heavy`, `rises`, death `blast` | the 64x64 stage boss, the pod, pickups' effects, homing shots, wave cannon |
 
-Which kits could use it next, and what stops them today:
+Spawns name kinds as strings. The shmup's old names (`jelly`, `nautilus`,
+`pod`, `mine`, `dart`, `reef`, `homing`) stay as aliases; a wave's `hp`
+and `speed` default from its kind.
 
-- **run-and-gun**: the closest fit (walkers, turrets, a boss, enemy shots,
-  a flat floor at y = 186 that hop could land on). Blocked by 10 enemies
-  and 12 enemy shots against the 8/8 slots and by shots aimed with a
-  vertical speed (volleys aim on x only).
-- **shmup**: enemies move on a sine of a per-enemy clock around their
-  spawn height, at a per-spawn speed, and some home in on the nearer of two
-  players. That needs a sine movement mode with a per-entity clock and
-  per-spawn parameters, plus more than 8 slots.
-- **top-down**: enemies move on both axes, with tile collision and
-  knockback; core moves on x only (hop moves y). Needs a 2D chase mode and
-  a kit-side wall check after thinking.
-- Shmup, run-and-gun and top-down now advance `ticks` during play (see
-  below), so it can feed `ct_ent_ticks` directly.
-- Kart, fighter and RPG have no entity crowd to share.
+Each kit has a test that builds its starter with a kind that exists only
+in game.json, no C change, and checks it from replay RAM reads: a
+platformer hopper with a 3-way spread (`tests/test_platformer.py`), a
+run-and-gun mortar lobbing grenades both ways (`tests/test_rungun.py`), a
+top-down turret firing four diagonal arrows after a wind-up
+(`tests/test_topdown.py`) and a shmup lancer firing half-pixel orbs
+(`tests/test_shmup.py`).
+
+Port checks (Luna), each against the ROM the same commit built before its
+port: per-frame telemetry on every frame of every replay, and screenshots
+at about eight gameplay, boss and clear frames per replay. All match.
+
+| Game | Replay | Worst wait scanline before | After | Budget |
+| --- | --- | --- | --- | --- |
+| Cobalt Dash | dash | 98 | 106 | 108 |
+| Iron Front | coop | 214 | 215 | 220 |
+| Iron Front | solo | 202 | 202 | 204 |
+| Sunstone Keep | quest | 154 | 158 | 166 |
+| Sunstone Keep | elder_bombs | 133 | 137 | 146 |
+| Sunken Crown | coop_voyage | 206 | 206 | 212 |
+| Sunken Crown | voyage | 171 | 170 | 178 |
+
+Cobalt Dash's "before" is the inline-C kit (e501a74); it measured 105
+after the first entity port and 106 with the features the other kits
+added. The other rows compare with e5ffd64. Core has no tiles, players or
+gravity on entities, so walls, knockback and stun stay in the kits, which
+check after `ct_entity_think` and step an entity back. Kart, fighter and
+RPG have no entity crowd to share.
 
 ## Results (Luna, NTSC timing)
 

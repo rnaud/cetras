@@ -6,6 +6,7 @@ import json
 import re
 
 import circuit
+import entity_kinds
 import scene
 import scene_fx
 
@@ -497,7 +498,9 @@ SCENE_SHMUP_WAVE = {
     "required": ["frame", "kind", "y"],
     "properties": {
         "frame": number(1, 6000),
-        "kind": {"enum": ["weaver", "striker", "powerup", "turret", "diver", "block", "jelly", "nautilus", "pod", "mine", "dart", "reef", "torpedo", "homing"]},
+        # weaver, striker, powerup, turret, diver, block, torpedo (or jelly,
+        # nautilus, pod, mine, dart, reef, homing) or a scene.shmup.kinds name
+        "kind": string("^[a-z][a-z0-9_]{0,15}$"),
         "y": number(48, 178),
         "hp": number(1, 24),
         "speed": number(1, 5),
@@ -565,6 +568,8 @@ SCENE["properties"]["scene"]["properties"]["shmup"] = {
     "required": ["stages"],
     "properties": {
         "stages": array(SCENE_SHMUP_STAGE, 1, 6),
+        "kinds": array(entity_kinds.schema(number, string, array, obj, ("blast",),
+                                           game_flags=("smoke", "sturdy", "heavy", "rises")), 1, 16),
         "stage_label": string("^[A-Z][A-Z0-9 .-]{0,6}$"),
         "clear_label": string("^[A-Z][A-Z0-9 .-]{0,11}$"),
         "clear_title": string("^[A-Z][A-Z0-9 .-]{0,11}$"),
@@ -584,7 +589,8 @@ SCENE_RUNGUN_SPAWN = {
     "properties": {
         "x": number(140, 2400),
         "y": number(72, 188),
-        "kind": {"enum": ["trooper", "grenadier", "sniper", "tank", "crate", "pickup"]},
+        # trooper, grenadier, sniper, tank, crate, pickup or a scene.rungun.kinds name
+        "kind": string("^[a-z][a-z0-9_]{0,15}$"),
         "hp": number(1, 24),
         "fire_rate": number(0, 120),
         "drop": {"enum": ["none", "spread", "heavy", "grenades", "heart"]},
@@ -626,6 +632,7 @@ SCENE["properties"]["scene"]["properties"]["rungun"] = {
     "required": ["stages"],
     "properties": {
         "stages": array(SCENE_RUNGUN_STAGE, 1, 6),
+        "kinds": array(entity_kinds.schema(number, string, array, obj, ("tumble", "shatter", "blast")), 1, 16),
         "stage_label": string("^[A-Z][A-Z0-9 .-]{0,6}$"),
         "clear_label": string("^[A-Z][A-Z0-9 .-]{0,11}$"),
         "clear_title": string("^[A-Z][A-Z0-9 .-]{0,11}$"),
@@ -642,7 +649,8 @@ SCENE_TOPDOWN_ENEMY = {
     "properties": {
         "x": number(24, 232),
         "y": number(48, 176),
-        "kind": {"enum": ["slime", "knight", "archer", "boss"]},
+        # slime, knight, archer, boss or a scene.topdown.kinds name
+        "kind": string("^[a-z][a-z0-9_]{0,15}$"),
         "hp": number(1, 60),
     },
     "additionalProperties": False,
@@ -677,6 +685,7 @@ SCENE["properties"]["scene"]["properties"]["topdown"] = {
     "required": ["rooms"],
     "properties": {
         "rooms": array(SCENE_TOPDOWN_ROOM, 1, 16),
+        "kinds": array(entity_kinds.schema(number, string, array, obj, ("loot", "relic"), game_flags=("solid",)), 1, 16),
         "start_room": number(0, 15),
         "start_x": number(24, 232),
         "start_y": number(48, 176),
@@ -770,81 +779,7 @@ SCENE_PLATFORMER_ENEMY = {
 # Entity kinds (core/include/cetras/entity.h). An entry named drone, turret,
 # boss or orb changes that built-in kind; other names add kinds.
 # tools/scene_platformer.py checks names and references.
-KIND_NAME = string("^[a-z][a-z0-9_]{0,15}$")
-SCENE_PLATFORMER_STATE = {
-    "type": "object",
-    "required": ["name"],
-    "properties": {
-        "name": KIND_NAME,
-        "ticks": number(0, 4095),
-        "next": KIND_NAME,
-        "on_hit": KIND_NAME,
-        "move": {
-            "type": "object",
-            "required": ["mode"],
-            "properties": {
-                "mode": {"enum": ["none", "patrol", "bounce", "hop", "chase"]},
-                "every": {"enum": [1, 2, 4, 8, 16]},
-                "flip": {"enum": [2, 4, 8, 16, 32, 64, 128, 256]},
-                "min": number(0, 1023),
-                "max": number(0, 1023),
-                "speed": number(0, 8),
-                "jump": number(1, 12),
-                "period": number(1, 255),
-                "gravity": number(1, 4),
-            },
-            "additionalProperties": False,
-        },
-        "fire": {
-            "type": "object",
-            "required": ["cooldown"],
-            "properties": {
-                "cooldown": number(1, 255),
-                "count": number(1, 5),
-                "speed": number(1, 8),
-                "spread": number(0, 4),
-                "aim": {"enum": ["target", "left", "right", "facing"]},
-                "dx": number(-64, 64),
-                "dy": number(-64, 64),
-                "shot": KIND_NAME,
-            },
-            "additionalProperties": False,
-        },
-    },
-    "additionalProperties": False,
-}
-SCENE_PLATFORMER_KIND = {
-    "type": "object",
-    "required": ["name"],
-    "properties": {
-        "name": KIND_NAME,
-        "like": KIND_NAME,
-        "hp": number(1, 99),
-        "hitbox": obj(w=number(0, 64), h=number(0, 64), dy=number(-64, 64)),
-        "sprite": {
-            "type": "object",
-            "required": ["tile", "pal"],
-            "properties": {"tile": number(0, 511), "pal": number(0, 7), "large": {"type": "boolean"}},
-            "additionalProperties": False,
-        },
-        "flash": number(0, 60),
-        "fire_delay": number(0, 255),
-        "fire_stagger": number(0, 64),
-        "stomp": {"type": "boolean"},
-        "shoot": {"type": "boolean"},
-        "harm": {"type": "boolean"},
-        "boss": {"type": "boolean"},
-        "pickup": {"type": "boolean"},
-        "death": {"enum": ["burst", "boss"]},
-        "damage": number(0, 4),
-        "score": number(0, 9999),
-        "vx": number(-4, 4),
-        "low_hp": number(0, 99),
-        "low_state": KIND_NAME,
-        "states": array(SCENE_PLATFORMER_STATE, 1, 8),
-    },
-    "additionalProperties": False,
-}
+SCENE_PLATFORMER_KIND = entity_kinds.schema(number, string, array, obj, ("burst", "boss"))
 SCENE_PLATFORMER_MOVER = array(number(16, 496), 3, 3)
 SCENE_PLATFORMER_STAGE = {
     "type": "object",
@@ -1338,6 +1273,15 @@ def check_game(g):
     if custom and g["scene"].get("platformer"):
         import scene_platformer
         scene_platformer.check(g["scene"]["platformer"])
+    if custom and g["scene"].get("rungun"):
+        import scene_rungun
+        scene_rungun.check(g["scene"]["rungun"])
+    if custom and g["scene"].get("topdown"):
+        import scene_topdown
+        scene_topdown.check(g["scene"]["topdown"])
+    if custom and g["scene"].get("shmup"):
+        import scene_shmup
+        scene_shmup.check(g["scene"]["shmup"])
     if custom and g["scene"].get("platformer") and "graphics" in g["scene"]:
         raise ValueError("$.scene.graphics: the platformer kit does not support fade, particles "
                          "or water yet; remove scene.graphics")

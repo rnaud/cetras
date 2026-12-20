@@ -1,13 +1,80 @@
 """Contra III / Metal Slug arcade run-and-gun compiler for scene projects."""
+import entity_kinds
 
-SPAWN_KINDS = {
-    "trooper": 0,
-    "grenadier": 1,
-    "sniper": 2,
-    "tank": 3,
-    "crate": 4,
-    "pickup": 5,
+
+def _slot(n):
+    """First tile of 32x32 OBJ slot n (CT_SLOT_TILE)."""
+    return ((n & 28) << 4) + ((n & 3) << 2)
+
+
+# Built-in entity kinds (core/include/cetras/entity.h). Their values are the
+# ones the kit had in C before kinds became data; scene.rungun.kinds can
+# change them or add new kinds. Indices 0..8 are fixed: the kit spawns the
+# pickup (5) from crates and fires the bullet, shell and grenade (6..8) from
+# bosses. The hitbox is what player shots and grenades hit; touching a
+# soldier hurts within 11 x 16 of its feet whatever its hitbox.
+BUILTIN_KINDS = {
+    "trooper": dict(
+        hp=2, hitbox=dict(w=14, h=16, dy=-14), sprite=dict(tile=_slot(6), pal=3), flash=4,
+        fire_delay=22, fire_stagger=0, shoot=True, harm=True, face=True, clock="own",
+        cooldown_in_view=True, death="tumble", damage=1, score=0, vx=0,
+        # Runs at the lead player while farther than 96 px; troopers keep 16 px apart.
+        states=[dict(name="run", move=dict(mode="chase", zone=96, apart=16, speed=1),
+                     fire=dict(cooldown=52, shots=[dict(shot="bullet", dx=10, dy=-16, vx=3)]))],
+    ),
+    "grenadier": dict(
+        sprite=dict(tile=_slot(7), pal=3), vx=-1,
+        # Walks in on odd updates of its own clock until 112 px ahead; lobs grenades.
+        states=[dict(name="lob", move=dict(mode="advance", beat=".x", range=112),
+                     fire=dict(cooldown=52, shots=[dict(shot="grenade", dx=8, dy=-22, vx=2, vy=-5)]))],
+    ),
+    "sniper": dict(
+        sprite=dict(tile=_slot(8), pal=6),
+        # Fires 2 px/update down (or up) when the lead player stands more than
+        # 6 px below (10 px above) its feet.
+        states=[dict(name="aim", fire=dict(cooldown=52, aim_y=dict(speed=2, lo=-10, hi=6),
+                                           shots=[dict(shot="bullet", dx=10, dy=-14, vx=3, aim_y=True)]))],
+    ),
+    "tank": dict(
+        hp=6, sprite=dict(tile=_slot(9), pal=6), face=False, death="blast", vx=-1,
+        states=[dict(name="roll", move=dict(mode="advance", beat="x...", range=124),
+                     fire=dict(cooldown=52, aim="left", shots=[dict(shot="shell", dx=14, dy=-18, vx=3)]))],
+    ),
+    "crate": dict(
+        hp=2, sprite=dict(tile=_slot(23), pal=6), harm=False, face=False, death="shatter",
+        states=[dict(name="still")],
+    ),
+    "pickup": dict(
+        hp=1, sprite=dict(tile=_slot(24), pal=2), shoot=False, harm=False, pickup=True, face=False,
+        death="shatter", states=[dict(name="still")],
+    ),
+    "bullet": dict(
+        hp=1, hitbox=dict(w=4, h=4, dy=0), sprite=dict(tile=346, pal=7, large=False), shoot=False,
+        harm=True, face=False, states=[dict(name="fly")],
+    ),
+    "shell": dict(like="bullet", hitbox=dict(w=7, h=7, dy=0), sprite=dict(tile=344, pal=7, large=True)),
+    "grenade": dict(like="bullet", gravity=dict(beat=".x"), land=184),
 }
+
+# Built-in kinds a stage places as spawns; the rest are projectiles.
+SPAWN_KINDS = ("trooper", "grenadier", "sniper", "tank", "crate", "pickup")
+DEATHS = {"tumble": 0, "shatter": 1, "blast": 2}
+
+
+def compile_kinds(spec):
+    """(names, kind words, state words, volley words) of a run-and-gun game."""
+    return entity_kinds.compile_kinds(BUILTIN_KINDS, spec.get("kinds", []), "$.scene.rungun.kinds",
+                                      "trooper", DEATHS, "bullet")
+
+
+def check(spec):
+    """Raise ValueError for kinds or spawns that do not resolve."""
+    names = compile_kinds(spec)[0]
+    for st in spec["stages"]:
+        for sp in st["spawns"]:
+            if sp["kind"] not in names:
+                raise ValueError(f"$.scene.rungun.stages.{st['id']}.spawns: unknown kind "
+                                 f"{sp['kind']!r}; define it in scene.rungun.kinds")
 
 DROP_KINDS = {
     "none": 0,
@@ -107,6 +174,10 @@ def declarations(game):
     p_x0, p_x1, p_y = [], [], []
     s_x, s_y, s_kind, s_hp, s_fire, s_drop = [], [], [], [], [], []
 
+    names, kind_words, state_words, volley_words = compile_kinds(spec)
+    yield from entity_kinds.tables(names, kind_words, state_words, volley_words)
+    kw, sw = entity_kinds.KIND_WORDS, entity_kinds.STATE_WORDS
+
     for st in stages:
         st_len.append(st.get("length", 768))
         st_plat_base.append(len(p_x0))
@@ -121,13 +192,17 @@ def declarations(game):
         ordered = sorted(st["spawns"], key=lambda item: item["x"])
         st_sp_cnt.append(len(ordered))
         for sp in ordered:
-            kind = SPAWN_KINDS[sp["kind"]]
+            if sp["kind"] not in names:
+                raise ValueError(f"$.scene.rungun.stages.{st['id']}.spawns: unknown kind {sp['kind']!r}")
+            kind = names.index(sp["kind"])
+            # A spawn's fire_rate replaces the cooldown of a kind that fires.
+            cooldown = state_words[kind_words[kind * kw + 11] * sw + 7]
             s_x.append(sp["x"])
             s_y.append(sp.get("y", 184))
             s_kind.append(kind)
-            s_hp.append(sp.get("hp", 6 if kind == 3 else (2 if kind == 4 else 2)))
-            s_fire.append(sp.get("fire_rate", 0 if kind in (4, 5) else 52))
-            s_drop.append(DROP_KINDS[sp.get("drop", "spread" if kind == 4 else "none")])
+            s_hp.append(sp.get("hp", kind_words[kind * kw + 1]))
+            s_fire.append(sp.get("fire_rate", cooldown) if cooldown else 0)
+            s_drop.append(DROP_KINDS[sp.get("drop", "spread" if sp["kind"] == "crate" else "none")])
 
         b = st["boss"]
         st_b_hp.append(b["hp"])
