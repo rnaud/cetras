@@ -6,13 +6,13 @@
 
 | Recipe | Command | Verified SHA-256 | Hardware tested |
 |---|---|---|---|
-| Astral Loom (`games/astral-loom`, 16-Bit Turn-Based JRPG) | `./tools/build-examples astral-loom --check` | `86b857bdaa911449633a2cbe80c27888e5bc1afffd5fd07cb2fce7a82b8297b7` | No (emulator-verified only) |
-| Solar Strike (`games/solar-strike`, Clockwork Automaton Fighter) | `./tools/build-examples solar-strike --check` | `70e392627e79b443f879c0239254e83b4d058c38dffd905ee809cb98e7edddd6` | No (emulator-verified only) |
-| Cobalt Dash (`games/cobalt-dash`, Cavern Acrobat Platformer) | `./tools/build-examples cobalt-dash --check` | `5791f459771ce97f4142b19f45f96d1048388c47d5a00660886806faf0a64aeb` | No (emulator-verified only) |
-| Apex Circuit (`games/apex-circuit`, Mode 7 Sky-Skiff Racer) | `./tools/build-examples apex-circuit --check` | `41f3bca0a0f9828ca42b7268ee6a86413de6a5effb9d1a37f24ca4436d3eea5f` | No (emulator-verified only) |
-| Iron Front (`games/iron-front`, Industrial Run-and-Gun) | `./tools/build-examples iron-front --check` | `c4e19f37da781af2a76a8a7676410b5200a41c277562970a9b9209c3f25cd909` | No (emulator-verified only) |
-| Sunstone Keep (`games/sunstone-keep`, Desert Alchemist RPG) | `./tools/build-examples sunstone-keep --check` | `cbd1ce902e820ebf3ba6b20bbea6a60fd4df9df3571bd1371616cf77c490fc85` | No (emulator-verified only) |
-| Sunken Crown (`games/sunken-crown`, Bathysphere Shmup) | `./tools/build-examples sunken-crown --check` | `189d85dcd9ec1732649246601966a4b2564cf8e5201b44cddf1dce31d0b9725d` | No (emulator-verified only) |
+| Astral Loom (`games/astral-loom`, 16-Bit Turn-Based JRPG) | `./tools/build-examples astral-loom --check` | `2fb0f383c7f78cded62b967d17cc0f174f7629171f0a309e434037ef2efa74e7` | No (emulator-verified only) |
+| Solar Strike (`games/solar-strike`, Clockwork Automaton Fighter) | `./tools/build-examples solar-strike --check` | `6afc765099a7d496476c429fcad599ae91622b88351859dc78b4414c8bd48307` | No (emulator-verified only) |
+| Cobalt Dash (`games/cobalt-dash`, Cavern Acrobat Platformer) | `./tools/build-examples cobalt-dash --check` | `eef550874f068580d9ecfed28aed5dd11bc34be5aa3183e8716dc6ef27e0b79b` | No (emulator-verified only) |
+| Apex Circuit (`games/apex-circuit`, Mode 7 Sky-Skiff Racer) | `./tools/build-examples apex-circuit --check` | `0c6cac2c0a7805c2201cfd4deaa2f7c337ad4887d2329a19621f33329aec9e69` | No (emulator-verified only) |
+| Iron Front (`games/iron-front`, Industrial Run-and-Gun) | `./tools/build-examples iron-front --check` | `e9729502f200abefdd84d1d4daac40d0ddde10edcf5fad6778d8379d6f72f883` | No (emulator-verified only) |
+| Sunstone Keep (`games/sunstone-keep`, Desert Alchemist RPG) | `./tools/build-examples sunstone-keep --check` | `df8354bde1341b5e618abc66a0dbff6e2ea7050cf1f2282412c958a35411f6aa` | No (emulator-verified only) |
+| Sunken Crown (`games/sunken-crown`, Bathysphere Shmup) | `./tools/build-examples sunken-crown --check` | `4b7ad52a66a960e02315c7c1594abc44e0d62815f9b71d0c178603e4a85b5573` | No (emulator-verified only) |
 | Libération 0.21 (`paris-overhaul.json`) | `./tools/build-examples liberation-overhaul --check` | `c39381c3673276aa971171babf61665f15a32a33f229a50002801fed2d02d9c8` | No (emulator-verified only) |
 | Aurora Run 0.3 (`tools/lab/vector.c`) | `./tools/build-examples aurora-run --check` | `79f8ab1894650703c1f08a3019a05d50346f8aca01c621a543952601404086c7` | No (emulator-verified only) |
 | Libération 0.20 (`paris-timing.json`) | `./tools/build-examples liberation-timing --check` | `2995bc469a496eb3fb85a297e05e7a748ce2892e49f1721a7e6caa546b6fda73` | No (emulator-verified only) |
