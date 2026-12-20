@@ -140,6 +140,23 @@ EXPECTED_PHASE3 = dict(
 )
 
 
+EXPECTED_PHASE4 = dict(
+    section=4,
+    reg0=0xF + 16 * 1 + 256 * 5 + 4096 * 3,  # alternating vx by slot; own clock and cooldown per slot
+    reg1=42 + 256 * 8,          # seek 2 px, wind-up holds it, fires on the 4th update
+    reg2=2 + 16 * 1 + 256 * 3,  # wind-up 2, 1; cooldown restarts at the rate
+    reg3=45 + 256 * 59,         # half pixels: 42 + 3/2 + 3/2, 60 - 1/2 - 1/2
+    reg4=3 + 16 * 1,            # target 0 hit: live = CT_SHOT_HIT; one event
+    reg5=11 + 16 * 15 + 256 * 53,  # walk turns at max 14; tracks y by 1 toward 60
+    reg6=7 + 16 * 3,            # CT_KF_RATE keeps the rate; others take the state's
+    reg7=90 + 256 * 77,         # sine: 1 px on odd clocks; y from the sine at clock 19
+    reg8=83,                    # eased step on odd clocks (not below 1)
+    reg9=85 + 256 * 72,         # glide by vx, vy
+    reg10=72 + 256 * 73,        # steer at the nearer aim point once more than 10 ahead
+    reg11=0 + 4 * 1 + 16 * 4,   # ct_entity_at: first slot; held skipped; no flags: ct_ent_n
+)
+
+
 def build_test(out_dir):
     from native import run, inspect_rom
     d = Path(out_dir)
@@ -156,9 +173,10 @@ def test():
     import play
     with tempfile.TemporaryDirectory() as t:
         rom, report = build_test(t)
-        case = dict(frames=90, p1=[], p2=[], checks=[dict(frame=15, state=EXPECTED),
-                                                       dict(frame=40, state=EXPECTED_PHASE2),
-                                                       dict(frame=85, state=EXPECTED_PHASE3)])
+        case = dict(frames=110, p1=[], p2=[], checks=[dict(frame=15, state=EXPECTED),
+                                                        dict(frame=40, state=EXPECTED_PHASE2),
+                                                        dict(frame=65, state=EXPECTED_PHASE3),
+                                                        dict(frame=105, state=EXPECTED_PHASE4)])
         result = play.replay(rom, case)
         return dict(ok=not result["failures"], rom_bytes=report["bytes"],
                     failures=result["failures"], observed=result["last"])

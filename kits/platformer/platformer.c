@@ -716,7 +716,7 @@ static void pl_draw_oam(void) {
             }
             for (i = 0; i < PL_MAX_ES; i++) {
                 if (ct_shot_live[i]) {
-                    u16 sp = CT_KIND(ct_shot_kind[i], CT_K_SPRITE);
+                    u16 sp = ct_shot_sprite[i];
                     PL_OAM(oam++, ct_shot_x[i] - (s16)camera - 8, ct_shot_y[i] - 8, CT_SPRITE_TILE(sp), CT_SPRITE_PAL(sp), 0, 0);
                 }
             }

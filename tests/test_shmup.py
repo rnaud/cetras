@@ -216,6 +216,56 @@ class ShmupROM(unittest.TestCase):
             self.assertEqual(rep2["failures"], [], rep2)
             self.assertEqual(rep2["skipped"], 0, rep2)
 
+    def test_new_enemy_kind_is_data_only(self):
+        # A lancer that glides in and fires orbs up and down at 1.5 px per
+        # update, made from game.json alone: no kit or core C changes.
+        lancer = {
+            "name": "lancer", "like": "weaver", "hp": 3, "sprite": {"tile": 448, "pal": 3},
+            "states": [{"name": "glide", "move": {"mode": "glide"}, "fire": {"cooldown": 40, "shots": [
+                {"shot": "orb", "dx": -8, "vx": -3, "vy": -1, "mirror": "none"},
+                {"shot": "orb", "dx": -8, "vx": -3, "vy": 1, "mirror": "none"}]}}],
+        }
+        (ROOT / ".cache").mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=ROOT / ".cache") as tmp:
+            proj = Path(tmp) / "lancer"
+            rc, out = run_cli("new", str(proj), "--template", "shmup", "--title", "LANCER TEST")
+            self.assertEqual(rc, 0, out)
+            game = json.loads((proj / "game.json").read_text())
+            spec = game["scene"]["shmup"]
+            spec["kinds"] = [lancer]
+            spec["stages"][0]["waves"] = [{"frame": 16, "kind": "lancer", "y": 100, "speed": 1, "fire_rate": 30}]
+            (proj / "game.json").write_text(json.dumps(game, indent=2))
+            contract.check_game(game)
+
+            rc, built = run_cli("build", "--project", str(proj))
+            self.assertEqual(rc, 0, built)
+            trace = play.entity_trace(Path(built["rom"]), 240, [
+                ("ct_ent_live", 1), ("ct_ent_kind", 1), ("ct_ent_x", 1), ("ct_ent_y", 1), ("ct_ent_hp", 1),
+                ("ct_shot_live", 12), ("ct_shot_x", 12), ("ct_shot_y", 12), ("ct_shot_vx", 12),
+                ("ct_shot_vy", 12)], start=40)
+
+        live = {f: t for f, t in trace.items() if t["ct_ent_live"][0]}
+        self.assertGreater(len(live), 120)
+        self.assertEqual({t["ct_ent_kind"][0] for t in live.values()}, {9})  # first kind after the built-ins
+        self.assertEqual({t["ct_ent_y"][0] for t in live.values()}, {100})
+        self.assertEqual({t["ct_ent_hp"][0] for t in live.values()}, {3})
+        xs = [live[f]["ct_ent_x"][0] for f in sorted(live)]
+        self.assertEqual({a - b for a, b in zip(xs, xs[1:])}, {1})  # the wave's speed
+        frames = sorted(live)
+        counts = [sum(1 for on in trace[f]["ct_shot_live"] if on) for f in frames]
+        volleys = [f for f, a, b in zip(frames[1:], counts, counts[1:]) if b >= a + 2]
+        self.assertGreaterEqual(len(volleys), 3, counts)
+        self.assertEqual({b - a for a, b in zip(volleys, volleys[1:])}, {30}, volleys)  # the wave's rate
+        first = trace[volleys[0]]
+        shots = sorted((vx, vy) for on, vx, vy in zip(first["ct_shot_live"], first["ct_shot_vx"], first["ct_shot_vy"]) if on)
+        self.assertEqual(shots, [(-3, -1), (-3, 1)])
+        # Half pixels: after its first update (2 px left, 1 up) the upper orb
+        # steps 1, 2, 1, 2 px left and 0, 1, 0, 1 px up.
+        slot = next(i for i, (on, vy) in enumerate(zip(first["ct_shot_live"], first["ct_shot_vy"])) if on and vy < 0)
+        path = [(trace[f]["ct_shot_x"][slot], trace[f]["ct_shot_y"][slot]) for f in range(volleys[0], volleys[0] + 5)]
+        steps = [(a[0] - b[0], a[1] - b[1]) for a, b in zip(path, path[1:])]
+        self.assertEqual(steps, [(1, 0), (2, 1), (1, 0), (2, 1)], path)
+
 
 if __name__ == "__main__":
     unittest.main()
