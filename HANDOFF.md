@@ -47,10 +47,11 @@ Not verified:
 2. **Shared kit code.** The seven kits still repeat some glue: the title and
    clear screen flow, the HUD label commit and sprite parking. Move what is
    identical into core once two or more kits use it unchanged.
-3. **Known quirks kept for identity.** The shmup, run-and-gun and top-down
-   kits never advance `ticks` during play, so blinks keyed on it never show.
-   Fixing it changes gameplay. It belongs in a new game release with its own
-   `ref` and hash.
+3. **Republish the `ticks` fix.** The shmup, run-and-gun and top-down kits
+   now advance `ticks` during play (blinks, enemy-shot gravity, pickup
+   scatter). Sunken Crown, Iron Front and Sunstone Keep still publish the
+   ROMs pinned at their old `ref`; a new release of each needs a new `ref`
+   and hash.
 4. **Fix what the reuse trial found.** A fresh agent, given only a brief and
    `skills/cetras/SKILL.md`, built a two-stage platformer (LANTERN RUN) that
    passes `./cetras test` without editing `core/`, `kits/`, `engine/` or

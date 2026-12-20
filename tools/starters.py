@@ -549,13 +549,14 @@ def build_preset(root, genre, title):
                     p1.append({"frame": f, "buttons": ["y"]})
                     p1.append({"frame": f + 4, "buttons": []})
                     f += 10
-        # Stage 2 (starts at frame 375): march right firing rapid Heavy MG, jump bullets, then L-lock UP+RIGHT at Sky Gunship!
+        # Stage 2 (starts at frame 375): march right firing rapid Heavy MG, jump the
+        # grenadier's lob at frame 476, then L-lock UP+RIGHT at Sky Gunship!
         f = 380
         while f < 940:
             if f < 620:
-                if f in (430, 480, 530, 580):
+                if f == 476:
                     p1.append({"frame": f, "buttons": ["right", "b", "y"]})
-                    p1.append({"frame": f + 6, "buttons": ["right", "y"]})
+                    p1.append({"frame": f + 6, "buttons": ["right"]})
                     f += 8
                 else:
                     p1.append({"frame": f, "buttons": ["right", "y"]})

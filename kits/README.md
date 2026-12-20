@@ -65,7 +65,10 @@ Known differences that do not show in these games:
   The fighter, platformer and top-down kits keep the stricter cull locally.
 - PVSnesLib builds of kit genres are not supported. No recipe uses them.
 - The old runtime never advanced `ticks` during top-down, run-and-gun and
-  shmup play, so blinks keyed on it never showed. The kits keep that to
-  stay identical; fixing it is a gameplay change for a new release.
+  shmup play, so blinks keyed on it never showed. The kits now advance it
+  (after the measurements above). This is a gameplay change: run-and-gun
+  enemy shots arc under gravity, and Iron Front's solo replay was retimed
+  by 79 frames for its longer stage-2 boss fight. The published ROMs stay
+  pinned at their old `ref`.
 
 These are emulator measurements. No kit has been run on a physical console.

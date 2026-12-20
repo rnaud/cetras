@@ -39,9 +39,7 @@ typedef struct {
     u16 held, grounded;
 } Pilot;
 static Pilot players[2];
-/* ticks is published but, as in the engine/main.c runtime this kit
- * replaces, never advances during play: the blink effects keyed on it stay
- * on their first phase. */
+/* ticks counts simulated play frames (hit-stop frames excluded). */
 static u16 title, clear, paused, hearts, immunity, active, ticks, grade, win_clock;
 static u16 hud, shown, label, result_dirty, reload, blanked, area;
 static s16 camera;
@@ -983,6 +981,7 @@ static void td_step(void) {
         td_buffer_inputs();
         return;
     }
+    ticks++;
     if (immunity) immunity--;
     td_step_players();
     if (!clear && !td_gameover)

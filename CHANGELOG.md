@@ -15,6 +15,18 @@ was built from (`ref` in `docs/example-roms.json`), and
 
 ## 0.4.0 (unreleased)
 
+### Gameplay changes
+
+- The shmup, run-and-gun and top-down kits advance `ticks` during play.
+  Effects keyed on it now run: damage blinks, boss tells, run-and-gun
+  enemy-shot gravity and top-down pickup scatter. Builds of Sunken Crown,
+  Iron Front and Sunstone Keep from this engine differ from their
+  published ROMs, which stay pinned at their old `ref`.
+- Replays retimed for it: Iron Front's solo run gives the longer stage-2
+  boss fight 79 more frames, and the run-and-gun starter now jumps the
+  grenadier's lob at frame 476. Its old jump branch never ran: the frame
+  counter stepped past every jump frame.
+
 ### Engine layout
 
 - **`core/`**: genre-neutral C library (frame, input, sprites, fx, sound

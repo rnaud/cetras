@@ -1226,6 +1226,7 @@ static void sh_step(void) {
         ct_hitstop_ticks--;
         return;
     }
+    ticks++;
     if (immunity)
         immunity--;
     if (sh_chain_t) {

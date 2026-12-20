@@ -926,6 +926,7 @@ static void rg_step(void) {
         rg_buffer_inputs();
         return;
     }
+    ticks++;
     if (immunity) immunity--;
     rg_stage_tick++;
 
