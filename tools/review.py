@@ -82,12 +82,22 @@ def allocation(sizes):
     }
 
 
-def scanline_owners(raw, line, owners):
-    """Group an 8/32 OBJ scanline by the submitting subsystem and slot."""
+# OBSEL ($2101) bits 5-7 select the small and large square OBJ sizes.
+# Selections 6 and 7 use rectangular objects, which these bounds don't model.
+OBJ_SIZES = {0: (8, 16), 1: (8, 32), 2: (8, 64), 3: (16, 32), 4: (16, 64), 5: (32, 64)}
+
+
+def obj_sizes(obsel):
+    """(small, large) OBJ sizes for an OBSEL value, or None if not square."""
+    return OBJ_SIZES.get((obsel >> 5) & 7)
+
+
+def scanline_owners(raw, line, owners, sizes=(8, 32)):
+    """Group an OBJ scanline by the submitting subsystem and slot."""
     groups = {}
     for i in range(128):
         flags = raw[512+i//4] >> (2*(i%4))
-        width = 32 if flags&2 else 8
+        width = sizes[1] if flags&2 else sizes[0]
         x = raw[i*4] - ((flags&1)<<8)
         y = raw[i*4+1]
         if (x != -256 and x+width <= 0) or ((line-y)&255) >= width:
@@ -99,8 +109,8 @@ def scanline_owners(raw, line, owners):
     return groups
 
 
-def peak_sprites(hits, owners=None):
-    """Conservative bounds for the engine's fixed 8/32 OBJ size selection.
+def peak_sprites(hits, owners=None, sizes=(8, 32)):
+    """Conservative bounds for one OBJ size selection, 8/32 by default.
 
     Count partial sprites at their full width, including transparent tiles.
     The PPU still evaluates an object parked at x=-256. Sum vertical spans
@@ -118,7 +128,7 @@ def peak_sprites(hits, owners=None):
             high = raw[512 + i // 4] >> (2 * (i % 4))
             x = raw[i * 4] - (256 if high & 1 else 0)
             y = raw[i * 4 + 1]
-            size = 32 if high & 2 else 8
+            size = sizes[1] if high & 2 else sizes[0]
             if x != -256 and x + size <= 0:
                 continue
             if y + size > 256:
@@ -147,11 +157,11 @@ def peak_sprites(hits, owners=None):
                     peak["over_budget_frames"] += 1
                     if "first_overflow" not in peak:
                         peak["first_overflow"] = dict(frame=hit["frame"], line=first,
-                            owners=scanline_owners(raw, first, owners))
+                            owners=scanline_owners(raw, first, owners, sizes))
     for key,peak in peaks.items():
         peak["possible_overflow"] = peak["peak"] > peak["limit"]
         if owners is not None and key in snapshots:
-            peak["owners"] = scanline_owners(snapshots[key], peak["line"], owners)
+            peak["owners"] = scanline_owners(snapshots[key], peak["line"], owners, sizes)
     return peaks
 
 
@@ -175,12 +185,14 @@ class Review:
         return opts
 
     def collect(self, folder, state):
-        if state["ppu"]["obsel"] >> 5 != 1:
-            if not self.native:
-                raise ValueError("sprite diagnostics expect OBJ sizes 8 and 32")
-            self.details["sprites"] = {"measured": False, "reason": "requires 8/32 OBJ sizes"}
+        sizes = obj_sizes(state["ppu"]["obsel"])
+        if sizes is None:
+            self.details["sprites"] = {"measured": False,
+                                       "reason": "rectangular OBJ sizes (OBSEL %d) are not modeled"
+                                       % ((state["ppu"]["obsel"] >> 5) & 7)}
         else:
-            self.details["sprites"] = peak_sprites(state["peek_hits"])
+            self.details["sprites"] = peak_sprites(state["peek_hits"], sizes=sizes)
+        self.details["obj_sizes"] = list(sizes) if sizes else None
         # OAM is latched one tick after telemetry. Attribute the displayed
         # scene to the preceding update, excluding uninitialized startup OAM.
         arena = []
@@ -191,8 +203,8 @@ class Review:
                 arena.append(hit)
             sample = hit["peeks"][0]["bytes_hex"][pos : pos + 2]
             previous = bool(sample) and int(sample, 16) in range(1, 8)
-        if arena:
-            self.details["arena_sprites"] = peak_sprites(arena)
+        if arena and sizes:
+            self.details["arena_sprites"] = peak_sprites(arena, sizes=sizes)
         audio = folder / "sound.wav"
         self.details["audio_sha256"] = hashlib.sha256(audio.read_bytes()).hexdigest()
         self.details["audio_rms"] = _rms_windows(audio)
@@ -266,6 +278,7 @@ def review(product, case, root, assets, selected=None, game=None, art_root=None)
             strict=hardware["ok"],
             vram_bytes=assets["vram_bytes"],
             sprites=probe.details["sprites"],
+            obj_sizes=probe.details["obj_sizes"],
             **result,
         )
         if "arena_sprites" in probe.details:
