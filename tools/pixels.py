@@ -16,6 +16,9 @@ PIXELS = obj(
     frames=array(obj(name=ART, width=number(1, 256), height=number(1, 224),
                      stamps=array(STAMP, 1, 1024)), 1, 128),
 )
+# Optional named palettes. Kit sheets that need several CGRAM palettes name one
+# per palette group (see docs/kit-art.md); any group not named uses `palette`.
+PIXELS["properties"]["palettes"] = array(obj(name=ART, colors=RAMP), 1, 16)
 
 
 class Sheet:
@@ -25,6 +28,11 @@ class Sheet:
         spec = json.loads(raw)
         validate(spec, PIXELS, path.name)
         self.palette = spec["palette"]
+        self.palettes = {}
+        for i, item in enumerate(spec.get("palettes", [])):
+            if item["name"] in self.palettes:
+                raise ValueError(f"{path.name}.palettes[{i}].name: duplicate palette")
+            self.palettes[item["name"]] = item["colors"]
         self.frames = {}
         parts = {}
         for i, part in enumerate(spec["parts"]):

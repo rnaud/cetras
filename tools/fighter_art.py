@@ -1,6 +1,22 @@
-"""Nano Banana 3 offline SNES 4bpp art compiler for CETRAS 1v1 arcade fighter (scene_fighter)."""
+"""SNES 4bpp art compiler for the CETRAS 1v1 arcade fighter (scene_fighter).
+
+`fighter_sprites` has two routes (see indexed_art.py): `<name>.pixels.json`
+is packed exactly; `<name>.png` is keyed, scaled and its colours classified
+into the fixed index layout below (`fighter_sprites_indexed`). Both end in
+`pack_fighter_sprites`.
+"""
 import math
 import numpy as np
+
+from indexed_art import Indexed, Layout, Role
+
+POSES = ("stance", "walk", "crouch", "jump", "jab", "roundhouse", "cast", "uppercut")
+SPRITES = Layout("fighter_sprites", 48, 48, 4, 2, tuple(
+    Role(name, p // 4, p % 4, 48, 48, "fighter") for p, name in enumerate(POSES)
+), extra_palettes=("rival1", "rival2", "rival3"),
+    note="Fighter faces right. One pose set serves the player and every rival; only the palette changes. "
+         "`fighter` is the player's palette; `rival1`..`rival3` (optional) default to the built-in colourways, "
+         "which assume the index layout 1 outline, 2 hair, 3-5 skin, 6-9 cloth, 10-12 trim, 13-15 glow.")
 
 
 def _rgb555(r, g, b):
@@ -76,7 +92,9 @@ def _extract_cell(sheet_rgba, rows, cols, r_idx, c_idx, tw, th, align_bottom=Tru
 
 
 def compile_stage_bg(bg_path, hud_colors16):
-    """Quantize a 4:3 Nano Banana 3 fighting arena PNG into 256x168 4bpp BG1 tiles (<=16KB) + 2KB tilemap + 128-word CGRAM."""
+    """Quantize a fighting arena PNG, resized to 256x224, into 4bpp BG1 tiles (<=16KB) + 2KB tilemap + 128-word CGRAM.
+
+    Map rows 0-27 hold three bands (rows 0-7, 8-17, 18-27) in BG palettes 2, 3 and 4, 15 colours each."""
     from PIL import Image
     bg_cgram = [0] * 128
     bg_cgram[0:16] = list(hud_colors16)
@@ -252,39 +270,90 @@ def _draw_fx_guard():
     return g
 
 
+def fighter_sprites_indexed(sprites_path):
+    """High-colour step: key magenta, fit each pose into 46x46 and classify its colours into the index layout."""
+    from PIL import Image
+    sheet = _chroma_key_magenta(Image.open(sprites_path))
+    frames = {}
+    for p, name in enumerate(POSES):
+        sr, sc = divmod(p, 4)
+        frames[name] = _map_fighter_semantic(_extract_cell(sheet, 2, 4, sr, sc, 48, 48, align_bottom=(p != 3)))
+    pals = dict(BUILTIN_RGB)
+    return Indexed(frames, pals)
+
+
+def _fighter_rgb(gi4, acc3):
+    return [
+        (18, 16, 26),     # 1 ink outline
+        (64, 38, 26),     # 2 dark hair
+        (156, 98, 66),    # 3 skin shadow
+        (216, 152, 108),  # 4 skin mid
+        (252, 204, 158),  # 5 skin highlight
+        gi4[0], gi4[1], gi4[2], gi4[3],  # 6..9 gi cloth ramp
+        acc3[0], acc3[1], acc3[2],       # 10..12 headband/belt/gloves
+        (255, 164, 36),   # 13 amber flame
+        (255, 224, 84),   # 14 gold/energy highlight
+        (255, 255, 255),  # 15 pure white
+    ]
+
+
+BUILTIN_RGB = dict(
+    # Pal 0: P1 Hero (White Gi + Crimson Headband/Gloves)
+    fighter=_fighter_rgb(
+        [(132, 132, 148), (188, 188, 200), (232, 232, 240), (252, 252, 255)],
+        [(136, 20, 28), (212, 36, 44), (252, 88, 76)],
+    ),
+    # Pal 1: Rival 1 KAZE (Cobalt Blue Gi + Electric Cyan Trim)
+    rival1=_fighter_rgb(
+        [(20, 44, 112), (38, 84, 180), (72, 136, 232), (144, 196, 255)],
+        [(16, 128, 168), (44, 200, 244), (144, 244, 255)],
+    ),
+    # Pal 2: Rival 2 VIPER (Shadow Emerald Gi + Solar Gold Trim)
+    rival2=_fighter_rgb(
+        [(18, 52, 44), (32, 96, 76), (56, 148, 112), (112, 204, 156)],
+        [(168, 104, 16), (232, 172, 28), (255, 228, 92)],
+    ),
+    # Pal 3: Boss IGNIS (Obsidian Crimson Gi + Molten Flame Trim)
+    rival3=_fighter_rgb(
+        [(44, 18, 32), (88, 28, 48), (144, 40, 60), (208, 72, 80)],
+        [(212, 64, 16), (255, 132, 24), (255, 224, 72)],
+    ),
+)
+
+
 def build_fighter_sheet_and_palettes(sprites_path=None):
     """Build 128x256 4bpp OBJ_SIZE16_L32 fighter sheet (8x 48x48 poses + 4x 32x32 FX) + 8 CGRAM palettes."""
+    return pack_fighter_sprites(fighter_sprites_indexed(sprites_path) if sprites_path is not None else None)
+
+
+def pack_fighter_sprites(ind):
+    """Pack 8 poses (2 cols x 4 rows of 48x48) + procedural FX. A pose the sheet leaves out stays procedural."""
     obj = np.zeros((256, 128), dtype=np.uint8)
 
-    if sprites_path is not None:
-        from PIL import Image
-        sheet = _chroma_key_magenta(Image.open(sprites_path))
-        # 8 poses in 4x2 NB3 grid -> packed as 2 cols x 4 rows of 48x48 (y=0..191, x=0..95)
-        for p in range(8):
-            sr, sc = divmod(p, 4)
-            dr, dc = divmod(p, 2)
-            rgba = _extract_cell(sheet, 2, 4, sr, sc, 48, 48, align_bottom=(p != 3))
-            obj[dr * 48 : (dr + 1) * 48, dc * 48 : (dc + 1) * 48] = _map_fighter_semantic(rgba)
-    else:
-        # Clean procedural martial artist fallback for bare fighting starter
-        for p in range(8):
-            dr, dc = divmod(p, 2)
-            f = np.zeros((48, 48), dtype=np.uint8)
-            f[8:16, 19:29] = 4   # head
-            f[9:11, 18:30] = 11  # headband
-            f[16:31, 17:31] = 8  # gi torso
-            f[28:31, 17:31] = 10 # belt
-            f[31:46, 16:23] = 7  # left leg
-            f[31:46, 25:32] = 7  # right leg
-            if p == 4:
-                f[17:22, 31:45] = 12  # punch
-            elif p == 5:
-                f[22:28, 30:46] = 8   # kick
-            elif p == 6:
-                f[18:24, 30:42] = 14  # wave
-            elif p == 7:
-                f[2:18, 26:34] = 14   # uppercut
-            obj[dr * 48 : (dr + 1) * 48, dc * 48 : (dc + 1) * 48] = f
+    # Clean procedural martial artist fallback: a pose the sheet leaves out keeps this one
+    for p in range(8):
+        dr, dc = divmod(p, 2)
+        f = np.zeros((48, 48), dtype=np.uint8)
+        f[8:16, 19:29] = 4   # head
+        f[9:11, 18:30] = 11  # headband
+        f[16:31, 17:31] = 8  # gi torso
+        f[28:31, 17:31] = 10 # belt
+        f[31:46, 16:23] = 7  # left leg
+        f[31:46, 25:32] = 7  # right leg
+        if p == 4:
+            f[17:22, 31:45] = 12  # punch
+        elif p == 5:
+            f[22:28, 30:46] = 8   # kick
+        elif p == 6:
+            f[18:24, 30:42] = 14  # wave
+        elif p == 7:
+            f[2:18, 26:34] = 14   # uppercut
+        obj[dr * 48 : (dr + 1) * 48, dc * 48 : (dc + 1) * 48] = f
+    if ind is not None:
+        for p, name in enumerate(POSES):
+            if name in ind.frames:
+                dr, dc = divmod(p, 2)
+                obj[dr * 48 : (dr + 1) * 48, dc * 48 : (dc + 1) * 48] = ind.frames[name]
 
     # Row y=192..223 (tiles 384, 388, 392, 396): 32x32 Combat FX!
     obj[192:224, 0:32]  = _draw_fx_fireball()
@@ -293,41 +362,12 @@ def build_fighter_sheet_and_palettes(sprites_path=None):
     obj[192:224, 96:128] = _draw_fx_fireball()
 
     def fighter_pal(gi4, acc3):
-        return _pal_words([
-            (0, 0, 0),
-            (18, 16, 26),     # 1 ink outline
-            (64, 38, 26),     # 2 dark hair
-            (156, 98, 66),    # 3 skin shadow
-            (216, 152, 108),  # 4 skin mid
-            (252, 204, 158),  # 5 skin highlight
-            gi4[0], gi4[1], gi4[2], gi4[3],  # 6..9 gi cloth ramp
-            acc3[0], acc3[1], acc3[2],       # 10..12 headband/belt/gloves
-            (255, 164, 36),   # 13 amber flame
-            (255, 224, 84),   # 14 gold/energy highlight
-            (255, 255, 255),  # 15 pure white
-        ])
+        return _pal_words([(0, 0, 0)] + _fighter_rgb(gi4, acc3))
 
+    given = ind.palettes if (ind is not None and ind.present(SPRITES, "fighter")) else {}
     pals = []
-    # Pal 0: P1 Hero (White Gi + Crimson Headband/Gloves)
-    pals.extend(fighter_pal(
-        [(132, 132, 148), (188, 188, 200), (232, 232, 240), (252, 252, 255)],
-        [(136, 20, 28), (212, 36, 44), (252, 88, 76)],
-    ))
-    # Pal 1: Rival 1 KAZE (Cobalt Blue Gi + Electric Cyan Trim)
-    pals.extend(fighter_pal(
-        [(20, 44, 112), (38, 84, 180), (72, 136, 232), (144, 196, 255)],
-        [(16, 128, 168), (44, 200, 244), (144, 244, 255)],
-    ))
-    # Pal 2: Rival 2 VIPER (Shadow Emerald Gi + Solar Gold Trim)
-    pals.extend(fighter_pal(
-        [(18, 52, 44), (32, 96, 76), (56, 148, 112), (112, 204, 156)],
-        [(168, 104, 16), (232, 172, 28), (255, 228, 92)],
-    ))
-    # Pal 3: Boss IGNIS (Obsidian Crimson Gi + Molten Flame Trim)
-    pals.extend(fighter_pal(
-        [(44, 18, 32), (88, 28, 48), (144, 40, 60), (208, 72, 80)],
-        [(212, 64, 16), (255, 132, 24), (255, 224, 72)],
-    ))
+    for name in ("fighter", "rival1", "rival2", "rival3"):
+        pals.extend(_pal_words([(0, 0, 0)] + list(given.get(name, BUILTIN_RGB[name]))))
     # Pal 4: Blazing Solar Wave Fireball
     pals.extend(fighter_pal(
         [(148, 32, 16), (216, 68, 20), (255, 148, 32), (255, 224, 96)],

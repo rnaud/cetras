@@ -14,6 +14,246 @@ the layouts, not pixel-exact technique.
 An `art` value is a file stem in `games/<game>/art/`, with no extension. Each
 converter adds `.png`, `.json` or `.pixels.json` itself.
 
+## 0. Two routes: exact indexed sheets first, quantizing optional
+
+Every kit's sprite, tile and portrait inputs take either file for the same key:
+
+- **`<name>.pixels.json`: the exact route (preferred).** Pixels are packed as
+  drawn: no crop, resize, colour keying, hue sorting or contrast boost. Index 0 is
+  transparent; 1-15 index the palette of the role's *palette group*. The sheet
+  carries its palettes: `palette` is the default for every group and an optional
+  `palettes` list names one per group (`{"name": "hero", "colors": [15 × "rrggbb"]}`).
+  Colours are stored as 8-bit hex and packed to 5 bits per channel (`c >> 3`).
+  Code: `tools/indexed_art.py`, plus a `pack_*` function in each kit module.
+- **`<name>.png`: the high-colour route.** Unchanged: the PNG is keyed, cut,
+  scaled and quantized as described in §2.5 and §4. If both files exist, the
+  `.pixels.json` wins.
+
+A sheet gives its roles in one of two ways:
+
+1. **One frame the size of the whole grid** (any name). This is what
+   `./cetras import-pixels sheet.png --out art/<name>.pixels.json` writes for an
+   indexed PNG drawn on the kit's grid. A role smaller than its cell sits at the
+   cell's top-left, or at the offset in the tables below. Pixels outside every
+   role must be index 0, or the build stops and names the first one.
+2. **One frame per role**, named after the role and exactly the role's size
+   (what `art quantize` writes).
+
+What the build checks: unknown frame or palette names, wrong frame sizes,
+indices above the kit's limit, and missing roles in tile sets. In sprite sheets
+every role is optional: **a role left out keeps the kit's built-in sprite for
+that slot, and a palette group with no role given keeps its built-in palette.**
+(The RPG kit has no built-in sprites, so there a missing role stays empty.)
+
+**Quantize as a visible pre-step.** `./cetras art quantize --project P [--key KEY] [--force]`
+runs the high-colour step for each kit input that is a PNG and writes the indexed
+sheet it produced as `art/<name>.pixels.json`, plus `art/<name>.preview.png`
+(4× scale) to look at. From then on the build reads the sheet exactly, so you
+can fix pixels or colours by hand. For all five kit showcases with PNG inputs
+(`cobalt-dash`, `sunstone-keep`, `solar-strike`, `apex-circuit`, `astral-loom`),
+quantizing and then building from the written sheets, with the PNGs removed,
+gives byte-identical compiled assets (`tests/test_exact_art.py`). It refuses to
+overwrite an existing sheet without `--force`. The RPG overworld and battle
+sheets share palette groups, so they are quantized together.
+
+Not covered by the exact route yet: the title banner, `horizon`, fighter stage
+`bg`, `rpg_battle_bg` and the shared `sky`/`street`/`ground` backdrops
+(except the platformer `sky`, below). They still take PNGs (or `.pixels.json`
+that is resized, §1). The shmup and rungun packs were already exact (§4.1).
+
+**Known engine limit, all kits:** after the kit's own palettes are written,
+`compile_art` sets colours 1-4 of OBJ palettes 4 and 5 (CGRAM 193-196 and
+209-212) to fixed icon colours (`tools/art.py`, `colors[192:197]`,
+`colors[208:213]`). Whatever a sheet puts in those four slots of those two
+groups is replaced. Changing it would alter every showcase ROM, so it stays.
+
+### 0.1 Per-kit exact formats
+
+Each table is the kit's grid; the code is the `Layout` in the named module.
+Platformer sky: a frame named `base` (or the only frame), **256×168**, or a
+**128×168** half that is mirrored; palette `sky` (or the default); at most 339
+unique 8×8 tiles, H-flips shared (an error, not a silent tile swap). A sky sheet
+of any other size (for example the starters' 256×104 `grid`) keeps the old
+behaviour: the PNG if there is one, else the gradient.
+
+**`platformer_sprites`** (Platformer): grid 4×2 cells of 32×32 = **128×64**; every role optional; indices 0-15.
+
+| Role | Cell (row, col) | Offset in cell | Size | Palette group |
+| --- | --- | --- | --- | --- |
+| `hero_idle` | 0, 0 | 0, 0 | 32×32 | `hero` |
+| `hero_walk` | 0, 1 | 0, 0 | 32×32 | `hero` |
+| `hero_air` | 0, 2 | 0, 0 | 32×32 | `hero` |
+| `hero_dash` | 0, 3 | 0, 0 | 32×32 | `hero` |
+| `drone` | 1, 0 | 0, 0 | 32×32 | `enemy` |
+| `turret` | 1, 1 | 0, 0 | 32×32 | `enemy` |
+| `gem` | 1, 2 | 0, 0 | 16×16 | `gem` |
+| `boss` | 1, 3 | 0, 0 | 32×32 | `boss` |
+
+Hero faces right. `hero_p2` (optional) is player 2's palette; otherwise it is a regrade of `hero`. Optional extra palettes: `hero_p2`.
+
+**`platformer_tiles`** (Platformer): grid 4×2 cells of 16×16 = **64×32**; every role required; indices 0-15.
+
+| Role | Cell (row, col) | Offset in cell | Size | Palette group |
+| --- | --- | --- | --- | --- |
+| `floor` | 0, 0 | 0, 0 | 16×16 | `tiles` |
+| `wall` | 0, 1 | 0, 0 | 16×16 | `tiles` |
+| `ramp_up` | 0, 2 | 0, 0 | 16×16 | `tiles` |
+| `bridge` | 0, 3 | 0, 0 | 16×16 | `tiles` |
+| `spikes` | 1, 0 | 0, 0 | 16×16 | `tiles` |
+| `flag_off` | 1, 1 | 0, 0 | 16×16 | `tiles` |
+| `flag_on` | 1, 2 | 0, 0 | 16×16 | `tiles` |
+| `gem` | 1, 3 | 0, 0 | 16×16 | `tiles` |
+
+Ramp down is ramp up mirrored. Index 0 shows the sky through the tile.
+
+**`sky`** (Platformer): grid 1×1 cells of 256×168 = **256×168**; every role required; indices 0-15.
+
+| Role | Cell (row, col) | Offset in cell | Size | Palette group |
+| --- | --- | --- | --- | --- |
+| `base` | 0, 0 | 0, 0 | 256×168 | `sky` |
+
+A 128x168 frame is mirrored to 256x168. At most 339 unique 8x8 tiles (H-flips shared).
+
+**`topdown_sprites`** (Top-down): grid 4×3 cells of 32×32 = **128×96**; every role optional; indices 0-15.
+
+| Role | Cell (row, col) | Offset in cell | Size | Palette group |
+| --- | --- | --- | --- | --- |
+| `hero_down` | 0, 0 | 0, 0 | 16×16 | `hero` |
+| `hero_up` | 0, 1 | 0, 0 | 16×16 | `hero` |
+| `hero_right` | 0, 2 | 0, 0 | 16×16 | `hero` |
+| `slime` | 0, 3 | 0, 0 | 16×16 | `slime` |
+| `knight` | 1, 0 | 0, 0 | 16×16 | `knight` |
+| `archer` | 1, 1 | 0, 0 | 16×16 | `archer` |
+| `boomerang` | 1, 2 | 0, 0 | 16×16 | `items` |
+| `boomerang_icon` | 1, 2 | 16, 0 | 8×8 | `items` |
+| `key` | 1, 3 | 0, 0 | 16×16 | `items` |
+| `key_icon` | 1, 3 | 16, 0 | 8×8 | `items` |
+| `boss` | 2, 0 | 0, 0 | 32×32 | `boss` |
+| `relic` | 2, 1 | 0, 0 | 16×16 | `items` |
+| `sword` | 2, 2 | 0, 0 | 16×16 | `items` |
+| `sword_icon` | 2, 2 | 16, 0 | 8×8 | `items` |
+| `heart` | 2, 3 | 0, 0 | 8×8 | `knight` |
+
+Each role sits at its cell's top-left; an 8x8 icon sits right of its 16x16 sprite. Hero faces right (mirrored for left); the sword points up. Walk frames are the drawn frame with a 1 px bob. `hero_p2` (optional) defaults to a regrade of `hero`. Optional extra palettes: `hero_p2`.
+
+**`topdown_tiles`** (Top-down): grid 4×4 cells of 16×16 = **64×64**; every role required except cracked, pedestal; indices 0-15.
+
+| Role | Cell (row, col) | Offset in cell | Size | Palette group |
+| --- | --- | --- | --- | --- |
+| `floor` | 0, 0 | 0, 0 | 16×16 | `tiles` |
+| `wall` | 0, 1 | 0, 0 | 16×16 | `tiles` |
+| `water` | 0, 2 | 0, 0 | 16×16 | `tiles` |
+| `bush` | 0, 3 | 0, 0 | 16×16 | `tiles` |
+| `switch_off` | 1, 0 | 0, 0 | 16×16 | `tiles` |
+| `switch_on` | 1, 1 | 0, 0 | 16×16 | `tiles` |
+| `door` | 1, 2 | 0, 0 | 16×16 | `tiles` |
+| `gate` | 1, 3 | 0, 0 | 16×16 | `tiles` |
+| `chest` | 2, 0 | 0, 0 | 16×16 | `tiles` |
+| `chest_open` | 2, 1 | 0, 0 | 16×16 | `tiles` |
+| `brazier` | 2, 2 | 0, 0 | 16×16 | `tiles` |
+| `carpet` | 2, 3 | 0, 0 | 16×16 | `tiles` |
+| `cracked` | 3, 0 | 0, 0 | 16×16 | `tiles` |
+| `pedestal` | 3, 1 | 0, 0 | 16×16 | `tiles` |
+
+Tiles 0-13 in order. Without `cracked` the wall gets drawn cracks; without `pedestal` the floor gets a pedestal in indices 1, 14 and 15. `tiles` is the overworld palette; `dungeon` and `sanctum` (optional) default to regrades of it. Optional extra palettes: `dungeon`, `sanctum`.
+
+**`kart_sprites`** (Kart): grid 4×2 cells of 32×32 = **128×64**; every role optional; indices 0-15.
+
+| Role | Cell (row, col) | Offset in cell | Size | Palette group |
+| --- | --- | --- | --- | --- |
+| `kart` | 0, 0 | 0, 0 | 32×32 | `team` |
+| `kart_left` | 0, 1 | 0, 0 | 32×32 | `team` |
+| `kart_right` | 0, 2 | 0, 0 | 32×32 | `team` |
+| `kart_spin` | 0, 3 | 0, 0 | 32×32 | `team` |
+| `kart_mid` | 1, 0 | 0, 0 | 16×16 | `team` |
+| `kart_turn` | 1, 0 | 16, 0 | 16×16 | `team` |
+| `kart_far` | 1, 1 | 0, 0 | 16×16 | `team` |
+| `cube` | 1, 2 | 0, 0 | 16×16 | `items` |
+| `orb` | 1, 3 | 0, 0 | 16×16 | `items` |
+
+One drawing serves all four teams; only the palette changes. `team` is team 0 (the player); `team1`..`team3` (optional) default to the built-in colourways, which assume the index layout 1-3 dark to bronze, 4-6 livery, 7-8 brass, 11-12 and 15 exhaust glow. Optional extra palettes: `team1`, `team2`, `team3`.
+
+**`kart_pylons`** (Kart): grid 2×1 cells of 32×32 = **64×32**; every role optional; indices 0-15.
+
+| Role | Cell (row, col) | Offset in cell | Size | Palette group |
+| --- | --- | --- | --- | --- |
+| `pylon` | 0, 0 | 0, 0 | 32×32 | `pylons` |
+| `buoy` | 0, 1 | 0, 0 | 16×16 | `pylons` |
+
+Replaces the trackside trees (both 32 px slots and the 16 px tree).
+
+**`fighter_sprites`** (Fighter): grid 4×2 cells of 48×48 = **192×96**; every role optional; indices 0-15.
+
+| Role | Cell (row, col) | Offset in cell | Size | Palette group |
+| --- | --- | --- | --- | --- |
+| `stance` | 0, 0 | 0, 0 | 48×48 | `fighter` |
+| `walk` | 0, 1 | 0, 0 | 48×48 | `fighter` |
+| `crouch` | 0, 2 | 0, 0 | 48×48 | `fighter` |
+| `jump` | 0, 3 | 0, 0 | 48×48 | `fighter` |
+| `jab` | 1, 0 | 0, 0 | 48×48 | `fighter` |
+| `roundhouse` | 1, 1 | 0, 0 | 48×48 | `fighter` |
+| `cast` | 1, 2 | 0, 0 | 48×48 | `fighter` |
+| `uppercut` | 1, 3 | 0, 0 | 48×48 | `fighter` |
+
+Fighter faces right. One pose set serves the player and every rival; only the palette changes. `fighter` is the player's palette; `rival1`..`rival3` (optional) default to the built-in colourways, which assume the index layout 1 outline, 2 hair, 3-5 skin, 6-9 cloth, 10-12 trim, 13-15 glow. Optional extra palettes: `rival1`, `rival2`, `rival3`.
+
+**`rpg_tiles`** (RPG): grid 5×2 cells of 16×16 = **80×32**; every role required; indices 0-15.
+
+| Role | Cell (row, col) | Offset in cell | Size | Palette group |
+| --- | --- | --- | --- | --- |
+| `grass` | 0, 0 | 0, 0 | 16×16 | `grass_water` |
+| `wall` | 0, 1 | 0, 0 | 16×16 | `wall_plaza` |
+| `water` | 0, 2 | 0, 0 | 16×16 | `grass_water` |
+| `fountain` | 0, 3 | 0, 0 | 16×16 | `fountain_bridge` |
+| `chest_open` | 0, 4 | 0, 0 | 16×16 | `chest_portal` |
+| `plaza` | 1, 0 | 0, 0 | 16×16 | `wall_plaza` |
+| `chest` | 1, 1 | 0, 0 | 16×16 | `chest_portal` |
+| `bridge` | 1, 2 | 0, 0 | 16×16 | `fountain_bridge` |
+| `portal` | 1, 3 | 0, 0 | 16×16 | `chest_portal` |
+
+Metatiles 0-8 are grass, wall, water, fountain, plaza, chest, bridge, portal, chest_open. Index 0 shows the backdrop colour.
+
+**`rpg_overworld`** (RPG): grid 4×2 cells of 16×16 = **64×32**; every role optional; indices 0-15.
+
+| Role | Cell (row, col) | Offset in cell | Size | Palette group |
+| --- | --- | --- | --- | --- |
+| `hero_down` | 0, 0 | 0, 0 | 16×16 | `hero` |
+| `hero_walk` | 0, 1 | 0, 0 | 16×16 | `hero` |
+| `hero_up` | 0, 2 | 0, 0 | 16×16 | `hero` |
+| `hero_side` | 0, 3 | 0, 0 | 16×16 | `hero` |
+| `elder` | 1, 0 | 0, 0 | 16×16 | `ally` |
+| `wisp` | 1, 1 | 0, 0 | 16×16 | `moth` |
+| `sentinel` | 1, 2 | 0, 0 | 16×16 | `automaton` |
+| `rune` | 1, 3 | 0, 0 | 16×16 | `rune` |
+
+hero_walk serves the down and side walks; hero_side faces right and is mirrored for left.
+
+**`rpg_battle_sprites`** (RPG): grid 4×2 cells of 64×64 = **256×128**; every role optional; indices 0-15.
+
+| Role | Cell (row, col) | Offset in cell | Size | Palette group |
+| --- | --- | --- | --- | --- |
+| `moth` | 0, 0 | 0, 0 | 32×32 | `moth` |
+| `automaton` | 0, 1 | 0, 0 | 32×32 | `automaton` |
+| `stalker` | 0, 2 | 0, 0 | 32×32 | `stalker` |
+| `hero_battle` | 0, 3 | 0, 0 | 32×32 | `hero` |
+| `boss_idle` | 1, 0 | 0, 0 | 64×64 | `boss` |
+| `boss_attack` | 1, 1 | 0, 0 | 64×64 | `boss` |
+| `hero2_battle` | 1, 2 | 0, 0 | 32×32 | `ally` |
+| `boss_small` | 1, 2 | 32, 0 | 32×32 | `boss` |
+| `slash` | 1, 3 | 0, 0 | 32×32 | `rune` |
+
+32 px roles sit at their cell's top-left; boss_small (the overworld boss) sits right of hero2_battle. Groups are shared with rpg_overworld.
+
+**`hud_portrait`** (Every kit with `hud_frame`): grid 3×2 cells of 8×8 = **24×16**; every role optional; indices 0-3.
+
+| Role | Cell (row, col) | Offset in cell | Size | Palette group |
+| --- | --- | --- | --- | --- |
+| `portrait` | 0, 0 | 0, 0 | 16×16 | `hud` |
+| `badge` | 0, 2 | 0, 0 | 8×8 | `hud` |
+
+2bpp: indices 1-3 take the HUD style's three tones (dark, mid, bright) and 0 is transparent; the sheet's own palette is only for previews. A role left out keeps the kit's emblem.
+
+
 ## 1. What every kit game needs
 
 The scene schema (`tools/contract.py:365`) requires `art.sky`, `art.street`,
@@ -61,8 +301,8 @@ The scene schema (`tools/contract.py:365`) requires `art.sky`, `art.street`,
 - Pixels with brightness ≤ 32 count as border. The image is cropped to the bounding box of the brighter pixels plus a pad of at least 4 px.
 - It is then resized with LANCZOS twice: to **16×16** for HUD tiles 6-9, and to **8×8** for the dialogue badge, tile 16.
 - Brightness is stretched between the 12th and 94th percentiles. The result is split into **3 tones** (BG3 indices 1, 2 and 3; index 0 is never used). The colours come from the HUD palette.
-- **Missing key or file:** a built-in brass mini-submarine emblem is used without a warning (`tools/art.py:562`). Every kit passes `is_shmup=True` (`tools/art.py:703`), so a platformer or RPG without a portrait also shows a submarine.
-- **Exact pixels:** draw it at 16×16 in exactly three greys: 0 for tone 1, 128 for tone 2, 255 for tone 3. Use at least about 12% black and 6% white. Keep some non-black pixel within 4 px of every edge. A test image built this way came through 1:1. The 8×8 badge is always a downscale.
+- **Missing key or file:** a built-in emblem is used without a warning. The shmup keeps its brass mini-submarine; every other kit now gets a neutral crest (a diamond with a star) and a diamond badge. Before, every kit passed `is_shmup=True` and showed the submarine. No showcase game shows the fallback: all non-shmup showcases have a portrait, and `sunken-crown` is the shmup.
+- **Exact pixels:** use `<name>.pixels.json` (§0.1, `hud_portrait`): a 16×16 `portrait` and an 8×8 `badge` in indices 0-3, which land in tiles 6-9 and 16 as drawn. On the PNG route, draw it at 16×16 in exactly three greys (0, 128, 255) with at least about 12% black and 6% white, and keep some non-black pixel within 4 px of every edge; the badge is then always a downscale.
 
 ### 2.4 `./cetras import-pixels` and `.pixels.json`
 
@@ -77,9 +317,11 @@ Which build paths read `.pixels.json`:
 | `tools/motion.py:273` (`animation` atlases) | All, but kits don't draw them | n/a |
 | `art.objects` (`tools/art.py:2441`) | None: generic scene runtime only | Yes |
 
-**No kit-specific converter reads `.pixels.json`.** `platformer_art.py`, `topdown_art.py`, `kart_art.py`, `fighter_art.py`, `rpg_art.py`, `title_banner`, `hud_portrait`, `horizon` and the platformer `sky` all check for `<key>.png` with `.is_file()`. If only a `.pixels.json` exists, they silently use procedural art. The shmup and rungun sprite packs use their own JSON format (§4.1). The C kits read only compiled blobs.
+| Kit sprite, tile and portrait keys, and the platformer `sky` (§0) | platformer, topdown, kart, fighter, rpg, all `hud_frame` kits | **Yes**: packed exactly |
 
-To use pixel-editor art in a kit: export a PNG laid out as described below, with the background magenta (`#FF00FF`) or transparent.
+`title_banner`, `horizon`, fighter stage `bg` and `rpg_battle_bg` still read only `<key>.png`. The shmup and rungun sprite packs use their own exact JSON format (§4.1). The C kits read only compiled blobs.
+
+To use pixel-editor art in a kit: draw an indexed PNG on the kit's grid (§0.1) and run `./cetras import-pixels` on it. For several palettes, add a `palettes` list to the written sheet.
 
 ### 2.5 How sprite sheets are cut (platformer, topdown, kart, fighter, rpg)
 
@@ -87,7 +329,7 @@ All five modules copy the same cell extractor (`platformer_art.py:46`, `topdown_
 
 1. The sheet is split into rows × cols by integer division of its size. Cell size is whatever the sheet size implies.
 2. A margin of `max(2, cell_width // 40)` px is cut off every side of the cell (`// 44` in rpg).
-3. The cell is cropped to the bounding box of its non-transparent pixels. **An empty cell gives a blank sprite**, though for most groups quantization then crashes (§5).
+3. The cell is cropped to the bounding box of its non-transparent pixels. An empty cell gives a blank sprite. (A palette group whose cells were all empty used to crash quantization; it now gets a placeholder palette.)
 4. The box is scaled **up or down** to fit `target − 2·pad`, keeping its aspect ratio. LANCZOS runs on premultiplied alpha. Pixels with alpha ≥ 104 are kept (108 in kart).
 5. The result is centred horizontally. It is either bottom-aligned (leaving `pad` px below) or centred vertically.
 
@@ -101,7 +343,7 @@ Each frame is re-centred on its own bounding box. Frames with different box widt
 | topdown, kart (`topdown_art.py:784`, `kart_art.py:1166`) | (R>155, B>155, G<115, R−G>70, B−G>70) or (R>140, B>140, G<120, R+B−2G>125) | Where R−G>55, B−G>55, R>110 and B>110, each channel is capped at half the luminance |
 | rpg (`rpg_art.py:22`) | (R>150, B>150, G<118, R−G>65, B−G>65) or (R>135, B>135, G<125, R+B−2G>120) | Where R−G>52, B−G>52, R>105 and B>105, each channel is capped at half the luminance |
 
-So you cannot use magentas, purples, violets or many pinks in sprites. Through the platformer key, (128,64,160) becomes transparent, (100,40,140) and lavender (180,140,220) become near-black, and (90,60,110) survives.
+So you cannot use magentas, purples, violets or many pinks in sprites on the PNG route. Through the platformer key, (128,64,160) becomes transparent, (100,40,140) and lavender (180,140,220) become near-black, and (90,60,110) survives. This stays on the PNG route because changing it would alter the showcase games' assets. **The exact route never keys or recolours**: a purple index stays purple.
 
 **Quantization** (`_quantize_rgba_group`, e.g. `platformer_art.py:79`): all cells in a group share one 15-colour palette. It holds a fixed near-black outline colour, then `14 − extras` median-cut colours, then any fixed extra colours, all rounded to 5 bits per channel. Each pixel goes to the nearest colour by weighted distance (3R² + 6G² + 2B²). Index 0 is transparent.
 
@@ -121,13 +363,15 @@ I checked this with a synthetic platformer sheet. With 40×40 cells and art boxe
 | --- | --- | --- |
 | `sky`, `street`, `ground` | Schema error | Build error |
 | `title_banner` | Plain title | Build error |
-| `hud_portrait` | Submarine emblem | Submarine emblem (silent) |
-| `shmup_pack`, `rungun_pack` | `KeyError` | Build error |
-| Every other kit key in §4, and per-stage `bg`/`horizon` | Procedural art (silent) | Procedural art (silent) |
+| `hud_portrait` | Emblem: submarine (shmup) or crest (other kits) | Same emblem (silent) |
+| `shmup_pack`, `rungun_pack` | `KeyError` | Build error. A pack palette that is not 15 `rrggbb` colours is a build error naming it. |
+| Every other kit key in §4, and per-stage `bg`/`horizon` | Procedural art (silent) | Procedural art (silent). Looked for as `<name>.pixels.json`, then `<name>.png`. |
 
 I found no warning printed for any silent fallback.
 
 ## 4. Per genre
+
+This section describes the high-colour PNG route and what each kit builds around your art. For the exact `.pixels.json` formats see §0.1; the "Exact pixels" notes below are about getting exact results through the PNG route.
 
 ### 4.1 Shmup (`scene.shmup`, `art.shmup_pack`, required)
 
@@ -279,7 +523,7 @@ The Mode 7 track surface, its palettes and the minimaps are **always procedural*
 
 **Stage background (`fighter_art.py:105`):**
 
-- Resized to **256×224** (aspect ignored; the docstring's 256×168 is out of date).
+- Resized to **256×224** (aspect ignored).
 - Split into three bands: rows 0-63 (palette 2), 64-143 (palette 3) and 144-223 (palette 4). Each band gets 15 colours.
 - Unique tiles (H-flip shared) are capped per band at 165, 185 and 160. Over budget, the flattest tiles are swapped for the nearest kept tile.
 - **Exact pixels:** draw at 256×224 within those colour and tile limits.
@@ -293,7 +537,7 @@ The Mode 7 track surface, its palettes and the minimaps are **always procedural*
 - Resized to **128×168** (aspect ignored), mirrored to 256×168, then reduced to 15 colours (BG palette 1).
 - At most 340 unique tiles. Extra tiles silently copy their left neighbour (`:154`).
 - Map rows 0-3 are a vertical mirror of rows 4-7, and rows 25-27 repeat row 24.
-- If `sky` names a `.pixels.json`, this genre uses the gradient instead.
+- If `sky` names a `.pixels.json` sized 256×168 or 128×168, it is packed exactly (§0.1); a sheet of another size keeps the gradient.
 - **Exact pixels:** draw it at 128×168 with ≤ 15 colours.
 
 **Tiles: 2×4 grid** (`platformer_art.py:172`):
@@ -385,15 +629,17 @@ The frame use is from `kits/rpg/rpg.c:929-932`. The wisp and rune are centred; t
 
 ## 5. Surprises and likely bugs
 
-- **Empty cell crashes the build.** `_quantize_rgba_group` calls `np.vstack([])` when no cell in a group has visible pixels. An empty platformer boss cell fails with "need at least one array to concatenate". This was reproduced. It also affects `platformer_art.py:82`, `topdown_art.py:837` and `kart_art.py:1263`. `rpg_art.py:73` guards against it.
-- **Purples turn black.** In platformer and fighter sprites, unkeyed purple and pink colours are replaced with near-black (`platformer_art.py:38`, `fighter_art.py:38`).
+- **Fixed: empty cell crashed the build.** `_quantize_rgba_group` called `np.vstack([])` when no cell in a group had visible pixels (platformer, topdown, kart). An all-empty group now gets a placeholder palette and blank sprites, as `rpg_art.py` already did.
+- **Purples turn black (PNG route only, kept).** In platformer and fighter sprites, unkeyed purple and pink colours are replaced with near-black (`_chroma_key_magenta` in `platformer_art.py`, `fighter_art.py`). Changing it would alter showcase assets. The exact route does not do it.
 - **Kart horizon palette mismatch.** With only `art.horizon` set, tracks themed `cloud_arch`, `rust_mesa` or `aether_peak` show the horizon tiles with the procedural theme palettes. `nb3_sky_pals` only has `meadow`, `canyon` and `starlight` keys (`kart_art.py:1341`), so the indices meet the wrong colours. `apex-circuit` avoids this with per-track horizons.
-- **Pack palettes can corrupt CGRAM.** A pack palette list that isn't 15 entries long changes the length of the `colors` list through slice assignment (`tools/art.py:1892-1897`, `:2108-2113`). Later CGRAM entries shift and nothing reports it.
+- **Fixed: pack palettes could corrupt CGRAM.** A shmup or rungun pack palette that wasn't 15 entries long changed the length of the `colors` list. It is now a build error (`pack_ramp` in `tools/art.py`).
 - **Open chest built from the wrong tile.** The RPG open chest is built from the plaza tile, not the closed chest (`rpg_art.py:148`).
 - **Rungun sky top trimmed.** A rungun stage sky loses any flat top rows (`tools/art.py:2177`).
 - **Rungun stage street not keyed.** A stage `street` is not magenta-keyed (`tools/art.py:2194`).
-- **Portrait fallback is a submarine.** Every kit's missing-portrait fallback is the shmup submarine (`tools/art.py:703`).
-- **Platformer sky ignores `.pixels.json`.** It silently drops to the gradient (`tools/art.py:2383`).
+- **Fixed: portrait fallback was a submarine in every kit.** Only the shmup keeps it; other kits get a neutral crest.
+- **Fixed: platformer sky ignored `.pixels.json`.** A 256×168 or 128×168 sheet is now packed exactly; other sizes keep the old fallback.
+- **Fixed: fighter stage docstring** said 256×168; the code resizes to 256×224 (now documented in `compile_stage_bg`).
+- **OBJ palettes 4 and 5, colours 1-4, are overwritten** with icon colours after every kit's palettes (§0). Kept: changing it alters showcase ROMs.
 - **Unused required inputs.** `objects` and the `animation` atlases are required, but no kit draws them.
 - **Unused converted art.** The platformer gem sprite and heart are converted or drawn but never shown.
 - **Banner file named but missing.** A missing title banner file is a hard error, while a missing key is fine (`tools/marquee.py:132`).

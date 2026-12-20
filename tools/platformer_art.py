@@ -1,6 +1,40 @@
-"""Nano Banana 3 offline SNES 4bpp art compiler for CETRAS scrolling action platformer (scene_platformer)."""
+"""SNES 4bpp art compiler for the CETRAS scrolling action platformer (scene_platformer).
+
+Every input has two routes. The exact route (`<name>.pixels.json`, see
+indexed_art.py) packs indexed pixels as drawn. The high-colour route
+(`<name>.png`) cuts, scales and quantizes a painted sheet first; each
+`*_indexed` function below is that first step, and the `pack_*` functions are
+shared by both routes, so `./cetras art quantize` output builds to the same
+bytes as the PNG it came from.
+"""
 import math
 import numpy as np
+
+from indexed_art import Indexed, Layout, Role
+
+SPRITES = Layout("platformer_sprites", 32, 32, 4, 2, (
+    Role("hero_idle", 0, 0, 32, 32, "hero"),
+    Role("hero_walk", 0, 1, 32, 32, "hero"),
+    Role("hero_air", 0, 2, 32, 32, "hero"),
+    Role("hero_dash", 0, 3, 32, 32, "hero"),
+    Role("drone", 1, 0, 32, 32, "enemy"),
+    Role("turret", 1, 1, 32, 32, "enemy"),
+    Role("gem", 1, 2, 16, 16, "gem"),
+    Role("boss", 1, 3, 32, 32, "boss"),
+), extra_palettes=("hero_p2",),
+    note="Hero faces right. `hero_p2` (optional) is player 2's palette; otherwise it is a regrade of `hero`.")
+TILES = Layout("platformer_tiles", 16, 16, 4, 2, (
+    Role("floor", 0, 0, 16, 16, "tiles"),
+    Role("wall", 0, 1, 16, 16, "tiles"),
+    Role("ramp_up", 0, 2, 16, 16, "tiles"),
+    Role("bridge", 0, 3, 16, 16, "tiles"),
+    Role("spikes", 1, 0, 16, 16, "tiles"),
+    Role("flag_off", 1, 1, 16, 16, "tiles"),
+    Role("flag_on", 1, 2, 16, 16, "tiles"),
+    Role("gem", 1, 3, 16, 16, "tiles"),
+), required=True, note="Ramp down is ramp up mirrored. Index 0 shows the sky through the tile.")
+SKY = Layout("sky", 256, 168, 1, 1, (Role("base", 0, 0, 256, 168, "sky"),), required=True,
+             note="A 128x168 frame is mirrored to 256x168. At most 339 unique 8x8 tiles (H-flips shared).")
 
 
 def _rgb555(r, g, b):
@@ -79,11 +113,13 @@ def _extract_cell(sheet_rgba, rows, cols, r_idx, c_idx, tw, th, pad=0, align_bot
 def _quantize_rgba_group(arr_list, extra_colors=()):
     from PIL import Image
     pix = [a[a[:, :, 3] >= 128, :3] for a in arr_list if np.any(a[:, :, 3] >= 128)]
-    all_rgb = np.vstack(pix)
     n_med = max(1, 14 - len(extra_colors))
-    strip = Image.fromarray(all_rgb.reshape(1, -1, 3))
-    q = strip.quantize(colors=n_med, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
-    raw = q.getpalette()[: n_med * 3]
+    if pix:
+        strip = Image.fromarray(np.vstack(pix).reshape(1, -1, 3))
+        q = strip.quantize(colors=n_med, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+        raw = q.getpalette()[: n_med * 3]
+    else:  # every cell of the group is empty: nothing to quantize
+        raw = []
     pal = [(16, 18, 28)]
     for i in range(0, len(raw), 3):
         pal.append((raw[i], raw[i + 1], raw[i + 2]))
@@ -133,6 +169,12 @@ def build_platformer_sky(sky_path, hud_colors16):
         pal = _pal_words([(0, 0, 0), (18, 28, 68), (32, 48, 108), (64, 72, 136), (118, 96, 152), (184, 128, 148), (236, 172, 136), (255, 212, 156)])
         return b"".join(pats), nt_b + nt_b, pal
 
+    return pack_platformer_sky(platformer_sky_indexed(sky_path), strict=False)
+
+
+def platformer_sky_indexed(sky_path):
+    """High-colour step: a painted sky, squeezed to 128x168, mirrored, reduced to 15 colours."""
+    from PIL import Image
     im = Image.open(sky_path).convert("RGB")
     half = im.resize((128, 168), Image.Resampling.LANCZOS)
     strip = Image.new("RGB", (256, 168))
@@ -140,9 +182,38 @@ def build_platformer_sky(sky_path, hud_colors16):
     strip.paste(half.transpose(Image.Transpose.FLIP_LEFT_RIGHT), (128, 0))
     q = strip.quantize(colors=15, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
     raw_p = list(q.getpalette()[:45]) + [0] * 45
-    pal_w = _pal_words([(0, 0, 0)] + [(raw_p[i], raw_p[i + 1], raw_p[i + 2]) for i in range(0, 45, 3)])
-    idx = np.asarray(q, dtype=np.uint8) + 1
-    raw = _tiles_4bpp(idx)
+    pal = [(raw_p[i], raw_p[i + 1], raw_p[i + 2]) for i in range(0, 45, 3)]
+    return Indexed({"base": np.asarray(q, dtype=np.uint8) + 1}, {"sky": pal})
+
+
+def load_platformer_sky(path):
+    """Exact step: frame `base` (or the only frame), 256x168 or a 128x168 half that is mirrored.
+
+    Returns None for a sheet of any other size, which keeps the built-in gradient sky as before."""
+    import pixels
+    from indexed_art import hex_rgb
+    sheet = pixels.Sheet(path)
+    name = "base" if "base" in sheet.frames else (next(iter(sheet.frames)) if len(sheet.frames) == 1 else None)
+    if name is None:
+        raise ValueError(f"{path.name}: the platformer sky needs a frame named base")
+    data = sheet.frames[name]
+    if data.shape not in ((168, 128), (168, 256)):
+        return None  # sized for another kit's backdrop (e.g. the starters' shared 256x104 sky)
+    if data.shape[1] == 128:
+        data = np.hstack([data, data[:, ::-1]])
+    extra = sorted(set(sheet.palettes) - {"sky"})
+    if extra:
+        raise ValueError(f"{path.name}: unknown palette {', '.join(extra)}; the sky has one, named sky")
+    return Indexed({"base": data}, {"sky": hex_rgb(sheet.palettes.get("sky", sheet.palette))})
+
+
+def pack_platformer_sky(ind, strict=True):
+    """Pack a 256x168 indexed sky as BG2 tiles (H-flips shared) + a 32x32 map, twice, + BG palette 1.
+
+    The high-colour route silently reuses the left neighbour once 340 tiles are
+    used; the exact route (strict) reports it instead."""
+    pal_w = _pal_words([(0, 0, 0)] + list(ind.palettes["sky"]))
+    raw = _tiles_4bpp(ind.frames["base"])
     rev = bytes(int(f"{b:08b}"[::-1], 2) for b in range(256))
     pats = [bytes(32)]
     known = {pats[0]: 0}
@@ -152,6 +223,9 @@ def build_platformer_sky(sky_path, hud_colors16):
             tile = raw[(ty * 32 + tx) * 32 : (ty * 32 + tx + 1) * 32]
             if tile not in known:
                 if len(pats) >= 340:
+                    if strict:
+                        raise ValueError("platformer sky: more than 339 unique 8x8 tiles (H-flips count once); "
+                                         "simplify it or draw a 128x168 half to be mirrored")
                     tid = int(nt[4 + ty, max(0, tx - 1)] & 0x43FF)
                     nt[4 + ty, tx] = tid | (1 << 10)
                     continue
@@ -206,55 +280,7 @@ def build_platformer_tiles(tileset_path=None):
             (72, 232, 255), (180, 32, 48), (244, 68, 72), (248, 196, 40), (255, 232, 128), (255, 255, 255),
         ])
     else:
-        from PIL import Image
-        raw_im = Image.open(tileset_path).convert("RGBA")
-        # Support either pure-black (#000000) or magenta (#FF00FF) tile sheet backgrounds!
-        arr_full = np.asarray(raw_im, dtype=np.int32).copy()
-        corner = arr_full[4, 4, :3]
-        if corner[0] < 24 and corner[1] < 24 and corner[2] < 24:
-            is_bg = (arr_full[:, :, 0] < 16) & (arr_full[:, :, 1] < 16) & (arr_full[:, :, 2] < 16)
-            arr_full[is_bg, 3] = 0
-            sheet = Image.fromarray(arr_full.astype(np.uint8))
-        else:
-            sheet = _chroma_key_magenta(raw_im)
-        W, H = sheet.size
-        cells = []
-        for r in range(2):
-            for c in range(4):
-                x0, x1 = (c * W) // 4, ((c + 1) * W) // 4
-                y0, y1 = (r * H) // 2, ((r + 1) * H) // 2
-                cell = sheet.crop((x0, y0, x1, y1))
-                bb = cell.getbbox()
-                if r == 0 and c in (0, 1):
-                    # Opaque solid cavern stone & amethyst wall blocks: crop to tile artwork & fill 16x16 edge-to-edge!
-                    sub = cell.crop(bb) if bb else cell
-                    sub = sub.resize((16, 16), Image.Resampling.LANCZOS)
-                    arr = np.asarray(sub, dtype=np.uint8).copy()
-                    arr[:, :, 3] = 255
-                    cells.append(arr)
-                elif r == 0 and c == 2:
-                    # 45-degree ascending crystal ramp: crop to artwork, keep crisp 45-deg silhouette!
-                    sub = cell.crop(bb) if bb else cell
-                    sub = sub.resize((16, 16), Image.Resampling.LANCZOS)
-                    arr = np.asarray(sub, dtype=np.uint8).copy()
-                    for yy in range(16):
-                        for xx in range(16):
-                            if xx + yy < 13:
-                                arr[yy, xx, 3] = 0
-                            elif xx + yy >= 15:
-                                arr[yy, xx, 3] = 255
-                    cells.append(arr)
-                elif r == 0 and c == 3:
-                    # Floating glowing mushroom-cap bridge: stretch full width 16px across top 9px!
-                    sub = cell.crop(bb).resize((16, 9), Image.Resampling.LANCZOS) if bb else cell.resize((16, 9))
-                    arr = np.zeros((16, 16, 4), dtype=np.uint8)
-                    arr[0:9, 0:16] = np.asarray(sub, dtype=np.uint8)
-                    cells.append(arr)
-                else:
-                    align_b = (r == 1 and c in (0, 1, 2))
-                    cells.append(_extract_cell(sheet, 2, 4, r, c, 16, 16, pad=0, align_bottom=align_b))
-        pal_w, _, idx_list = _quantize_rgba_group(cells, extra_colors=[(72, 236, 224), (255, 208, 64), (228, 56, 84)])
-        meta = [np.zeros((16, 16), dtype=np.uint8)] + idx_list + [idx_list[2][:, ::-1].copy()]
+        return pack_platformer_tiles(platformer_tiles_indexed(tileset_path))
 
     blocks = []
     for m in meta:
@@ -262,56 +288,146 @@ def build_platformer_tiles(tileset_path=None):
     return _tiles_4bpp(np.vstack(blocks)), pal_w
 
 
+def platformer_tiles_indexed(tileset_path):
+    """High-colour step: key, crop, scale and quantize a painted 4x2 tile sheet."""
+    from PIL import Image
+    raw_im = Image.open(tileset_path).convert("RGBA")
+    # Support either pure-black (#000000) or magenta (#FF00FF) tile sheet backgrounds!
+    arr_full = np.asarray(raw_im, dtype=np.int32).copy()
+    corner = arr_full[4, 4, :3]
+    if corner[0] < 24 and corner[1] < 24 and corner[2] < 24:
+        is_bg = (arr_full[:, :, 0] < 16) & (arr_full[:, :, 1] < 16) & (arr_full[:, :, 2] < 16)
+        arr_full[is_bg, 3] = 0
+        sheet = Image.fromarray(arr_full.astype(np.uint8))
+    else:
+        sheet = _chroma_key_magenta(raw_im)
+    W, H = sheet.size
+    cells = []
+    for r in range(2):
+        for c in range(4):
+            x0, x1 = (c * W) // 4, ((c + 1) * W) // 4
+            y0, y1 = (r * H) // 2, ((r + 1) * H) // 2
+            cell = sheet.crop((x0, y0, x1, y1))
+            bb = cell.getbbox()
+            if r == 0 and c in (0, 1):
+                # Opaque solid cavern stone & amethyst wall blocks: crop to tile artwork & fill 16x16 edge-to-edge!
+                sub = cell.crop(bb) if bb else cell
+                sub = sub.resize((16, 16), Image.Resampling.LANCZOS)
+                arr = np.asarray(sub, dtype=np.uint8).copy()
+                arr[:, :, 3] = 255
+                cells.append(arr)
+            elif r == 0 and c == 2:
+                # 45-degree ascending crystal ramp: crop to artwork, keep crisp 45-deg silhouette!
+                sub = cell.crop(bb) if bb else cell
+                sub = sub.resize((16, 16), Image.Resampling.LANCZOS)
+                arr = np.asarray(sub, dtype=np.uint8).copy()
+                for yy in range(16):
+                    for xx in range(16):
+                        if xx + yy < 13:
+                            arr[yy, xx, 3] = 0
+                        elif xx + yy >= 15:
+                            arr[yy, xx, 3] = 255
+                cells.append(arr)
+            elif r == 0 and c == 3:
+                # Floating glowing mushroom-cap bridge: stretch full width 16px across top 9px!
+                sub = cell.crop(bb).resize((16, 9), Image.Resampling.LANCZOS) if bb else cell.resize((16, 9))
+                arr = np.zeros((16, 16, 4), dtype=np.uint8)
+                arr[0:9, 0:16] = np.asarray(sub, dtype=np.uint8)
+                cells.append(arr)
+            else:
+                align_b = (r == 1 and c in (0, 1, 2))
+                cells.append(_extract_cell(sheet, 2, 4, r, c, 16, 16, pad=0, align_bottom=align_b))
+    _, pal, idx_list = _quantize_rgba_group(cells, extra_colors=[(72, 236, 224), (255, 208, 64), (228, 56, 84)])
+    return Indexed({r.name: idx for r, idx in zip(TILES.roles, idx_list)}, {"tiles": pal})
+
+
+def pack_platformer_tiles(ind):
+    """10 16x16 metatiles (0 empty, 1..8 the sheet's roles, 9 ramp down) + BG palette 2."""
+    meta = [np.zeros((16, 16), dtype=np.uint8)] + [ind.frames[r.name] for r in TILES.roles]
+    meta.append(ind.frames["ramp_up"][:, ::-1].copy())
+    blocks = []
+    for m in meta:
+        blocks.extend([m[0:8, 0:8], m[0:8, 8:16], m[8:16, 0:8], m[8:16, 8:16]])
+    return _tiles_4bpp(np.vstack(blocks)), _pal_words([(0, 0, 0)] + list(ind.palettes["tiles"]))
+
+
 def build_platformer_sprites(sprites_path=None):
     """Build 128x256 4bpp OBJ_SIZE16_L32 platformer sheet + 8 CGRAM palettes."""
+    return pack_platformer_sprites(platformer_sprites_indexed(sprites_path) if sprites_path is not None else None)
+
+
+def platformer_sprites_indexed(sprites_path):
+    """High-colour step: key magenta, then crop, scale and quantize each cell of a painted 4x2 sheet."""
+    from PIL import Image
+    sheet = _chroma_key_magenta(Image.open(sprites_path))
+    cells = dict(
+        hero_idle=_extract_cell(sheet, 2, 4, 0, 0, 32, 32, pad=1, align_bottom=True),
+        hero_walk=_extract_cell(sheet, 2, 4, 0, 1, 32, 32, pad=1, align_bottom=True),
+        hero_air=_extract_cell(sheet, 2, 4, 0, 2, 32, 32, pad=1, align_bottom=True),
+        hero_dash=_extract_cell(sheet, 2, 4, 0, 3, 32, 32, pad=1, align_bottom=True),
+        drone=_extract_cell(sheet, 2, 4, 1, 0, 32, 32, pad=2, align_bottom=False),
+        turret=_extract_cell(sheet, 2, 4, 1, 1, 32, 32, pad=1, align_bottom=True),
+        gem=_extract_cell(sheet, 2, 4, 1, 2, 16, 16, pad=1, align_bottom=False),
+        boss=_extract_cell(sheet, 2, 4, 1, 3, 32, 32, pad=0, align_bottom=True),
+    )
+    extras = {"gem": [(64, 224, 255), (255, 96, 48), (255, 255, 255)]}
+    frames, pals = {}, {}
+    for group in SPRITES.groups():
+        names = [r.name for r in SPRITES.roles if r.group == group]
+        _, pals[group], idx = _quantize_rgba_group([cells[n] for n in names], extra_colors=extras.get(group, ()))
+        frames.update(zip(names, idx))
+    return Indexed(frames, pals)
+
+
+def _hero_p2(hero_rgb):
+    """Player 2: the hero palette with blues turned emerald."""
+    out = [0]
+    for r, g, b in hero_rgb:
+        if b > r + 20 and b > g + 5:
+            out.append(_rgb555(r, min(255, int(b * 0.96)), int(g * 0.72)))
+        else:
+            out.append(_rgb555(r, g, b))
+    return out
+
+
+SPRITE_SLOTS = dict(hero_idle=(0, 0), hero_walk=(0, 32), hero_air=(0, 64), hero_dash=(0, 96),
+                    drone=(32, 0), turret=(32, 32), boss=(32, 64), gem=(64, 0))
+GROUP_PAL = dict(hero=0, enemy=2, boss=3, gem=4)
+
+
+def pack_platformer_sprites(ind):
+    """Pack the sheet's roles into the OBJ sheet. A role the sheet leaves out keeps its built-in sprite;
+    a palette group with no role given keeps its built-in palette too."""
     obj = np.zeros((256, 128), dtype=np.uint8)
     pals = []
-
-    if sprites_path is not None:
-        from PIL import Image
-        sheet = _chroma_key_magenta(Image.open(sprites_path))
-        h0 = _extract_cell(sheet, 2, 4, 0, 0, 32, 32, pad=1, align_bottom=True)
-        h1 = _extract_cell(sheet, 2, 4, 0, 1, 32, 32, pad=1, align_bottom=True)
-        h2 = _extract_cell(sheet, 2, 4, 0, 2, 32, 32, pad=1, align_bottom=True)
-        h3 = _extract_cell(sheet, 2, 4, 0, 3, 32, 32, pad=1, align_bottom=True)
-        drone = _extract_cell(sheet, 2, 4, 1, 0, 32, 32, pad=2, align_bottom=False)
-        turret = _extract_cell(sheet, 2, 4, 1, 1, 32, 32, pad=1, align_bottom=True)
-        gem16 = _extract_cell(sheet, 2, 4, 1, 2, 16, 16, pad=1, align_bottom=False)
-        boss = _extract_cell(sheet, 2, 4, 1, 3, 32, 32, pad=0, align_bottom=True)
-
-        p0_w, p0_rgb, h_idx = _quantize_rgba_group([h0, h1, h2, h3])
-        # P2 co-op emerald cyber-runner regrade!
-        p1_w = [0]
-        for r, g, b in p0_rgb:
-            if b > r + 20 and b > g + 5:
-                p1_w.append(_rgb555(r, min(255, int(b * 0.96)), int(g * 0.72)))
-            else:
-                p1_w.append(_rgb555(r, g, b))
-        p2_w, _, en_idx = _quantize_rgba_group([drone, turret])
-        p3_w, _, bs_idx = _quantize_rgba_group([boss])
-        p4_w, _, gm_idx = _quantize_rgba_group([gem16], extra_colors=[(64, 224, 255), (255, 96, 48), (255, 255, 255)])
-
-        for col in range(4):
-            obj[0:32, col * 32 : (col + 1) * 32] = h_idx[col]
-        obj[32:64, 0:32]  = en_idx[0]
-        obj[32:64, 32:64] = en_idx[1]
-        obj[32:64, 64:96] = bs_idx[0]
-        obj[64:80, 0:16]  = gm_idx[0]
-    else:
-        # Procedural fallback sprites for bare platformer starter
-        p0_w = _pal_words([(0, 0, 0), (16, 20, 36), (24, 68, 164), (48, 124, 232), (108, 196, 255), (200, 212, 228), (248, 250, 255), (244, 196, 148), (72, 236, 255), (255, 255, 255)])
-        p1_w = _pal_words([(0, 0, 0), (16, 28, 24), (24, 124, 72), (48, 188, 112), (112, 244, 168), (200, 212, 228), (248, 250, 255), (244, 196, 148), (255, 224, 84), (255, 255, 255)])
-        p2_w = _pal_words([(0, 0, 0), (20, 16, 24), (64, 72, 88), (112, 124, 144), (172, 184, 204), (220, 44, 48), (255, 112, 72), (255, 224, 88), (255, 255, 255)])
-        p3_w = _pal_words([(0, 0, 0), (24, 12, 16), (112, 24, 32), (184, 40, 48), (236, 84, 72), (96, 108, 124), (168, 180, 196), (255, 212, 64), (255, 255, 255)])
-        p4_w = _pal_words([(0, 0, 0), (24, 18, 12), (148, 92, 16), (224, 160, 28), (255, 220, 72), (64, 224, 255), (255, 96, 48), (255, 255, 255)])
-        for col in range(4):
-            h = np.zeros((32, 32), dtype=np.uint8)
-            h[4:12, 11:21] = 3; h[6:9, 15:21] = 8; h[12:22, 10:22] = 5; h[14:18, 20:28] = 4; h[22:31, 10:15] = 3; h[22:31, 17:22] = 3
-            obj[0:32, col * 32 : (col + 1) * 32] = h
-        obj[32:64, 0:32][8:24, 6:26] = 3; obj[32:64, 0:32][12:20, 10:16] = 5
-        obj[32:64, 32:64][10:30, 6:26] = 3; obj[32:64, 32:64][12:18, 2:14] = 4
-        obj[32:64, 64:96][2:31, 4:28] = 3; obj[32:64, 64:96][8:14, 10:18] = 7
-        obj[64:80, 0:16][2:14, 4:12] = 4
+    # Procedural fallback sprites for bare platformer starter
+    p0_w = _pal_words([(0, 0, 0), (16, 20, 36), (24, 68, 164), (48, 124, 232), (108, 196, 255), (200, 212, 228), (248, 250, 255), (244, 196, 148), (72, 236, 255), (255, 255, 255)])
+    p1_w = _pal_words([(0, 0, 0), (16, 28, 24), (24, 124, 72), (48, 188, 112), (112, 244, 168), (200, 212, 228), (248, 250, 255), (244, 196, 148), (255, 224, 84), (255, 255, 255)])
+    p2_w = _pal_words([(0, 0, 0), (20, 16, 24), (64, 72, 88), (112, 124, 144), (172, 184, 204), (220, 44, 48), (255, 112, 72), (255, 224, 88), (255, 255, 255)])
+    p3_w = _pal_words([(0, 0, 0), (24, 12, 16), (112, 24, 32), (184, 40, 48), (236, 84, 72), (96, 108, 124), (168, 180, 196), (255, 212, 64), (255, 255, 255)])
+    p4_w = _pal_words([(0, 0, 0), (24, 18, 12), (148, 92, 16), (224, 160, 28), (255, 220, 72), (64, 224, 255), (255, 96, 48), (255, 255, 255)])
+    for col in range(4):
+        h = np.zeros((32, 32), dtype=np.uint8)
+        h[4:12, 11:21] = 3; h[6:9, 15:21] = 8; h[12:22, 10:22] = 5; h[14:18, 20:28] = 4; h[22:31, 10:15] = 3; h[22:31, 17:22] = 3
+        obj[0:32, col * 32 : (col + 1) * 32] = h
+    obj[32:64, 0:32][8:24, 6:26] = 3; obj[32:64, 0:32][12:20, 10:16] = 5
+    obj[32:64, 32:64][10:30, 6:26] = 3; obj[32:64, 32:64][12:18, 2:14] = 4
+    obj[32:64, 64:96][2:31, 4:28] = 3; obj[32:64, 64:96][8:14, 10:18] = 7
+    obj[64:80, 0:16][2:14, 4:12] = 4
+    words = [p0_w, p1_w, p2_w, p3_w, p4_w]
+    if ind is not None:
+        for group, slot in GROUP_PAL.items():
+            if not ind.present(SPRITES, group):
+                continue
+            words[slot] = _pal_words([(0, 0, 0)] + list(ind.palettes[group]))
+            for name in ind.present(SPRITES, group):
+                y, x = SPRITE_SLOTS[name]
+                data = ind.frames[name]
+                obj[y : y + data.shape[0], x : x + data.shape[1]] = data
+        if ind.present(SPRITES, "hero"):
+            p2 = ind.palettes.get("hero_p2")
+            words[1] = _pal_words([(0, 0, 0)] + list(p2)) if p2 else _hero_p2(ind.palettes["hero"])
+    p0_w, p1_w, p2_w, p3_w, p4_w = words
 
     # Common crisp 32x32 Explosion Burst (tile 76 -> y=32..63, x=96..127)
     exp = np.zeros((32, 32), dtype=np.uint8)

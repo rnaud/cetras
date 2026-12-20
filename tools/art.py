@@ -12,6 +12,8 @@ from motion import map_pose, runtime_frames
 from score import arcade_sfx_bank, music_bank
 from pixels import Sheet
 from streampack import COLUMN_BYTES, MAP_BYTES, SLOTS, compact
+import indexed_art
+from indexed_art import kit_input
 
 # VRAM addresses in words. The panorama and the street use double-width maps.
 VRAM = {
@@ -42,6 +44,25 @@ def tiles(index, planes=4):
 
 def palette(colors):
     return [r // 8 | (g // 8 << 5) | (b // 8 << 10) for r, g, b in colors]
+
+
+def pack_ramp(pals, pack_key, *names):
+    """A sprite pack palette as 15 colours: one name of `names`, exactly 15 "rrggbb" strings.
+
+    A pack palette is written over a 15-entry CGRAM slice; any other length
+    would shift every later colour, so it is an error."""
+    for name in names:
+        if name in pals:
+            ramp = pals[name]
+            where = f"$.art.{pack_key}.palettes.{name}"
+            if not isinstance(ramp, list) or len(ramp) != 15:
+                got = len(ramp) if isinstance(ramp, list) else type(ramp).__name__
+                raise ValueError(f"{where}: expected 15 colours (index 0 is transparent), got {got}")
+            for i, c in enumerate(ramp):
+                if not (isinstance(c, str) and len(c) == 6 and all(ch in "0123456789abcdefABCDEF" for ch in c)):
+                    raise ValueError(f"{where}[{i}]: expected an rrggbb hex colour, got {c!r}")
+            return palette([bytes.fromhex(c) for c in ramp])
+    raise ValueError(f"$.art.{pack_key}: missing sprite/palette key (expected one of {names})")
 
 
 def indexed(images, count=15):
@@ -317,8 +338,46 @@ def _bgr555(r, g, b):
     return ((b >> 3) << 10) | ((g >> 3) << 5) | (r >> 3)
 
 
-def _ornate_hud_sheet(is_shmup=False, hud_portrait_path=None, hud_style="classic"):
-    """Authentic 1993-1994 SNES 2bpp 3-tone beveled brass & Atlantean HUD tileset."""
+PORTRAIT = indexed_art.Layout("hud_portrait", 8, 8, 3, 2, (
+    indexed_art.Role("portrait", 0, 0, 16, 16, "hud"),
+    indexed_art.Role("badge", 0, 2, 8, 8, "hud"),
+), max_index=3, note="2bpp: indices 1-3 take the HUD style's three tones (dark, mid, bright) and 0 is "
+                     "transparent; the sheet's own palette is only for previews. A role left out keeps the "
+                     "kit's emblem.")
+PORTRAIT_PREVIEW = [(40, 44, 60), (136, 140, 160), (236, 236, 244)] + [(0, 0, 0)] * 12
+
+
+def portrait_indexed(path):
+    """High-colour step: greyscale, trim the dark border, stretch contrast and cut 3 tones at 16x16 and 8x8."""
+    src_p = Image.open(path).convert("L")
+    arr_full = np.asarray(src_p, dtype=np.uint8)
+    # Trim outer dark border so the portrait subject fills the 16x16 brass medallion cleanly
+    ys, xs = np.where(arr_full > 32)
+    if len(xs) > 16 and len(ys) > 16:
+        pad = max(4, (max(int(xs.max() - xs.min()), int(ys.max() - ys.min()))) // 14)
+        x0, y0 = max(0, int(xs.min()) - pad), max(0, int(ys.min()) - pad)
+        x1, y1 = min(src_p.width, int(xs.max()) + pad), min(src_p.height, int(ys.max()) + pad)
+        src_p = src_p.crop((x0, y0, x1, y1))
+    frames = {}
+    for sz, name in ((16, "portrait"), (8, "badge")):
+        arr = np.asarray(src_p.resize((sz, sz), Image.Resampling.LANCZOS), dtype=np.float32)
+        lo = float(np.percentile(arr, 12))
+        hi = float(np.percentile(arr, 94))
+        norm = np.clip((arr - lo) / max(1.0, hi - lo) * 255.0, 0, 255)
+        frames[name] = np.where(norm < 72, 1, np.where(norm < 168, 2, 3)).astype(np.uint8)
+    return indexed_art.Indexed(frames, {"hud": PORTRAIT_PREVIEW})
+
+
+def _ornate_hud_sheet(is_shmup=False, hud_portrait_path=None, hud_style="classic", emblem=None, portrait=None):
+    """Authentic 1993-1994 SNES 2bpp 3-tone beveled brass & Atlantean HUD tileset.
+
+    `emblem` picks the 16x16 portrait fallback (tiles 6-9) and 8x8 badge (tile 16): "submarine" for the
+    shmup, "crest" for other kits. `is_shmup` is the older spelling of emblem="submarine". A portrait
+    (an Indexed from portrait_indexed or the exact route, or a PNG path) replaces them."""
+    if emblem is None and is_shmup:
+        emblem = "submarine"
+    if portrait is None and hud_portrait_path is not None:
+        portrait = portrait_indexed(hud_portrait_path)
     import marquee
 
     sheet = np.zeros((64, 128), dtype="uint8")
@@ -559,7 +618,24 @@ def _ornate_hud_sheet(is_shmup=False, hud_portrait_path=None, hud_style="classic
         "12222221",
         "11111111",
     ])
-    if is_shmup:
+    if emblem == "crest":
+        # Neutral 16x16 crest (a faceted diamond with a star) and an 8x8 diamond badge, for any kit
+        yy, xx = np.mgrid[0:16, 0:16]
+        d = np.abs(xx - 7.5) + np.abs(yy - 7.5)
+        crest = np.where(d <= 6.0, 2, 1)
+        crest[(d > 6.0) & (d <= 7.0)] = 3
+        star = ((np.abs(xx - 7.5) < 1) & (np.abs(yy - 7.5) < 4)) | ((np.abs(yy - 7.5) < 1) & (np.abs(xx - 7.5) < 4))
+        crest[star] = 3
+        glyph(6)[:] = crest[0:8, 0:8]
+        glyph(7)[:] = crest[0:8, 8:16]
+        glyph(8)[:] = crest[8:16, 0:8]
+        glyph(9)[:] = crest[8:16, 8:16]
+        y8, x8 = np.mgrid[0:8, 0:8]
+        d8 = np.abs(x8 - 3.5) + np.abs(y8 - 3.5)
+        badge = np.where(d8 <= 2.0, 2, 1)
+        badge[(d8 > 2.0) & (d8 <= 3.0)] = 3
+        glyph(16)[:] = badge
+    if emblem == "submarine":
         # 16x16 Brass Mini-Submarine Emblem!
         draw_art(6, [
             "11111111",
@@ -611,31 +687,16 @@ def _ornate_hud_sheet(is_shmup=False, hud_portrait_path=None, hud_style="classic
             "11111111",
             "11111111",
         ])
-    if hud_portrait_path is not None:
-        # Quantize Nano Banana 3 HUD portrait PNG into crisp 16x16 2bpp tiles 6..9
-        # and matching 8x8 dialogue badge tile 16 (1=slate bg, 2=gold, 3=bright)!
-        src_p = Image.open(hud_portrait_path).convert("L")
-        arr_full = np.asarray(src_p, dtype=np.uint8)
-        # Trim outer dark border so the portrait subject fills the 16x16 brass medallion cleanly
-        ys, xs = np.where(arr_full > 32)
-        if len(xs) > 16 and len(ys) > 16:
-            pad = max(4, (max(int(xs.max() - xs.min()), int(ys.max() - ys.min()))) // 14)
-            x0, y0 = max(0, int(xs.min()) - pad), max(0, int(ys.min()) - pad)
-            x1, y1 = min(src_p.width, int(xs.max()) + pad), min(src_p.height, int(ys.max()) + pad)
-            src_p = src_p.crop((x0, y0, x1, y1))
-        for sz, targets in ((16, (6, 7, 8, 9)), (8, (16,))):
-            arr = np.asarray(src_p.resize((sz, sz), Image.Resampling.LANCZOS), dtype=np.float32)
-            lo = float(np.percentile(arr, 12))
-            hi = float(np.percentile(arr, 94))
-            norm = np.clip((arr - lo) / max(1.0, hi - lo) * 255.0, 0, 255)
-            q = np.where(norm < 72, 1, np.where(norm < 168, 2, 3)).astype(np.uint8)
-            if sz == 16:
-                glyph(6)[:] = q[0:8, 0:8]
-                glyph(7)[:] = q[0:8, 8:16]
-                glyph(8)[:] = q[8:16, 0:8]
-                glyph(9)[:] = q[8:16, 8:16]
-            else:
-                glyph(16)[:] = q
+    if portrait is not None:
+        # 16x16 portrait in tiles 6..9 and 8x8 dialogue badge in tile 16 (1=slate bg, 2=gold, 3=bright)
+        if "portrait" in portrait.frames:
+            q = portrait.frames["portrait"]
+            glyph(6)[:] = q[0:8, 0:8]
+            glyph(7)[:] = q[0:8, 8:16]
+            glyph(8)[:] = q[8:16, 0:8]
+            glyph(9)[:] = q[8:16, 8:16]
+        if "badge" in portrait.frames:
+            glyph(16)[:] = portrait.frames["badge"]
     # Tiles 41..44: Ornate beveled brass frame pieces for Victory & Title plaques
     draw_art(41, [
         "11111111",
@@ -694,14 +755,15 @@ def overlay(game, proceed=None, root=None):
     is_platformer = bool(game.get("scene", {}).get("platformer"))
     is_rpg = bool(game.get("scene", {}).get("rpg"))
     if hud_frame:
-        portrait_path = None
-        if root is not None and "hud_portrait" in game.get("art", {}):
-            cand = root / (game["art"]["hud_portrait"] + ".png")
-            if cand.is_file():
-                portrait_path = cand
+        route, portrait_path = kit_input(root, game.get("art", {}), "hud_portrait")
+        if route == "exact":
+            portrait = indexed_art.load(portrait_path, PORTRAIT)
+        else:
+            portrait = portrait_indexed(portrait_path) if route == "png" else None
+        kit = is_rungun or is_topdown or is_kart or is_fighter or is_platformer or is_rpg
         sheet = _ornate_hud_sheet(
-            is_shmup=(is_shmup or is_rungun or is_topdown or is_kart or is_fighter or is_platformer or is_rpg),
-            hud_portrait_path=portrait_path,
+            emblem="submarine" if is_shmup else ("crest" if kit else None),
+            portrait=portrait,
             hud_style=hud_style,
         )
         title = game["title"].split()[0][:10]
@@ -1482,6 +1544,11 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False,
         source = root / (key + ".pixels.json")
         if source.exists():
             if (root / (key + ".png")).exists():
+                if "platformer" in game.get("scene", {}) and key == art.get("sky"):
+                    # `art quantize` keeps the PNG beside the platformer sky's sheet. The platformer
+                    # branch below replaces this generic sky, so read the PNG here as before.
+                    with Image.open(root / (key + ".png")) as im:
+                        return im.convert("RGBA")
                 raise ValueError(f"{key}: ambiguous indexed and PNG sources")
             return Sheet(source).rgba("base")
         with Image.open(root / (key + ".png")) as im:
@@ -1902,12 +1969,12 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False,
                     return mapping[k]
             raise ValueError(f"$.art.shmup_pack: missing sprite/palette key (expected one of {keys})")
         sp_pals = sp_data["palettes"]
-        colors[129:144] = palette([bytes.fromhex(c) for c in _pick(sp_pals, "p1")])
-        colors[145:160] = palette([bytes.fromhex(c) for c in _pick(sp_pals, "p2")])
-        colors[161:176] = palette([bytes.fromhex(c) for c in _pick(sp_pals, "weapon")])
-        colors[177:192] = palette([bytes.fromhex(c) for c in _pick(sp_pals, "enemy0", "bio")])
-        colors[225:240] = palette([bytes.fromhex(c) for c in _pick(sp_pals, "enemy1", "mech")])
-        colors[241:256] = palette([bytes.fromhex(c) for c in _pick(sp_pals, "fx")])
+        colors[129:144] = pack_ramp(sp_pals, "shmup_pack", "p1")
+        colors[145:160] = pack_ramp(sp_pals, "shmup_pack", "p2")
+        colors[161:176] = pack_ramp(sp_pals, "shmup_pack", "weapon")
+        colors[177:192] = pack_ramp(sp_pals, "shmup_pack", "enemy0", "bio")
+        colors[225:240] = pack_ramp(sp_pals, "shmup_pack", "enemy1", "mech")
+        colors[241:256] = pack_ramp(sp_pals, "shmup_pack", "fx")
         sp_spr = sp_data["sprites"]
         for slot, keys in (
             (0, ("hero0", "sub0")), (1, ("hero1", "sub1")), (2, ("wave",)),
@@ -2118,12 +2185,12 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False,
         def _rg_rows(rows):
             return np.array([[0 if c == "." else int(c, 16) for c in r] for r in rows], dtype=np.uint8)
         sp_pals = sp_data["palettes"]
-        colors[129:144] = palette([bytes.fromhex(c) for c in sp_pals["p1"]])
-        colors[145:160] = palette([bytes.fromhex(c) for c in sp_pals["p2"]])
-        colors[161:176] = palette([bytes.fromhex(c) for c in sp_pals["weapon"]])
-        colors[177:192] = palette([bytes.fromhex(c) for c in sp_pals["enemy0"]])
-        colors[225:240] = palette([bytes.fromhex(c) for c in sp_pals["enemy1"]])
-        colors[241:256] = palette([bytes.fromhex(c) for c in sp_pals["fx"]])
+        colors[129:144] = pack_ramp(sp_pals, "rungun_pack", "p1")
+        colors[145:160] = pack_ramp(sp_pals, "rungun_pack", "p2")
+        colors[161:176] = pack_ramp(sp_pals, "rungun_pack", "weapon")
+        colors[177:192] = pack_ramp(sp_pals, "rungun_pack", "enemy0")
+        colors[225:240] = pack_ramp(sp_pals, "rungun_pack", "enemy1")
+        colors[241:256] = pack_ramp(sp_pals, "rungun_pack", "fx")
         sp_spr = sp_data["sprites"]
         for slot, name in (
             (0, "hero0"), (1, "hero1"), (2, "hero2"),
@@ -2243,8 +2310,11 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False,
         stage_lbl = td_cfg.get("stage_label", "ROOM")
         n_rm = len(rooms)
         # Replace BG1 tileset with 48 crisp 8x8 4bpp metatiles (12 16x16 tiles)
-        if "topdown_tiles" in art and (root / (art["topdown_tiles"] + ".png")).is_file():
-            bg_strip, theme_pals = topdown_art.build_bg_tiles_nb3(root / (art["topdown_tiles"] + ".png"))
+        route, ts_p = kit_input(root, art, "topdown_tiles")
+        if route == "exact":
+            bg_strip, theme_pals = topdown_art.pack_topdown_tiles(indexed_art.load(ts_p, topdown_art.TILES))
+        elif route == "png":
+            bg_strip, theme_pals = topdown_art.build_bg_tiles_nb3(ts_p)
         else:
             bg_strip = topdown_art.build_bg_tiles()
             theme_pals = topdown_art.build_bg_palettes()
@@ -2254,8 +2324,11 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False,
         blobs["sky"] = tiles(np.zeros((8, 8), dtype=np.uint8))
         blobs["skymap"] = words(np.zeros((32, 32), dtype="<u2"))
         # Replace OBJ sheet & palettes with original 16x16 topdown hero/enemies/boss/items
-        if "topdown_sprites" in art and (root / (art["topdown_sprites"] + ".png")).is_file():
-            td_obj, td_obj_pals = topdown_art.build_obj_sheet_and_palettes_nb3(root / (art["topdown_sprites"] + ".png"))
+        route, sp_p = kit_input(root, art, "topdown_sprites")
+        if route == "exact":
+            td_obj, td_obj_pals = topdown_art.pack_topdown_sprites(indexed_art.load(sp_p, topdown_art.SPRITES))
+        elif route == "png":
+            td_obj, td_obj_pals = topdown_art.build_obj_sheet_and_palettes_nb3(sp_p)
         else:
             td_obj, td_obj_pals = topdown_art.build_obj_sheet_and_palettes()
         obj[:] = td_obj
@@ -2304,9 +2377,17 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False,
         blobs["street"] = bytes(32)
         blobs["streetmap"] = words(np.zeros((32, 32), dtype="<u2"))
         # Replace OBJ sheet & palettes with original 3-scale Mode 7 karts, items & props
-        if "kart_sprites" in art and (root / (art["kart_sprites"] + ".png")).is_file():
-            pyl_p = (root / (art["kart_pylons"] + ".png")) if ("kart_pylons" in art and (root / (art["kart_pylons"] + ".png")).is_file()) else None
-            kt_obj, kt_obj_pals = kart_art.build_kart_actors_nb3(root / (art["kart_sprites"] + ".png"), tracks=tracks, pylons_path=pyl_p)
+        route, sp_p = kit_input(root, art, "kart_sprites")
+        p_route, pyl_p = kit_input(root, art, "kart_pylons")
+        if route == "exact" or p_route == "exact":
+            # Exact sheets apply on their own; a PNG beside one still goes through its quantizer.
+            sprites = (indexed_art.load(sp_p, kart_art.SPRITES) if route == "exact" else
+                       kart_art.kart_sprites_indexed(sp_p, tracks=tracks) if route == "png" else None)
+            pylons = (indexed_art.load(pyl_p, kart_art.PYLONS) if p_route == "exact" else
+                      kart_art.kart_pylons_indexed(pyl_p) if (p_route == "png" and route is not None) else None)
+            kt_obj, kt_obj_pals = kart_art.pack_kart_actors(sprites, pylons, tracks=tracks)
+        elif route == "png":
+            kt_obj, kt_obj_pals = kart_art.build_kart_actors_nb3(sp_p, tracks=tracks, pylons_path=pyl_p)
         else:
             kt_obj, kt_obj_pals = kart_art.build_kart_actors(tracks=tracks)
         obj[:] = kt_obj
@@ -2349,8 +2430,11 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False,
         blobs["lvlpal"] = bytes(pal_bytes)
         blobs["sky"] = tiles(np.zeros((8, 8), dtype=np.uint8))
         blobs["skymap"] = words(np.zeros((32, 32), dtype="<u2"))
-        sp_p = (root / (art["fighter_sprites"] + ".png")) if ("fighter_sprites" in art and (root / (art["fighter_sprites"] + ".png")).is_file()) else None
-        ft_obj, ft_obj_pals = fighter_art.build_fighter_sheet_and_palettes(sp_p)
+        route, sp_p = kit_input(root, art, "fighter_sprites")
+        if route == "exact":
+            ft_obj, ft_obj_pals = fighter_art.pack_fighter_sprites(indexed_art.load(sp_p, fighter_art.SPRITES))
+        else:
+            ft_obj, ft_obj_pals = fighter_art.build_fighter_sheet_and_palettes(sp_p)
         obj[:] = ft_obj
         colors[128:256] = ft_obj_pals
         def _ft_word(c, pal=0):
@@ -2393,12 +2477,22 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False,
         stages = pl_cfg["stages"]
         stage_lbl = pl_cfg.get("stage_label", "ZONE")
         n_st = len(stages)
-        sky_p = (root / (art["sky"] + ".png")) if (root / (art["sky"] + ".png")).is_file() else None
-        sky_b, skymap_b, sky_pal = platformer_art.build_platformer_sky(sky_p, colors[:16])
+        route, sky_p = kit_input(root, art, "sky")
+        exact_sky = platformer_art.load_platformer_sky(sky_p) if route == "exact" else None
+        if exact_sky is not None:
+            sky_b, skymap_b, sky_pal = platformer_art.pack_platformer_sky(exact_sky)
+        else:
+            # A sky sheet sized for other kits keeps the old behaviour: the PNG if any, else the gradient.
+            sky_png = root / (art["sky"] + ".png")
+            sky_b, skymap_b, sky_pal = platformer_art.build_platformer_sky(
+                sky_png if sky_png.is_file() else None, colors[:16])
         blobs["sky"] = sky_b
         blobs["skymap"] = skymap_b
-        ts_p = (root / (art["platformer_tiles"] + ".png")) if ("platformer_tiles" in art and (root / (art["platformer_tiles"] + ".png")).is_file()) else None
-        tile_b, tile_pal = platformer_art.build_platformer_tiles(ts_p)
+        route, ts_p = kit_input(root, art, "platformer_tiles")
+        if route == "exact":
+            tile_b, tile_pal = platformer_art.pack_platformer_tiles(indexed_art.load(ts_p, platformer_art.TILES))
+        else:
+            tile_b, tile_pal = platformer_art.build_platformer_tiles(ts_p)
         blobs["street"] = tile_b
         base_colors = list(colors[:128])
         base_colors[16:32] = sky_pal
@@ -2423,8 +2517,11 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False,
                     )
             pal_bytes.extend(words(lv_c))
         blobs["lvlpal"] = bytes(pal_bytes)
-        sp_p = (root / (art["platformer_sprites"] + ".png")) if ("platformer_sprites" in art and (root / (art["platformer_sprites"] + ".png")).is_file()) else None
-        pl_obj, pl_obj_pals = platformer_art.build_platformer_sprites(sp_p)
+        route, sp_p = kit_input(root, art, "platformer_sprites")
+        if route == "exact":
+            pl_obj, pl_obj_pals = platformer_art.pack_platformer_sprites(indexed_art.load(sp_p, platformer_art.SPRITES))
+        else:
+            pl_obj, pl_obj_pals = platformer_art.build_platformer_sprites(sp_p)
         obj[:] = pl_obj
         colors[128:256] = pl_obj_pals
         def _pl_word(c, pal=0):

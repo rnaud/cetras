@@ -1,7 +1,57 @@
-"""SNES 4bpp art compiler for scene.rpg (Overworld tiles, Battle backdrop, and OAM heroes/enemies/boss)."""
+"""SNES 4bpp art compiler for scene.rpg (Overworld tiles, Battle backdrop, and OAM heroes/enemies/boss).
+
+`rpg_tiles`, `rpg_overworld` and `rpg_battle_sprites` have two routes (see
+indexed_art.py): `<name>.pixels.json` is packed exactly; `<name>.png` is cut,
+scaled and quantized first (`rpg_*_indexed`). Both end in `pack_rpg_*`.
+The overworld and battle sheets share palette groups, so they must both be
+exact or both be PNGs.
+"""
 
 import numpy as np
 from PIL import Image
+
+from indexed_art import Indexed, Layout, Role
+
+TILES = Layout("rpg_tiles", 16, 16, 5, 2, (
+    Role("grass", 0, 0, 16, 16, "grass_water"),
+    Role("wall", 0, 1, 16, 16, "wall_plaza"),
+    Role("water", 0, 2, 16, 16, "grass_water"),
+    Role("fountain", 0, 3, 16, 16, "fountain_bridge"),
+    Role("chest_open", 0, 4, 16, 16, "chest_portal"),
+    Role("plaza", 1, 0, 16, 16, "wall_plaza"),
+    Role("chest", 1, 1, 16, 16, "chest_portal"),
+    Role("bridge", 1, 2, 16, 16, "fountain_bridge"),
+    Role("portal", 1, 3, 16, 16, "chest_portal"),
+), required=True, note="Metatiles 0-8 are grass, wall, water, fountain, plaza, chest, bridge, portal, chest_open. "
+                       "Index 0 shows the backdrop colour.")
+OVERWORLD = Layout("rpg_overworld", 16, 16, 4, 2, (
+    Role("hero_down", 0, 0, 16, 16, "hero"),
+    Role("hero_walk", 0, 1, 16, 16, "hero"),
+    Role("hero_up", 0, 2, 16, 16, "hero"),
+    Role("hero_side", 0, 3, 16, 16, "hero"),
+    Role("elder", 1, 0, 16, 16, "ally"),
+    Role("wisp", 1, 1, 16, 16, "moth"),
+    Role("sentinel", 1, 2, 16, 16, "automaton"),
+    Role("rune", 1, 3, 16, 16, "rune"),
+), note="hero_walk serves the down and side walks; hero_side faces right and is mirrored for left.")
+BATTLE = Layout("rpg_battle_sprites", 64, 64, 4, 2, (
+    Role("moth", 0, 0, 32, 32, "moth"),
+    Role("automaton", 0, 1, 32, 32, "automaton"),
+    Role("stalker", 0, 2, 32, 32, "stalker"),
+    Role("hero_battle", 0, 3, 32, 32, "hero"),
+    Role("boss_idle", 1, 0, 64, 64, "boss"),
+    Role("boss_attack", 1, 1, 64, 64, "boss"),
+    Role("hero2_battle", 1, 2, 32, 32, "ally"),
+    Role("boss_small", 1, 2, 32, 32, "boss", x=32),
+    Role("slash", 1, 3, 32, 32, "rune"),
+), note="32 px roles sit at their cell's top-left; boss_small (the overworld boss) sits right of hero2_battle. "
+        "Groups are shared with rpg_overworld.")
+SPRITE_SLOTS = dict(
+    hero_down=(0, 0), hero_walk=(0, 16), hero_up=(0, 32), hero_side=(0, 48), elder=(0, 64), wisp=(0, 80),
+    sentinel=(0, 96), rune=(0, 112), moth=(32, 0), automaton=(32, 32), stalker=(32, 64), hero_battle=(32, 96),
+    hero2_battle=(64, 0), slash=(64, 32), boss_small=(64, 96), boss_idle=(128, 0), boss_attack=(128, 64),
+)
+GROUP_PAL = dict(hero=0, ally=1, rune=2, moth=4, automaton=5, stalker=6, boss=7)
 
 
 def _bgr555(r, g, b):
@@ -71,7 +121,7 @@ def _quantize_rgba_group(arr_list):
     """Quantize a group of RGBA sprites sharing one 15-color SNES 4bpp OBJ palette (index 0 = transparent)."""
     pix = [a[a[:, :, 3] >= 128, :3] for a in arr_list if np.any(a[:, :, 3] >= 128)]
     if not pix:
-        return [0] * 16, [np.zeros(a.shape[:2], dtype=np.uint8) for a in arr_list]
+        return [0] * 16, [np.zeros(a.shape[:2], dtype=np.uint8) for a in arr_list], [(0, 0, 0)] * 15
     all_rgb = np.vstack(pix)
     strip = Image.fromarray(all_rgb.reshape(1, -1, 3))
     q = strip.quantize(colors=14, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
@@ -91,7 +141,7 @@ def _quantize_rgba_group(arr_list):
             d2 = diff[:, :, 0] ** 2 * 3 + diff[:, :, 1] ** 2 * 6 + diff[:, :, 2] ** 2 * 2
             idx[m] = np.argmin(d2, axis=1).astype(np.uint8) + 1
         out.append(idx)
-    return _pal_words([(0, 0, 0)] + pal), out
+    return _pal_words([(0, 0, 0)] + pal), out, pal
 
 
 def _quantize_opaque_15(im_list):
@@ -113,7 +163,7 @@ def _quantize_opaque_15(im_list):
         d2 = diff[:, :, 0] ** 2 * 3 + diff[:, :, 1] ** 2 * 6 + diff[:, :, 2] ** 2 * 2
         idx = (np.argmin(d2, axis=1).astype(np.uint8) + 1).reshape(h, w)
         out.append(idx)
-    return _pal_words([(12, 14, 38)] + pal), out
+    return _pal_words([(12, 14, 38)] + pal), out, pal
 
 
 def build_rpg_overworld_tiles(tileset_path):
@@ -127,6 +177,12 @@ def build_rpg_overworld_tiles(tileset_path):
       Pal 3: 3 (heal_fountain), 6 (crystal_bridge)
       Pal 4: 5 (chest_closed), 7 (sanctum_portal), 8 (chest_open)
     """
+    return pack_rpg_tiles(rpg_tiles_indexed(tileset_path))
+
+
+def rpg_tiles_indexed(tileset_path):
+    """High-colour step: centre-crop, trim and scale each cell, derive the open chest from the plaza,
+    and quantize each palette group to 15 colours. No file gives flat placeholder tiles."""
     if tileset_path is not None and tileset_path.is_file():
         src = Image.open(tileset_path).convert("RGB")
         W, H = src.size
@@ -159,22 +215,34 @@ def build_rpg_overworld_tiles(tileset_path):
         ]
         raw_tiles = [Image.new("RGB", (16, 16), c) for c in cols_rgb]
 
-    p1_w, [t0, t2] = _quantize_opaque_15([raw_tiles[0], raw_tiles[2]])
-    p2_w, [t1, t4] = _quantize_opaque_15([raw_tiles[1], raw_tiles[4]])
-    p3_w, [t3, t6] = _quantize_opaque_15([raw_tiles[3], raw_tiles[6]])
-    p4_w, [t5, t7, t8] = _quantize_opaque_15([raw_tiles[5], raw_tiles[7], raw_tiles[8]])
+    order = ("grass", "wall", "water", "fountain", "plaza", "chest", "bridge", "portal", "chest_open")
+    cells = dict(zip(order, raw_tiles))
+    frames, pals = {}, {}
+    for group in TILES.groups():
+        names = [n for n in order if n in [r.name for r in TILES.roles if r.group == group]]
+        _, idx, pals[group] = _quantize_opaque_15([cells[n] for n in names])
+        frames.update(zip(names, idx))
+    return Indexed(frames, pals)
 
-    ordered = [t0, t1, t2, t3, t4, t5, t6, t7, t8]
-    tile_pal = [1, 2, 1, 3, 2, 4, 3, 4, 4]
+
+def pack_rpg_tiles(ind):
+    """9 metatiles as 36 8x8 tiles after a blank tile, + BG palettes 1-4, + each metatile's palette."""
+    order = ("grass", "wall", "water", "fountain", "plaza", "chest", "bridge", "portal", "chest_open")
+    group = {r.name: r.group for r in TILES.roles}
+    groups = TILES.groups()
     # Pack 9 metatiles x 4 8x8 tiles (TL, TR, BL, BR) sequentially into a 16x144 image -> 36 8x8 tiles!
     # Put blank tile 0 first (4bpp zeros) so tile index 1..36 hold the 9 metatiles cleanly!
     chunks = [b"\x00" * 32]
-    for mt in ordered:
+    for name in order:
+        mt = ind.frames[name]
         chunks.append(_tiles_4bpp(mt[0:8, 0:8]))
         chunks.append(_tiles_4bpp(mt[0:8, 8:16]))
         chunks.append(_tiles_4bpp(mt[8:16, 0:8]))
         chunks.append(_tiles_4bpp(mt[8:16, 8:16]))
-    return b"".join(chunks), p1_w + p2_w + p3_w + p4_w, tile_pal
+    words = []
+    for g in groups:
+        words += _pal_words([(12, 14, 38)] + list(ind.palettes[g]))
+    return b"".join(chunks), words, [1 + groups.index(group[n]) for n in order]
 
 
 def build_rpg_battle_bg(battle_bg_path):
@@ -300,9 +368,12 @@ def build_rpg_sprites(overworld_path, battle_path):
       Pal 6: Void Stalker
       Pal 7: Eclipse Weaver Boss (Idle + Charge + Overworld Boss Avatar)
     """
-    obj = np.zeros((256, 128), dtype=np.uint8)
-    pals = [0] * 128
+    return pack_rpg_sprites(rpg_sprites_indexed(overworld_path, battle_path))
 
+
+def rpg_sprites_indexed(overworld_path, battle_path):
+    """High-colour step for both sprite sheets at once (they share palette groups): key magenta, fit each
+    cell and quantize each group to 15 colours. A missing sheet gives flat placeholder boxes."""
     if overworld_path is not None and overworld_path.is_file():
         ow = _chroma_key_magenta(Image.open(overworld_path))
         lyra_ow = [_extract_cell(ow, 2, 4, 0, c, 16, 16, pad=0, align_bottom=True) for c in range(4)]
@@ -335,26 +406,55 @@ def build_rpg_sprites(overworld_path, battle_path):
         moth_bt = auto_bt = wolf_bt = lyra_bt = cael_bt = slash_bt = boss_ow32 = blank32.copy()
         boss_idle = boss_atk = blank64.copy()
 
-    # Pal 0: Lyra (Overworld + Battle)
-    p0, [l0, l1, l2, l3, lbt] = _quantize_rgba_group([*lyra_ow, lyra_bt])
-    obj[0:16, 0:16] = l0
-    obj[0:16, 16:32] = l1
-    obj[0:16, 32:48] = l2
-    obj[0:16, 48:64] = l3
-    obj[32:64, 96:128] = lbt
-    pals[0:16] = p0
+    cells = dict(
+        hero_down=lyra_ow[0], hero_walk=lyra_ow[1], hero_up=lyra_ow[2], hero_side=lyra_ow[3], hero_battle=lyra_bt,
+        elder=elder_ow, hero2_battle=cael_bt, rune=rune_ow, slash=slash_bt, wisp=wisp_ow, moth=moth_bt,
+        sentinel=sent_ow, automaton=auto_bt, stalker=wolf_bt, boss_idle=boss_idle, boss_attack=boss_atk,
+        boss_small=boss_ow32,
+    )
+    order = list(cells)
+    frames, pals = {}, {}
+    for group in GROUP_PAL:
+        names = [n for n in order if n in _GROUP_OF and _GROUP_OF[n] == group]
+        _, idx, pals[group] = _quantize_rgba_group([cells[n] for n in names])
+        frames.update(zip(names, idx))
+    return Indexed(frames, pals)
 
-    # Pal 1: Weaver Elder NPC + Cael Battle Knight
-    p1, [eld, cbt] = _quantize_rgba_group([elder_ow, cael_bt])
-    obj[0:16, 64:80] = eld
-    obj[64:96, 0:32] = cbt
-    pals[16:32] = p1
 
-    # Pal 2: Star-Rune + Starlight Slash Spell Burst
-    p2, [rn, sl] = _quantize_rgba_group([rune_ow, slash_bt])
-    obj[0:16, 112:128] = rn
-    obj[64:96, 32:64] = sl
-    pals[32:48] = p2
+_GROUP_OF = {r.name: r.group for r in OVERWORLD.roles + BATTLE.roles}
+
+
+def merge_sprites(overworld, battle, names=("rpg_overworld", "rpg_battle_sprites")):
+    """Join the exact overworld and battle sheets (either may be None) into one Indexed."""
+    sheets = [(n, ind, lay) for n, ind, lay in zip(names, (overworld, battle), (OVERWORLD, BATTLE)) if ind is not None]
+    frames, pals = {}, {}
+    for _, ind, _ in sheets:
+        frames.update(ind.frames)
+    for group in GROUP_PAL:
+        named = [(n, ind.palettes[group]) for n, ind, _ in sheets if group in ind.named]
+        users = [(n, ind.palettes[group]) for n, ind, lay in sheets if ind.present(lay, group)]
+        pick = named or users
+        if not pick:
+            continue
+        if any(list(p) != list(pick[0][1]) for _, p in pick):
+            raise ValueError(f"{' and '.join(n for n, _ in pick)}: palette group {group} differs between the "
+                             f"two sheets; name one palette {group} (or the same one in both)")
+        pals[group] = pick[0][1]
+    return Indexed(frames, pals)
+
+
+def pack_rpg_sprites(ind):
+    """Pack overworld + battle roles, the hit-flash palette and the damage glyphs. A role left out stays
+    empty (the RPG kit has no built-in sprites); a group with no role given gets an all-black palette."""
+    obj = np.zeros((256, 128), dtype=np.uint8)
+    pals = [0] * 128
+    for name, (y, x) in SPRITE_SLOTS.items():
+        if name in ind.frames:
+            data = ind.frames[name]
+            obj[y : y + data.shape[0], x : x + data.shape[1]] = data
+    for group, slot in GROUP_PAL.items():
+        if group in ind.palettes:
+            pals[slot * 16 : slot * 16 + 16] = _pal_words([(0, 0, 0)] + list(ind.palettes[group]))
 
     # Pal 3: Brilliant Hit-Flash / Critical Spark / Outlined Floating Damage Numbers
     # idx 1 = deep outline, idx 2..9 = bright white, idx 10..12 = radiant gold, idx 13..15 = emerald heal
@@ -364,30 +464,6 @@ def build_rpg_sprites(overworld_path, battle_path):
         + [(255, 212, 64)] * 3
         + [(80, 248, 168)] * 3
     )
-
-    # Pal 4: Astral Moth (Overworld Wisp + Battle Moth)
-    p4, [wsp, mbt] = _quantize_rgba_group([wisp_ow, moth_bt])
-    obj[0:16, 80:96] = wsp
-    obj[32:64, 0:32] = mbt
-    pals[64:80] = p4
-
-    # Pal 5: Brass Automaton (Overworld Sentinel + Battle Automaton)
-    p5, [snt, abt] = _quantize_rgba_group([sent_ow, auto_bt])
-    obj[0:16, 96:112] = snt
-    obj[32:64, 32:64] = abt
-    pals[80:96] = p5
-
-    # Pal 6: Void Stalker
-    p6, [vbt] = _quantize_rgba_group([wolf_bt])
-    obj[32:64, 64:96] = vbt
-    pals[96:112] = p6
-
-    # Pal 7: Colossal 64x64 Eclipse Weaver Boss (Idle + Charge) + Overworld Avatar
-    p7, [bi, ba, bow] = _quantize_rgba_group([boss_idle, boss_atk, boss_ow32])
-    obj[128:192, 0:64] = bi
-    obj[128:192, 64:128] = ba
-    obj[64:96, 96:128] = bow
-    pals[112:128] = p7
 
     # Stamp crisp outlined 16x16 JRPG floating damage digits (0..9), '+', '!', Timed-Hit Star, and Charge Orb
     # into unused OBJ rows y=16..31 (tiles 32..46) and y=96..111 (tiles 192..202), rendered with Pal 3 / Pal 2.
