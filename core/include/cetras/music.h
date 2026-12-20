@@ -29,5 +29,8 @@ void ct_music_song(const u8 *phrases, const u16 *base, const u16 *steps,
                    const u16 *period, const u16 *levels);
 void ct_note(u16 pitch, u16 volume);
 void ct_music_frame(u16 cue, u16 paused, u16 hold);
+/* Copy the music and audio state into the replay telemetry slots of `t`
+ * (CT_T_SFX_PITCH, CT_T_SCORE_*, CT_T_AUDIO_FAULTS). */
+void ct_music_publish(u16 *t);
 
 #endif

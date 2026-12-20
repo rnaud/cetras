@@ -119,7 +119,7 @@ EXPECTED_PHASE2 = dict(
     reg8=0xE5,                 # band 0 COLDATA; band 1 closes the table
     reg9=5 * 16 + 4,           # shake keeps the longest time and strongest magnitude
     reg10=6,                   # hitstop keeps the longest
-    reg11=3,                   # loudest effect committed; banner idle without setup
+    reg11=7,                   # loudest effect committed; banner idle; music state published
 )
 
 

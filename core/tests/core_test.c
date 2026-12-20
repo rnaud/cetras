@@ -5,6 +5,7 @@
 #include "cetras/core.h"
 
 u16 ct_user[16]; /* ticks clear paused section reg0..reg11 */
+static u16 published[CT_TELEMETRY_WORDS];
 
 static u8 score[5];
 static u16 live[6];
@@ -47,7 +48,10 @@ static void phase2(void) {
     ct_note(0x0800, 30); /* quieter: loses to the first */
     ct_music_frame(0, 0, 0);
     ct_banner_commit();  /* never set up: must do nothing */
-    ct_user[15] = (ct_music_effect == 0x1234) + 2 * (ct_banner_phase == 0);
+    ct_music_publish(published);
+    ct_user[15] = (ct_music_effect == 0x1234) + 2 * (ct_banner_phase == 0) +
+                  4 * (published[CT_T_SFX_PITCH] == 0x1234 &&
+                       published[CT_T_AUDIO_FAULTS] == ct_audio_faults);
     ct_user[3] = 2;
 }
 

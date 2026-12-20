@@ -127,3 +127,13 @@ void ct_music_frame(u16 cue, u16 paused, u16 hold) {
         ct_music_beat++;
     }
 }
+
+void ct_music_publish(u16 *t) {
+    t[CT_T_SFX_PITCH] = ct_music_effect;
+    t[CT_T_SCORE_CUE] = ct_music_cue;
+    t[CT_T_SCORE_STEP] = ct_music_beat;
+    t[CT_T_SCORE_PHASE] = ct_music_phase;
+    t[CT_T_SCORE_MASK] = ct_music_sustained;
+    t[CT_T_SCORE_EVENTS] = ct_music_attacks;
+    t[CT_T_AUDIO_FAULTS] = ct_audio_faults;
+}
