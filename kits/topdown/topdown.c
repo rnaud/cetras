@@ -1102,10 +1102,18 @@ static void td_vblank(void) {
         REG_VMDATAL = 24; REG_VMDATAH = td_sword_lv ? 0x24 : 0x20;
         REG_VMADDL = (HUDMAP_ADDR + 64 + 6) & 255;
         REG_VMADDH = (HUDMAP_ADDR + 64 + 6) >> 8;
+#if TD_GIVES_BOOM
         REG_VMDATAL = 25; REG_VMDATAH = td_has_boom ? 0x28 : 0x2C;
+#else /* a slot only for items the game gives (scene_topdown.gives) */
+        REG_VMDATAL = 127; REG_VMDATAH = 0x20;
+#endif
         REG_VMADDL = (HUDMAP_ADDR + 64 + 10) & 255;
         REG_VMADDH = (HUDMAP_ADDR + 64 + 10) >> 8;
+#if TD_GIVES_BOMBS
         REG_VMDATAL = 26; REG_VMDATAH = td_has_bombs ? 0x24 : 0x2C;
+#else
+        REG_VMDATAL = 127; REG_VMDATAH = 0x20;
+#endif
         /* Center Key + Relic Counter (Row 2, cols 14..20: "K0  000") */
         REG_VMADDL = (HUDMAP_ADDR + 64 + 14) & 255;
         REG_VMADDH = (HUDMAP_ADDR + 64 + 14) >> 8;

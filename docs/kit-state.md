@@ -49,9 +49,13 @@ Cues are numbered as in [music](music.md): 1 `street`, 2 `room`, 3 `drive`,
 
 Every kit plays `clear` on its clear screen.
 
-## HUD text limits
+## HUD limits
 
 The schema limits each name to what its HUD draws: top-down room names 9
 characters, kart track names 11, fighter opponents 8. `stage_label` is only
 drawn by the shmup, run-and-gun and RPG HUDs; `validate` rejects it in the
 other kits' games (`./cetras migrate --apply` removes it).
+
+The top-down HUD shows the X (boomerang) and A (bombs) slots only when the
+game can give that item: a room's `chest_item`, `start_boomerang`, or an
+elder (`N`) tile, which gives bombs.

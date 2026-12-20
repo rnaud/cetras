@@ -8,6 +8,7 @@ import numpy as np
 from PIL import Image
 from contract import pages
 import scene
+import scene_topdown
 from motion import map_pose, runtime_frames
 from score import arcade_sfx_bank, music_bank
 from pixels import Sheet
@@ -1040,10 +1041,15 @@ def overlay(game, proceed=None, root=None):
                     x | 1 for x in (0x2400, 0x6400, 0xA400, 0xE400)
                 ]
                 # Left: 3 ALttP Equipped Weapon Slots (Y Sword, X Boomerang, A Bomb)
-                framed_line(1, "Y   X   A", 2, pal=1)
+                # A slot only for items the game can give (scene_topdown.gives).
+                items = scene_topdown.gives(arc_cfg)
+                framed_line(1, "Y   " + ("X" if "boomerang" in items else " ")
+                            + "   " + ("A" if "bombs" in items else " "), 2, pal=1)
                 grid[2, 2] = 0x2000 | 24
-                grid[2, 6] = 0x2C00 | 25
-                grid[2, 10] = 0x2C00 | 26
+                if "boomerang" in items:
+                    grid[2, 6] = 0x2C00 | 25
+                if "bombs" in items:
+                    grid[2, 10] = 0x2C00 | 26
                 grid[0, 12], grid[3, 12] = 0x2400 | 4, 0xA400 | 4
                 grid[1, 12] = grid[2, 12] = 0x2400 | 3
                 # Center: Room Name + Key/Relic counter

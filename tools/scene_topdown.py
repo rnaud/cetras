@@ -15,6 +15,17 @@ TILE_CHARS = {
     "N": 13, # friendly village elder / shopkeeper pedestal (grants bombs & heal)
 }
 
+def gives(spec):
+    """Items the game can hand the player: chest items, the start boomerang,
+    and bombs from an elder ("N" tile). The HUD shows a slot only for these."""
+    items = {rm.get("chest_item", "none") for rm in spec.get("rooms", [])}
+    if spec.get("start_boomerang"):
+        items.add("boomerang")
+    if any("N" in row for rm in spec.get("rooms", []) for row in rm.get("grid", [])):
+        items.add("bombs")
+    return items
+
+
 THEME_KINDS = {
     "overworld": 0,
     "dungeon": 1,
@@ -147,6 +158,9 @@ def declarations(game):
     yield f"#define TD_START_X {spec.get('start_x', 128)}"
     yield f"#define TD_START_Y {spec.get('start_y', 128)}"
     yield f"#define TD_START_BOOM {1 if spec.get('start_boomerang') else 0}"
+    items = gives(spec)
+    yield f"#define TD_GIVES_BOOM {1 if 'boomerang' in items else 0}"
+    yield f"#define TD_GIVES_BOMBS {1 if 'bombs' in items else 0}"
     if game["scene"].get("saves"):
         yield "#define HAS_SCENE_SAVES 1"
     if game["scene"].get("hud_frame"):

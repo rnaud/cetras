@@ -59,6 +59,26 @@ class RoomLinks(unittest.TestCase):
             check_game(g)
 
 
+class TopdownSlots(unittest.TestCase):
+    def test_hud_slots_follow_what_the_game_gives(self):
+        import scene_topdown
+        spec = copy.deepcopy(load("sunstone-keep")["scene"]["topdown"])
+        self.assertTrue({"boomerang", "bombs"} <= scene_topdown.gives(spec))
+        for rm in spec["rooms"]:
+            if rm.get("chest_item") in ("bombs", "boomerang"):
+                rm["chest_item"] = "heart"
+            rm["grid"] = [row.replace("N", ".") for row in rm["grid"]]
+        spec["start_boomerang"] = False
+        items = scene_topdown.gives(spec)
+        self.assertNotIn("bombs", items)
+        self.assertNotIn("boomerang", items)
+        game = load("sunstone-keep")
+        game["scene"]["topdown"] = spec
+        defines = "\n".join(scene_topdown.declarations(game))
+        self.assertIn("#define TD_GIVES_BOMBS 0", defines)
+        self.assertIn("#define TD_GIVES_BOOM 0", defines)
+
+
 class KitSchema(unittest.TestCase):
     def test_other_kit_blocks_and_art_are_forbidden(self):
         schema = contract.kit_schema("topdown")

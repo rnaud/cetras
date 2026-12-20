@@ -166,6 +166,9 @@ was built from (`ref` in `docs/example-roms.json`), and
     the room no longer show through as a dotted strip above the bottom bar.
   - The clear-screen header cuts a title over 12 characters after its last
     whole word ("SUNSTONE", not "SUNSTONE KEE").
+  - The top-down HUD shows the X (boomerang) and A (bombs) slots only in
+    games that can give that item: a chest, `start_boomerang`, or an elder
+    (`N`) tile for bombs.
 
 ### Testing
 

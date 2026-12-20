@@ -74,11 +74,10 @@ Not verified:
    scatter). Sunken Crown, Iron Front and Sunstone Keep still publish the
    ROMs pinned at their old `ref`; a new release of each needs a new `ref`
    and hash. The same holds for Cobalt Dash on the entity runtime.
-4. **Reuse trial loose ends.** A second fresh-agent trial (MOSS WARDEN, a
-   top-down game) shipped a clearing ROM with no engine edits. Its findings
-   are fixed (CHANGELOG, "Fixes from a second reuse trial") except one
-   top-down HUD detail: the A slot shows a dim bomb icon even in a game
-   that never gives bombs.
+4. **Reuse trial.** A second fresh-agent trial (MOSS WARDEN, a top-down
+   game) shipped a clearing ROM with no engine edits; every finding is fixed
+   (CHANGELOG, "Fixes from a second reuse trial"). A third trial in another
+   genre would show what is still missing.
 5. **Art limits.** Done in 0.4.0: kits keep all of OBJ palettes 4 and 5
    (only scene-runtime, shmup and rungun games get the icon colours), and
    title banners, horizons, fighter stages and RPG battle backdrops take
