@@ -12,6 +12,17 @@
 #include "cetras/core.h"
 #include "project.h"
 
+/* Kit settings (scene.topdown in game.json); defaults are the values used before they became data. */
+#ifndef TD_HEARTS
+#define TD_HEARTS 4
+#endif
+#ifndef TD_WALK_SPEED
+#define TD_WALK_SPEED 2
+#endif
+/* Walk speed in 1/16 px per update; diagonals are scaled by 1/sqrt(2), rounded. */
+#define TD_WALK_STEP (TD_WALK_SPEED * 16)
+#define TD_WALK_DIAG ((TD_WALK_SPEED * 16 * 181 + 128) >> 8)
+
 /* Sample ids loaded at boot (0 is the tone, 1..3 the score instruments). */
 #define SFX_BOOM 4
 #define SFX_ZAP 5
@@ -327,9 +338,9 @@ static void td_reset(void) {
     td_bomb_live = 0;
     td_shop_used = 0;
     td_sword_lv = 0;
-    td_max_hearts = 4;
+    td_max_hearts = TD_HEARTS;
     td_rupees = 0;
-    hearts = 4;
+    hearts = TD_HEARTS;
     immunity = 0;
     td_gameover = 0;
     td_dir[0] = td_dir[1] = 0;
@@ -565,7 +576,7 @@ static void td_step_players(void) {
             if (pad & KEY_RIGHT) { dx =  1; td_dir[i] = 3; }
             if (pad & KEY_UP)    { dy = -1; td_dir[i] = 1; }
             if (pad & KEY_DOWN)  { dy =  1; td_dir[i] = 0; }
-            spd = (dx && dy) ? 23 : 32;
+            spd = (dx && dy) ? TD_WALK_DIAG : TD_WALK_STEP;
             if (td_shield[i]) spd >>= 1;
             vx16 = dx ? (dx > 0 ? spd : -spd) : 0;
             vy16 = dy ? (dy > 0 ? spd : -spd) : 0;

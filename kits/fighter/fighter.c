@@ -9,6 +9,11 @@
 #include "cetras/core.h"
 #include "project.h"
 
+/* Kit settings (scene.fighter in game.json); defaults are the values used before they became data. */
+#ifndef FT_JUMP
+#define FT_JUMP 8
+#endif
+
 /* Sample ids loaded at boot (0 is the tone, 1..3 the score instruments). */
 #define SFX_BOOM 4
 #define SFX_ZAP 5
@@ -653,7 +658,7 @@ static void ft_step(void) {
                     ct_sfx(3, SFX_ZAP, 0x1200, 80, ft_x[i]);
                 } else if (fresh & KEY_UP) {
                     ft_state[i] = 3;
-                    ft_vy[i] = -8;
+                    ft_vy[i] = -FT_JUMP;
                     ft_vx[i] = (pad & KEY_RIGHT) ? 2 : ((pad & KEY_LEFT) ? -2 : 0);
                     ct_sfx(3, SFX_ZAP, 0x1500, 70, ft_x[i]);
                 } else if (pad & KEY_DOWN) {

@@ -10,6 +10,11 @@
 #include "cetras/core.h"
 #include "project.h"
 
+/* Kit settings (scene.shmup in game.json); defaults are the values used before they became data. */
+#ifndef SHMUP_HEARTS
+#define SHMUP_HEARTS 4
+#endif
+
 #define SH_BIG(id, x, y, slot, pal) ct_oam(id, x, y, CT_SLOT_TILE(slot), CT_OBJ_ATTR(pal, 3, 0), 1)
 
 /* Sample ids loaded at boot (0 is the tone, 1..3 the score instruments). */
@@ -384,7 +389,7 @@ static void sh_reset(void) {
     u16 i;
     if (sh_gameover && !title) {
         /* Retry current depth cleanly with 4 fresh hearts */
-        hearts = 4;
+        hearts = SHMUP_HEARTS;
         immunity = 48;
         sh_gameover = 0;
         for (i = 0; i < 5; i++) sh_score_d[i] = 0;
@@ -403,7 +408,7 @@ static void sh_reset(void) {
     sh_pod_flash = 0;
     sh_pod_launch_cd = 0;
     scene_upgrades = 0;
-    hearts = 4;
+    hearts = SHMUP_HEARTS;
     immunity = 0;
     sh_gameover = 0;
     for (i = 0; i < 5; i++) sh_score_d[i] = 0;

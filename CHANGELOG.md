@@ -48,6 +48,19 @@ was built from (`ref` in `docs/example-roms.json`), and
   stages, top-down and RPG rooms) through Tiled `.tmj` maps. game.json
   stays the source of truth; an export followed by an import changes
   nothing.
+- Kit settings in `scene.<genre>`: `hearts` (shmup, rungun, topdown,
+  platformer), `jump` (rungun, fighter, platformer), `run_speed` (rungun,
+  platformer), `walk_speed` (topdown) and `grenades` (rungun). Each
+  defaults to the value the kit hard-coded before, so the showcase ROMs
+  are unchanged. `scene.<genre>.title_lines` replaces the two descriptive
+  lines of the title screen.
+- `validate`, `apply` and `test` on a kit game return `warnings` naming
+  fields the kit ignores (`movement`, `scene.hearts`, `sections`, …) and the
+  kit setting to use instead. The list is `KIT_IGNORES` in
+  `tools/native.py`.
+- `clear_label` now shows all 12 characters the schema allows (it was
+  cut to 11). `scene.graphics` on a platformer game is now a validate
+  error instead of a compile error.
 
 ### Testing
 

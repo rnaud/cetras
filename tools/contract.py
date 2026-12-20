@@ -869,6 +869,21 @@ SCENE["properties"]["scene"]["properties"]["rpg"] = {
     },
     "additionalProperties": False,
 }
+# Kit settings. Each defaults to the value the kit used before it became data.
+TITLE_LINE = string("^[A-Z0-9 .-]{1,26}$")
+KIT_SETTINGS = {
+    "shmup": dict(hearts=number(1, 4)),
+    "rungun": dict(hearts=number(1, 4), jump=number(40, 110), run_speed=number(1, 3), grenades=number(0, 9)),
+    "topdown": dict(hearts=number(1, 4), walk_speed=number(1, 3)),
+    "kart": {},
+    "fighter": dict(jump=number(5, 10)),
+    "platformer": dict(hearts=number(1, 4), jump=number(4, 9), run_speed=number(1, 3)),
+    "rpg": {},
+}
+for _genre, _fields in KIT_SETTINGS.items():
+    _props = SCENE["properties"]["scene"]["properties"][_genre]["properties"]
+    _props["title_lines"] = array(TITLE_LINE, 1, 2)
+    _props.update(_fields)
 SCENE["properties"]["scene"]["properties"]["prompts"] = array(
     obj(after=array(ART, 0, scene.CAPACITY), text=string("^[A-Z][A-Z0-9 .-]{0,11}$")), 1, 16)
 SCENE["properties"]["score"] = common["score"]
@@ -1101,6 +1116,9 @@ def check_game(g):
         if g["animation"].get("height") != 40 or "cast" in g["animation"]:
             raise ValueError("$.animation: scenes and circuits require 40px cells without cast")
         (scene if custom else circuit).describe(g)
+    if custom and g["scene"].get("platformer") and "graphics" in g["scene"]:
+        raise ValueError("$.scene.graphics: the platformer kit does not support fade, particles "
+                         "or water yet; remove scene.graphics")
     if "score" in g:
         check_score(g["score"])
     if "passing_rise" in g["art"] and "passing_frame" not in g["art"]:

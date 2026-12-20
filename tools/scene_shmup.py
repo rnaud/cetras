@@ -87,6 +87,10 @@ def declarations(game):
     yield "#define HAS_SCENE_SHMUP 1"
     yield "#define HAS_ARCADE_SFX 1"
     yield f"#define SHMUP_STAGES {len(stages)}"
+    # Kit settings: emitted only when set, so the kit default applies otherwise.
+    for field, name in (("hearts", "SHMUP_HEARTS"),):
+        if field in spec:
+            yield f"#define {name} {spec[field]}"
     if "player_speed" in spec:
         yield f"#define SHMUP_PLAYER_SPEED {spec['player_speed']}"
     if "charge_ticks" in spec:

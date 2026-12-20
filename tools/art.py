@@ -822,36 +822,46 @@ def overlay(game, proceed=None, root=None):
                     framed_line(19, "X START  RESUME SAVED GAME", pal=2)
                 else:
                     framed_line(19, game["scene"]["instruction"], pal=0)
-                if is_shmup:
-                    framed_line(21, "B FIRE  Y WAVE  L POD", pal=0)
-                elif is_rungun:
-                    framed_line(21, "B JUMP Y FIRE X BOMB L AIM", pal=0)
-                elif is_kart:
-                    framed_line(21, "B GAS   L DRIFT   X ITEM", pal=0)
-                elif is_topdown:
-                    framed_line(21, "Y SWORD  X BOOM  L SHIELD", pal=0)
-                elif is_fighter:
-                    framed_line(21, "Y PUNCH B KICK X WAVE A UP", pal=0)
-                elif is_platformer:
-                    framed_line(21, "B JUMP  Y SHOT  L DASH", pal=0)
-                elif is_rpg:
-                    framed_line(21, "D-PAD EXPLORE  B-Y ACT", pal=0)
+                # A kit game may replace the two descriptive lines (controls, tagline).
+                genre_cfg = next((game["scene"][g] for g in ("shmup", "rungun", "topdown", "kart", "fighter", "platformer", "rpg")
+                                  if isinstance(game.get("scene", {}).get(g), dict)), {})
+                title_lines = genre_cfg.get("title_lines", [])
+                if len(title_lines) > 0:
+                    framed_line(21, title_lines[0], pal=0)
                 else:
-                    framed_line(21, "B JUMP  Y HARPOON  UP USE", pal=0)
-                if is_kart:
-                    framed_line(23, "3 CIRCUITS  MODE 7 RACING", pal=0)
-                elif is_rungun:
-                    framed_line(23, "3 STAGES  3 BOSSES  CO-OP", pal=0)
-                elif is_topdown:
-                    framed_line(23, "EXPLORE  CLAIM THE RELIC", pal=0)
-                elif is_fighter:
-                    framed_line(23, "HOLD BACK BLOCK  2P VERSUS", pal=0)
-                elif is_platformer:
-                    framed_line(23, "WALL-JUMP  SLOPES  3 ZONES", pal=0)
-                elif is_rpg:
-                    framed_line(23, "TURN-BASED JRPG  ARTS CRIT", pal=0)
+                    if is_shmup:
+                        framed_line(21, "B FIRE  Y WAVE  L POD", pal=0)
+                    elif is_rungun:
+                        framed_line(21, "B JUMP Y FIRE X BOMB L AIM", pal=0)
+                    elif is_kart:
+                        framed_line(21, "B GAS   L DRIFT   X ITEM", pal=0)
+                    elif is_topdown:
+                        framed_line(21, "Y SWORD  X BOOM  L SHIELD", pal=0)
+                    elif is_fighter:
+                        framed_line(21, "Y PUNCH B KICK X WAVE A UP", pal=0)
+                    elif is_platformer:
+                        framed_line(21, "B JUMP  Y SHOT  L DASH", pal=0)
+                    elif is_rpg:
+                        framed_line(21, "D-PAD EXPLORE  B-Y ACT", pal=0)
+                    else:
+                        framed_line(21, "B JUMP  Y HARPOON  UP USE", pal=0)
+                if len(title_lines) > 1:
+                    framed_line(23, title_lines[1], pal=0)
                 else:
-                    framed_line(23, game["scene"]["instruction"], pal=0)
+                    if is_kart:
+                        framed_line(23, "3 CIRCUITS  MODE 7 RACING", pal=0)
+                    elif is_rungun:
+                        framed_line(23, "3 STAGES  3 BOSSES  CO-OP", pal=0)
+                    elif is_topdown:
+                        framed_line(23, "EXPLORE  CLAIM THE RELIC", pal=0)
+                    elif is_fighter:
+                        framed_line(23, "HOLD BACK BLOCK  2P VERSUS", pal=0)
+                    elif is_platformer:
+                        framed_line(23, "WALL-JUMP  SLOPES  3 ZONES", pal=0)
+                    elif is_rpg:
+                        framed_line(23, "TURN-BASED JRPG  ARTS CRIT", pal=0)
+                    else:
+                        framed_line(23, game["scene"]["instruction"], pal=0)
                 framed_line(25, "PRESS START TO BEGIN", pal=1)
                 return words(grid)
             for row in range(2):
@@ -870,7 +880,10 @@ def overlay(game, proceed=None, root=None):
                 line(23, "X BLAST   UP AT A DOOR")
             if "scene" in game:
                 line(9, game["scene"]["instruction"])
-                line(11, "B JUMP   Y ACTIVATE", pal=1)
+                kit_lines = next((game["scene"][g].get("title_lines", []) for g in
+                                  ("shmup", "rungun", "topdown", "kart", "fighter", "platformer", "rpg")
+                                  if isinstance(game["scene"].get(g), dict)), [])
+                line(11, kit_lines[0] if kit_lines else "B JUMP   Y ACTIVATE", pal=1)
                 line(26, "START TO PAUSE")
             elif "circuit" in game:
                 line(9, "LIGHT ALL FOUR LAMPS")
@@ -898,7 +911,7 @@ def overlay(game, proceed=None, root=None):
                     "shmup" if is_shmup else ("rungun" if is_rungun else ("topdown" if is_topdown else ("kart" if is_kart else ("fighter" if is_fighter else ("platformer" if is_platformer else "rpg"))))), {}
                 ) if (is_shmup or is_rungun or is_topdown or is_kart or is_fighter or is_platformer or is_rpg) else {}
                 framed_line(1, game["title"][:12].ljust(12), 4, pal=1)
-                framed_line(2, arc_cfg.get("clear_label", "LOOM SAVED" if is_rpg else ("CHAMPION" if is_fighter else ("ALL ZONES" if is_platformer else ("GRAND PRIX" if is_kart else ("ALL ROOMS" if is_topdown else ("ALL STAGES" if is_rungun else "ALL DEPTHS"))))))[:11], 4, pal=0)
+                framed_line(2, arc_cfg.get("clear_label", "LOOM SAVED" if is_rpg else ("CHAMPION" if is_fighter else ("ALL ZONES" if is_platformer else ("GRAND PRIX" if is_kart else ("ALL ROOMS" if is_topdown else ("ALL STAGES" if is_rungun else "ALL DEPTHS"))))))[:12], 4, pal=0)
                 grid[0, 16], grid[3, 16] = 0x2400 | 4, 0xA400 | 4
                 grid[1, 16] = grid[2, 16] = 0x2400 | 3
                 framed_line(1, arc_cfg.get("clear_title", "ASTRAL DAWN" if is_rpg else ("TOURNEY WON" if is_fighter else ("DASH CLEAR" if is_platformer else ("CUP CHAMPION" if is_kart else ("QUEST CLEAR" if is_topdown else ("MISSION WON" if is_rungun else "VOYAGE CLEAR"))))))[:12], 18, pal=1)
