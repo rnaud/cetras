@@ -120,6 +120,21 @@ def arguments():
     s.add_argument("--out", type=Path, required=True, help="destination <key>.pixels.json")
     s.add_argument("--frame", metavar="WxH", help="cut a sheet into frames of this size, row by row")
     s.add_argument("--names", nargs="+", help="frame names in sheet order (default frame0, frame1 ...)")
+    s = cmds.add_parser("import-music",
+                        help="convert a MIDI (type 0/1), MOD or XM file into a CETRAS score patch")
+    s.add_argument("file", type=Path)
+    s.add_argument("--out", type=Path, required=True, help="destination score patch (.json)")
+    s.add_argument("--project", type=Path,
+                   help="merge into this project's score (with --cue, replace only that cue)")
+    s.add_argument("--cue", help="cue to replace: street, room, drive, boss, clear or 1..5")
+    s.add_argument("--channels", metavar="REED,BASS,BRUSH",
+                   help="source channels per lane, 1-based; join with + to merge, - for none")
+    s.add_argument("--tempo-scale", type=float, default=1.0,
+                   help="multiply the source tempo (2 plays twice as fast)")
+    s.add_argument("--beats", type=int, choices=[3, 4], help="eighth pairs per bar (default from the file)")
+    s.add_argument("--transpose", type=int, default=0, help="semitones added before folding into 36..88")
+    s.add_argument("--rows-per-eighth", type=int, default=2,
+                   help="tracker rows in one eighth note (default 2: 4 rows per beat)")
     schemas = ["game", "replay", "details", "circuit", "scene", "native", "components", "pixels", "campaign"]
     if (ROOT / "tools/lab").is_dir():
         schemas.append("direction")
@@ -507,6 +522,18 @@ def main(a):
         a.out.write_text(json.dumps(spec, indent=1) + "\n")
         return dict(ok=True, out=str(a.out), frames=[f["name"] for f in spec["frames"]],
                     colours=sum(c != "000000" for c in spec["palette"]))
+    if cmd == "import-music":
+        import music_import
+        if a.out.exists():
+            raise ValueError(f"{a.out}: already exists")
+        game = read(a.project / "game.json") if a.project else None
+        patch, final, report = music_import.run(
+            a.file, game, a.cue, a.channels, a.tempo_scale, a.beats, a.transpose, a.rows_per_eighth)
+        if game is not None:
+            check_game(merge(game, patch))
+        save(a.out, patch)
+        return dict(ok=True, out=str(a.out), report=report,
+                    score=score.describe(final))
     if cmd == "redraw":
         game = read(a.project / "game.json")
         if a.district:
