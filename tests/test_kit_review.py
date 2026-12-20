@@ -99,21 +99,33 @@ class KitArtBible(unittest.TestCase):
 
 
 class KitPreview(unittest.TestCase):
-    def test_preview_stills_on_a_kit_game(self):
+    def short_case(self, tmp):
         case = json.loads((ROOT / "games/cobalt-dash/replays/dash.json").read_text())
         frames = 160
         short = dict(frames=frames, checks=[{"frame": 150, "state": {"clear": 0}}],
                      p1=[e for e in case["p1"] if e["frame"] < frames],
                      p2=[e for e in case.get("p2", []) if e["frame"] < frames])
+        path = Path(tmp) / "short.json"
+        path.write_text(json.dumps(short))
+        return path
+
+    def test_diagnose_on_a_kit_game(self):
         with tempfile.TemporaryDirectory(dir=ROOT / ".cache") as tmp:
-            path = Path(tmp) / "short.json"
-            path.write_text(json.dumps(short))
-            rc, out = run_cli("preview", str(path), "--project", "games/cobalt-dash", "--stills", "100")
+            rc, out = run_cli("diagnose", str(self.short_case(tmp)), "--project", "games/cobalt-dash")
         self.assertEqual(rc, 0, out)
         self.assertTrue(out["ok"], out)
         self.assertEqual(out["obj_sizes"], [16, 32])
         self.assertIn("possible_overflow", out["sprites"]["objects"])
 
+    @unittest.skipUnless(review.encoder(), "preview needs FFmpeg (tools/setup --video)")
+    def test_preview_stills_on_a_kit_game(self):
+        with tempfile.TemporaryDirectory(dir=ROOT / ".cache") as tmp:
+            rc, out = run_cli("preview", str(self.short_case(tmp)), "--project", "games/cobalt-dash",
+                              "--stills", "100")
+        self.assertEqual(rc, 0, out)
+        self.assertTrue(out["ok"], out)
+        self.assertEqual(out["obj_sizes"], [16, 32])
+        self.assertTrue(all(Path(p).is_file() for p in out["stills"]), out)
 
 if __name__ == "__main__":
     unittest.main()
