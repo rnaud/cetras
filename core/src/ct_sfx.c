@@ -46,3 +46,7 @@ void ct_sfx_flush(void) {
         queued_pri = 0;
     }
 }
+
+void ct_sfx_cancel(void) {
+    queued_pri = 0;
+}
