@@ -356,8 +356,14 @@ def build_rpg_sprites(overworld_path, battle_path):
     obj[64:96, 32:64] = sl
     pals[32:48] = p2
 
-    # Pal 3: Brilliant Hit-Flash / Critical Spark Palette
-    pals[48:64] = _pal_words([(0, 0, 0)] + [(255, 252, 232)] * 10 + [(255, 224, 96)] * 5)
+    # Pal 3: Brilliant Hit-Flash / Critical Spark / Outlined Floating Damage Numbers
+    # idx 1 = deep outline, idx 2..9 = bright white, idx 10..12 = radiant gold, idx 13..15 = emerald heal
+    pals[48:64] = _pal_words(
+        [(0, 0, 0), (16, 12, 28)]
+        + [(255, 252, 236)] * 8
+        + [(255, 212, 64)] * 3
+        + [(80, 248, 168)] * 3
+    )
 
     # Pal 4: Astral Moth (Overworld Wisp + Battle Moth)
     p4, [wsp, mbt] = _quantize_rgba_group([wisp_ow, moth_bt])
@@ -382,5 +388,51 @@ def build_rpg_sprites(overworld_path, battle_path):
     obj[128:192, 64:128] = ba
     obj[64:96, 96:128] = bow
     pals[112:128] = p7
+
+    # Stamp crisp outlined 16x16 JRPG floating damage digits (0..9), '+', '!', Timed-Hit Star, and Charge Orb
+    # into unused OBJ rows y=16..31 (tiles 32..46) and y=96..111 (tiles 192..202), rendered with Pal 3 / Pal 2.
+    glyphs_5x7 = {
+        "0": ["01110", "10001", "10011", "10101", "11001", "10001", "01110"],
+        "1": ["00100", "01100", "00100", "00100", "00100", "00100", "01110"],
+        "2": ["01110", "10001", "00001", "00110", "01000", "10000", "11111"],
+        "3": ["11110", "00001", "00001", "01110", "00001", "00001", "11110"],
+        "4": ["00010", "00110", "01010", "10010", "11111", "00010", "00010"],
+        "5": ["11111", "10000", "11110", "00001", "00001", "10001", "01110"],
+        "6": ["01110", "10000", "11110", "10001", "10001", "10001", "01110"],
+        "7": ["11111", "00001", "00010", "00100", "01000", "01000", "01000"],
+        "8": ["01110", "10001", "10001", "01110", "10001", "10001", "01110"],
+        "9": ["01110", "10001", "10001", "01111", "00001", "00010", "01100"],
+        "+": ["00000", "00100", "00100", "11111", "00100", "00100", "00000"],
+        "!": ["00100", "00100", "00100", "00100", "00100", "00000", "00100"],
+        "*": ["00100", "01110", "11011", "10101", "11011", "01110", "00100"],
+        "o": ["00000", "01110", "11111", "11111", "11111", "01110", "00000"],
+    }
+
+    def _stamp_outlined_16(ch, fill_idx, hi_idx):
+        pat = glyphs_5x7[ch]
+        buf = np.zeros((16, 16), dtype=np.uint8)
+        for ry, row in enumerate(pat):
+            for rx, bit in enumerate(row):
+                if bit == "1":
+                    y0 = 1 + ry * 2
+                    x0 = 3 + rx * 2
+                    buf[y0 : y0 + 2, x0 : x0 + 2] = hi_idx if ry < 2 else fill_idx
+        out = buf.copy()
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                if dx == 0 and dy == 0:
+                    continue
+                sh = np.roll(np.roll(buf > 0, dy, axis=0), dx, axis=1)
+                out[(out == 0) & sh] = 1
+        return out
+
+    slots = [
+        ("0", 16, 0, 4, 11), ("1", 16, 16, 4, 11), ("2", 16, 32, 4, 11), ("3", 16, 48, 4, 11),
+        ("4", 16, 64, 4, 11), ("5", 16, 80, 4, 11), ("6", 16, 96, 4, 11), ("7", 16, 112, 4, 11),
+        ("8", 96, 0, 4, 11), ("9", 96, 16, 4, 11),
+        ("+", 96, 32, 14, 4), ("!", 96, 48, 11, 4), ("*", 96, 64, 11, 4), ("o", 96, 80, 11, 4),
+    ]
+    for ch, sy, sx, fidx, hidx in slots:
+        obj[sy : sy + 16, sx : sx + 16] = _stamp_outlined_16(ch, fidx, hidx)
 
     return obj, pals

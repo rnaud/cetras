@@ -71,11 +71,17 @@ static u16 pl_stage, pl_vram_stage, pl_map_dirty, pl_hud_dirty, pl_gem_dirty, pl
 static u16 pl_patch_cnt, pl_patch_idx[8];
 static u8 pl_patch_mt[8];
 static u16 pl_gems, pl_ck_x, pl_ck_y, pl_boss_alive, pl_boss_hp_max;
+static u16 pl_boss_die;
+static s16 pl_boss_dx, pl_boss_dy, pl_cam_x16;
 
-/* Players [0..1] */
-static s16 pl_x[2], pl_y[2], pl_vx[2], pl_vy[2];
-static u16 pl_face[2], pl_gnd[2], pl_wall[2], pl_dash[2], pl_dash_cd[2], pl_fire_cd[2], pl_prev_pad[2], pl_walk[2];
-static u16 pl_coyote[2], pl_jbuf[2], pl_airjump[2], pl_blnk_shown;
+/* Players [0..1] (Q8.8 sub-pixel horizontal physics + buffers) */
+static s16 pl_x[2], pl_y[2], pl_vx[2], pl_vy[2], pl_vx16[2], pl_rem_x[2];
+static u16 pl_face[2], pl_gnd[2], pl_wall[2], pl_wall_near[2], pl_dash[2], pl_dash_cd[2], pl_fire_cd[2], pl_prev_pad[2], pl_walk[2];
+static u16 pl_coyote[2], pl_jbuf[2], pl_dbuf[2], pl_airjump[2], pl_blnk_shown;
+
+/* 3-slot world-space Phase-Blink ghost trail (OAM 32..34) */
+static s16 pl_gh_x[3], pl_gh_y[3];
+static u16 pl_gh_f[3], pl_gh_t[3], pl_gh_wr;
 
 /* Moving hover platforms */
 static u16 pl_mv_n;
@@ -162,11 +168,17 @@ static void pl_load_stage(u16 st) {
     for (i = 0; i < 2; i++) {
         pl_x[i] = i ? 18 : 36;
         pl_y[i] = 160;
-        pl_vx[i] = pl_vy[i] = 0;
-        pl_face[i] = pl_gnd[i] = pl_wall[i] = pl_dash[i] = pl_dash_cd[i] = pl_fire_cd[i] = 0;
+        pl_vx[i] = pl_vy[i] = pl_vx16[i] = pl_rem_x[i] = 0;
+        pl_face[i] = pl_gnd[i] = pl_wall[i] = pl_wall_near[i] = pl_dash[i] = pl_dash_cd[i] = pl_fire_cd[i] = 0;
+        pl_coyote[i] = pl_jbuf[i] = pl_dbuf[i] = 0;
+        pl_airjump[i] = 1;
         players[i].x = pl_x[i];
         players[i].y20 = pl_y[i] * 20;
     }
+    for (i = 0; i < 3; i++) pl_gh_t[i] = 0;
+    pl_gh_wr = 0;
+    pl_boss_die = 0;
+    pl_cam_x16 = 0;
     pl_mv_n = pl_mv_cnt[st];
     if (pl_mv_n > PL_MAX_MV) pl_mv_n = PL_MAX_MV;
     base = pl_mv_base[st];
@@ -238,7 +250,27 @@ static void pl_hurt(u16 who) {
     } else if (pl_y[who] > 194) {
         pl_x[who] = (s16)pl_ck_x;
         pl_y[who] = (s16)pl_ck_y;
-        pl_vx[who] = pl_vy[who] = 0;
+        pl_vx[who] = pl_vy[who] = pl_vx16[who] = pl_rem_x[who] = 0;
+    }
+}
+
+static void pl_drop_ghost(s16 x, s16 y, u16 face) {
+    u16 g = pl_gh_wr;
+    pl_gh_x[g] = x;
+    pl_gh_y[g] = y;
+    pl_gh_f[g] = face;
+    pl_gh_t[g] = 10;
+    pl_gh_wr = (g == 2) ? 0 : (g + 1);
+}
+
+static void pl_buffer_inputs(void) {
+    u16 i;
+    for (i = 0; i < active; i++) {
+        u16 pad = pad_keys[i];
+        u16 fresh = pad & ~pl_prev_pad[i];
+        pl_prev_pad[i] = pad;
+        if (fresh & KEY_B) pl_jbuf[i] = 6;
+        if (fresh & (KEY_L | KEY_R | KEY_A)) pl_dbuf[i] = 5;
     }
 }
 
@@ -251,12 +283,12 @@ static void pl_step_players(void) {
         else if (pl_mv_x[i] <= pl_mv_min[i]) pl_mv_dir[i] = 1;
     }
 
-    /* Update players (slopes, moving platforms, wall-slide/wall-jump, dash, buster!) */
+    /* Update players (Q8.8 momentum, apex hang-time, decoupled wall-jump, Phase-Blink ghost trail) */
     for (i = 0; i < active; i++) {
         u16 pad = pad_keys[i];
         u16 fresh = pad & ~pl_prev_pad[i];
         s16 nx, ny, prev_y = pl_y[i];
-        u16 t;
+        u16 t, wj;
         pl_prev_pad[i] = pad;
         if (pl_dash_cd[i]) pl_dash_cd[i]--;
         if (pl_fire_cd[i]) pl_fire_cd[i]--;
@@ -268,24 +300,65 @@ static void pl_step_players(void) {
         }
         if (fresh & KEY_B) pl_jbuf[i] = 6;
         else if (pl_jbuf[i]) pl_jbuf[i]--;
+        if (fresh & (KEY_L | KEY_R | KEY_A)) pl_dbuf[i] = 5;
+        else if (pl_dbuf[i]) pl_dbuf[i]--;
 
-        /* Crystal Phase-Blink (i-frame dash) on L, R, or A! */
-        if (!pl_dash[i] && !pl_dash_cd[i] && (fresh & (KEY_L | KEY_R | KEY_A))) {
+        /* Crystal Phase-Blink (i-frame dash) on L, R, or A with 2f hitstop + shake! */
+        if (!pl_dash[i] && !pl_dash_cd[i] && pl_dbuf[i]) {
             pl_dash[i] = 12;
             pl_dash_cd[i] = 24;
+            pl_dbuf[i] = 0;
             pl_vy[i] = 0;
+            pl_vx16[i] = pl_face[i] ? -1024 : 1024;
+            pl_drop_ghost(pl_x[i], pl_y[i], pl_face[i]);
             scene_events++;
+#ifdef HAS_ARCADE_SFX
+            add_hitstop(2);
+            add_shake(4, 1);
+#endif
             pl_sfx(3, SFX_ZAP, 0x1700, 100, pl_x[i] - (s16)camera);
         }
 
         if (pl_dash[i]) {
             pl_dash[i]--;
-            pl_vx[i] = pl_face[i] ? -4 : 4;
+            if ((pl_dash[i] & 3) == 1) pl_drop_ghost(pl_x[i], pl_y[i], pl_face[i]);
+            pl_vx16[i] = pl_face[i] ? -1024 : 1024;
             pl_vy[i] = 0;
         } else {
-            if (pad & KEY_RIGHT) { pl_vx[i] = 2; pl_face[i] = 0; pl_walk[i]++; }
-            else if (pad & KEY_LEFT) { pl_vx[i] = -2; pl_face[i] = 1; pl_walk[i]++; }
-            else { pl_vx[i] = 0; }
+            s16 accel = pl_gnd[i] ? 128 : 80;
+            s16 deccel = pl_gnd[i] ? 96 : 36;
+            s16 maxr = 512;
+            if (pad & KEY_RIGHT) {
+                pl_face[i] = 0;
+                pl_walk[i]++;
+                if (pl_vx16[i] > maxr) {
+                    pl_vx16[i] -= 24;
+                    if (pl_vx16[i] < maxr) pl_vx16[i] = maxr;
+                } else {
+                    pl_vx16[i] += accel;
+                    if (pl_vx16[i] > maxr) pl_vx16[i] = maxr;
+                }
+            } else if (pad & KEY_LEFT) {
+                pl_face[i] = 1;
+                pl_walk[i]++;
+                if (pl_vx16[i] < -maxr) {
+                    pl_vx16[i] += 24;
+                    if (pl_vx16[i] > -maxr) pl_vx16[i] = -maxr;
+                } else {
+                    pl_vx16[i] -= accel;
+                    if (pl_vx16[i] < -maxr) pl_vx16[i] = -maxr;
+                }
+            } else {
+                if (pl_vx16[i] > deccel) pl_vx16[i] -= deccel;
+                else if (pl_vx16[i] < -deccel) pl_vx16[i] += deccel;
+                else { pl_vx16[i] = 0; pl_rem_x[i] = 0; }
+            }
+        }
+        {
+            s16 tot = pl_rem_x[i] + pl_vx16[i];
+            s16 dx = tot >> 8;
+            pl_rem_x[i] = tot - (dx << 8);
+            pl_vx[i] = dx;
         }
 
         /* Horizontal movement + smooth 45-degree slope step-up + Wall-Slide detection */
@@ -300,6 +373,8 @@ static void pl_step_players(void) {
                 u16 lo_s = pl_solid(pl_tile_at(nx + 7, pl_y[i] - 8));
                 if (hi_s || (lo_s && !slope_ok)) {
                     nx = ((nx + 7) & ~15) - 8;
+                    pl_vx16[i] = 0;
+                    pl_rem_x[i] = 0;
                     if (!pl_gnd[i] && (pad & KEY_RIGHT)) pl_wall[i] = 1;
                 } else if (lo_s && slope_ok) {
                     /* Step seamlessly off top of ascending ramp onto flat top deck */
@@ -310,6 +385,8 @@ static void pl_step_players(void) {
                 u16 lo_s = pl_solid(pl_tile_at(nx - 7, pl_y[i] - 8));
                 if (hi_s || (lo_s && !slope_ok)) {
                     nx = ((nx - 7) & ~15) + 23;
+                    pl_vx16[i] = 0;
+                    pl_rem_x[i] = 0;
                     if (!pl_gnd[i] && (pad & KEY_LEFT)) pl_wall[i] = 2;
                 } else if (lo_s && slope_ok) {
                     pl_y[i] = 32 + (((pl_y[i] - 8 - 32) & ~15));
@@ -320,7 +397,17 @@ static void pl_step_players(void) {
         if (nx > 500) nx = 500;
         pl_x[i] = nx;
 
-        /* Jump (with 6f Coyote Time + 6f Jump Buffer), Wall-Jump, & Mid-Air Moth-Flutter Double-Jump! */
+        /* Decoupled +/-4px wall-jump proximity probe (no need to push into wall on jump frame!) */
+        pl_wall_near[i] = 0;
+        if (!pl_gnd[i]) {
+            if (pl_solid(pl_tile_at(nx + 10, pl_y[i] - 18)) || pl_solid(pl_tile_at(nx + 10, pl_y[i] - 8)))
+                pl_wall_near[i] = 1;
+            else if (pl_solid(pl_tile_at(nx - 10, pl_y[i] - 18)) || pl_solid(pl_tile_at(nx - 10, pl_y[i] - 8)))
+                pl_wall_near[i] = 2;
+        }
+        wj = pl_wall[i] ? pl_wall[i] : pl_wall_near[i];
+
+        /* Jump (6f Coyote + 6f Jump Buffer), Decoupled Wall-Jump, & Mid-Air Moth-Flutter Double-Jump! */
         if (pl_jbuf[i]) {
             if (pl_gnd[i] || pl_coyote[i]) {
                 pl_vy[i] = -7;
@@ -329,10 +416,12 @@ static void pl_step_players(void) {
                 pl_jbuf[i] = 0;
                 pl_dash[i] = 0;
                 pl_sfx(3, SFX_ZAP, 0x1500, 88, pl_x[i] - (s16)camera);
-            } else if (pl_wall[i]) {
+            } else if (wj) {
                 pl_vy[i] = -7;
-                pl_x[i] += (pl_wall[i] == 1) ? -6 : 6;
-                pl_face[i] = (pl_wall[i] == 1) ? 1 : 0;
+                pl_vx16[i] = (wj == 1) ? -640 : 640;
+                pl_rem_x[i] = 0;
+                pl_x[i] += (wj == 1) ? -2 : 2;
+                pl_face[i] = (wj == 1) ? 1 : 0;
                 pl_jbuf[i] = 0;
                 pl_airjump[i] = 1;
                 scene_events++;
@@ -346,12 +435,16 @@ static void pl_step_players(void) {
                 pl_sfx(3, SFX_ZAP, 0x1980, 82, pl_x[i] - (s16)camera);
             }
         }
-        /* Variable jump release */
-        if (!(pad & KEY_B) && pl_vy[i] < -3) pl_vy[i] = -3;
+        /* Smooth variable jump release */
+        if (!(pad & KEY_B) && pl_vy[i] < -2) pl_vy[i] = (pl_vy[i] + 1) >> 1;
 
-        /* Gravity (slower during Wall-Slide!) */
+        /* Gravity with Celeste-style apex hang-time & slow Wall-Slide! */
         if (!pl_dash[i]) {
-            if (ticks & 1) pl_vy[i]++;
+            if (pl_vy[i] >= -1 && pl_vy[i] <= 1) {
+                if ((ticks & 3) == 0) pl_vy[i]++;
+            } else if (ticks & 1) {
+                pl_vy[i]++;
+            }
             if (pl_wall[i] && pl_vy[i] > 1) pl_vy[i] = 1;
             else if (pl_vy[i] > 6) pl_vy[i] = 6;
         }
@@ -415,11 +508,11 @@ static void pl_step_players(void) {
             if (!pl_gameover) {
                 pl_x[i] = (s16)pl_ck_x;
                 pl_y[i] = (s16)pl_ck_y;
-                pl_vx[i] = pl_vy[i] = 0;
+                pl_vx[i] = pl_vy[i] = pl_vx16[i] = pl_rem_x[i] = 0;
             }
         }
 
-        /* Collect Gems ('G'=8), Checkpoint ('F'=6->7), & Spike Hazards ('^'=5) */
+        /* Collect Gems ('G'=8), Checkpoint ('F'=6->7), & Velocity-Gated Floor Spikes ('^'=5) */
         {
             s16 cy = pl_y[i] - 12;
             if (cy >= 32 && cy < 192) {
@@ -437,7 +530,11 @@ static void pl_step_players(void) {
                     pl_ck_y = (u16)pl_y[i];
                     scene_upgrades |= (1u << pl_stage);
                     pl_sfx(7, SFX_CLANG, 0x1A00, 116, pl_x[i] - (s16)camera);
-                } else if (t == 5) {
+                }
+            }
+            if (pl_vy[i] >= 0 && pl_y[i] >= 36 && pl_y[i] < 194) {
+                s16 fy = pl_y[i] - 4;
+                if (pl_tile_at(pl_x[i], fy) == 5 && (((fy - 32) & 15) >= 6 || pl_gnd[i])) {
                     pl_hurt(i);
                 }
             }
@@ -464,13 +561,50 @@ static void pl_step_players(void) {
         players[i].grounded = pl_gnd[i];
     }
 
-    /* Smooth horizontal camera tracking P1 across 0..256 (512px scrolling stage!) */
+    /* Smoothed camera with facing lookahead & smooth boss-arena lock (0..256) */
     {
-        s16 want = pl_x[0] - 104;
+        s16 want;
+        if (pl_boss_alive && pl_x[0] >= 312) want = 256;
+        else want = pl_x[0] - (pl_face[0] ? 132 : 96);
         if (want < 0) want = 0;
         if (want > 256) want = 256;
-        camera = (u16)want;
+        pl_cam_x16 += ((want << 4) - pl_cam_x16) >> 3;
+        camera = (u16)(pl_cam_x16 >> 4);
         horizon = camera >> 2;
+    }
+}
+
+static u16 pl_finish_boss_die(void) {
+    u16 j;
+    pl_boss_die--;
+    if ((pl_boss_die & 7) == 0 && pl_boss_die > 0) {
+        s16 ox = ((pl_boss_die & 8) ? 8 : -8);
+        s16 oy = ((pl_boss_die & 16) ? -18 : -8);
+        pl_fx_x = pl_boss_dx + ox;
+        pl_fx_y = pl_boss_dy + oy;
+        pl_fx_tick = 10;
+#ifdef HAS_ARCADE_SFX
+        add_shake(6, 2);
+#endif
+        pl_sfx(5, SFX_BOOM, 0x0900 + ((42 - pl_boss_die) << 5), 124, pl_fx_x - (s16)camera);
+    }
+    if (pl_boss_die) return 0;
+    for (j = 0; j < PL_MAX_ES; j++) pl_es_live[j] = 0;
+    if (pl_stage + 1 < PL_STAGES) {
+#ifdef HAS_SCENE_SAVES
+        pl_write_save(pl_stage + 1, 0);
+#endif
+        if (hearts < 4) hearts++;
+        pl_load_stage(pl_stage + 1);
+        return 1;
+    } else {
+        grade = hearts >= 3 ? 3 : 2;
+#ifdef HAS_SCENE_SAVES
+        pl_write_save(pl_stage, 1);
+#endif
+        result_dirty = clear = 1;
+        hud = CLEARMAP_ADDR;
+        return 1;
     }
 }
 
@@ -505,26 +639,18 @@ static u16 pl_step_shots(void) {
                     scene_events++;
                     pl_sfx(5, SFX_BOOM, was_boss ? 0x0800 : 0x0C00, 124, pl_fx_x - (s16)camera);
                     if (was_boss) {
+                        u16 es;
                         pl_boss_alive = 0;
+                        pl_boss_die = 42;
+                        pl_boss_dx = pl_en_x[j];
+                        pl_boss_dy = pl_en_y[j];
+                        immunity = 64;
+                        for (es = 0; es < PL_MAX_ES; es++) pl_es_live[es] = 0;
 #ifdef HAS_ARCADE_SFX
-                        add_shake(12, 3);
+                        add_hitstop(4);
+                        add_shake(14, 3);
 #endif
-                        if (pl_stage + 1 < PL_STAGES) {
-#ifdef HAS_SCENE_SAVES
-                            pl_write_save(pl_stage + 1, 0);
-#endif
-                            if (hearts < 4) hearts++;
-                            pl_load_stage(pl_stage + 1);
-                            return 1;
-                        } else {
-                            grade = hearts >= 3 ? 3 : 2;
-#ifdef HAS_SCENE_SAVES
-                            pl_write_save(pl_stage, 1);
-#endif
-                            result_dirty = clear = 1;
-                            hud = CLEARMAP_ADDR;
-                            return 1;
-                        }
+                        return 0;
                     }
                 }
                 break;
@@ -620,11 +746,13 @@ static void pl_draw_oam(void) {
                 else if (pl_vx[i]) tile = (pl_walk[i] & 4) ? 4 : 0;
                 if (!(immunity && (ticks & 2))) {
                     pl_oam(oam++, pl_x[i] - (s16)camera - 16, pl_y[i] - 32, tile, i, 1, pl_face[i] ? 0x40 : 0);
-                    /* Electric-cyan Phase-Blink afterimage ghost! */
-                    if (pl_dash[i] > 2) {
-                        pl_oam(oam++, pl_x[i] - (s16)camera - 16 + (pl_face[i] ? 10 : -10), pl_y[i] - 32, 12, 5, 1, pl_face[i] ? 0x40 : 0);
-                    }
                 }
+            }
+            /* Rattling Boss during 2-stage death choreography */
+            if (pl_boss_die > 6) {
+                s16 jx = (pl_boss_die & 2) ? 2 : -2;
+                s16 jy = (pl_boss_die & 4) ? -1 : 1;
+                pl_oam(oam++, pl_boss_dx - (s16)camera - 16 + jx, pl_boss_dy - 32 + jy, 72, (pl_boss_die & 2) ? 7 : 3, 1, 0);
             }
             for (i = 0; i < pl_mv_n; i++) {
                 pl_oam(oam++, pl_mv_x[i] - (s16)camera - 8, pl_mv_y[i], 130, 5, 0, 0);
@@ -649,6 +777,13 @@ static void pl_draw_oam(void) {
             if (pl_fx_tick) {
                 pl_oam(oam++, pl_fx_x - (s16)camera - 16, pl_fx_y - 16, 76, 5, 1, (pl_fx_tick & 2) ? 0x40 : 0);
             }
+            /* 3-slot world-space Phase-Blink ghost trail (OAM 32..34) */
+            for (i = 0; i < 3; i++) {
+                if (pl_gh_t[i] && !(pl_gh_t[i] < 4 && (ticks & 1)))
+                    pl_oam(32 + i, pl_gh_x[i] - (s16)camera - 16, pl_gh_y[i] - 32, 12, 5, 1, pl_gh_f[i] ? 0x40 : 0);
+                else
+                    oamMemory[((32 + i) << 2) + 1] = 224;
+            }
             /* HUD Hearts (OAM 28..31) */
             for (i = 0; i < 4; i++) {
                 if (i < hearts) pl_oam(28 + i, 124 + (i << 3), 12, 136, 5, 0, 0);
@@ -659,7 +794,7 @@ static void pl_draw_oam(void) {
                 oam++;
             }
         } else {
-            for (i = 0; i < 32; i++) oamMemory[(i << 2) + 1] = 224;
+            for (i = 0; i < 35; i++) oamMemory[(i << 2) + 1] = 224;
         }
     }
 #ifndef PV
@@ -680,11 +815,22 @@ static void pl_step(void) {
 #ifdef HAS_ARCADE_SFX
     if (hitstop_ticks) {
         hitstop_ticks--;
+        pl_buffer_inputs();
         return;
     }
 #endif
     if (immunity) immunity--;
     if (pl_fx_tick) pl_fx_tick--;
+    {
+        u16 g;
+        for (g = 0; g < 3; g++) if (pl_gh_t[g]) pl_gh_t[g]--;
+    }
+    if (pl_boss_die) {
+        if (pl_finish_boss_die()) return;
+        pl_draw_oam();
+        pl_sfx_flush();
+        return;
+    }
     pl_step_players();
     if (pl_step_shots()) return;
     pl_step_enemies();

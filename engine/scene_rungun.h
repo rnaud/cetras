@@ -87,9 +87,13 @@ static void rg_write_save(u16 stage, u16 weap, u16 cleared) {
 #define RG_MAX_EXPS    6
 
 static u16 rg_stage_tick, rg_spawn_idx, rg_weapon, rg_grenades;
-static u16 rg_fire_cd[2], rg_gren_cd[2], rg_crouch[2], rg_slash_tick, rg_slash_face;
-static s16 rg_slash_x, rg_slash_y;
+static u16 rg_fire_cd[2], rg_gren_cd[2], rg_crouch[2], rg_muzzle[2], rg_fbuf[2], rg_gbuf[2], rg_slash_tick, rg_slash_face;
+static s16 rg_slash_x, rg_slash_y, rg_mz_x[2], rg_mz_y[2];
 static u16 rg_en_active;
+
+/* 4-slot bullet impact spark pool (OAM 106..109) */
+static u16 rg_sp_t[4], rg_sp_wr;
+static s16 rg_sp_x[4], rg_sp_y[4];
 
 /* Player shots & grenades (12): kind 0=rifle, 1=heavy, 2=spread, 3=arcing grenade */
 static u16 rg_ps_live[RG_MAX_PSHOTS], rg_ps_kind[RG_MAX_PSHOTS], rg_ps_age[RG_MAX_PSHOTS];
@@ -196,6 +200,27 @@ static void rg_oam8(u16 id, s16 x, s16 y, u8 tile, u8 attr) {
     m[3] = attr;
 }
 
+static void rg_spawn_spark(s16 wx, s16 wy) {
+    u16 s = rg_sp_wr;
+    rg_sp_x[s] = wx;
+    rg_sp_y[s] = wy;
+    rg_sp_t[s] = 6;
+    rg_sp_wr = (s + 1) & 3;
+}
+
+static void rg_buffer_inputs(void) {
+    u16 i;
+    for (i = 0; i < active; i++) {
+        Actor *p = &players[i];
+        u16 pad = pad_keys[i];
+        u16 fresh = pad & ~p->held;
+        p->held = pad;
+        if (fresh & KEY_B) p->buffer = 6;
+        if (fresh & KEY_Y) rg_fbuf[i] = 5;
+        if (fresh & KEY_X) rg_gbuf[i] = 5;
+    }
+}
+
 static void rg_spawn_exp(s16 wx, s16 wy) {
     u16 i, pick = 0, oldest = 0;
     for (i = 0; i < RG_MAX_EXPS; i++) {
@@ -286,7 +311,9 @@ static void rg_load_stage(u16 st) {
     for (i = 0; i < RG_MAX_PSHOTS; i++) rg_ps_live[i] = 0;
     for (i = 0; i < RG_MAX_ESHOTS; i++) rg_es_live[i] = 0;
     for (i = 0; i < RG_MAX_EXPS; i++) rg_ex_live[i] = 0;
-    for (i = 518; i < 538; i++) oamMemory[i] = 0;
+    for (i = 0; i < 4; i++) rg_sp_t[i] = 0;
+    rg_sp_wr = 0;
+    for (i = 518; i < 544; i++) oamMemory[i] = 0;
     for (i = 0; i < 2; i++) {
         players[i].x = i ? 36 : 56;
         players[i].y20 = RG_FLOOR * 20;
@@ -300,6 +327,9 @@ static void rg_load_stage(u16 st) {
         rg_fire_cd[i] = 0;
         rg_gren_cd[i] = 0;
         rg_crouch[i] = 0;
+        rg_muzzle[i] = 0;
+        rg_fbuf[i] = 0;
+        rg_gbuf[i] = 0;
     }
     rg_hud_dirty = 1;
     rg_warn_dirty = 0;
@@ -444,6 +474,9 @@ static void rg_fire_8way(u16 i, s16 ax, s16 ay) {
         vy = ay * 5;
     }
     scene_shots_fired++;
+    rg_muzzle[i] = 3;
+    rg_mz_x[i] = px;
+    rg_mz_y[i] = py;
     if (rg_weapon == 1) {
         /* Iconic Contra 5-way Spread Gun fan in aimed direction! */
         rg_spawn_pshot(px, py, vx, vy, 2);
@@ -517,7 +550,8 @@ static void rg_step_players(void) {
         if (released_b && p->velocity < -24)
             p->velocity >>= 1;
 
-        p->velocity += 4;
+        /* Apex gravity hang-time for crisp Contra/Celeste jump arcs! */
+        p->velocity += (p->velocity >= -14 && p->velocity <= 14) ? 2 : 4;
         if (p->velocity > 80) p->velocity = 80;
         p->y20 += p->velocity;
 
@@ -552,11 +586,17 @@ static void rg_step_players(void) {
 
         if (rg_fire_cd[i]) rg_fire_cd[i]--;
         if (rg_gren_cd[i]) rg_gren_cd[i]--;
+        if (rg_muzzle[i]) rg_muzzle[i]--;
+        if (fresh & KEY_Y) rg_fbuf[i] = 5;
+        else if (rg_fbuf[i]) rg_fbuf[i]--;
+        if (fresh & KEY_X) rg_gbuf[i] = 5;
+        else if (rg_gbuf[i]) rg_gbuf[i]--;
 
         /* Y button: Close-quarters Bayonet Melee Slash if foe within 26px, else 8-way gun fire! */
-        if ((pad & KEY_Y) && !rg_fire_cd[i]) {
+        if (((pad & KEY_Y) || rg_fbuf[i]) && !rg_fire_cd[i]) {
             u16 slashed = 0;
-            if (fresh & KEY_Y) {
+            if ((fresh & KEY_Y) || rg_fbuf[i]) {
+                rg_fbuf[i] = 0;
                 for (j = 0; j < RG_MAX_ENEMIES; j++) {
                     s16 ex, ey;
                     if (rg_en_live[j] != 1 || rg_en_kind[j] == 5) continue;
@@ -584,8 +624,9 @@ static void rg_step_players(void) {
         }
 
         /* X button: Throw arcing bouncing Grenade (Metal Slug style!) */
-        if ((fresh & KEY_X) && rg_grenades && !rg_gren_cd[i]) {
+        if (rg_gbuf[i] && rg_grenades && !rg_gren_cd[i]) {
             rg_grenades--;
+            rg_gbuf[i] = 0;
             rg_gren_cd[i] = 16;
             scene_shots_fired++;
             sx = p->face ? -4 : 4;
@@ -653,6 +694,7 @@ static void rg_step_pshots(void) {
                 if (dx >= -14 && dx <= 14 && dy >= -16 && dy <= 16) {
                     u16 k = rg_ps_kind[i];
                     rg_ps_live[i] = 0;
+                    rg_spawn_spark(rg_ps_x[i], rg_ps_y[i]);
                     if (k == 3)
                         rg_detonate_grenade(rg_ps_x[i], rg_ps_y[i]);
                     else
@@ -669,6 +711,7 @@ static void rg_step_pshots(void) {
             if (dx >= -30 && dx <= 30 && dy >= -30 && dy <= 30) {
                 u16 k = rg_ps_kind[i];
                 rg_ps_live[i] = 0;
+                rg_spawn_spark(rg_ps_x[i], rg_ps_y[i]);
                 if (k == 3)
                     rg_detonate_grenade(rg_ps_x[i], rg_ps_y[i]);
                 else
@@ -696,10 +739,19 @@ static void rg_step_enemies(void) {
         k = rg_en_kind[i];
 
         if (k == 0) {
-            /* Trooper: runs toward player then stops at mid-range to fire 2-round burst */
+            /* Trooper: runs toward player + 1D anti-clumping separation from sibling troopers */
             dx = players[0].x - rg_en_x[i];
             if (dx < -96) rg_en_x[i] -= 1;
             else if (dx > 96) rg_en_x[i] += 1;
+            for (j = i + 1; j < RG_MAX_ENEMIES; j++) {
+                if (rg_en_live[j] == 1 && rg_en_kind[j] == 0) {
+                    s16 sd = rg_en_x[i] - rg_en_x[j];
+                    if (sd >= -16 && sd <= 16) {
+                        if (sd >= 0) { rg_en_x[i]++; rg_en_x[j]--; }
+                        else { rg_en_x[i]--; rg_en_x[j]++; }
+                    }
+                }
+            }
         } else if (k == 1) {
             /* Grenadier: advances to throwing range */
             if (rg_en_x[i] > players[0].x + 112 && (rg_en_tick[i] & 1))
@@ -842,6 +894,14 @@ static void rg_step_boss(void) {
         if (rg_boss_tick == 20) { rg_spawn_exp(rg_boss_x - 14, rg_boss_y - 14); rg_sfx(5, SFX_BOOM, 0x0900, 122, rg_boss_x - camera); }
         if (rg_boss_tick == 28) { rg_spawn_exp(rg_boss_x + 14, rg_boss_y - 42); rg_sfx(6, SFX_BOOM, 0x0B00, 120, rg_boss_x - camera); }
         if (rg_boss_tick == 35) { rg_spawn_exp(rg_boss_x,      rg_boss_y - 28); rg_sfx(5, SFX_BOOM, 0x0780, 127, rg_boss_x - camera); rg_shake(14, 3); }
+        if (rg_boss_tick == 1) {
+            for (i = 0; i < RG_MAX_ESHOTS; i++) {
+                if (rg_es_live[i]) {
+                    rg_spawn_spark(rg_es_x[i], rg_es_y[i]);
+                    rg_es_live[i] = 0;
+                }
+            }
+        }
         for (i = 0; i < RG_MAX_ESHOTS; i++) rg_es_live[i] = 0;
         for (i = 0; i < RG_MAX_ENEMIES; i++) rg_en_live[i] = 0;
         if (rg_boss_tick == 40 && scene_level + 1 < RG_STAGES) {
@@ -890,16 +950,19 @@ static void rg_step_eshots(void) {
             rg_es_live[i] = 0;
             continue;
         }
-        /* Tight fair player hitbox (crouching lowers top of box so high bullets fly over!) */
-        for (j = 0; j < active; j++) {
-            s16 py = (players[j].y20 / 20);
-            s16 top = rg_crouch[j] ? 14 : 24;
-            dx = players[j].x - rg_es_x[i];
-            dy = py - rg_es_y[i];
-            if (dx >= -7 && dx <= 7 && dy >= 2 && dy <= top) {
-                rg_es_live[i] = 0;
-                rg_hurt(j);
-                break;
+        /* Differentiated fair player hitbox: +/-4px for 8x8 bullets vs +/-7px for 16x16 shells! */
+        {
+            s16 r = (rg_es_mode[i] == 1) ? 7 : 4;
+            for (j = 0; j < active; j++) {
+                s16 py = (players[j].y20 / 20);
+                s16 top = rg_crouch[j] ? 14 : 24;
+                dx = players[j].x - rg_es_x[i];
+                dy = py - rg_es_y[i];
+                if (dx >= -r && dx <= r && dy >= 2 && dy <= top) {
+                    rg_es_live[i] = 0;
+                    rg_hurt(j);
+                    break;
+                }
             }
         }
     }
@@ -908,6 +971,9 @@ static void rg_step_eshots(void) {
         rg_ex_tick[i]++;
         if (rg_ex_tick[i] >= 15) rg_ex_live[i] = 0;
     }
+    for (i = 0; i < 4; i++) {
+        if (rg_sp_t[i]) rg_sp_t[i]--;
+    }
 }
 
 static void rg_step(void) {
@@ -915,6 +981,7 @@ static void rg_step(void) {
 #ifdef HAS_ARCADE_SFX
     if (hitstop_ticks) {
         hitstop_ticks--;
+        rg_buffer_inputs();
         return;
     }
 #endif
@@ -963,13 +1030,15 @@ static void rg_draw(void) {
     else
         oamMemory[(2 << 2) + 1] = 224;
 
-    /* OAM 3..6: 64x64 Armored Boss (4 stitched 32x32 quadrants) */
+    /* OAM 3..6: 64x64 Armored Boss (with pre-fire telegraph flash + low-HP rattle!) */
     if (!hide && (rg_boss_state == 1 || rg_boss_state == 2 || (rg_boss_state == 3 && rg_boss_tick < 32 && !(rg_boss_tick & 2)))) {
         u16 bk = rg_b_kind[scene_level];
-        s16 bx = rg_boss_x - camera;
+        u16 tele = (rg_boss_state == 2 && rg_boss_cd <= 12 && (ticks & 2));
+        s16 rattle = (rg_boss_state == 2 && rg_boss_phase2 && (ticks & 2)) ? 1 : 0;
+        s16 bx = rg_boss_x - camera + rattle;
         s16 by = rg_boss_y - 62;
         bslot = 10 + (bk << 2);
-        bpal = rg_boss_flash ? 2 : (rg_boss_phase2 && (ticks & 4) ? 7 : 6);
+        bpal = rg_boss_flash ? 2 : (tele ? 7 : (rg_boss_phase2 && (ticks & 4) ? 7 : 6));
         rg_big(3, bx - 32, by,      bslot + 0, bpal, 0);
         rg_big(4, bx,      by,      bslot + 1, bpal, 0);
         rg_big(5, bx - 32, by + 32, bslot + 2, bpal, 0);
@@ -979,12 +1048,13 @@ static void rg_draw(void) {
             oamMemory[(i << 2) + 1] = 224;
     }
 
-    /* OAM 7..16: 10 Active Enemies, Supply Crates, Pickups & Knockback-Tumbling Bodies (32x32) */
+    /* OAM 7..16: 10 Active Enemies (with 12f pre-fire telegraph flash!) */
     for (i = 0; i < RG_MAX_ENEMIES; i++) {
         if (!hide && rg_en_live[i]) {
             u16 k = rg_en_kind[i];
+            u16 tele = (rg_en_live[i] == 1 && rg_en_fire[i] && k <= 3 && rg_en_cd[i] <= 12 && (ticks & 2));
             u16 eslot = (k == 0) ? 6 : (k == 1 ? 7 : (k == 2 ? 8 : (k == 3 ? 9 : (k == 4 ? 23 : 24))));
-            u16 epal = rg_en_flash[i] ? 2 : (k == 5 ? ((ticks & 4) ? 7 : 2) : (k >= 2 ? 6 : 3));
+            u16 epal = rg_en_flash[i] ? 2 : (tele ? 7 : (k == 5 ? ((ticks & 4) ? 7 : 2) : (k >= 2 ? 6 : 3)));
             u16 flip = (rg_en_live[i] == 2) ? 0xC0 : (players[0].x > rg_en_x[i] && k <= 2 ? 0x40 : 0);
             rg_big(7 + i, rg_en_x[i] - camera - 16, rg_en_y[i] - 31, eslot, epal, flip);
         } else {
@@ -1001,7 +1071,11 @@ static void rg_draw(void) {
             oamMemory[((17 + i) << 2) + 1] = 224;
         }
     }
-    oamMemory[(23 << 2) + 1] = 224;
+    /* OAM 23: P1 Dedicated Muzzle Flash (8x8) */
+    if (!hide && rg_muzzle[0])
+        rg_oam8(23, rg_mz_x[0] - camera - 4, rg_mz_y[0] - 4, (u8)(RG_SPRD8 & 255), 0x35);
+    else
+        oamMemory[(23 << 2) + 1] = 224;
 
     /* OAM 24..27: 4 HUD Hearts (8x8) */
     for (i = 0; i < 4; i++) {
@@ -1055,6 +1129,14 @@ static void rg_draw(void) {
             oamMemory[((o + 2) << 2) + 1] = 224;
             oamMemory[((o + 3) << 2) + 1] = 224;
         }
+    }
+
+    /* OAM 106..109: 4-Slot Bullet Impact Spark Pool (8x8) */
+    for (i = 0; i < 4; i++) {
+        if (!hide && rg_sp_t[i])
+            rg_oam8(106 + i, rg_sp_x[i] - camera - 4, rg_sp_y[i] - 4, (u8)(RG_SPRD8 & 255), (rg_sp_t[i] > 3) ? 0x35 : 0x3F);
+        else
+            oamMemory[((106 + i) << 2) + 1] = 224;
     }
 
 #ifndef PV

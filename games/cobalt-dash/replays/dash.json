@@ -1,5 +1,5 @@
 {
-  "frames": 1160,
+  "frames": 1220,
   "p1": [
     {
       "frame": 25,
@@ -42,35 +42,20 @@
       ]
     },
     {
-      "frame": 230,
+      "frame": 220,
       "buttons": [
         "y"
       ]
     },
     {
-      "frame": 318,
-      "buttons": [
-        "right",
-        "y"
-      ]
-    },
-    {
-      "frame": 330,
-      "buttons": [
-        "right",
-        "b",
-        "y"
-      ]
-    },
-    {
-      "frame": 352,
+      "frame": 348,
       "buttons": [
         "right",
         "y"
       ]
     },
     {
-      "frame": 356,
+      "frame": 360,
       "buttons": [
         "right",
         "b",
@@ -78,14 +63,14 @@
       ]
     },
     {
-      "frame": 374,
+      "frame": 382,
       "buttons": [
         "right",
         "y"
       ]
     },
     {
-      "frame": 376,
+      "frame": 386,
       "buttons": [
         "right",
         "b",
@@ -93,7 +78,22 @@
       ]
     },
     {
-      "frame": 396,
+      "frame": 404,
+      "buttons": [
+        "right",
+        "y"
+      ]
+    },
+    {
+      "frame": 406,
+      "buttons": [
+        "right",
+        "b",
+        "y"
+      ]
+    },
+    {
+      "frame": 426,
       "buttons": [
         "right",
         "l",
@@ -101,81 +101,14 @@
       ]
     },
     {
-      "frame": 412,
+      "frame": 442,
       "buttons": [
         "right",
         "y"
       ]
     },
     {
-      "frame": 445,
-      "buttons": [
-        "right",
-        "b",
-        "y"
-      ]
-    },
-    {
-      "frame": 462,
-      "buttons": [
-        "right",
-        "y"
-      ]
-    },
-    {
-      "frame": 514,
-      "buttons": [
-        "y"
-      ]
-    },
-    {
-      "frame": 540,
-      "buttons": [
-        "b",
-        "y"
-      ]
-    },
-    {
-      "frame": 546,
-      "buttons": [
-        "y"
-      ]
-    },
-    {
-      "frame": 580,
-      "buttons": [
-        "b",
-        "y"
-      ]
-    },
-    {
-      "frame": 586,
-      "buttons": [
-        "y"
-      ]
-    },
-    {
-      "frame": 634,
-      "buttons": [
-        "b",
-        "y"
-      ]
-    },
-    {
-      "frame": 640,
-      "buttons": [
-        "y"
-      ]
-    },
-    {
-      "frame": 698,
-      "buttons": [
-        "right",
-        "y"
-      ]
-    },
-    {
-      "frame": 756,
+      "frame": 475,
       "buttons": [
         "right",
         "b",
@@ -183,7 +116,35 @@
       ]
     },
     {
-      "frame": 774,
+      "frame": 492,
+      "buttons": [
+        "right",
+        "y"
+      ]
+    },
+    {
+      "frame": 544,
+      "buttons": [
+        "y"
+      ]
+    },
+    {
+      "frame": 700,
+      "buttons": [
+        "right",
+        "y"
+      ]
+    },
+    {
+      "frame": 758,
+      "buttons": [
+        "right",
+        "b",
+        "y"
+      ]
+    },
+    {
+      "frame": 776,
       "buttons": [
         "right",
         "l",
@@ -191,14 +152,14 @@
       ]
     },
     {
-      "frame": 792,
+      "frame": 794,
       "buttons": [
         "right",
         "y"
       ]
     },
     {
-      "frame": 808,
+      "frame": 810,
       "buttons": [
         "right",
         "b",
@@ -206,7 +167,7 @@
       ]
     },
     {
-      "frame": 826,
+      "frame": 828,
       "buttons": [
         "right",
         "l",
@@ -214,79 +175,80 @@
       ]
     },
     {
-      "frame": 844,
+      "frame": 846,
       "buttons": [
         "right",
         "y"
       ]
     },
     {
-      "frame": 869,
+      "frame": 871,
+      "buttons": [
+        "left",
+        "y"
+      ]
+    },
+    {
+      "frame": 883,
+      "buttons": [
+        "right",
+        "y"
+      ]
+    },
+    {
+      "frame": 885,
       "buttons": [
         "y"
       ]
     },
     {
-      "frame": 880,
+      "frame": 902,
       "buttons": [
         "b",
         "y"
       ]
     },
     {
-      "frame": 886,
+      "frame": 906,
       "buttons": [
         "y"
       ]
     },
     {
-      "frame": 922,
+      "frame": 948,
       "buttons": [
         "b",
         "y"
       ]
     },
     {
-      "frame": 928,
+      "frame": 952,
       "buttons": [
         "y"
       ]
     },
     {
-      "frame": 968,
+      "frame": 994,
       "buttons": [
         "b",
         "y"
       ]
     },
     {
-      "frame": 974,
+      "frame": 998,
       "buttons": [
-        "y"
-      ]
-    },
-    {
-      "frame": 1034,
-      "buttons": [
-        "b",
         "y"
       ]
     },
     {
       "frame": 1040,
       "buttons": [
-        "y"
-      ]
-    },
-    {
-      "frame": 1080,
-      "buttons": [
         "b",
         "y"
       ]
     },
     {
-      "frame": 1086,
+      "frame": 1044,
       "buttons": [
         "y"
       ]
@@ -295,7 +257,7 @@
   "p2": [],
   "checks": [
     {
-      "frame": 1140,
+      "frame": 1200,
       "state": {
         "clear": 1,
         "saved": 1

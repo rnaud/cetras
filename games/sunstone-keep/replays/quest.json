@@ -149,52 +149,52 @@
       ]
     },
     {
-      "frame": 398,
+      "frame": 405,
       "buttons": []
     },
     {
-      "frame": 399,
+      "frame": 406,
       "buttons": [
         "right",
         "x"
       ]
     },
     {
-      "frame": 402,
+      "frame": 409,
       "buttons": []
     },
     {
-      "frame": 403,
+      "frame": 410,
       "buttons": [
         "right"
       ]
     },
     {
-      "frame": 453,
+      "frame": 460,
       "buttons": []
     },
     {
-      "frame": 454,
+      "frame": 461,
       "buttons": [
         "up"
       ]
     },
     {
-      "frame": 466,
+      "frame": 468,
       "buttons": []
     },
     {
-      "frame": 468,
+      "frame": 470,
       "buttons": [
         "left"
       ]
     },
     {
-      "frame": 524,
+      "frame": 526,
       "buttons": []
     },
     {
-      "frame": 526,
+      "frame": 528,
       "buttons": [
         "down"
       ]
@@ -210,17 +210,7 @@
       ]
     },
     {
-      "frame": 560,
-      "buttons": []
-    },
-    {
-      "frame": 562,
-      "buttons": [
-        "left"
-      ]
-    },
-    {
-      "frame": 620,
+      "frame": 610,
       "buttons": []
     },
     {
@@ -240,32 +230,42 @@
       ]
     },
     {
-      "frame": 689,
+      "frame": 684,
       "buttons": []
     },
     {
-      "frame": 690,
+      "frame": 685,
       "buttons": [
         "up"
       ]
     },
     {
-      "frame": 702,
+      "frame": 696,
       "buttons": []
     },
     {
-      "frame": 703,
+      "frame": 697,
+      "buttons": [
+        "left"
+      ]
+    },
+    {
+      "frame": 704,
+      "buttons": []
+    },
+    {
+      "frame": 705,
       "buttons": [
         "up",
         "x"
       ]
     },
     {
-      "frame": 706,
+      "frame": 708,
       "buttons": []
     },
     {
-      "frame": 707,
+      "frame": 709,
       "buttons": [
         "up"
       ]
@@ -647,7 +647,7 @@
       }
     },
     {
-      "frame": 766,
+      "frame": 780,
       "state": {
         "level": 4,
         "boss": 1,

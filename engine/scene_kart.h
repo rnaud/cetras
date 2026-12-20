@@ -73,9 +73,9 @@ static const u8 kt_hdma_tm[5]     = { 80, 0x16, 1, 0x11, 0 };
 /* Runtime state */
 static u8 kt_hdma_on, kt_hud_dirty, kt_pal_dirty, kt_chr_ready, kt_vram_trk, kt_stream_c, kt_stream_trk;
 static u8 kt_lap, kt_max_laps, kt_half, kt_wp, kt_rank;
-static u8 kt_ang, kt_drift, kt_drift_dir, kt_hop, kt_boost, kt_spin, kt_item;
-static u8 kt_steer_vis, kt_clear_wait, kt_finish_cd;
-static s16 kt_x16, kt_y16, kt_spd, kt_cam_x, kt_cam_y;
+static u8 kt_ang, kt_cam_ang, kt_drift, kt_drift_dir, kt_hop, kt_boost, kt_spin, kt_item;
+static u8 kt_steer_vis, kt_clear_wait, kt_finish_cd, kt_wall_cd, kt_draft, kt_surf;
+static s16 kt_x16, kt_y16, kt_vx16, kt_vy16, kt_spd, kt_cam_x, kt_cam_y, kt_cam_ang16;
 static u16 kt_tick, kt_total_laps, kt_lap_tick;
 static u16 kt_hud_r1[14], kt_hud_r2[14];
 
@@ -203,7 +203,7 @@ static const u8 *kt_hf_ptr(u8 a) {
 
 static void kt_hdma_start(void) {
 #ifndef PV
-    u8 a = kt_ang >> 1;
+    u8 a = kt_cam_ang >> 1;
     u8 q = (u8)((a - 32) & 127);
     hdmaSetup(HDMA_CHANNEL_1, HDMA_MODE_1REG,    HDMA_DEST_BGMODE, kt_hdma_bgmode);
     hdmaSetup(HDMA_CHANNEL_2, HDMA_MODE_1REG,    HDMA_DEST_TM,     kt_hdma_tm);
@@ -339,7 +339,11 @@ static void kt_load_track(u8 trk) {
     kt_wp = 1;
     kt_rank = 0;
     kt_ang = kt_trk_ang[trk];
+    kt_cam_ang = kt_ang;
+    kt_cam_ang16 = (s16)((u16)kt_ang << 4);
     kt_spd = 0;
+    kt_vx16 = 0;
+    kt_vy16 = 0;
     kt_drift = 0;
     kt_drift_dir = 0;
     kt_hop = 0;
@@ -349,6 +353,9 @@ static void kt_load_track(u8 trk) {
     kt_steer_vis = 0;
     kt_sh_on = 0;
     kt_finish_cd = 0;
+    kt_wall_cd = 0;
+    kt_draft = 0;
+    kt_surf = 1;
     for (i = 0; i < 6; i++) kt_it_cd[i] = 0;
 
     /* Place Player Kart just behind Start/Finish waypoint 0 */
@@ -453,7 +460,7 @@ static void kt_step(void) {
         }
         if (kt_hop) kt_hop--;
 
-        if ((pad & (KEY_L | KEY_R)) && kt_spd > 24 && (pad & (KEY_LEFT | KEY_RIGHT))) {
+        if ((pad & (KEY_L | KEY_R)) && kt_spd > 20 && (kt_drift || (pad & (KEY_LEFT | KEY_RIGHT)))) {
             if (!kt_drift) kt_drift_dir = (pad & KEY_RIGHT) ? 1 : 2;
             if (kt_drift < 60) kt_drift++;
         } else {
@@ -472,14 +479,25 @@ static void kt_step(void) {
             kt_drift_dir = 0;
         }
 
-        if (pad & KEY_LEFT) {
-            u8 turn = kt_drift ? 3 : 2;
-            kt_ang = (u8)(kt_ang - turn);
-            kt_steer_vis = kt_drift ? 4 : 2;
+        if (kt_drift) {
+            /* Locked drift direction with counter-steering arc control! */
+            if (kt_drift_dir == 1) {
+                if (pad & KEY_RIGHT) kt_ang = (u8)(kt_ang + 3);
+                else if (pad & KEY_LEFT) kt_ang = (u8)(kt_ang);
+                else kt_ang = (u8)(kt_ang + 1);
+                kt_steer_vis = 3;
+            } else {
+                if (pad & KEY_LEFT) kt_ang = (u8)(kt_ang - 3);
+                else if (pad & KEY_RIGHT) kt_ang = (u8)(kt_ang);
+                else kt_ang = (u8)(kt_ang - 1);
+                kt_steer_vis = 4;
+            }
+        } else if (pad & KEY_LEFT) {
+            kt_ang = (u8)(kt_ang - 2);
+            kt_steer_vis = 2;
         } else if (pad & KEY_RIGHT) {
-            u8 turn = kt_drift ? 3 : 2;
-            kt_ang = (u8)(kt_ang + turn);
-            kt_steer_vis = kt_drift ? 3 : 1;
+            kt_ang = (u8)(kt_ang + 2);
+            kt_steer_vis = 1;
         }
 
         /* Use held item (X or A) */
@@ -508,6 +526,7 @@ static void kt_step(void) {
     if (px < 16) px = 16; if (px > 1007) px = 1007;
     if (py < 16) py = 16; if (py > 1007) py = 1007;
     surf = surf_tbl[((u16)(py >> 4) << 6) | (u16)(px >> 4)];
+    kt_surf = surf;
 
     if (surf == 3) {
         if (kt_boost < 36) {
@@ -539,24 +558,59 @@ static void kt_step(void) {
         }
     }
 
-    /* Integrate position */
+    /* True slip-angle drift velocity vector: razor-sharp on dry asphalt, wide powerslide in drift & loose off-road! */
     fx = kt_sin[kt_ang];
     fy = -kt_cos[kt_ang];
-    kt_x16 += (s16)((fx * kt_spd) >> 7);
-    kt_y16 += (s16)((fy * kt_spd) >> 7);
+    {
+        s16 tvx = (s16)((fx * kt_spd) >> 7);
+        s16 tvy = (s16)((fy * kt_spd) >> 7);
+        if (kt_drift) {
+            kt_vx16 += (s16)((tvx - kt_vx16) >> 3);
+            kt_vy16 += (s16)((tvy - kt_vy16) >> 3);
+        } else if (surf == 0) {
+            kt_vx16 += (s16)((tvx - kt_vx16) >> 2);
+            kt_vy16 += (s16)((tvy - kt_vy16) >> 2);
+        } else {
+            kt_vx16 = tvx;
+            kt_vy16 = tvy;
+        }
+        kt_x16 += kt_vx16;
+        kt_y16 += kt_vy16;
+    }
 
-    /* Outer arena safety wall bounce */
-    if (kt_x16 < (40 << 4)) { kt_x16 = 40 << 4; kt_spd = kt_spd >> 1; }
-    if (kt_x16 > (984 << 4)) { kt_x16 = 984 << 4; kt_spd = kt_spd >> 1; }
-    if (kt_y16 < (40 << 4)) { kt_y16 = 40 << 4; kt_spd = kt_spd >> 1; }
-    if (kt_y16 > (984 << 4)) { kt_y16 = 984 << 4; kt_spd = kt_spd >> 1; }
+    /* Forgiving outer arena wall bounce with 12-frame cooldown (no dead-stop trap!) */
+    if (kt_wall_cd) kt_wall_cd--;
+    {
+        u8 hit_w = 0;
+        if (kt_x16 < (40 << 4)) { kt_x16 = 40 << 4; if (kt_vx16 < 0) kt_vx16 = (s16)(-kt_vx16 >> 1); hit_w = 1; }
+        if (kt_x16 > (984 << 4)) { kt_x16 = 984 << 4; if (kt_vx16 > 0) kt_vx16 = (s16)(-kt_vx16 >> 1); hit_w = 1; }
+        if (kt_y16 < (40 << 4)) { kt_y16 = 40 << 4; if (kt_vy16 < 0) kt_vy16 = (s16)(-kt_vy16 >> 1); hit_w = 1; }
+        if (kt_y16 > (984 << 4)) { kt_y16 = 984 << 4; if (kt_vy16 > 0) kt_vy16 = (s16)(-kt_vy16 >> 1); hit_w = 1; }
+        if (hit_w && !kt_wall_cd) {
+            kt_wall_cd = 12;
+            kt_spd = (s16)((kt_spd * 3) >> 2);
+#ifdef HAS_ARCADE_SFX
+            add_shake(4, 1);
+#endif
+            kt_sfx(4, SFX_CLANG, 0x1000, 96, 128);
+        }
+    }
 
     px = kt_x16 >> 4;
     py = kt_y16 >> 4;
 
-    /* Camera smoothly trails 42 world pixels behind kart */
-    kt_cam_x = px - ((fx * 42) >> 7);
-    kt_cam_y = py - ((fy * 42) >> 7);
+    /* Lagged Mode 7 chase camera with speed/boost pull-back! */
+    {
+        s8 adiff = (s8)(kt_ang - kt_cam_ang);
+        s16 cfx, cfy, cdist;
+        kt_cam_ang16 = (s16)((kt_cam_ang16 + (adiff << 1)) & 4095);
+        kt_cam_ang = (u8)((kt_cam_ang16 >> 4) & 255);
+        cfx = kt_sin[kt_cam_ang];
+        cfy = -kt_cos[kt_cam_ang];
+        cdist = kt_boost ? 48 : (kt_spd > 36 ? 43 : 39);
+        kt_cam_x = px - ((cfx * cdist) >> 7);
+        kt_cam_y = py - ((cfy * cdist) >> 7);
+    }
 
     /* Waypoint & Lap progression */
     {
@@ -668,13 +722,15 @@ static void kt_step(void) {
         }
     }
 
-    /* Rival AI Kart update + Bump collision + Rank computation */
+    /* Rival AI Kart update (rubber-banding + hairpin braking + slipstream drafting + bumps) */
     rank = 0;
     {
         u16 p_prog = ((u16)kt_lap << 4) + (kt_wp ? kt_wp : wpc);
+        u8 drafting = 0;
         for (i = 0; i < nr; i++) {
             s16 rpx = kt_rx16[i] >> 4;
             s16 rpy = kt_ry16[i] >> 4;
+            u16 r_prog = ((u16)kt_rlap[i] << 4) + (kt_rwp[i] ? kt_rwp[i] : wpc);
             if (kt_rspin[i]) {
                 kt_rspin[i]--;
                 kt_rang[i] = (u8)(kt_rang[i] + 14);
@@ -686,12 +742,18 @@ static void kt_step(void) {
                 s16 ad = (ddx < 0 ? -ddx : ddx) + (ddy < 0 ? -ddy : ddy);
                 u8 want = kt_atan2(ddx, ddy);
                 s8 diff = (s8)(want - kt_rang[i]);
+                s16 eff_spd = (s16)kt_rspd[i];
                 if (diff > 4) kt_rang[i] += 4;
                 else if (diff < -4) kt_rang[i] -= 4;
                 else kt_rang[i] = want;
 
-                kt_rx16[i] += (s16)((kt_sin[kt_rang[i]] * kt_rspd[i]) >> 7);
-                kt_ry16[i] += (s16)((-kt_cos[kt_rang[i]] * kt_rspd[i]) >> 7);
+                /* Hairpin braking + subtle rubber-banding */
+                if (diff > 24 || diff < -24) eff_spd = (s16)((eff_spd * 3) >> 2);
+                if (p_prog > r_prog + 2) eff_spd += 4;
+                else if (r_prog > p_prog + 3 && eff_spd > 24) eff_spd -= 4;
+
+                kt_rx16[i] += (s16)((kt_sin[kt_rang[i]] * eff_spd) >> 7);
+                kt_ry16[i] += (s16)((-kt_cos[kt_rang[i]] * eff_spd) >> 7);
                 if (ad < 48) {
                     kt_rwp[i]++;
                     if (kt_rwp[i] >= wpc) {
@@ -703,6 +765,10 @@ static void kt_step(void) {
             {
                 s16 bdx = px - (kt_rx16[i] >> 4);
                 s16 bdy = py - (kt_ry16[i] >> 4);
+                s8 rdiff = (s8)(kt_rang[i] - kt_ang);
+                if (rdiff > -24 && rdiff < 24 && bdx > -48 && bdx < 48 && bdy > -48 && bdy < 48 && kt_spd > 30) {
+                    drafting = 1;
+                }
                 if (bdx > -18 && bdx < 18 && bdy > -18 && bdy < 18) {
                     kt_x16 += bdx << 3;
                     kt_y16 += bdy << 3;
@@ -711,10 +777,18 @@ static void kt_step(void) {
                     if ((kt_tick & 7) == 0) kt_sfx(4, SFX_CLANG, 0x1100, 92, 128);
                 }
             }
-            {
-                u16 r_prog = ((u16)kt_rlap[i] << 4) + (kt_rwp[i] ? kt_rwp[i] : wpc);
-                if (r_prog > p_prog) rank++;
+            if (r_prog > p_prog) rank++;
+        }
+        if (drafting && !kt_boost) {
+            kt_draft++;
+            if (kt_draft >= 40) {
+                kt_draft = 0;
+                kt_boost = 28;
+                scene_events++;
+                kt_sfx(4, SFX_ZAP, 0x1700, 108, 128);
             }
+        } else if (kt_draft) {
+            kt_draft--;
         }
     }
     if (rank != kt_rank || (kt_tick & 7) == 0) {
@@ -729,7 +803,7 @@ static void kt_step(void) {
     kt_sfx_flush();
 }
 
-static void kt_push_world_spr(s16 ox, s16 oy, u8 kind, u8 pal, u8 spin) {
+static void kt_push_world_spr(s16 ox, s16 oy, u8 kind, u8 pal, u8 spin, s8 rel_a) {
     s16 rx, ry, fwd, lat, sx, sy;
     u8 dy;
     KtSpr *sp;
@@ -737,9 +811,9 @@ static void kt_push_world_spr(s16 ox, s16 oy, u8 kind, u8 pal, u8 spin) {
     rx = ox - kt_cam_x;
     ry = oy - kt_cam_y;
     if (rx < -300 || rx > 300 || ry < -300 || ry > 300) return;
-    fwd = ((rx >> 1) * kt_sin[kt_ang] - (ry >> 1) * kt_cos[kt_ang]) >> 6;
+    fwd = ((rx >> 1) * kt_sin[kt_cam_ang] - (ry >> 1) * kt_cos[kt_cam_ang]) >> 6;
     if (fwd < 26 || fwd > 276) return;
-    lat = ((rx >> 1) * kt_cos[kt_ang] + (ry >> 1) * kt_sin[kt_ang]) >> 6;
+    lat = ((rx >> 1) * kt_cos[kt_cam_ang] + (ry >> 1) * kt_sin[kt_cam_ang]) >> 6;
     dy = kt_dy_lut[fwd];
     sy = 64 + (s16)dy;
     if (sy < 74 || sy > 218) return;
@@ -755,11 +829,16 @@ static void kt_push_world_spr(s16 ox, s16 oy, u8 kind, u8 pal, u8 spin) {
     if (kind == 0) {
         if (dy >= 86) {
             sp->large = 1;
-            sp->tile = spin ? KT_T_SPIN : KT_T_KART0;
+            if (spin) sp->tile = KT_T_SPIN;
+            else if (rel_a > 14) { sp->tile = KT_T_KART1; }
+            else if (rel_a < -14) { sp->tile = KT_T_KART1; sp->flip = 0x40; }
+            else sp->tile = KT_T_KART0;
             sp->sx -= 16; sp->sy -= 28;
         } else if (dy >= 42) {
             sp->large = 0;
-            sp->tile = KT_T_KART16;
+            if (rel_a > 14) { sp->tile = KT_T_KART16T; }
+            else if (rel_a < -14) { sp->tile = KT_T_KART16T; sp->flip = 0x40; }
+            else sp->tile = KT_T_KART16;
             sp->sx -= 8; sp->sy -= 14;
         } else {
             sp->large = 0;
@@ -794,10 +873,11 @@ static void kt_draw(void) {
     u8 itc = kt_trk_itc[kt_track];
     u16 ptile;
     u8 pflip = 0;
-    s16 py_scr = 172 - (kt_hop ? 5 : 0);
+    s16 px_scr = 112 + (s16)(((s8)(kt_ang - kt_cam_ang)) >> 1);
+    s16 py_scr = 172 - (kt_hop ? 5 : 0) + ((kt_surf == 0 && kt_spd > 10 && (kt_tick & 2)) ? 1 : 0);
 
     if (!hide) {
-        /* OAM 0: Player Kart (32x32) */
+        /* OAM 0: Player Kart (32x32, shifts slightly into lagged chase camera!) */
         if (kt_spin) {
             ptile = KT_T_SPIN;
             pflip = (kt_tick & 4) ? 0x40 : 0;
@@ -812,17 +892,22 @@ static void kt_draw(void) {
         } else {
             ptile = KT_T_KART0;
         }
-        kt_oam(oam++, 112, py_scr, ptile, 0, 1, pflip);
+        kt_oam(oam++, px_scr, py_scr, ptile, 0, 1, pflip);
 
-        /* OAM 1: Turbo afterburner flame or drift sparks */
+        /* OAM 1: Turbo afterburner flame, off-road dust cloud, or drift/draft sparks */
         if (kt_boost) {
-            kt_oam(oam++, 112 + ((kt_tick & 2) ? 1 : -1), py_scr + 12,
+            kt_oam(oam++, px_scr + ((kt_tick & 2) ? 1 : -1), py_scr + 12,
                    KT_T_FLAME32, 4, 1, (kt_tick & 2) ? 0x40 : 0);
+        } else if (kt_surf == 0 && kt_spd > 10) {
+            kt_oam(oam++, px_scr + ((kt_tick & 4) ? 2 : 16), py_scr + 20,
+                   KT_T_DUST, 6, 0, (kt_tick & 4) ? 0x40 : 0);
         } else if (kt_drift > 4) {
             /* Amber sparks at Tier 1 (20f), flashing electric-cyan Overdrive sparks at Tier 2 (46f)! */
             u16 spal = kt_drift >= 46 ? ((kt_tick & 2) ? 5 : 4) : (kt_drift >= 20 ? 4 : 7);
-            kt_oam(oam++, (kt_drift_dir == 1) ? 104 : 136, py_scr + 16,
+            kt_oam(oam++, px_scr + ((kt_drift_dir == 1) ? -8 : 24), py_scr + 16,
                    KT_T_STAR, spal, 0, 0);
+        } else if (kt_draft > 12) {
+            kt_oam(oam++, px_scr + 8, py_scr + 20, KT_T_STAR, 5, 0, 0);
         }
 
         /* OAM 2: HUD Held Item Badge */
@@ -834,20 +919,20 @@ static void kt_draw(void) {
         /* Collect and project 3D world sprites */
         kt_spr_n = 0;
         for (i = 0; i < nr; i++) {
-            kt_push_world_spr(kt_rx16[i] >> 4, kt_ry16[i] >> 4, 0, (u8)(1 + i), kt_rspin[i]);
+            kt_push_world_spr(kt_rx16[i] >> 4, kt_ry16[i] >> 4, 0, (u8)(1 + i), kt_rspin[i], (s8)(kt_rang[i] - kt_cam_ang));
         }
         for (i = 0; i < itc; i++) {
             if (!kt_it_cd[i]) {
                 kt_push_world_spr((s16)kt_it_x[(u16)kt_track * 6 + i],
-                                  (s16)kt_it_y[(u16)kt_track * 6 + i], 1, 5, 0);
+                                  (s16)kt_it_y[(u16)kt_track * 6 + i], 1, 5, 0, 0);
             }
         }
         if (kt_sh_on) {
-            kt_push_world_spr(kt_sh_x16 >> 4, kt_sh_y16 >> 4, 2, 5, 0);
+            kt_push_world_spr(kt_sh_x16 >> 4, kt_sh_y16 >> 4, 2, 5, 0, 0);
         }
         for (i = 0; i < 8; i++) {
             kt_push_world_spr((s16)kt_pr_x[(u16)kt_track * 8 + i],
-                              (s16)kt_pr_y[(u16)kt_track * 8 + i], 3, 6, 0);
+                              (s16)kt_pr_y[(u16)kt_track * 8 + i], 3, 6, 0, 0);
         }
 
         /* Sort by sy DESCENDING so nearer sprites get lower OAM slots */
@@ -968,9 +1053,9 @@ static void kt_vblank(void) {
     REG_BG1VOFS = (u8)(vofs & 0xFF);
     REG_BG1VOFS = (u8)((u16)vofs >> 8);
 
-    /* 360-degree seamless parallax horizon on Mode 1 BG2 */
+    /* 360-degree seamless parallax horizon on Mode 1 BG2 (tracks lagged chase camera!) */
     {
-        u16 sky_x = (u16)kt_ang << 1;
+        u16 sky_x = (u16)kt_cam_ang << 1;
         REG_BG2HOFS = (u8)(sky_x & 0xFF);
         REG_BG2HOFS = (u8)(sky_x >> 8);
         REG_BG2VOFS = 0;
@@ -981,7 +1066,7 @@ static void kt_vblank(void) {
     if (!kt_hdma_on) {
         kt_hdma_start();
     } else {
-        u8 a = kt_ang >> 1;
+        u8 a = kt_cam_ang >> 1;
         u8 q = (u8)((a - 32) & 127);
         hdmaSetTable(HDMA_CHANNEL_3, kt_hs_ptr(a));
         hdmaSetTable(HDMA_CHANNEL_4, kt_hf_ptr(a));

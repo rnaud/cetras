@@ -84,29 +84,31 @@ static u16 td_bomb_live, td_bomb_tick, td_shop_used;
 static s16 td_bomb_x, td_bomb_y;
 static u16 td_boss_hp_max, td_boss_phase2;
 
-/* Player state (P1 + optional P2 co-op companion) */
-static s16 td_px[2], td_py[2], td_kbx[2], td_kby[2];
-static u16 td_dir[2], td_walk[2], td_slash[2], td_slash_cd[2], td_shield[2], td_kb[2];
+/* Player state (P1 + optional P2 co-op companion, Q8.4 normalized 8-way movement + attack/boom buffer) */
+static s16 td_px[2], td_py[2], td_px16[2], td_py16[2], td_kbx[2], td_kby[2];
+static u16 td_dir[2], td_walk[2], td_slash[2], td_slash_cd[2], td_atk_buf[2], td_boom_buf[2], td_shield[2], td_kb[2];
 static s16 td_sw_x[2], td_sw_y[2];
 
 /* Boomerang (one per player) */
 static u16 td_bm_live[2], td_bm_ret[2], td_bm_age[2];
 static s16 td_bm_x[2], td_bm_y[2], td_bm_vx[2], td_bm_vy[2];
 
-/* Room enemies */
+/* Room enemies (spawn shimmer grace, pre-fire windup telegraph, recovery counter-crit, decaying knockback) */
 static u16 td_en_live[TD_MAX_EN], td_en_kind[TD_MAX_EN], td_en_hp[TD_MAX_EN];
 static u16 td_en_tick[TD_MAX_EN], td_en_flash[TD_MAX_EN], td_en_stun[TD_MAX_EN], td_en_cd[TD_MAX_EN];
+static u16 td_en_spawn[TD_MAX_EN], td_en_wind[TD_MAX_EN], td_en_rec[TD_MAX_EN];
 static s16 td_en_x[TD_MAX_EN], td_en_y[TD_MAX_EN], td_en_vx[TD_MAX_EN], td_en_vy[TD_MAX_EN];
+static s16 td_en_kbx[TD_MAX_EN], td_en_kby[TD_MAX_EN];
 
 /* Enemy projectiles (arrows & boss fireballs) */
 static u16 td_es_live[TD_MAX_ES], td_es_fire[TD_MAX_ES];
 static s16 td_es_x[TD_MAX_ES], td_es_y[TD_MAX_ES], td_es_vx[TD_MAX_ES], td_es_vy[TD_MAX_ES];
 
-/* Floor pickups (0=heart, 1=rupee, 2=key, 3=relic) + burst FX */
+/* Floor pickups (0=heart, 1=rupee, 2=key, 3=relic) with parabolic hop + 4-slot burst FX pool */
 static u16 td_pk_live[TD_MAX_PK], td_pk_kind[TD_MAX_PK];
-static s16 td_pk_x[TD_MAX_PK], td_pk_y[TD_MAX_PK];
-static u16 td_fx_tick;
-static s16 td_fx_x, td_fx_y;
+static s16 td_pk_x[TD_MAX_PK], td_pk_y[TD_MAX_PK], td_pk_z[TD_MAX_PK], td_pk_vz[TD_MAX_PK], td_pk_vx[TD_MAX_PK], td_pk_vy[TD_MAX_PK];
+static u16 td_fx_t[4], td_fx_wr;
+static s16 td_fx_x[4], td_fx_y[4];
 
 /* 1-per-frame stereo BRR SFX queue */
 static u16 td_sfx_pri, td_sfx_v, td_sfx_smp, td_sfx_pitch, td_sfx_vol;
@@ -153,6 +155,14 @@ static void td_oam(u16 id, s16 x, s16 y, u16 tile, u16 pal, u16 large, u16 flip)
     *hi = (u8)((*hi & ~mask) | ((((x < 0) ? 1 : 0) | (large ? 2 : 0)) << sh));
 }
 
+static void td_spawn_fx(s16 x, s16 y, u16 dur) {
+    u16 s = td_fx_wr;
+    td_fx_x[s] = x;
+    td_fx_y[s] = y;
+    td_fx_t[s] = dur;
+    td_fx_wr = (s + 1) & 3;
+}
+
 static void td_spawn_pickup(s16 x, s16 y, u16 kind) {
     u16 i;
     for (i = 0; i < TD_MAX_PK; i++) {
@@ -161,6 +171,14 @@ static void td_spawn_pickup(s16 x, s16 y, u16 kind) {
             td_pk_kind[i] = kind;
             td_pk_x[i] = x;
             td_pk_y[i] = y;
+            if (kind < 2) {
+                td_pk_z[i] = 2;
+                td_pk_vz[i] = 4;
+                td_pk_vx[i] = (ticks & 1) ? 1 : -1;
+                td_pk_vy[i] = (ticks & 2) ? 1 : -1;
+            } else {
+                td_pk_z[i] = td_pk_vz[i] = td_pk_vx[i] = td_pk_vy[i] = 0;
+            }
             return;
         }
     }
@@ -210,10 +228,12 @@ static void td_open_chest(u16 idx, u16 who) {
     u16 item = td_rm_chest[td_room];
     td_queue_patch(idx, 9);
     td_room_flags[td_room] |= 2;
-    td_fx_x = (s16)((idx & 15) << 4) + 8;
-    td_fx_y = (s16)(32 + ((idx >> 4) << 4) + 8);
-    td_fx_tick = 12;
-    td_sfx(7, SFX_CLANG, 0x1D00, 118, td_fx_x);
+    {
+        s16 cx = (s16)((idx & 15) << 4) + 8;
+        s16 cy = (s16)(32 + ((idx >> 4) << 4) + 8);
+        td_spawn_fx(cx, cy, 12);
+        td_sfx(7, SFX_CLANG, 0x1D00, 118, cx);
+    }
     if (item == 1) {
         td_keys++;
         scene_upgrades |= 4;
@@ -276,7 +296,9 @@ static void td_load_room(u16 rm, s16 sx, s16 sy) {
     td_px[1] = sx > 128 ? sx - 16 : sx + 16;
     td_py[1] = sy;
     for (i = 0; i < 2; i++) {
-        td_slash[i] = td_slash_cd[i] = td_kb[i] = 0;
+        td_px16[i] = (s16)(td_px[i] << 4);
+        td_py16[i] = (s16)(td_py[i] << 4);
+        td_slash[i] = td_slash_cd[i] = td_atk_buf[i] = td_boom_buf[i] = td_kb[i] = 0;
         td_bm_live[i] = 0;
         players[i].x = td_px[i];
         players[i].y20 = td_py[i] * 20;
@@ -284,10 +306,11 @@ static void td_load_room(u16 rm, s16 sx, s16 sy) {
     for (i = 0; i < TD_MAX_ES; i++) td_es_live[i] = 0;
     for (i = 0; i < TD_MAX_PK; i++) td_pk_live[i] = 0;
     for (i = 0; i < TD_MAX_EN; i++) td_en_live[i] = 0;
+    for (i = 0; i < 4; i++) td_fx_t[i] = 0;
+    td_fx_wr = 0;
     td_boss_alive = 0;
     td_boss_phase2 = 0;
     td_bomb_live = 0;
-    td_fx_tick = 0;
     camera = 0;
     horizon = 0;
 
@@ -305,6 +328,11 @@ static void td_load_room(u16 rm, s16 sx, s16 sy) {
             td_en_tick[i] = i * 17;
             td_en_flash[i] = 0;
             td_en_stun[i] = 0;
+            td_en_spawn[i] = 18;
+            td_en_wind[i] = 0;
+            td_en_rec[i] = 0;
+            td_en_kbx[i] = 0;
+            td_en_kby[i] = 0;
             td_en_cd[i] = 48 + (i << 4);
             td_en_vx[i] = (i & 1) ? 1 : -1;
             td_en_vy[i] = 0;
@@ -399,14 +427,14 @@ static void td_touch_tile(s16 x, s16 y, u16 who) {
         td_open_chest(idx, who);
     } else if (t == 13 && (!td_has_bombs || hearts < td_max_hearts)) {
         /* Village Elder / Bomb Shop: gifts Bomb Satchel + Full Heart Restore! */
+        s16 ex = (s16)((idx & 15) << 4) + 8;
+        s16 ey = (s16)(32 + ((idx >> 4) << 4) + 8);
         td_has_bombs = 1;
         td_shop_used = 1;
         scene_upgrades |= 16;
         hearts = td_max_hearts;
-        td_fx_x = (s16)((idx & 15) << 4) + 8;
-        td_fx_y = (s16)(32 + ((idx >> 4) << 4) + 8);
-        td_fx_tick = 14;
-        td_sfx(7, SFX_CLANG, 0x1E00, 118, td_fx_x);
+        td_spawn_fx(ex, ey, 14);
+        td_sfx(7, SFX_CLANG, 0x1E00, 118, ex);
     }
 }
 
@@ -437,10 +465,12 @@ static void td_damage_enemy(u16 ei, u16 dmg, s16 from_x, s16 from_y, u16 stun_on
             td_sfx(4, SFX_CLANG, 0x1700, 88, td_en_x[ei]);
             return;
         }
-    } else if (td_en_stun[ei]) {
-        /* Elemental Alchemy Shatter Crit: striking a Prism-stunned foe deals 2x damage! */
+    } else if (td_en_stun[ei] || td_en_rec[ei]) {
+        /* Elemental Alchemy Shatter Crit / Counter-Crit during enemy RECOVER: 2x damage! */
         dmg = (u16)(dmg << 1);
         td_en_stun[ei] = 0;
+        td_en_rec[ei] = 0;
+        td_spawn_fx(td_en_x[ei], td_en_y[ei], 10);
 #ifdef HAS_ARCADE_SFX
         add_hitstop(3);
 #endif
@@ -449,11 +479,9 @@ static void td_damage_enemy(u16 ei, u16 dmg, s16 from_x, s16 from_y, u16 stun_on
     if (td_en_hp[ei] > dmg) {
         td_en_hp[ei] -= dmg;
         if (k != 3) {
-            /* Crisp Zelda knockback away from sword strike */
-            s16 nx = td_en_x[ei] + (td_en_x[ei] >= from_x ? 10 : -10);
-            s16 ny = td_en_y[ei] + (td_en_y[ei] >= from_y ? 10 : -10);
-            if (nx >= 20 && nx <= 236 && !td_blocked(nx, td_en_y[ei])) td_en_x[ei] = nx;
-            if (ny >= 44 && ny <= 178 && !td_blocked(td_en_x[ei], ny)) td_en_y[ei] = ny;
+            /* Smooth decaying directional knockback impulse (no 1-frame teleport!) */
+            td_en_kbx[ei] = (td_en_x[ei] >= from_x) ? 48 : -48;
+            td_en_kby[ei] = (td_en_y[ei] >= from_y) ? 48 : -48;
         } else if (!td_boss_phase2 && td_en_hp[ei] <= (td_boss_hp_max >> 1)) {
             td_boss_phase2 = 1;
 #ifdef HAS_ARCADE_SFX
@@ -466,9 +494,7 @@ static void td_damage_enemy(u16 ei, u16 dmg, s16 from_x, s16 from_y, u16 stun_on
         u16 j, any = 0;
         td_en_live[ei] = 0;
         scene_taken++;
-        td_fx_x = td_en_x[ei];
-        td_fx_y = td_en_y[ei];
-        td_fx_tick = 12;
+        td_spawn_fx(td_en_x[ei], td_en_y[ei], 12);
 #ifdef HAS_ARCADE_SFX
         add_hitstop(2);
 #endif
@@ -503,26 +529,53 @@ static void td_slash_tile(s16 x, s16 y, u16 who) {
     t = td_grid[idx];
     if (t == 3) {
         /* Cut bush / smash pot -> floor + drop heart or rupee! */
+        s16 bx = (s16)((idx & 15) << 4) + 8;
+        s16 by = (s16)(32 + ((idx >> 4) << 4) + 8);
         td_queue_patch(idx, 0);
-        td_fx_x = (s16)((idx & 15) << 4) + 8;
-        td_fx_y = (s16)(32 + ((idx >> 4) << 4) + 8);
-        td_fx_tick = 8;
-        td_spawn_pickup(td_fx_x, td_fx_y, (ticks & 3) == 0 ? 0 : 1);
-        td_sfx(4, SFX_ZAP, 0x1600, 82, td_fx_x);
+        td_spawn_fx(bx, by, 8);
+        td_spawn_pickup(bx, by, (ticks & 3) == 0 ? 0 : 1);
+        td_sfx(4, SFX_ZAP, 0x1600, 82, bx);
     } else if (t == 4) {
         td_open_gates();
     } else if (t == 8) {
         td_open_chest(idx, who);
     } else if (t == 13 && (!td_has_bombs || hearts < td_max_hearts)) {
         /* Village Elder / Bomb Shop: gifts Bomb Satchel + Full Heart Restore! */
+        s16 ex = (s16)((idx & 15) << 4) + 8;
+        s16 ey = (s16)(32 + ((idx >> 4) << 4) + 8);
         td_has_bombs = 1;
         td_shop_used = 1;
         scene_upgrades |= 16;
         hearts = td_max_hearts;
-        td_fx_x = (s16)((idx & 15) << 4) + 8;
-        td_fx_y = (s16)(32 + ((idx >> 4) << 4) + 8);
-        td_fx_tick = 14;
-        td_sfx(7, SFX_CLANG, 0x1E00, 118, td_fx_x);
+        td_spawn_fx(ex, ey, 14);
+        td_sfx(7, SFX_CLANG, 0x1E00, 118, ex);
+    }
+}
+
+static void td_sword_arc_pos(u16 i, s16 *ox, s16 *oy) {
+    /* 3-phase swept Sun-Scimitar arc across frames 9..3 */
+    u16 ph = (td_slash[i] >= 8) ? 0 : (td_slash[i] >= 6 ? 1 : 2);
+    s16 a = (ph == 0) ? -8 : (ph == 1 ? 0 : 8);
+    s16 r = (ph == 1) ? 15 : 11;
+    if (td_dir[i] == 3) { *ox = r; *oy = a; }
+    else if (td_dir[i] == 2) { *ox = -r; *oy = a; }
+    else if (td_dir[i] == 0) { *ox = a; *oy = r; }
+    else { *ox = -a; *oy = -r; }
+}
+
+static void td_buffer_inputs(void) {
+    u16 i;
+    for (i = 0; i < active; i++) {
+        u16 pad = pad_keys[i];
+        u16 fresh = pad & ~players[i].held;
+        if (fresh & (KEY_Y | KEY_B)) {
+            td_atk_buf[i] = 6;
+            players[i].held |= (fresh & (KEY_Y | KEY_B));
+        }
+        if (fresh & (KEY_X | KEY_A)) {
+            td_boom_buf[i] = 6;
+            players[i].held |= (fresh & (KEY_X | KEY_A));
+        }
     }
 }
 
@@ -537,48 +590,66 @@ static void td_step_players(void) {
 
         if (td_slash_cd[i]) td_slash_cd[i]--;
         if (td_slash[i]) td_slash[i]--;
+        if (fresh & (KEY_Y | KEY_B)) td_atk_buf[i] = 6;
+        else if (td_atk_buf[i]) td_atk_buf[i]--;
+        if (fresh & (td_has_bombs ? KEY_X : (KEY_X | KEY_A))) td_boom_buf[i] = 6;
+        else if (td_boom_buf[i]) td_boom_buf[i]--;
         td_shield[i] = (pad & (KEY_L | KEY_R)) != 0;
 
         if (td_kb[i]) {
             td_kb[i]--;
             nx = td_px[i] + td_kbx[i];
             ny = td_py[i] + td_kby[i];
-            if (nx >= 12 && nx <= 244 && !td_blocked(nx, td_py[i])) td_px[i] = nx;
-            if (ny >= 40 && ny <= 184 && !td_blocked(td_px[i], ny)) td_py[i] = ny;
-        } else if (!td_slash[i]) {
-            dx = dy = 0;
-            if (pad & KEY_LEFT)  { dx = -2; td_dir[i] = 2; }
-            if (pad & KEY_RIGHT) { dx =  2; td_dir[i] = 3; }
-            if (pad & KEY_UP)    { dy = -2; td_dir[i] = 1; }
-            if (pad & KEY_DOWN)  { dy =  2; td_dir[i] = 0; }
-            if (td_shield[i]) {
-                dx >>= 1;
-                dy >>= 1;
+            if (nx >= 12 && nx <= 244 && !td_blocked(nx, td_py[i])) {
+                td_px[i] = nx;
+                td_px16[i] = (s16)(nx << 4);
             }
-            if (dx || dy)
-                td_walk[i]++;
-            /* Axis-separated tile collision + smooth corner nudging! */
-            if (dx) {
-                nx = td_px[i] + dx;
+            if (ny >= 40 && ny <= 184 && !td_blocked(td_px[i], ny)) {
+                td_py[i] = ny;
+                td_py16[i] = (s16)(ny << 4);
+            }
+        } else if (!td_slash[i]) {
+            s16 vx16 = 0, vy16 = 0, spd;
+            dx = dy = 0;
+            if (pad & KEY_LEFT)  { dx = -1; td_dir[i] = 2; }
+            if (pad & KEY_RIGHT) { dx =  1; td_dir[i] = 3; }
+            if (pad & KEY_UP)    { dy = -1; td_dir[i] = 1; }
+            if (pad & KEY_DOWN)  { dy =  1; td_dir[i] = 0; }
+            spd = (dx && dy) ? 23 : 32;
+            if (td_shield[i]) spd >>= 1;
+            vx16 = dx ? (dx > 0 ? spd : -spd) : 0;
+            vy16 = dy ? (dy > 0 ? spd : -spd) : 0;
+            if (dx || dy) td_walk[i]++;
+            if (vx16) {
+                s16 nx16 = td_px16[i] + vx16;
+                nx = nx16 >> 4;
                 td_touch_tile(nx + (dx > 0 ? 6 : -6), td_py[i], i);
                 if (!td_blocked(nx, td_py[i])) {
+                    td_px16[i] = nx16;
                     td_px[i] = nx;
-                } else if (!dy) {
-                    if (!td_blocked(nx, td_py[i] - 4)) td_py[i]--;
-                    else if (!td_blocked(nx, td_py[i] + 4)) td_py[i]++;
+                } else {
+                    u16 bt = td_tile_at(nx + (dx > 0 ? 6 : -6), td_py[i]);
+                    if (bt != 8 && bt != 13) {
+                        if (!td_blocked(nx, td_py[i] - 6)) { td_py[i]--; td_py16[i] = (s16)(td_py[i] << 4); }
+                        else if (!td_blocked(nx, td_py[i] + 6)) { td_py[i]++; td_py16[i] = (s16)(td_py[i] << 4); }
+                    }
                 }
             }
-            if (dy) {
-                ny = td_py[i] + dy;
+            if (vy16) {
+                s16 ny16 = td_py16[i] + vy16;
+                ny = ny16 >> 4;
                 td_touch_tile(td_px[i], ny + (dy > 0 ? 6 : -6), i);
                 if (!td_blocked(td_px[i], ny)) {
+                    td_py16[i] = ny16;
                     td_py[i] = ny;
-                } else if (!dx) {
-                    if (!td_blocked(td_px[i] - 4, ny)) td_px[i]--;
-                    else if (!td_blocked(td_px[i] + 4, ny)) td_px[i]++;
+                } else {
+                    u16 bt = td_tile_at(td_px[i], ny + (dy > 0 ? 6 : -6));
+                    if (bt != 8 && bt != 13) {
+                        if (!td_blocked(td_px[i] - 6, ny)) { td_px[i]--; td_px16[i] = (s16)(td_px[i] << 4); }
+                        else if (!td_blocked(td_px[i] + 6, ny)) { td_px[i]++; td_px16[i] = (s16)(td_px[i] << 4); }
+                    }
                 }
             }
-            /* Check floor switch under feet */
             td_touch_tile(td_px[i], td_py[i], i);
         }
 
@@ -586,43 +657,50 @@ static void td_step_players(void) {
         if (i == 0) {
             if (td_py[0] < 38) {
                 if (td_ex_n[td_room] >= 0) { td_load_room((u16)td_ex_n[td_room], td_px[0], 178); return; }
-                td_py[0] = 38;
+                td_py[0] = 38; td_py16[0] = 38 << 4;
             } else if (td_py[0] > 184) {
                 if (td_ex_s[td_room] >= 0) { td_load_room((u16)td_ex_s[td_room], td_px[0], 46); return; }
-                td_py[0] = 184;
+                td_py[0] = 184; td_py16[0] = 184 << 4;
             } else if (td_px[0] < 10) {
                 if (td_ex_w[td_room] >= 0) { td_load_room((u16)td_ex_w[td_room], 240, td_py[0]); return; }
-                td_px[0] = 10;
+                td_px[0] = 10; td_px16[0] = 10 << 4;
             } else if (td_px[0] > 246) {
                 if (td_ex_e[td_room] >= 0) { td_load_room((u16)td_ex_e[td_room], 16, td_py[0]); return; }
-                td_px[0] = 246;
+                td_px[0] = 246; td_px16[0] = 246 << 4;
             }
         } else {
-            if (td_px[i] < 12) td_px[i] = 12;
-            if (td_px[i] > 244) td_px[i] = 244;
-            if (td_py[i] < 40) td_py[i] = 40;
-            if (td_py[i] > 182) td_py[i] = 182;
+            if (td_px[i] < 12) { td_px[i] = 12; td_px16[i] = 12 << 4; }
+            if (td_px[i] > 244) { td_px[i] = 244; td_px16[i] = 244 << 4; }
+            if (td_py[i] < 40) { td_py[i] = 40; td_py16[i] = 40 << 4; }
+            if (td_py[i] > 182) { td_py[i] = 182; td_py16[i] = 182 << 4; }
         }
 
         players[i].x = td_px[i];
         players[i].y20 = td_py[i] * 20;
         players[i].grounded = 1;
 
-        /* Sword Slash on Y or B! */
-        if (!td_slash_cd[i] && (fresh & (KEY_Y | KEY_B))) {
+        /* Buffered Sword Slash on Y or B! */
+        if (!td_slash_cd[i] && td_atk_buf[i]) {
+            s16 ox, oy;
             td_slash[i] = 10;
             td_slash_cd[i] = 14;
+            td_atk_buf[i] = 0;
             scene_shots_fired++;
-            td_sw_x[i] = td_px[i] + (td_dir[i] == 3 ? 14 : (td_dir[i] == 2 ? -14 : 0));
-            td_sw_y[i] = td_py[i] + (td_dir[i] == 0 ? 14 : (td_dir[i] == 1 ? -14 : 0));
+            td_sword_arc_pos(i, &ox, &oy);
+            td_sw_x[i] = td_px[i] + ox;
+            td_sw_y[i] = td_py[i] + oy;
             td_sfx(3, SFX_ZAP, td_sword_lv ? 0x1600 : 0x1380, 88, td_px[i]);
             td_slash_tile(td_sw_x[i], td_sw_y[i], i);
         }
 
-        /* Active sword hit detection (frames 3..9 of swing) */
+        /* Active 3-phase swept sword hit detection (frames 3..9 of swing) */
         if (td_slash[i] >= 3 && td_slash[i] <= 9) {
-            td_sw_x[i] = td_px[i] + (td_dir[i] == 3 ? 14 : (td_dir[i] == 2 ? -14 : 0));
-            td_sw_y[i] = td_py[i] + (td_dir[i] == 0 ? 14 : (td_dir[i] == 1 ? -14 : 0));
+            s16 ox, oy;
+            td_sword_arc_pos(i, &ox, &oy);
+            td_sw_x[i] = td_px[i] + ox;
+            td_sw_y[i] = td_py[i] + oy;
+            if (td_slash[i] == 7 || td_slash[i] == 5)
+                td_slash_tile(td_sw_x[i], td_sw_y[i], i);
             for (j = 0; j < TD_MAX_EN; j++) {
                 s16 edx, edy, rad;
                 if (!td_en_live[j] || td_en_flash[j]) continue;
@@ -632,7 +710,6 @@ static void td_step_players(void) {
                 if (edx >= -rad && edx <= rad && edy >= -rad && edy <= rad)
                     td_damage_enemy(j, 1 + td_sword_lv, td_px[i], td_py[i], 0);
             }
-            /* Deflect enemy arrows with sword! */
             for (j = 0; j < TD_MAX_ES; j++) {
                 s16 adx, ady;
                 if (!td_es_live[j] || td_es_fire[j]) continue;
@@ -640,6 +717,7 @@ static void td_step_players(void) {
                 ady = td_sw_y[i] - td_es_y[j];
                 if (adx >= -12 && adx <= 12 && ady >= -12 && ady <= 12) {
                     td_es_live[j] = 0;
+                    td_spawn_fx(td_sw_x[i], td_sw_y[i], 6);
                     td_sfx(4, SFX_CLANG, 0x1B00, 82, td_sw_x[i]);
                 }
             }
@@ -655,8 +733,9 @@ static void td_step_players(void) {
             td_sfx(3, SFX_ZAP, 0x1000, 90, td_px[i]);
         }
 
-        /* Returning Boomerang on X (or A when bombs not yet unlocked)! */
-        if (td_has_boom && !td_bm_live[i] && (fresh & (td_has_bombs ? KEY_X : (KEY_X | KEY_A)))) {
+        /* Returning Boomerang on X (or A when bombs not yet unlocked) — buffered across hitstop! */
+        if (td_has_boom && !td_bm_live[i] && td_boom_buf[i]) {
+            td_boom_buf[i] = 0;
             td_bm_live[i] = 1;
             td_bm_ret[i] = 0;
             td_bm_age[i] = 0;
@@ -722,7 +801,40 @@ static void td_step_world(void) {
     u16 i, j;
     s16 dx, dy, nx, ny;
 
-    if (td_fx_tick) td_fx_tick--;
+    for (i = 0; i < 4; i++) if (td_fx_t[i]) td_fx_t[i]--;
+
+    /* Active Bomb fuse & blast inside td_step_world (fixes hitstop desync!) */
+    if (td_bomb_live) {
+        if (td_bomb_tick > 1) {
+            td_bomb_tick--;
+        } else {
+            u16 bi;
+            td_bomb_live = 0;
+            td_spawn_fx(td_bomb_x, td_bomb_y, 16);
+#ifdef HAS_ARCADE_SFX
+            add_shake(10, 2);
+#endif
+            td_sfx(5, SFX_BOOM, 0x0A00, 124, td_bomb_x);
+            for (bi = 0; bi < 160; bi++) {
+                if (td_grid[bi] == 12) {
+                    s16 tx = (s16)((bi & 15) << 4) + 8;
+                    s16 ty = (s16)(32 + ((bi >> 4) << 4) + 8);
+                    s16 ddx = tx - td_bomb_x, ddy = ty - td_bomb_y;
+                    if (ddx >= -36 && ddx <= 36 && ddy >= -36 && ddy <= 36) {
+                        td_queue_patch(bi, 0);
+                        td_room_flags[td_room] |= 16;
+                    }
+                }
+            }
+            for (bi = 0; bi < TD_MAX_EN; bi++) {
+                if (td_en_live[bi]) {
+                    s16 ddx = td_en_x[bi] - td_bomb_x, ddy = td_en_y[bi] - td_bomb_y;
+                    if (ddx >= -36 && ddx <= 36 && ddy >= -36 && ddy <= 36)
+                        td_damage_enemy(bi, 3, td_bomb_x, td_bomb_y, 0);
+                }
+            }
+        }
+    }
 
     /* Step enemies & 32x32 Sunstone Guardian Boss */
     for (i = 0; i < TD_MAX_EN; i++) {
@@ -731,6 +843,21 @@ static void td_step_world(void) {
         k = td_en_kind[i];
         td_en_tick[i]++;
         if (td_en_flash[i]) td_en_flash[i]--;
+        if (td_en_rec[i]) td_en_rec[i]--;
+        if (td_en_kbx[i] || td_en_kby[i]) {
+            s16 kx = td_en_x[i] + (td_en_kbx[i] >> 4);
+            s16 ky = td_en_y[i] + (td_en_kby[i] >> 4);
+            if (kx >= 20 && kx <= 236 && !td_blocked(kx, td_en_y[i])) td_en_x[i] = kx;
+            if (ky >= 44 && ky <= 178 && !td_blocked(td_en_x[i], ky)) td_en_y[i] = ky;
+            td_en_kbx[i] -= (td_en_kbx[i] >> 2);
+            td_en_kby[i] -= (td_en_kby[i] >> 2);
+            if (td_en_kbx[i] > -4 && td_en_kbx[i] < 4) td_en_kbx[i] = 0;
+            if (td_en_kby[i] > -4 && td_en_kby[i] < 4) td_en_kby[i] = 0;
+        }
+        if (td_en_spawn[i]) {
+            td_en_spawn[i]--;
+            continue;
+        }
         if (td_en_stun[i]) {
             td_en_stun[i]--;
             continue;
@@ -738,7 +865,6 @@ static void td_step_world(void) {
         dx = td_px[0] - td_en_x[i];
         dy = td_py[0] - td_en_y[i];
         if (k == 0) {
-            /* Slime: hops toward player on 2-of-3 ticks */
             if ((td_en_tick[i] & 3) != 3) {
                 s16 sx = dx > 4 ? 1 : (dx < -4 ? -1 : 0);
                 s16 sy = dy > 4 ? 1 : (dy < -4 ? -1 : 0);
@@ -746,7 +872,6 @@ static void td_step_world(void) {
                 if (sy && !td_blocked(td_en_x[i], td_en_y[i] + sy)) td_en_y[i] += sy;
             }
         } else if (k == 1) {
-            /* Armored Knight: pursues steadily */
             if (!(td_en_tick[i] & 1)) {
                 s16 sx = dx > 2 ? 1 : (dx < -2 ? -1 : 0);
                 s16 sy = dy > 2 ? 1 : (dy < -2 ? -1 : 0);
@@ -754,53 +879,64 @@ static void td_step_world(void) {
                 if (sy && !td_blocked(td_en_x[i], td_en_y[i] + sy)) td_en_y[i] += sy;
             }
         } else if (k == 2) {
-            /* Hooded Archer: patrols and fires directional arrows */
-            if (!(td_en_tick[i] & 1)) {
-                nx = td_en_x[i] + td_en_vx[i];
-                if (nx < 24 || nx > 232 || td_blocked(nx, td_en_y[i]))
-                    td_en_vx[i] = -td_en_vx[i];
-                else
-                    td_en_x[i] = nx;
-            }
-            if (!--td_en_cd[i]) {
-                s16 ax = dx < 0 ? -dx : dx;
-                s16 ay = dy < 0 ? -dy : dy;
-                td_en_cd[i] = 74;
-                if (ax >= ay)
-                    td_spawn_eshot(td_en_x[i], td_en_y[i], dx >= 0 ? 3 : -3, 0, 0);
-                else
-                    td_spawn_eshot(td_en_x[i], td_en_y[i], 0, dy >= 0 ? 3 : -3, 0);
-                td_sfx(4, SFX_ZAP, 0x0C00, 74, td_en_x[i]);
+            if (td_en_wind[i]) {
+                td_en_wind[i]--;
+                if (!td_en_wind[i]) {
+                    s16 ax = dx < 0 ? -dx : dx;
+                    s16 ay = dy < 0 ? -dy : dy;
+                    td_en_cd[i] = 58;
+                    td_en_rec[i] = 16;
+                    if (ax >= ay)
+                        td_spawn_eshot(td_en_x[i], td_en_y[i], dx >= 0 ? 3 : -3, 0, 0);
+                    else
+                        td_spawn_eshot(td_en_x[i], td_en_y[i], 0, dy >= 0 ? 3 : -3, 0);
+                    td_sfx(4, SFX_ZAP, 0x0C00, 74, td_en_x[i]);
+                }
+            } else {
+                if (!(td_en_tick[i] & 1)) {
+                    nx = td_en_x[i] + td_en_vx[i];
+                    if (nx < 24 || nx > 232 || td_blocked(nx, td_en_y[i]))
+                        td_en_vx[i] = -td_en_vx[i];
+                    else
+                        td_en_x[i] = nx;
+                }
+                if (!--td_en_cd[i]) td_en_wind[i] = 16;
             }
         } else {
-            /* 32x32 Sunstone Guardian Boss */
             u16 spd = td_boss_phase2 ? 2 : 1;
-            if (!(td_en_tick[i] & (td_boss_phase2 ? 0 : 1))) {
-                nx = td_en_x[i] + td_en_vx[i] * (s16)spd;
-                if (nx < 48 || nx > 208) td_en_vx[i] = -td_en_vx[i];
-                else td_en_x[i] = nx;
-                ny = td_en_y[i] + (dy > 12 ? 1 : (dy < -12 ? -1 : 0));
-                if (ny >= 60 && ny <= 156) td_en_y[i] = ny;
-            }
-            if (!--td_en_cd[i]) {
-                td_en_cd[i] = td_boss_phase2 ? 44 : 62;
-                td_spawn_eshot(td_en_x[i], td_en_y[i], 2, 0, 1);
-                td_spawn_eshot(td_en_x[i], td_en_y[i], -2, 0, 1);
-                td_spawn_eshot(td_en_x[i], td_en_y[i], 0, 2, 1);
-                td_spawn_eshot(td_en_x[i], td_en_y[i], 0, -2, 1);
-                if (td_boss_phase2) {
-                    td_spawn_eshot(td_en_x[i], td_en_y[i], dx >= 0 ? 2 : -2, dy >= 0 ? 2 : -2, 1);
+            if (td_en_wind[i]) {
+                td_en_wind[i]--;
+                if (!td_en_wind[i]) {
+                    td_en_cd[i] = td_boss_phase2 ? 32 : 46;
+                    td_en_rec[i] = 18;
+                    td_spawn_eshot(td_en_x[i], td_en_y[i], 2, 0, 1);
+                    td_spawn_eshot(td_en_x[i], td_en_y[i], -2, 0, 1);
+                    td_spawn_eshot(td_en_x[i], td_en_y[i], 0, 2, 1);
+                    td_spawn_eshot(td_en_x[i], td_en_y[i], 0, -2, 1);
+                    if (td_boss_phase2)
+                        td_spawn_eshot(td_en_x[i], td_en_y[i], dx >= 0 ? 2 : -2, dy >= 0 ? 2 : -2, 1);
+                    td_sfx(6, SFX_ROAR, 0x0A00, 102, td_en_x[i]);
                 }
-                td_sfx(6, SFX_ROAR, 0x0A00, 102, td_en_x[i]);
+            } else {
+                if (!(td_en_tick[i] & (td_boss_phase2 ? 0 : 1))) {
+                    nx = td_en_x[i] + td_en_vx[i] * (s16)spd;
+                    if (nx < 48 || nx > 208) td_en_vx[i] = -td_en_vx[i];
+                    else td_en_x[i] = nx;
+                    ny = td_en_y[i] + (dy > 12 ? 1 : (dy < -12 ? -1 : 0));
+                    if (ny >= 60 && ny <= 156) td_en_y[i] = ny;
+                }
+                if (!--td_en_cd[i]) td_en_wind[i] = 16;
             }
         }
-        /* Contact damage against players */
-        for (j = 0; j < active; j++) {
-            s16 cx = td_px[j] - td_en_x[i];
-            s16 cy = td_py[j] - td_en_y[i];
-            s16 cr = (k == 3) ? 16 : 10;
-            if (cx >= -cr && cx <= cr && cy >= -cr && cy <= cr)
-                td_hurt(j, td_en_x[i], td_en_y[i]);
+        /* Contact damage against players (suppressed during 18f room-entry spawn shimmer grace!) */
+        if (!td_en_spawn[i]) {
+            for (j = 0; j < active; j++) {
+                s16 cx = td_px[j] - td_en_x[i];
+                s16 cy = td_py[j] - td_en_y[i];
+                s16 cr = (k == 3) ? 16 : 10;
+                if (cx >= -cr && cx <= cr && cy >= -cr && cy <= cr)
+                    td_hurt(j, td_en_x[i], td_en_y[i]);
+            }
         }
     }
 
@@ -821,9 +957,7 @@ static void td_step_world(void) {
             if (px >= -8 && px <= 8 && py >= -8 && py <= 8) {
                 td_es_live[i] = 0;
                 if (!td_es_fire[i] && td_shield[j]) {
-                    td_fx_x = td_px[j];
-                    td_fx_y = td_py[j];
-                    td_fx_tick = 6;
+                    td_spawn_fx(td_px[j], td_py[j], 6);
                     td_sfx(4, SFX_CLANG, 0x1C00, 92, td_px[j]);
                 } else {
                     td_hurt(j, td_es_x[i], td_es_y[i]);
@@ -833,9 +967,20 @@ static void td_step_world(void) {
         }
     }
 
-    /* Collect floor pickups */
+    /* Update parabolic loot hop & collect floor pickups */
     for (i = 0; i < TD_MAX_PK; i++) {
         if (!td_pk_live[i]) continue;
+        if (td_pk_z[i] || td_pk_vz[i]) {
+            s16 pxn = td_pk_x[i] + td_pk_vx[i];
+            s16 pyn = td_pk_y[i] + td_pk_vy[i];
+            if (pxn >= 20 && pxn <= 236 && !td_blocked(pxn, td_pk_y[i])) td_pk_x[i] = pxn;
+            if (pyn >= 44 && pyn <= 178 && !td_blocked(td_pk_x[i], pyn)) td_pk_y[i] = pyn;
+            td_pk_z[i] += td_pk_vz[i];
+            td_pk_vz[i]--;
+            if (td_pk_z[i] <= 0) {
+                td_pk_z[i] = td_pk_vz[i] = td_pk_vx[i] = td_pk_vy[i] = 0;
+            }
+        }
         for (j = 0; j < active; j++) {
             s16 pdx = td_px[j] - td_pk_x[i];
             s16 pdy = td_py[j] - td_pk_y[i];
@@ -877,6 +1022,7 @@ static void td_step(void) {
 #ifdef HAS_ARCADE_SFX
     if (hitstop_ticks) {
         hitstop_ticks--;
+        td_buffer_inputs();
         return;
     }
 #endif
@@ -917,13 +1063,13 @@ static void td_draw(void) {
         else
             oamMemory[((4 + i) << 2) + 1] = 224;
     }
-    /* OAM 6..11: Regular Enemies | OAM 12..15: 32x32 Boss (4x 16x16 quadrants) */
+    /* OAM 6..11: Regular Enemies | OAM 12..15: 32x32 Boss (spawn shimmer & windup telegraph!) */
     for (i = 12; i <= 15; i++) oamMemory[(i << 2) + 1] = 224;
     for (i = 0; i < TD_MAX_EN; i++) {
-        if (!hide && td_en_live[i]) {
+        if (!hide && td_en_live[i] && !(td_en_spawn[i] && (ticks & 2))) {
             u16 k = td_en_kind[i];
             if (k == 3) {
-                u16 bpal = td_en_flash[i] ? 7 : (td_boss_phase2 && (ticks & 4) ? 3 : 6);
+                u16 bpal = td_en_flash[i] ? 7 : ((td_en_wind[i] && (ticks & 2)) ? 7 : (td_boss_phase2 && (ticks & 4) ? 3 : 6));
                 td_oam(12, td_en_x[i] - 16, td_en_y[i] - 16, 64, bpal, 1, 0);
                 td_oam(13, td_en_x[i],      td_en_y[i] - 16, 66, bpal, 1, 0);
                 td_oam(14, td_en_x[i] - 16, td_en_y[i],      96, bpal, 1, 0);
@@ -932,65 +1078,38 @@ static void td_draw(void) {
             } else {
                 u16 anim = ((td_en_tick[i] >> 3) & 1) << 1;
                 u16 tile = (k == 0 ? 32 : (k == 1 ? 36 : 40)) + anim;
-                u16 epal = td_en_flash[i] ? 7 : (td_en_stun[i] && (ticks & 2) ? 2 : (k == 0 ? 4 : (k == 1 ? 3 : 5)));
+                u16 epal = td_en_flash[i] ? 7 : ((td_en_wind[i] && (ticks & 2)) ? 7 : (td_en_stun[i] && (ticks & 2) ? 2 : (k == 0 ? 4 : (k == 1 ? 3 : 5))));
                 td_oam(6 + i, td_en_x[i] - 8, td_en_y[i] - 8, tile, epal, 1, 0);
             }
         } else {
             oamMemory[((6 + i) << 2) + 1] = 224;
         }
     }
-    /* OAM 16..21: Floor Pickups (Hearts, Rupees, Keys, Sunstone Relic) */
+    /* OAM 16..21: Floor Pickups with parabolic z-hop offset */
     for (i = 0; i < TD_MAX_PK; i++) {
         if (!hide && td_pk_live[i]) {
             u16 pk = td_pk_kind[i];
-            if (pk == 3) td_oam(16 + i, td_pk_x[i] - 8, td_pk_y[i] - 8, 70, (ticks & 4) ? 2 : 7, 1, 0);
-            else if (pk == 2) td_oam(16 + i, td_pk_x[i] - 8, td_pk_y[i] - 8, 68, 2, 1, 0);
-            else if (pk == 0) td_oam(16 + i, td_pk_x[i] - 4, td_pk_y[i] - 4, 100, 3, 0, 0);
-            else td_oam(16 + i, td_pk_x[i] - 4, td_pk_y[i] - 4, 101, 4, 0, 0);
+            s16 py = td_pk_y[i] - td_pk_z[i];
+            if (pk == 3) td_oam(16 + i, td_pk_x[i] - 8, py - 8, 70, (ticks & 4) ? 2 : 7, 1, 0);
+            else if (pk == 2) td_oam(16 + i, td_pk_x[i] - 8, py - 8, 68, 2, 1, 0);
+            else if (pk == 0) td_oam(16 + i, td_pk_x[i] - 4, py - 4, 100, 3, 0, 0);
+            else td_oam(16 + i, td_pk_x[i] - 4, py - 4, 101, 4, 0, 0);
         } else {
             oamMemory[((16 + i) << 2) + 1] = 224;
         }
     }
-    /* Active Bomb fuse & blast (destroys adjacent Cracked Walls 'X' + 3-dmg AoE!) */
-    if (td_bomb_live) {
-        if (td_bomb_tick > 1) {
-            td_bomb_tick--;
-        } else {
-            u16 bi;
-            td_bomb_live = 0;
-            td_fx_x = td_bomb_x;
-            td_fx_y = td_bomb_y;
-            td_fx_tick = 16;
-#ifdef HAS_ARCADE_SFX
-            add_shake(10, 2);
-#endif
-            td_sfx(5, SFX_BOOM, 0x0A00, 124, td_bomb_x);
-            for (bi = 0; bi < 160; bi++) {
-                if (td_grid[bi] == 12) {
-                    s16 tx = (s16)((bi & 15) << 4) + 8;
-                    s16 ty = (s16)(32 + ((bi >> 4) << 4) + 8);
-                    s16 ddx = tx - td_bomb_x, ddy = ty - td_bomb_y;
-                    if (ddx >= -36 && ddx <= 36 && ddy >= -36 && ddy <= 36) {
-                        td_queue_patch(bi, 0);
-                        td_room_flags[td_room] |= 16;
-                    }
-                }
-            }
-            for (bi = 0; bi < TD_MAX_EN; bi++) {
-                if (td_en_live[bi]) {
-                    s16 ddx = td_en_x[bi] - td_bomb_x, ddy = td_en_y[bi] - td_bomb_y;
-                    if (ddx >= -36 && ddx <= 36 && ddy >= -36 && ddy <= 36)
-                        td_damage_enemy(bi, 3, td_bomb_x, td_bomb_y, 0);
-                }
-            }
-        }
-    }
 
-    /* OAM 22: Burst / Slash / Shield Spark FX */
-    if (!hide && td_fx_tick)
-        td_oam(22, td_fx_x - 8, td_fx_y - 8, 74, 2, 1, (td_fx_tick & 2) ? 0x40 : 0);
+    /* OAM 22 + OAM 39..41: 4-slot Burst / Slash / Shield Spark FX pool */
+    if (!hide && td_fx_t[0])
+        td_oam(22, td_fx_x[0] - 8, td_fx_y[0] - 8, 74, 2, 1, (td_fx_t[0] & 2) ? 0x40 : 0);
     else
         oamMemory[(22 << 2) + 1] = 224;
+    for (i = 1; i < 4; i++) {
+        if (!hide && td_fx_t[i])
+            td_oam(38 + i, td_fx_x[i] - 8, td_fx_y[i] - 8, 74, 2, 1, (td_fx_t[i] & 2) ? 0x40 : 0);
+        else
+            oamMemory[((38 + i) << 2) + 1] = 224;
+    }
     /* OAM 23: Ticking Bomb */
     if (!hide && td_bomb_live)
         td_oam(23, td_bomb_x - 4, td_bomb_y - 4, 103, (td_bomb_tick & 4) ? 7 : 3, 0, 0);
@@ -1021,7 +1140,7 @@ static void td_draw(void) {
     else oamMemory[(38 << 2) + 1] = 224;
 
     /* Hide remaining OAM slots cleanly */
-    for (i = 39; i < 48; i++) oamMemory[(i << 2) + 1] = 224;
+    for (i = 42; i < 48; i++) oamMemory[(i << 2) + 1] = 224;
 
 #ifndef PV
     oam_update_flag = 1;

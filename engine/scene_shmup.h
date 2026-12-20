@@ -110,6 +110,7 @@ static void sh_write_save(u16 stage, u16 power, u16 cleared) {
 static u16 sh_stage_tick, sh_wave_idx, sh_power, sh_charge[2], sh_fire_cd[2], sh_bomb_cd[2];
 static s16 sh_sub_x[2], sh_sub_y[2], sh_sub_x4[2], sh_sub_y4[2];
 static u16 sh_muzzle[2], sh_gameover, sh_torp_unlocked, sh_torp_mode;
+static u16 sh_chain, sh_chain_t, sh_overclock;
 static s16 sh_ceil_y, sh_floor_y;
 
 /* Physical R-Type Force Pod:
@@ -132,9 +133,17 @@ static u16 sh_en_live[SH_MAX_ENEMIES], sh_en_kind[SH_MAX_ENEMIES], sh_en_hp[SH_M
 static u16 sh_en_tick[SH_MAX_ENEMIES], sh_en_fire[SH_MAX_ENEMIES], sh_en_cd[SH_MAX_ENEMIES], sh_en_flash[SH_MAX_ENEMIES];
 static s16 sh_en_x[SH_MAX_ENEMIES], sh_en_y[SH_MAX_ENEMIES], sh_en_y0[SH_MAX_ENEMIES], sh_en_spd[SH_MAX_ENEMIES];
 
-/* Enemy plasma orbs (up to 12) */
+/* Enemy plasma orbs (up to 12, Q1 half-pixel fixed-point: 1-bit shift on 65816 for smooth rings & spirals!) */
 static u16 sh_es_live[SH_MAX_ESHOTS], sh_es_big[SH_MAX_ESHOTS];
-static s16 sh_es_x[SH_MAX_ESHOTS], sh_es_y[SH_MAX_ESHOTS], sh_es_vx[SH_MAX_ESHOTS], sh_es_vy[SH_MAX_ESHOTS];
+static s16 sh_es_x[SH_MAX_ESHOTS], sh_es_y[SH_MAX_ESHOTS];
+static s16 sh_es_x2[SH_MAX_ESHOTS], sh_es_y2[SH_MAX_ESHOTS];
+static s8 sh_es_vx2[SH_MAX_ESHOTS], sh_es_vy2[SH_MAX_ESHOTS];
+
+/* 4 damped thermal explosion spark particles (OAM 100..103, zero Q4 shifts!) */
+#define SH_MAX_SPARKS 4
+static u16 sh_sp_t[SH_MAX_SPARKS], sh_sp_wr, sh_sp_on;
+static s16 sh_sp_x[SH_MAX_SPARKS], sh_sp_y[SH_MAX_SPARKS];
+static s8 sh_sp_vx[SH_MAX_SPARKS], sh_sp_vy[SH_MAX_SPARKS];
 
 /* 3-frame 32x32 animated explosions (up to 6) */
 static u16 sh_ex_live[SH_MAX_EXPS], sh_ex_tick[SH_MAX_EXPS];
@@ -161,6 +170,27 @@ static u16 sh_sfx_pri, sh_sfx_v, sh_sfx_smp, sh_sfx_pitch, sh_sfx_vol;
 static s16 sh_sfx_x;
 static u16 sh_en_active;
 static const s8 sh_sin[16] = {0, 6, 11, 14, 16, 14, 11, 6, 0, -6, -11, -14, -16, -14, -11, -6};
+static const s8 sh_ring32[32] = {
+    0, 1, 2, 3, 4, 4, 5, 5, 5, 5, 5, 4, 4, 3, 2, 1,
+    0, -1, -2, -3, -4, -4, -5, -5, -5, -5, -5, -4, -4, -3, -2, -1
+};
+static const s8 sh_sp_dx[4] = { 3, -3, 2, -2 };
+static const s8 sh_sp_dy[4] = { -2, -3, 3, 2 };
+
+static void sh_spawn_sparks(s16 x, s16 y, u16 n) {
+    u16 k;
+    for (k = 0; k < n; k++) {
+        u16 s = sh_sp_wr;
+        u16 d = (k + (ticks & 3)) & 3;
+        sh_sp_x[s] = x;
+        sh_sp_y[s] = y;
+        sh_sp_vx[s] = sh_sp_dx[d];
+        sh_sp_vy[s] = sh_sp_dy[d];
+        sh_sp_t[s] = 12;
+        sh_sp_wr = (s + 1) & 3;
+    }
+    sh_sp_on = 12;
+}
 
 static void sh_add_score(u16 tens) {
     u16 i = 3;
@@ -183,6 +213,14 @@ static void sh_add_score(u16 tens) {
         i--;
     }
     sh_score_dirty = 1;
+}
+
+static void sh_kill_score(u16 base_tens) {
+    u16 pts;
+    if (sh_chain < 4) sh_chain++;
+    sh_chain_t = 90;
+    pts = (sh_chain == 1) ? base_tens : ((sh_chain == 2) ? (base_tens << 1) : ((sh_chain == 3) ? ((base_tens << 1) + base_tens) : (base_tens << 2)));
+    sh_add_score(pts);
 }
 
 static void sh_sfx(u16 voice, u16 sample, u16 pitch, u16 vol, s16 sx) {
@@ -286,6 +324,7 @@ static void sh_spawn_exp(s16 x, s16 y) {
     sh_ex_tick[pick] = 0;
     sh_ex_x[pick] = x;
     sh_ex_y[pick] = y;
+    sh_spawn_sparks(x, y, 3);
 }
 
 static void sh_spawn_pshot(s16 x, s16 y, s16 vx, s16 vy, u16 kind) {
@@ -313,7 +352,7 @@ static void sh_spawn_pshot(s16 x, s16 y, s16 vx, s16 vy, u16 kind) {
     }
 }
 
-static void sh_spawn_eshot(s16 x, s16 y, s16 vx, s16 vy, u16 big_orb) {
+static void sh_spawn_eshot2(s16 x, s16 y, s8 vx2, s8 vy2, u16 big_orb) {
     u16 i;
     for (i = 0; i < SH_MAX_ESHOTS; i++) {
         if (!sh_es_live[i]) {
@@ -321,10 +360,25 @@ static void sh_spawn_eshot(s16 x, s16 y, s16 vx, s16 vy, u16 big_orb) {
             sh_es_big[i] = big_orb;
             sh_es_x[i] = x;
             sh_es_y[i] = y;
-            sh_es_vx[i] = vx;
-            sh_es_vy[i] = vy;
+            sh_es_x2[i] = (s16)(x << 1);
+            sh_es_y2[i] = (s16)(y << 1);
+            sh_es_vx2[i] = vx2;
+            sh_es_vy2[i] = vy2;
             return;
         }
+    }
+}
+
+static void sh_spawn_eshot(s16 x, s16 y, s16 vx, s16 vy, u16 big_orb) {
+    sh_spawn_eshot2(x, y, (s8)(vx << 1), (s8)(vy << 1), big_orb);
+}
+
+static void sh_spawn_ring(s16 x, s16 y, u16 count, u16 phase, u16 spd_mul) {
+    u16 k, step = (count >= 6) ? 5 : 8, a = phase & 31;
+    (void)spd_mul;
+    for (k = 0; k < count; k++) {
+        sh_spawn_eshot2(x, y, sh_ring32[(a + 8) & 31], sh_ring32[a], 0);
+        a = (a + step) & 31;
     }
 }
 
@@ -373,6 +427,12 @@ static void sh_load_stage(u16 st) {
     for (i = 0; i < SH_MAX_PSHOTS; i++) sh_ps_live[i] = 0;
     for (i = 0; i < SH_MAX_ESHOTS; i++) sh_es_live[i] = 0;
     for (i = 0; i < SH_MAX_EXPS; i++) sh_ex_live[i] = 0;
+    for (i = 0; i < SH_MAX_SPARKS; i++) sh_sp_t[i] = 0;
+    sh_sp_wr = 0;
+    sh_sp_on = 0;
+    sh_chain = 0;
+    sh_chain_t = 0;
+    sh_overclock = 0;
     /* Clear OAM high-table size/sign bits once for small 8x8 slots 24..127 (bytes 518..543) */
     for (i = 518; i < 544; i++) oamMemory[i] = 0;
     sh_sub_x[0] = 44;  sh_sub_y[0] = 112;
@@ -551,9 +611,11 @@ static void sh_fire_weapons(u16 i) {
 
 static void sh_step_players(void) {
     u16 i, pad, prev, fresh, fire, prev_y, max_charge;
-    s16 spd_c, spd_d, vx4, vy4;
+    s16 spd_c, spd_d, fspd_c, fspd_d, vx4, vy4;
     spd_c = (s16)(SHMUP_PLAYER_SPEED << 4);
     spd_d = (s16)((spd_c * 11) >> 4);
+    fspd_c = spd_d;
+    fspd_d = (s16)((spd_d * 11) >> 4);
     max_charge = SHMUP_CHARGE_TICKS << 1;
     for (i = 0; i < active; i++) {
         pad = pad_keys[i];
@@ -569,11 +631,13 @@ static void sh_step_players(void) {
         if (pad & KEY_UP)    vy4 = -1;
         if (pad & KEY_DOWN)  vy4 = 1;
         if (vx4 && vy4) {
-            sh_sub_x4[i] += vx4 > 0 ? spd_d : -spd_d;
-            sh_sub_y4[i] += vy4 > 0 ? spd_d : -spd_d;
+            s16 d = (sh_charge[i] >= 10) ? fspd_d : spd_d;
+            sh_sub_x4[i] += vx4 > 0 ? d : -d;
+            sh_sub_y4[i] += vy4 > 0 ? d : -d;
         } else {
-            if (vx4) sh_sub_x4[i] += vx4 > 0 ? spd_c : -spd_c;
-            if (vy4) sh_sub_y4[i] += vy4 > 0 ? spd_c : -spd_c;
+            s16 c = (sh_charge[i] >= 10) ? fspd_c : spd_c;
+            if (vx4) sh_sub_x4[i] += vx4 > 0 ? c : -c;
+            if (vy4) sh_sub_y4[i] += vy4 > 0 ? c : -c;
         }
         /* Boss 0 Phase-2 Abyssal Suction pulls subs gently right during jaw charge */
         if (sh_boss_suction)
@@ -761,7 +825,7 @@ static void sh_step_pod(void) {
                 } else {
                     sh_en_live[j] = 0;
                     scene_taken++;
-                    sh_add_score(sh_en_kind[j] == 5 ? 15 : 10);
+                    sh_kill_score(sh_en_kind[j] == 5 ? 15 : 10);
                     sh_spawn_exp(sh_en_x[j], sh_en_y[j]);
                     sh_sfx(5, SFX_BOOM, 0x1200, 102, sh_en_x[j]);
                 }
@@ -843,7 +907,7 @@ static void sh_step_pshots(void) {
                     } else {
                         sh_en_live[j] = 0;
                         scene_taken++;
-                        sh_add_score(sh_en_kind[j] == 3 || sh_en_kind[j] == 5 ? 15 : 10);
+                        sh_kill_score(sh_en_kind[j] == 3 || sh_en_kind[j] == 5 ? 15 : 10);
                         sh_spawn_exp(sh_en_x[j], sh_en_y[j]);
                         if (sh_en_kind[j] == 5 || sh_en_kind[j] == 3)
                             sh_shake(5, 2);
@@ -885,10 +949,23 @@ static void sh_step_pshots(void) {
                 } else {
                     sh_en_live[j] = 0;
                     scene_taken++;
-                    sh_add_score(20);
+                    sh_kill_score(20);
                     sh_spawn_exp(sh_en_x[j], sh_en_y[j]);
                     sh_shake(4, 2);
                     sh_sfx(5, SFX_BOOM, 0x0F00, 114, sh_en_x[j]);
+                }
+            }
+        }
+        /* Tier-2 Wave Cannon cancels small enemy bullets for +5 tens BCD + spark burst! */
+        if (sh_wave_spd[w] >= 8) {
+            for (j = 0; j < SH_MAX_ESHOTS; j++) {
+                if (!sh_es_live[j] || sh_es_big[j]) continue;
+                dx = sh_wave_x[w] - sh_es_x[j];
+                dy = sh_wave_y[w] - sh_es_y[j];
+                if (dx >= -20 && dx <= 20 && dy >= -20 && dy <= 20) {
+                    sh_es_live[j] = 0;
+                    sh_add_score(5);
+                    sh_spawn_sparks(sh_es_x[j], sh_es_y[j], 2);
                 }
             }
         }
@@ -966,6 +1043,10 @@ static void sh_step_enemies(void) {
                 sh_sfx(4, SFX_ZAP, 0x0B80, 62, sh_en_x[i]);
             }
         }
+        /* Diegetic low-HP damage sparks on armored enemies (hp == 1 after taking hits) */
+        if ((k == 1 || k == 3 || k == 5) && sh_en_hp[i] == 1 && (ticks & 31) == (i & 31)) {
+            sh_spawn_sparks(sh_en_x[i], sh_en_y[i], 1);
+        }
 
         for (j = 0; j < active; j++) {
             dx = sh_sub_x[j] - sh_en_x[i];
@@ -973,7 +1054,14 @@ static void sh_step_enemies(void) {
             if (k == 2 || k == 6) {
                 if (dx >= -20 && dx <= 20 && dy >= -18 && dy <= 18) {
                     sh_en_live[i] = 0;
-                    if (sh_power < 2) sh_power++;
+                    if (sh_power < 2) {
+                        sh_power++;
+                        sh_add_score(25);
+                    } else {
+                        /* Over-Cap Power Bonus: +100 BCD + instant Tier-2 Wave Cannon charge! */
+                        sh_charge[j] = SHMUP_CHARGE_TICKS << 1;
+                        sh_add_score(100);
+                    }
                     if (k == 6) {
                         sh_torp_unlocked = 1;
                         sh_torp_mode = 1;
@@ -986,7 +1074,6 @@ static void sh_step_enemies(void) {
                     }
                     scene_upgrades |= 15;
                     if (hearts < 4) hearts++;
-                    sh_add_score(25);
                     sh_sfx(7, SFX_CLANG, k == 6 ? 0x1C00 : 0x1900, 110, sh_sub_x[j]);
                     break;
                 }
@@ -1054,11 +1141,8 @@ static void sh_step_boss(void) {
             tgt = sh_nearest_player(sh_boss_x);
             if (bkind == 0) {
                 if (sh_boss_phase2 && (sh_boss_pat & 1)) {
-                    sh_spawn_eshot(sh_boss_x - 26, sh_boss_y, -4, 0, 1);
-                    sh_spawn_eshot(sh_boss_x - 24, sh_boss_y - 10, -3, -1, 0);
-                    sh_spawn_eshot(sh_boss_x - 24, sh_boss_y + 10, -3, 1, 0);
-                    sh_spawn_eshot(sh_boss_x - 22, sh_boss_y - 18, -3, -2, 0);
-                    sh_spawn_eshot(sh_boss_x - 22, sh_boss_y + 18, -3, 2, 0);
+                    /* Rotating 6-way spiral ring burst on Phase 2! */
+                    sh_spawn_ring(sh_boss_x - 20, sh_boss_y, 6, (u16)((sh_boss_pat * 3) & 31), 2);
                 } else {
                     sh_spawn_eshot(sh_boss_x - 26, sh_boss_y, -3, 0, 1);
                     sh_spawn_eshot(sh_boss_x - 24, sh_boss_y - 10, -3, -1, 0);
@@ -1089,14 +1173,20 @@ static void sh_step_boss(void) {
                     sh_spawn_enemy_runtime(0, sh_boss_x - 24, sh_boss_y - 20, 1, 2, 0);
                     sh_spawn_enemy_runtime(0, sh_boss_x - 24, sh_boss_y + 20, 1, 2, 0);
                 }
-                sh_spawn_eshot(sh_boss_x - 26, sh_boss_y - 8, -3, -1, 1);
-                sh_spawn_eshot(sh_boss_x - 26, sh_boss_y + 8, -3, 1, 1);
-                sh_spawn_eshot(sh_boss_x - 24, sh_boss_y - 18, -3, -2, 0);
-                sh_spawn_eshot(sh_boss_x - 24, sh_boss_y + 18, -3, 2, 0);
-                if (sh_boss_phase2)
-                    sh_spawn_eshot(sh_boss_x - 28, sh_boss_y, -4, (sh_sub_y[tgt] > sh_boss_y + 8 ? 1 : (sh_sub_y[tgt] < sh_boss_y - 8 ? -1 : 0)), 1);
+                if (sh_boss_phase2) {
+                    sh_spawn_ring(sh_boss_x - 24, sh_boss_y, 6, (u16)((sh_boss_pat * 5) & 31), 2);
+                } else {
+                    sh_spawn_eshot(sh_boss_x - 26, sh_boss_y - 8, -3, -1, 1);
+                    sh_spawn_eshot(sh_boss_x - 26, sh_boss_y + 8, -3, 1, 1);
+                    sh_spawn_eshot(sh_boss_x - 24, sh_boss_y - 18, -3, -2, 0);
+                    sh_spawn_eshot(sh_boss_x - 24, sh_boss_y + 18, -3, 2, 0);
+                }
             }
             sh_sfx(4, SFX_ZAP, 0x0900, 92, sh_boss_x);
+        }
+        /* Diegetic low-HP damage sparks on Boss below 50% / 25% HP */
+        if (sh_boss_phase2 && (sh_boss_tick & ((sh_boss_hp <= (sh_boss_max >> 2)) ? 7 : 15)) == 0) {
+            sh_spawn_sparks(sh_boss_x - 8, sh_boss_y - 8, 2);
         }
 
         for (j = 0; j < active; j++) {
@@ -1156,33 +1246,42 @@ static void sh_step_boss(void) {
 
 static void sh_step_eshots(void) {
     u16 i, j;
-    s16 dx, dy;
+    s16 dx, dy, ex, ey;
     for (i = 0; i < SH_MAX_ESHOTS; i++) {
         if (!sh_es_live[i]) continue;
-        sh_es_x[i] += sh_es_vx[i];
-        sh_es_y[i] += sh_es_vy[i];
-        if (sh_es_x[i] < -12 || sh_es_x[i] > 268 || sh_es_y[i] < 36 || sh_es_y[i] > 196) {
+        sh_es_x2[i] += sh_es_vx2[i];
+        sh_es_y2[i] += sh_es_vy2[i];
+        ex = sh_es_x2[i] >> 1;
+        ey = sh_es_y2[i] >> 1;
+        sh_es_x[i] = ex;
+        sh_es_y[i] = ey;
+        if (ex < -12 || ex > 268 || ey < 36 || ey > 196) {
             sh_es_live[i] = 0;
             continue;
         }
         /* Physical Force Pod blocks small 8x8 bullets; big 16x16 plasma orbs PIERCE through! */
         if (sh_pod_state && !sh_es_big[i]) {
-            dx = sh_pod_x - sh_es_x[i];
-            dy = sh_pod_y - sh_es_y[i];
+            dx = sh_pod_x - ex;
+            dy = sh_pod_y - ey;
             if (dx >= -10 && dx <= 10 && dy >= -10 && dy <= 10) {
                 sh_es_live[i] = 0;
                 sh_pod_flash = 4;
+                sh_spawn_sparks(ex, ey, 1);
                 sh_sfx(4, SFX_CLANG, 0x1A00, 74, sh_pod_x);
                 continue;
             }
         }
-        for (j = 0; j < active; j++) {
-            dx = sh_sub_x[j] - sh_es_x[i];
-            dy = sh_sub_y[j] - sh_es_y[i];
-            if (dx >= -6 && dx <= 6 && dy >= -5 && dy <= 5) {
-                sh_es_live[i] = 0;
-                sh_hurt(j);
-                break;
+        /* Split hurtbox: forgiving +/-4px for small 8x8 orbs vs +/-7px for 16x16 plasma orbs! */
+        {
+            s16 r = sh_es_big[i] ? 7 : 4;
+            for (j = 0; j < active; j++) {
+                dx = sh_sub_x[j] - ex;
+                dy = sh_sub_y[j] - ey;
+                if (dx >= -r && dx <= r && dy >= -r && dy <= r) {
+                    sh_es_live[i] = 0;
+                    sh_hurt(j);
+                    break;
+                }
             }
         }
     }
@@ -1191,6 +1290,22 @@ static void sh_step_eshots(void) {
         sh_ex_tick[i]++;
         if (sh_ex_tick[i] >= 15)
             sh_ex_live[i] = 0;
+    }
+    /* Step 4 damped thermal explosion sparks (fast integer damping -> 0 skips in 2P co-op!) */
+    if (sh_sp_on) {
+        sh_sp_on--;
+        for (i = 0; i < SH_MAX_SPARKS; i++) {
+            if (!sh_sp_t[i]) continue;
+            sh_sp_t[i]--;
+            sh_sp_x[i] += sh_sp_vx[i];
+            sh_sp_y[i] += sh_sp_vy[i];
+            if ((sh_sp_t[i] & 3) == 0) {
+                if (sh_sp_vx[i] > 1) sh_sp_vx[i]--;
+                else if (sh_sp_vx[i] < -1) sh_sp_vx[i]++;
+                if (sh_sp_vy[i] > 1) sh_sp_vy[i]--;
+                else if (sh_sp_vy[i] < -1) sh_sp_vy[i]++;
+            }
+        }
     }
 }
 
@@ -1204,6 +1319,11 @@ static void sh_step(void) {
 #endif
     if (immunity)
         immunity--;
+    if (sh_chain_t) {
+        sh_chain_t--;
+        if (!sh_chain_t) sh_chain = 0;
+    }
+    if (sh_overclock) sh_overclock--;
 
     sh_stage_tick++;
     sh_cur_vis = 0;
@@ -1305,7 +1425,8 @@ static void sh_draw(void) {
             u16 k = sh_en_kind[i];
             u16 eslot = (k == 0) ? 6 : (k == 1 ? 7 : ((k == 2 || k == 6) ? 8 : (k == 3 ? 23 : (k == 4 ? 24 : 25))));
             u16 epal = sh_en_flash[i] ? 2 : (k == 0 ? 3 : (k == 1 ? 6 : (k == 2 ? ((ticks & 4) ? 7 : 2) : (k == 6 ? ((ticks & 4) ? 2 : 3) : (k == 3 ? 6 : (k == 4 ? 3 : 6))))));
-            sh_big(7 + i, sh_en_x[i] - 16, sh_en_y[i] - 16, eslot, epal);
+            s16 jx = (k == 4 && sh_en_tick[i] < 16 && (ticks & 2)) ? 1 : 0;
+            sh_big(7 + i, sh_en_x[i] - 16 + jx, sh_en_y[i] - 16, eslot, epal);
         } else {
             oamMemory[((7 + i) << 2) + 1] = 224;
         }
@@ -1368,27 +1489,25 @@ static void sh_draw(void) {
         }
     }
 
-    /* OAM 52..99: 12 Enemy Crimson Plasma Orbs (fast 4-byte writes, attr 0x3F = pri3 pal7 bit8=1) */
-    for (i = 0; i < SH_MAX_ESHOTS; i++) {
-        u16 o = 52 + (i << 2);
-        if (!hide && sh_es_live[i]) {
-            if (sh_es_big[i]) {
+    /* OAM 52..99: 12 Enemy Crimson Plasma Orbs (fast pointer writes, early-skip idle slots!) */
+    {
+        u8 *om = oamMemory + (52 << 2);
+        for (i = 0; i < SH_MAX_ESHOTS; i++, om += 16) {
+            if (!hide && sh_es_live[i]) {
                 s16 ex = sh_es_x[i], ey = sh_es_y[i];
-                sh_oam8(o,     ex - 8, ey - 8, (u8)(SH_ORB_TL & 255), 0x3F);
-                sh_oam8(o + 1, ex,     ey - 8, (u8)(SH_ORB_TR & 255), 0x3F);
-                sh_oam8(o + 2, ex - 8, ey,     (u8)(SH_ORB_BL & 255), 0x3F);
-                sh_oam8(o + 3, ex,     ey,     (u8)(SH_ORB_BR & 255), 0x3F);
-            } else {
-                sh_oam8(o, sh_es_x[i] - 4, sh_es_y[i] - 4, (u8)(SH_ORB8 & 255), 0x3F);
-                oamMemory[((o + 1) << 2) + 1] = 224;
-                oamMemory[((o + 2) << 2) + 1] = 224;
-                oamMemory[((o + 3) << 2) + 1] = 224;
+                u16 o = 52 + (i << 2);
+                if (sh_es_big[i]) {
+                    sh_oam8(o,     ex - 8, ey - 8, (u8)(SH_ORB_TL & 255), 0x3F);
+                    sh_oam8(o + 1, ex,     ey - 8, (u8)(SH_ORB_TR & 255), 0x3F);
+                    sh_oam8(o + 2, ex - 8, ey,     (u8)(SH_ORB_BL & 255), 0x3F);
+                    sh_oam8(o + 3, ex,     ey,     (u8)(SH_ORB_BR & 255), 0x3F);
+                } else {
+                    sh_oam8(o, ex - 4, ey - 4, (u8)(SH_ORB8 & 255), 0x3F);
+                    om[5] = 224; om[9] = 224; om[13] = 224;
+                }
+            } else if (om[1] != 224) {
+                om[1] = 224; om[5] = 224; om[9] = 224; om[13] = 224;
             }
-        } else {
-            oamMemory[(o << 2) + 1] = 224;
-            oamMemory[((o + 1) << 2) + 1] = 224;
-            oamMemory[((o + 2) << 2) + 1] = 224;
-            oamMemory[((o + 3) << 2) + 1] = 224;
         }
     }
 
@@ -1435,6 +1554,16 @@ static void sh_draw(void) {
         sh_big(118, 256 - (((camera << 1) + 96) & 255) - 16, sh_floor_y + 2, 25, 6);
     else
         oamMemory[(118 << 2) + 1] = 224;
+
+    /* OAM 100..103: 4 Damped Thermal Explosion Sparks (palette cycling hot->gold->amber!) */
+    for (i = 0; i < SH_MAX_SPARKS; i++) {
+        if (!hide && sh_sp_t[i]) {
+            u8 sat = (sh_sp_t[i] > 8) ? 0x35 : ((sh_sp_t[i] > 4) ? 0x3F : 0x39);
+            sh_oam8(100 + i, sh_sp_x[i] - 4, sh_sp_y[i] - 4, (u8)(SH_FLASH & 255), sat);
+        } else {
+            oamMemory[((100 + i) << 2) + 1] = 224;
+        }
+    }
 
     /* OAM 119: HUD Active Weapon Loadout Icon (Homing Torpedo vs Depth-Charge Ready) */
     if (!hide && hearts) {

@@ -180,7 +180,7 @@
       "--project",
       "games/sunken-crown"
     ],
-    "sha256": "0207bc697e8c101a433666648d15568d119c68b4569a02e2fb72e3667bb4b07d",
+    "sha256": "ca63bc683e92b2421f35e98d39ec8e45588b9dd5c1a488308d56e268fef7946f",
     "bytes": 262144
   },
   "iron-front": {
@@ -189,7 +189,7 @@
       "--project",
       "games/iron-front"
     ],
-    "sha256": "b3d2fb6de22349a4cadd0d5f779b2a37e816ded7372567544b9987265a991cc6",
+    "sha256": "7ab5721dc78349d117ac343681495b747010b180b7ac8cc2a33eac212abfc845",
     "bytes": 524288
   },
   "sunstone-keep": {
@@ -198,7 +198,7 @@
       "--project",
       "games/sunstone-keep"
     ],
-    "sha256": "7ee6568cdd05a1557510e9d3a3b53710b1b096b043701d5e859d0987a2471132",
+    "sha256": "513a028b9a6003d55c3ee41c08f498a87944d20a45de57a51ca99a6edddebda8",
     "bytes": 262144
   },
   "apex-circuit": {
@@ -207,7 +207,7 @@
       "--project",
       "games/apex-circuit"
     ],
-    "sha256": "b07c777cf4c59208d7d9a3aefb021b6772b08da7f8079a130b3c4ab6f08bcd47",
+    "sha256": "0743f6ad091abb42528c1cc684e145229bd2ee237d12ff7a4df0b16fb07c8736",
     "bytes": 524288
   },
   "solar-strike": {
@@ -216,7 +216,7 @@
       "--project",
       "games/solar-strike"
     ],
-    "sha256": "37137d89b43b87892d91ba1c9a2c5999f00b0b28cc7abd24e5ab94b2e523fb02",
+    "sha256": "5e685befc59ec6d54bb505657ab9ed4da67010962090c9a2f38ffbf22373bc4e",
     "bytes": 262144
   },
   "cobalt-dash": {
@@ -225,7 +225,7 @@
       "--project",
       "games/cobalt-dash"
     ],
-    "sha256": "92ee73d6dcf092676aa98c80bc61290ba4ed6b8ebd16ec2ce617d06a4515f0a3",
+    "sha256": "a609ef8361d9ac8592295dafda9f3fcc24d3fdd84979d23352be7b3e75a770c3",
     "bytes": 262144
   },
   "astral-loom": {
@@ -234,7 +234,7 @@
       "--project",
       "games/astral-loom"
     ],
-    "sha256": "c7138b33b5695d0d9758552901616cea0b0fbc1aac7377cc2fcb1424a6124b03",
+    "sha256": "c3d9936a355a0e2bb688ea053ff85772f5553d881fc4ae4ee9405a0134407040",
     "bytes": 262144
   }
 }
