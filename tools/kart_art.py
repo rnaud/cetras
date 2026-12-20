@@ -1,7 +1,39 @@
-"""Original MIT procedural Mode 7 racetrack, Mode 1 horizon, and OAM kart compiler."""
+"""Original MIT procedural Mode 7 racetrack, Mode 1 horizon, and OAM kart compiler.
+
+`kart_sprites` and `kart_pylons` have two routes (see indexed_art.py):
+`<name>.pixels.json` is packed exactly; `<name>.png` is keyed, scaled and its
+kart colours classified into the team index layout (`kart_*_indexed`). Both
+end in `pack_kart_actors`.
+"""
 
 import math
 import numpy as np
+
+from indexed_art import Indexed, Layout, Role
+
+SPRITES = Layout("kart_sprites", 32, 32, 4, 2, (
+    Role("kart", 0, 0, 32, 32, "team"),
+    Role("kart_left", 0, 1, 32, 32, "team"),
+    Role("kart_right", 0, 2, 32, 32, "team"),
+    Role("kart_spin", 0, 3, 32, 32, "team"),
+    Role("kart_mid", 1, 0, 16, 16, "team"),
+    Role("kart_turn", 1, 0, 16, 16, "team", x=16),
+    Role("kart_far", 1, 1, 16, 16, "team"),
+    Role("cube", 1, 2, 16, 16, "items"),
+    Role("orb", 1, 3, 16, 16, "items"),
+), extra_palettes=("team1", "team2", "team3"),
+    note="One drawing serves all four teams; only the palette changes. `team` is team 0 (the player); "
+         "`team1`..`team3` (optional) default to the built-in colourways, which assume the index layout "
+         "1-3 dark to bronze, 4-6 livery, 7-8 brass, 11-12 and 15 exhaust glow.")
+PYLONS = Layout("kart_pylons", 32, 32, 2, 1, (
+    Role("pylon", 0, 0, 32, 32, "pylons"),
+    Role("buoy", 0, 1, 16, 16, "pylons"),
+), note="Replaces the trackside trees (both 32 px slots and the 16 px tree).")
+
+
+def _word_rgb(word):
+    """The 8-bit colour that packs back to this BGR555 word."""
+    return tuple(((word >> sh) & 31) * 255 // 31 for sh in (0, 5, 10))
 
 
 def _bgr555(r, g, b):
@@ -1260,10 +1292,12 @@ def _map_nb3_kart_to_team_indices(rgba_arr):
 def _quantize_kt_group(arr_list):
     from PIL import Image
     pix = [a[a[:, :, 3] >= 128, :3] for a in arr_list if np.any(a[:, :, 3] >= 128)]
-    all_rgb = np.vstack(pix)
-    strip = Image.fromarray(all_rgb.reshape(1, -1, 3))
-    q = strip.quantize(colors=14, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
-    raw = q.getpalette()[: 14 * 3]
+    if pix:
+        strip = Image.fromarray(np.vstack(pix).reshape(1, -1, 3))
+        q = strip.quantize(colors=14, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+        raw = q.getpalette()[: 14 * 3]
+    else:  # every cell of the group is empty: nothing to quantize
+        raw = []
     pal = [(18, 18, 28)] + [(raw[i], raw[i + 1], raw[i + 2]) for i in range(0, len(raw), 3)]
     pal = [((r >> 3) * 255 // 31, (g >> 3) * 255 // 31, (b >> 3) * 255 // 31) for r, g, b in pal[:15]]
     while len(pal) < 15:
@@ -1279,51 +1313,84 @@ def _quantize_kt_group(arr_list):
             d2 = diff[:, :, 0] ** 2 * 3 + diff[:, :, 1] ** 2 * 6 + diff[:, :, 2] ** 2 * 2
             idx[m] = np.argmin(d2, axis=1).astype(np.uint8) + 1
         out.append(idx)
-    return _pal_words([(0, 0, 0)] + pal), out
+    return _pal_words([(0, 0, 0)] + pal), out, pal
 
 
 def build_kart_actors_nb3(sprites_path, tracks=None, pylons_path=None):
-    """Quantize a 4x2 Nano Banana 3 Dieselpunk Sky-Skiff sprite sheet (+ optional 2x1 Sky-Pylon sheet)."""
-    from PIL import Image
-    obj, pals = build_kart_actors(tracks=tracks)
-    sheet = _chroma_key_magenta_kt(Image.open(sprites_path))
+    """Quantize a painted 4x2 kart sprite sheet (+ optional 2x1 pylon sheet)."""
+    return pack_kart_actors(kart_sprites_indexed(sprites_path, tracks=tracks),
+                            kart_pylons_indexed(pylons_path) if pylons_path is not None else None, tracks=tracks)
 
-    # Top row: 4 matching Sky-Skiff poses (straight, bank left, bank right, spin tumble)
-    for col in range(4):
-        k32 = _extract_kt_cell(sheet, 2, 4, 0, col, 32, 32, pad=0, align_bottom=True)
-        obj[0:32, col * 32 : (col + 1) * 32] = _map_nb3_kart_to_team_indices(k32)
 
-    # Bottom row Cols 0..1: Dedicated medium & far distance Sky-Skiff scales!
-    obj[64:80, 0:16]  = _map_nb3_kart_to_team_indices(_extract_kt_cell(sheet, 2, 4, 1, 0, 16, 16, pad=0, align_bottom=True))
-    obj[64:80, 16:32] = _map_nb3_kart_to_team_indices(_extract_kt_cell(sheet, 2, 4, 0, 1, 16, 16, pad=0, align_bottom=True))
-    obj[64:80, 32:48] = _map_nb3_kart_to_team_indices(_extract_kt_cell(sheet, 2, 4, 1, 1, 16, 16, pad=2, align_bottom=True))
-
-    # Bottom row Cols 2..3: Brass & Cyan Aether Prism Cube + Electric-Gold EMP-Pulse Orb (-> Pal 5)
-    cube16 = _extract_kt_cell(sheet, 2, 4, 1, 2, 16, 16, pad=0)
-    emp16  = _extract_kt_cell(sheet, 2, 4, 1, 3, 16, 16, pad=0)
-    pal5_w, [cb_idx, em_idx] = _quantize_kt_group([cube16, emp16])
-    obj[64:80, 48:64] = cb_idx
-    obj[64:80, 64:80] = em_idx
-    obj[80:96, 16:32] = em_idx
-    pals[80:96] = pal5_w
-
-    # Optional 2x1 Nano Banana 3 Brass Wind-Pylon & Floating Aether Buoy (-> Pal 6, replaces pine trees!)
-    if pylons_path is not None:
-        psheet = _chroma_key_magenta_kt(Image.open(pylons_path))
-        pyl32 = _extract_kt_cell(psheet, 1, 2, 0, 0, 32, 32, pad=0, align_bottom=True)
-        pyl16 = _extract_kt_cell(psheet, 1, 2, 0, 1, 16, 16, pad=0, align_bottom=True)
-        pal6_w, [p32_idx, p16_idx] = _quantize_kt_group([pyl32, pyl16])
-        obj[32:64, 0:32] = p32_idx
-        obj[32:64, 96:128] = p32_idx
-        obj[64:80, 112:128] = p16_idx
-        pals[96:112] = pal6_w
-
-    # Enhance turquoise thruster glow indices (11..12) across all 4 Sky-Skiff team palettes!
+def _team_rgb(tracks=None):
+    """The four built-in team palettes, with the brass fins and exhaust glow used for drawn karts."""
+    _, pals = build_kart_actors(tracks=tracks)
+    out = []
     for p_i in range(4):
-        pals[p_i * 16 + 11] = _bgr555(36, 188, 224)
-        pals[p_i * 16 + 12] = _bgr555(132, 248, 255)
-        pals[p_i * 16 + 8]  = _bgr555(204, 152, 68)  # brushed brass stabilizer fins
+        words = list(pals[p_i * 16 : p_i * 16 + 16])
+        words[11] = _bgr555(36, 188, 224)
+        words[12] = _bgr555(132, 248, 255)
+        words[8] = _bgr555(204, 152, 68)  # brushed brass stabilizer fins
+        out.append([_word_rgb(w) for w in words[1:]])
+    return out
 
+
+def kart_sprites_indexed(sprites_path, tracks=None):
+    """High-colour step: key magenta, fit each cell and classify kart colours into team indices."""
+    from PIL import Image
+    sheet = _chroma_key_magenta_kt(Image.open(sprites_path))
+    team = lambda r, c, size, pad=0: _map_nb3_kart_to_team_indices(
+        _extract_kt_cell(sheet, 2, 4, r, c, size, size, pad=pad, align_bottom=True))
+    frames = dict(kart=team(0, 0, 32), kart_left=team(0, 1, 32), kart_right=team(0, 2, 32), kart_spin=team(0, 3, 32),
+                  kart_mid=team(1, 0, 16), kart_turn=team(0, 1, 16), kart_far=team(1, 1, 16, pad=2))
+    cube16 = _extract_kt_cell(sheet, 2, 4, 1, 2, 16, 16, pad=0)
+    emp16 = _extract_kt_cell(sheet, 2, 4, 1, 3, 16, 16, pad=0)
+    _, (frames["cube"], frames["orb"]), items = _quantize_kt_group([cube16, emp16])
+    t0, t1, t2, t3 = _team_rgb(tracks)
+    return Indexed(frames, dict(team=t0, team1=t1, team2=t2, team3=t3, items=items))
+
+
+def kart_pylons_indexed(pylons_path):
+    """High-colour step for the optional 2x1 pylon sheet."""
+    from PIL import Image
+    psheet = _chroma_key_magenta_kt(Image.open(pylons_path))
+    pyl32 = _extract_kt_cell(psheet, 1, 2, 0, 0, 32, 32, pad=0, align_bottom=True)
+    pyl16 = _extract_kt_cell(psheet, 1, 2, 0, 1, 16, 16, pad=0, align_bottom=True)
+    _, (p32, p16), pal = _quantize_kt_group([pyl32, pyl16])
+    return Indexed(dict(pylon=p32, buoy=p16), dict(pylons=pal))
+
+
+KART_SLOTS = dict(kart=(0, 0), kart_left=(0, 32), kart_right=(0, 64), kart_spin=(0, 96),
+                  kart_mid=(64, 0), kart_turn=(64, 16), kart_far=(64, 32))
+
+
+def pack_kart_actors(sprites=None, pylons=None, tracks=None):
+    """Pack drawn karts, items and pylons over the built-in actors. A role left out keeps its built-in
+    sprite; a palette group with no role given keeps its built-in palette."""
+    obj, pals = build_kart_actors(tracks=tracks)
+    words = lambda rgb: [0] + _pal_words(rgb)
+    if sprites is not None and sprites.present(SPRITES, "team"):
+        builtin = _team_rgb(tracks)
+        for name in sprites.present(SPRITES, "team"):
+            y, x = KART_SLOTS[name]
+            data = sprites.frames[name]
+            obj[y : y + data.shape[0], x : x + data.shape[1]] = data
+        for p_i, name in enumerate(("team", "team1", "team2", "team3")):
+            pals[p_i * 16 : p_i * 16 + 16] = words(sprites.palettes.get(name, builtin[p_i]))
+    if sprites is not None and sprites.present(SPRITES, "items"):
+        if "cube" in sprites.frames:
+            obj[64:80, 48:64] = sprites.frames["cube"]
+        if "orb" in sprites.frames:
+            obj[64:80, 64:80] = sprites.frames["orb"]
+            obj[80:96, 16:32] = sprites.frames["orb"]
+        pals[80:96] = words(sprites.palettes["items"])
+    if pylons is not None and pylons.present(PYLONS, "pylons"):
+        if "pylon" in pylons.frames:
+            obj[32:64, 0:32] = pylons.frames["pylon"]
+            obj[32:64, 96:128] = pylons.frames["pylon"]
+        if "buoy" in pylons.frames:
+            obj[64:80, 112:128] = pylons.frames["buoy"]
+        pals[96:112] = words(pylons.palettes["pylons"])
     return obj, pals
 
 

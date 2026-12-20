@@ -1,5 +1,41 @@
-"""Original MIT-licensed 16-bit 4bpp pixel art generator for CETRAS scene_topdown."""
+"""Original MIT-licensed 16-bit 4bpp pixel art generator for CETRAS scene_topdown.
+
+`topdown_tiles` and `topdown_sprites` have two routes (see indexed_art.py):
+`<name>.pixels.json` is packed exactly; `<name>.png` is keyed, scaled and
+quantized first (`topdown_*_indexed`). Both end in `pack_topdown_*`.
+"""
 import numpy as np
+
+from indexed_art import Indexed, Layout, Role
+
+TILE_NAMES = ("floor", "wall", "water", "bush", "switch_off", "switch_on", "door", "gate",
+              "chest", "chest_open", "brazier", "carpet", "cracked", "pedestal")
+TILES = Layout("topdown_tiles", 16, 16, 4, 4, tuple(
+    Role(name, i // 4, i % 4, 16, 16, "tiles") for i, name in enumerate(TILE_NAMES)
+), required=True, optional=("cracked", "pedestal"), extra_palettes=("dungeon", "sanctum"),
+    note="Tiles 0-13 in order. Without `cracked` the wall gets drawn cracks; without `pedestal` the floor "
+         "gets a pedestal in indices 1, 14 and 15. `tiles` is the overworld palette; `dungeon` and `sanctum` "
+         "(optional) default to regrades of it.")
+SPRITES = Layout("topdown_sprites", 32, 32, 4, 3, (
+    Role("hero_down", 0, 0, 16, 16, "hero"),
+    Role("hero_up", 0, 1, 16, 16, "hero"),
+    Role("hero_right", 0, 2, 16, 16, "hero"),
+    Role("slime", 0, 3, 16, 16, "slime"),
+    Role("knight", 1, 0, 16, 16, "knight"),
+    Role("archer", 1, 1, 16, 16, "archer"),
+    Role("boomerang", 1, 2, 16, 16, "items"),
+    Role("boomerang_icon", 1, 2, 8, 8, "items", x=16),
+    Role("key", 1, 3, 16, 16, "items"),
+    Role("key_icon", 1, 3, 8, 8, "items", x=16),
+    Role("boss", 2, 0, 32, 32, "boss"),
+    Role("relic", 2, 1, 16, 16, "items"),
+    Role("sword", 2, 2, 16, 16, "items"),
+    Role("sword_icon", 2, 2, 8, 8, "items", x=16),
+    Role("heart", 2, 3, 8, 8, "knight"),
+), extra_palettes=("hero_p2",),
+    note="Each role sits at its cell's top-left; an 8x8 icon sits right of its 16x16 sprite. Hero faces right "
+         "(mirrored for left); the sword points up. Walk frames are the drawn frame with a 1 px bob. "
+         "`hero_p2` (optional) defaults to a regrade of `hero`.")
 
 
 def _pal_bgr555(hex_list):
@@ -834,11 +870,13 @@ def _quantize_rgba_group(arr_list, extra_colors=()):
     """Quantize RGBA arrays to a shared 15-color SNES palette (index 0=transparent, 1..15=colors)."""
     from PIL import Image
     pix = [a[a[:, :, 3] >= 128, :3] for a in arr_list if np.any(a[:, :, 3] >= 128)]
-    all_rgb = np.vstack(pix)
     n_med = max(1, 14 - len(extra_colors))
-    strip = Image.fromarray(all_rgb.reshape(1, -1, 3))
-    q = strip.quantize(colors=n_med, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
-    raw = q.getpalette()[: n_med * 3]
+    if pix:
+        strip = Image.fromarray(np.vstack(pix).reshape(1, -1, 3))
+        q = strip.quantize(colors=n_med, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+        raw = q.getpalette()[: n_med * 3]
+    else:  # every cell of the group is empty: nothing to quantize
+        raw = []
     pal = [(16, 16, 24)]
     for i in range(0, len(raw), 3):
         pal.append((raw[i], raw[i + 1], raw[i + 2]))
@@ -871,7 +909,12 @@ def _walk_bob(idx_arr):
 
 
 def build_bg_tiles_nb3(tileset_path):
-    """Quantize a 4x3 Nano Banana 3 RPG tileset PNG into 48 8x8 tiles + 3 themed 16-color palettes."""
+    """Quantize a painted 4x3 (or 4x2) tileset PNG into 56 8x8 tiles + 3 themed 16-color palettes."""
+    return pack_topdown_tiles(topdown_tiles_indexed(tileset_path))
+
+
+def topdown_tiles_indexed(tileset_path):
+    """High-colour step: contrast x1.16, cut, scale and quantize a painted tileset to one 15-colour palette."""
     from PIL import Image, ImageEnhance
     im = ImageEnhance.Contrast(Image.open(tileset_path).convert("RGB")).enhance(1.16)
     W, H = im.size
@@ -968,64 +1011,134 @@ def build_bg_tiles_nb3(tileset_path):
     ow_rgb = [((r >> 3) * 255 // 31, (g >> 3) * 255 // 31, (b >> 3) * 255 // 31) for r, g, b in ow_rgb[:15]]
     pal_np = np.array(ow_rgb, dtype=np.int32)
 
-    blocks = []
-    mapped = []
-    for t in tiles_rgb:
+    frames = {}
+    for name, t in zip(TILE_NAMES, tiles_rgb):
         diff = t.reshape(-1, 3).astype(np.int32)[:, None, :] - pal_np[None, :, :]
         d2 = diff[:, :, 0] ** 2 * 3 + diff[:, :, 1] ** 2 * 6 + diff[:, :, 2] ** 2 * 2
-        m = (np.argmin(d2, axis=1).astype(np.uint8) + 1).reshape(16, 16)
-        mapped.append(m)
+        frames[name] = (np.argmin(d2, axis=1).astype(np.uint8) + 1).reshape(16, 16)
+    return Indexed(frames, {"tiles": ow_rgb})
+
+
+def _regrade(rgb_list, mode):
+    out = [0]
+    for r, g, b in rgb_list:
+        lum = (r * 3 + g * 6 + b) // 10
+        is_sand = (r >= b + 16) and (g >= b + 6)
+        is_stone = (abs(r - g) < 28) and (abs(g - b) < 34) and (r < 210)
+        if mode == "overworld":
+            nr, ng, nb = r, g, b
+        elif mode == "dungeon":
+            if is_sand:
+                nr, ng, nb = int(lum * 0.44), int(lum * 0.56), min(255, int(lum * 0.92 + 16))
+            elif is_stone:
+                nr, ng, nb = int(r * 0.72), int(g * 0.82), min(255, int(b * 1.18 + 14))
+            else:
+                nr, ng, nb = r, g, b
+        else:
+            if is_sand:
+                nr, ng, nb = min(255, int(lum * 0.86 + 16)), int(lum * 0.36), min(255, int(lum * 0.58 + 18))
+            elif is_stone:
+                nr, ng, nb = min(255, int(r * 0.90 + 10)), int(g * 0.62), min(255, int(b * 0.96 + 16))
+            else:
+                nr, ng, nb = r, g, b
+        out.append(_rgb_to_bgr555(max(0, min(255, nr)), max(0, min(255, ng)), max(0, min(255, nb))))
+    return out
+
+
+def pack_topdown_tiles(ind):
+    """14 16x16 metatiles as 56 8x8 tiles + the overworld, dungeon and sanctum BG palettes."""
+    mapped = [ind.frames[name] for name in TILE_NAMES[:12]]
+    blocks = []
+
+    def add(m):
         blocks.extend([m[0:8, 0:8], m[0:8, 8:16], m[8:16, 0:8], m[8:16, 8:16]])
 
-    if len(mapped) == 12:
+    for m in mapped:
+        add(m)
+    if "cracked" in ind.frames:
+        add(ind.frames["cracked"])
+    else:
         m12 = mapped[1].copy()
         for yy, xx in ((2, 6), (3, 7), (4, 7), (5, 8), (6, 9), (7, 8), (8, 7), (9, 8), (10, 9), (11, 10), (12, 9), (13, 10)):
             m12[yy, xx] = 1
             m12[yy, min(14, xx + 1)] = 1
         m12[7, 6] = m12[8, 6] = m12[5, 9] = m12[6, 10] = 1
-        blocks.extend([m12[0:8, 0:8], m12[0:8, 8:16], m12[8:16, 0:8], m12[8:16, 8:16]])
+        add(m12)
 
-    # Metatile 13: Friendly Desert Alchemist Elder / Bomb Sage Pedestal
-    m13 = mapped[0].copy()
-    m13[2:14, 3:13] = 1
-    m13[3:8, 5:11] = 14
-    m13[5, 6] = m13[5, 9] = 1
-    m13[8:13, 4:12] = 15
-    m13[9:12, 6:10] = 14
-    blocks.extend([m13[0:8, 0:8], m13[0:8, 8:16], m13[8:16, 0:8], m13[8:16, 8:16]])
+    if "pedestal" in ind.frames:
+        add(ind.frames["pedestal"])
+    else:
+        # Metatile 13: Friendly Desert Alchemist Elder / Bomb Sage Pedestal
+        m13 = mapped[0].copy()
+        m13[2:14, 3:13] = 1
+        m13[3:8, 5:11] = 14
+        m13[5, 6] = m13[5, 9] = 1
+        m13[8:13, 4:12] = 15
+        m13[9:12, 6:10] = 14
+        add(m13)
 
-    def _regrade(rgb_list, mode):
-        out = [0]
-        for r, g, b in rgb_list:
-            lum = (r * 3 + g * 6 + b) // 10
-            is_sand = (r >= b + 16) and (g >= b + 6)
-            is_stone = (abs(r - g) < 28) and (abs(g - b) < 34) and (r < 210)
-            if mode == "overworld":
-                nr, ng, nb = r, g, b
-            elif mode == "dungeon":
-                if is_sand:
-                    nr, ng, nb = int(lum * 0.44), int(lum * 0.56), min(255, int(lum * 0.92 + 16))
-                elif is_stone:
-                    nr, ng, nb = int(r * 0.72), int(g * 0.82), min(255, int(b * 1.18 + 14))
-                else:
-                    nr, ng, nb = r, g, b
-            else:
-                if is_sand:
-                    nr, ng, nb = min(255, int(lum * 0.86 + 16)), int(lum * 0.36), min(255, int(lum * 0.58 + 18))
-                elif is_stone:
-                    nr, ng, nb = min(255, int(r * 0.90 + 10)), int(g * 0.62), min(255, int(b * 0.96 + 16))
-                else:
-                    nr, ng, nb = r, g, b
-            out.append(_rgb_to_bgr555(max(0, min(255, nr)), max(0, min(255, ng)), max(0, min(255, nb))))
-        return out
-
-    theme_pals = [_regrade(ow_rgb, m) for m in ("overworld", "dungeon", "sanctum")]
+    rgb = ind.palettes["tiles"]
+    theme_pals = [_regrade(rgb, "overworld")]
+    for mode in ("dungeon", "sanctum"):
+        given = ind.palettes.get(mode)
+        theme_pals.append([0] + [_rgb_to_bgr555(*c) for c in given] if given else _regrade(rgb, mode))
     return np.vstack(blocks), theme_pals
 
 
 def build_obj_sheet_and_palettes_nb3(sprites_path):
-    """Quantize a 4x2 (Desert Nomad) or 4x3 Nano Banana 3 RPG sprite sheet PNG into OBJ_SIZE8_L16 sheet + 8 CGRAM palettes."""
+    """Quantize a 4x2 (Desert Nomad) or 4x3 painted sprite sheet PNG into OBJ_SIZE8_L16 sheet + 8 CGRAM palettes."""
+    return pack_topdown_sprites(topdown_sprites_indexed(sprites_path))
+
+
+def _hero_p2_rgb(hero_rgb, desert):
+    out = []
+    for r, g, b in hero_rgb:
+        if desert and r > b + 28 and g > b + 12:
+            out.append((int(r * 0.45), min(255, int(g * 1.15)), min(255, int(r * 0.92))))
+        elif not desert and g > r + 15 and g > b + 10:
+            out.append((r, int(g * 0.68), min(255, int(g * 1.15 + 24))))
+        else:
+            out.append((r, g, b))
+    return out
+
+
+def topdown_sprites_indexed(sprites_path):
+    """High-colour step: key magenta, then fit, centre and quantize each cell of a painted 4x2 or 4x3 sheet."""
     from PIL import Image
+    sheet = _chroma_key_magenta_td(Image.open(sprites_path))
+    W, H = sheet.size
+    frames, pals = {}, {}
+
+    def group(name, cells, extra=()):
+        _, pals[name], idx = _quantize_rgba_group([c for _, c in cells], extra_colors=extra)
+        frames.update(zip([n for n, _ in cells], idx))
+
+    if (W / max(1, H)) > 1.55:
+        cell = lambda r, c, size, pad=0: _extract_td_cell(sheet, 2, 4, r, c, size, size, pad=pad)
+        group("hero", [("hero_down", cell(0, 0, 16)), ("hero_up", cell(0, 1, 16)), ("hero_right", cell(0, 2, 16))])
+        group("knight", [("knight", cell(1, 1, 16))], extra=[(232, 44, 56), (255, 168, 40), (255, 255, 255)])
+        group("slime", [("slime", cell(1, 0, 16, pad=1))], extra=[(40, 196, 96), (248, 208, 64), (255, 255, 255)])
+        group("archer", [("archer", cell(1, 2, 16))])
+        group("boss", [("boss", cell(1, 3, 32))])
+        pals["hero_p2"] = _hero_p2_rgb(pals["hero"], desert=True)
+        return Indexed(frames, pals)
+
+    cell = lambda r, c, size, pad=0: _extract_td_cell(sheet, 3, 4, r, c, size, size, pad=pad)
+    group("hero", [("hero_down", cell(0, 0, 16)), ("hero_up", cell(0, 1, 16)), ("hero_right", cell(0, 2, 16))])
+    group("items", [("boomerang", cell(1, 2, 16, pad=1)), ("key", cell(1, 3, 16, pad=1)),
+                    ("relic", cell(2, 1, 16, pad=1)), ("sword", cell(2, 2, 16)), ("key_icon", cell(1, 3, 8)),
+                    ("boomerang_icon", cell(1, 2, 8)), ("sword_icon", cell(2, 2, 8))])
+    group("knight", [("knight", cell(1, 0, 16)), ("heart", cell(2, 3, 8))], extra=[(255, 168, 40), (255, 255, 255)])
+    group("slime", [("slime", cell(0, 3, 16, pad=1))], extra=[(40, 196, 96), (120, 248, 160), (255, 255, 255)])
+    group("archer", [("archer", cell(1, 1, 16))])
+    group("boss", [("boss", cell(2, 0, 32))])
+    pals["hero_p2"] = _hero_p2_rgb(pals["hero"], desert=False)
+    return Indexed(frames, pals)
+
+
+def pack_topdown_sprites(ind):
+    """Pack the sheet's roles over the built-in sheet. A role left out keeps its built-in sprite; a palette
+    group with no role given keeps its built-in palette."""
     obj, pals = build_obj_sheet_and_palettes()
 
     def put16(tile_id, arr16):
@@ -1038,122 +1151,44 @@ def build_obj_sheet_and_palettes_nb3(sprites_path):
         ty = (tile_id // 16) * 8
         obj[ty : ty + 8, tx : tx + 8] = arr8
 
-    sheet = _chroma_key_magenta_td(Image.open(sprites_path))
-    W, H = sheet.size
-    is_4x2 = (W / max(1, H)) > 1.55
-
-    if is_4x2:
-        h_down = _extract_td_cell(sheet, 2, 4, 0, 0, 16, 16, pad=0)
-        h_up   = _extract_td_cell(sheet, 2, 4, 0, 1, 16, 16, pad=0)
-        h_rt   = _extract_td_cell(sheet, 2, 4, 0, 2, 16, 16, pad=0)
-        slime  = _extract_td_cell(sheet, 2, 4, 1, 0, 16, 16, pad=1)
-        knight = _extract_td_cell(sheet, 2, 4, 1, 1, 16, 16, pad=0)
-        archer = _extract_td_cell(sheet, 2, 4, 1, 2, 16, 16, pad=0)
-        boss32 = _extract_td_cell(sheet, 2, 4, 1, 3, 32, 32, pad=0)
-
-        pal0_w, pal0_rgb, h_idx = _quantize_rgba_group([h_down, h_up, h_rt])
-        pal1_w = [0]
-        for r, g, b in pal0_rgb:
-            if r > b + 28 and g > b + 12:
-                pal1_w.append(_rgb_to_bgr555(int(r * 0.45), min(255, int(g * 1.15)), min(255, int(r * 0.92))))
-            else:
-                pal1_w.append(_rgb_to_bgr555(r, g, b))
-        put16(0, h_idx[0]); put16(2, _walk_bob(h_idx[0]))
-        put16(4, h_idx[1]); put16(6, _walk_bob(h_idx[1]))
-        put16(8, h_idx[2]); put16(10, _walk_bob(h_idx[2]))
-
-        pal3_w, _, kn_idx = _quantize_rgba_group([knight], extra_colors=[(232, 44, 56), (255, 168, 40), (255, 255, 255)])
-        put16(36, kn_idx[0]); put16(38, _walk_bob(kn_idx[0]))
-
-        pal4_w, _, sl_idx = _quantize_rgba_group([slime], extra_colors=[(40, 196, 96), (248, 208, 64), (255, 255, 255)])
-        sl0 = sl_idx[0]
+    f = ind.frames
+    words = lambda rgb: [0] + [_rgb_to_bgr555(*c) for c in rgb]
+    slots = dict(hero=0, items=32, knight=48, slime=64, archer=80, boss=96)
+    for group, at in slots.items():
+        if ind.present(SPRITES, group):
+            pals[at : at + 16] = words(ind.palettes[group])
+    if ind.present(SPRITES, "hero"):
+        p2 = ind.palettes.get("hero_p2")
+        pals[16:32] = words(p2) if p2 else words(_hero_p2_rgb(ind.palettes["hero"], desert=False))
+    for name, tile in (("hero_down", 0), ("hero_up", 4), ("hero_right", 8)):
+        if name in f:
+            put16(tile, f[name]); put16(tile + 2, _walk_bob(f[name]))
+    if "boomerang" in f:
+        put16(44, f["boomerang"]); put16(46, np.rot90(f["boomerang"], 1))
+    if "key" in f:
+        put16(68, f["key"])
+    if "relic" in f:
+        put16(70, f["relic"])
+    if "sword" in f:
+        put16(72, f["sword"])
+        put16(14, f["sword"])
+        put16(12, np.rot90(f["sword"], 3))
+    for name, tile in (("key_icon", 105), ("boomerang_icon", 106), ("sword_icon", 107), ("heart", 100)):
+        if name in f:
+            put8(tile, f[name])
+    if "knight" in f:
+        put16(36, f["knight"]); put16(38, _walk_bob(f["knight"]))
+    if "slime" in f:
+        sl0 = f["slime"]
         sl1 = np.zeros_like(sl0)
         sl1[1:16, :] = sl0[0:15, :]
         put16(32, sl0); put16(34, sl1)
-
-        pal5_w, _, ar_idx = _quantize_rgba_group([archer])
-        put16(40, ar_idx[0]); put16(42, _walk_bob(ar_idx[0]))
-
-        pal6_w, _, bs_idx = _quantize_rgba_group([boss32])
-        b32 = bs_idx[0]
+    if "archer" in f:
+        put16(40, f["archer"]); put16(42, _walk_bob(f["archer"]))
+    if "boss" in f:
+        b32 = f["boss"]
         put16(64, b32[0:16, 0:16])
         put16(66, b32[0:16, 16:32])
         put16(96, b32[16:32, 0:16])
         put16(98, b32[16:32, 16:32])
-
-        pals[0:16]   = pal0_w
-        pals[16:32]  = pal1_w
-        pals[48:64]  = pal3_w
-        pals[64:80]  = pal4_w
-        pals[80:96]  = pal5_w
-        pals[96:112] = pal6_w
-        return obj, pals
-
-    h_down = _extract_td_cell(sheet, 3, 4, 0, 0, 16, 16, pad=0)
-    h_up   = _extract_td_cell(sheet, 3, 4, 0, 1, 16, 16, pad=0)
-    h_rt   = _extract_td_cell(sheet, 3, 4, 0, 2, 16, 16, pad=0)
-    slime  = _extract_td_cell(sheet, 3, 4, 0, 3, 16, 16, pad=1)
-
-    knight = _extract_td_cell(sheet, 3, 4, 1, 0, 16, 16, pad=0)
-    archer = _extract_td_cell(sheet, 3, 4, 1, 1, 16, 16, pad=0)
-    boom   = _extract_td_cell(sheet, 3, 4, 1, 2, 16, 16, pad=1)
-    key16  = _extract_td_cell(sheet, 3, 4, 1, 3, 16, 16, pad=1)
-    mkey8  = _extract_td_cell(sheet, 3, 4, 1, 3, 8, 8, pad=0)
-    mboom8 = _extract_td_cell(sheet, 3, 4, 1, 2, 8, 8, pad=0)
-
-    boss32 = _extract_td_cell(sheet, 3, 4, 2, 0, 32, 32, pad=0)
-    relic  = _extract_td_cell(sheet, 3, 4, 2, 1, 16, 16, pad=1)
-    swordv = _extract_td_cell(sheet, 3, 4, 2, 2, 16, 16, pad=0)
-    mswd8  = _extract_td_cell(sheet, 3, 4, 2, 2, 8, 8, pad=0)
-    heart8 = _extract_td_cell(sheet, 3, 4, 2, 3, 8, 8, pad=0)
-
-    pal0_w, pal0_rgb, h_idx = _quantize_rgba_group([h_down, h_up, h_rt])
-    pal1_w = [0]
-    for r, g, b in pal0_rgb:
-        if g > r + 15 and g > b + 10:
-            pal1_w.append(_rgb_to_bgr555(r, int(g * 0.68), min(255, int(g * 1.15 + 24))))
-        else:
-            pal1_w.append(_rgb_to_bgr555(r, g, b))
-    put16(0, h_idx[0]); put16(2, _walk_bob(h_idx[0]))
-    put16(4, h_idx[1]); put16(6, _walk_bob(h_idx[1]))
-    put16(8, h_idx[2]); put16(10, _walk_bob(h_idx[2]))
-
-    pal2_w, _, it_idx = _quantize_rgba_group([boom, key16, relic, swordv, mkey8, mboom8, mswd8])
-    put16(44, it_idx[0]); put16(46, np.rot90(it_idx[0], 1))
-    put16(68, it_idx[1])
-    put16(70, it_idx[2])
-    put16(72, it_idx[3])
-    put16(14, it_idx[3])
-    put16(12, np.rot90(it_idx[3], 3))
-    put8(105, it_idx[4])
-    put8(106, it_idx[5])
-    put8(107, it_idx[6])
-
-    pal3_w, _, kn_idx = _quantize_rgba_group([knight, heart8], extra_colors=[(255, 168, 40), (255, 255, 255)])
-    put16(36, kn_idx[0]); put16(38, _walk_bob(kn_idx[0]))
-    put8(100, kn_idx[1])
-
-    pal4_w, _, sl_idx = _quantize_rgba_group([slime], extra_colors=[(40, 196, 96), (120, 248, 160), (255, 255, 255)])
-    sl0 = sl_idx[0]
-    sl1 = np.zeros_like(sl0)
-    sl1[1:16, :] = sl0[0:15, :]
-    put16(32, sl0); put16(34, sl1)
-
-    pal5_w, _, ar_idx = _quantize_rgba_group([archer])
-    put16(40, ar_idx[0]); put16(42, _walk_bob(ar_idx[0]))
-
-    pal6_w, _, bs_idx = _quantize_rgba_group([boss32])
-    b32 = bs_idx[0]
-    put16(64, b32[0:16, 0:16])
-    put16(66, b32[0:16, 16:32])
-    put16(96, b32[16:32, 0:16])
-    put16(98, b32[16:32, 16:32])
-
-    pals[0:16]   = pal0_w
-    pals[16:32]  = pal1_w
-    pals[32:48]  = pal2_w
-    pals[48:64]  = pal3_w
-    pals[64:80]  = pal4_w
-    pals[80:96]  = pal5_w
-    pals[96:112] = pal6_w
     return obj, pals

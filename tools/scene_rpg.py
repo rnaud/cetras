@@ -64,14 +64,26 @@ def compile_rpg_assets(game, hud_colors16, root):
     rpg = game["scene"]["rpg"]
     rooms = rpg["rooms"]
 
-    ts_p = (root / (art["rpg_tiles"] + ".png")) if ("rpg_tiles" in art and (root / (art["rpg_tiles"] + ".png")).is_file()) else None
-    bg_p = (root / (art["rpg_battle_bg"] + ".png")) if ("rpg_battle_bg" in art and (root / (art["rpg_battle_bg"] + ".png")).is_file()) else None
-    ow_p = (root / (art["rpg_overworld"] + ".png")) if ("rpg_overworld" in art and (root / (art["rpg_overworld"] + ".png")).is_file()) else None
-    bt_p = (root / (art["rpg_battle_sprites"] + ".png")) if ("rpg_battle_sprites" in art and (root / (art["rpg_battle_sprites"] + ".png")).is_file()) else None
+    from indexed_art import kit_input, load
 
-    ow_chr, ow_pals, _ = rpg_art.build_rpg_overworld_tiles(ts_p)
+    ts_route, ts_p = kit_input(root, art, "rpg_tiles")
+    bg_p = (root / (art["rpg_battle_bg"] + ".png")) if ("rpg_battle_bg" in art and (root / (art["rpg_battle_bg"] + ".png")).is_file()) else None
+    ow_route, ow_p = kit_input(root, art, "rpg_overworld")
+    bt_route, bt_p = kit_input(root, art, "rpg_battle_sprites")
+
+    if ts_route == "exact":
+        ow_chr, ow_pals, _ = rpg_art.pack_rpg_tiles(load(ts_p, rpg_art.TILES))
+    else:
+        ow_chr, ow_pals, _ = rpg_art.build_rpg_overworld_tiles(ts_p)
     bt_chr, bt_map, bt_pals = rpg_art.build_rpg_battle_bg(bg_p)
-    obj_sheet, obj_pals = rpg_art.build_rpg_sprites(ow_p, bt_p)
+    if "exact" in (ow_route, bt_route):
+        if "png" in (ow_route, bt_route):
+            raise ValueError("$.art: rpg_overworld and rpg_battle_sprites share palettes; "
+                             "give both as .pixels.json or both as .png")
+        obj_sheet, obj_pals = rpg_art.pack_rpg_sprites(rpg_art.merge_sprites(
+            load(ow_p, rpg_art.OVERWORLD) if ow_p else None, load(bt_p, rpg_art.BATTLE) if bt_p else None))
+    else:
+        obj_sheet, obj_pals = rpg_art.build_rpg_sprites(ow_p, bt_p)
 
     # Assemble 128-word BG CGRAM:
     #   0..15:   BG3 HUD (celestial_grimoire)

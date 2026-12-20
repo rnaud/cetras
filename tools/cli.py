@@ -231,7 +231,7 @@ def arguments():
         ("gestures", "check both sides of an argument against a saved preview"),
         ("framing", "measure visible hero proportions without exporting images"),
         ("animation", "inspect native character poses and bootstrap a manifest"),
-        ("art", "prepare an image generation request, offline by default"),
+        ("art", "prepare an image generation request (offline by default), or quantize kit PNGs into exact .pixels.json sheets"),
     ):
         s = cmds.add_parser(command, help=description)
         s.add_argument(
@@ -312,7 +312,10 @@ def arguments():
                 help="stage a named indexed detail file from the art directory",
             )
         if command == "art":
-            s.add_argument("slot", choices=[*SLOTS, "scenery", "pose"])
+            s.add_argument("slot", choices=[*SLOTS, "scenery", "pose", "quantize"],
+                           help="quantize: write each kit PNG input's indexed result as <name>.pixels.json")
+            s.add_argument("--key", help="quantize: only this art key (e.g. platformer_sprites)")
+            s.add_argument("--force", action="store_true", help="quantize: replace an existing .pixels.json")
             s.add_argument("--player", choices=("p1", "p2"))
             s.add_argument("--clip", choices=list(motion.CLIPS))
             s.add_argument(
@@ -327,7 +330,7 @@ def arguments():
             s.add_argument(
                 "--prop", type=int, help="zero-based scenery index on that page"
             )
-            s.add_argument("--direction", required=True)
+            s.add_argument("--direction", help="required except for quantize")
             s.add_argument("--model", default=MODEL)
             s.add_argument(
                 "--generate",
@@ -507,6 +510,13 @@ def main(a):
         a.out.write_text(json.dumps(spec, indent=1) + "\n")
         return dict(ok=True, out=str(a.out), frames=[f["name"] for f in spec["frames"]],
                     colours=sum(c != "000000" for c in spec["palette"]))
+    if cmd == "art" and a.slot == "quantize":
+        import art_quantize
+        return art_quantize.quantize(a.project, a.key, a.force)
+    if cmd == "art" and (a.key is not None or a.force):
+        raise ValueError("--key and --force belong to art quantize")
+    if cmd == "art" and a.direction is None:
+        raise ValueError("art requires --direction")
     if cmd == "redraw":
         game = read(a.project / "game.json")
         if a.district:
