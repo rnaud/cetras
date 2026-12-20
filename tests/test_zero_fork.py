@@ -27,15 +27,16 @@ class ZeroForkTrialTests(unittest.TestCase):
         (ROOT / ".cache").mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(dir=ROOT / ".cache") as tmp:
             proj = Path(tmp) / "zero_fork_game"
-            # 1. Scaffold a brand-new platformer project via CLI
-            rc, out = run_cli("new", str(proj), "--template", "platformer", "--title", "ZERO FORK")
+            # 1. Scaffold a brand-new project on the generic scene runtime (the one
+            #    that runs project hooks; genre kits own their whole frame loop)
+            rc, out = run_cli("new", str(proj), "--template", "scene", "--title", "ZERO FORK")
             self.assertEqual(rc, 0, out)
             self.assertTrue(out["ok"], out)
 
-            # 2. Customize game.json (add a custom bonus rule without breaking the starter route)
+            # 2. Customize game.json without breaking the starter route
             gpath = proj / "game.json"
             game = json.loads(gpath.read_text())
-            game["scene"]["rules"]["immunity_ticks"] = 45
+            game["scene"]["instruction"] = "ZERO FORK EDIT"
             gpath.write_text(json.dumps(game, indent=2) + "\n")
 
             # 3. Attach a native C hook in src/hooks.h (grants a custom bonus score tick without editing engine/)
@@ -52,9 +53,9 @@ class ZeroForkTrialTests(unittest.TestCase):
             rc, test_out = run_cli("test", "--project", str(proj))
             self.assertEqual(rc, 0, test_out)
             self.assertTrue(test_out["ok"], test_out)
-            sc = test_out["scenarios"]["play"]
+            sc = test_out["scenarios"]["run"]
             self.assertEqual(sc["skipped"], 0, sc)
-            self.assertEqual(sc["last"]["taken"], 2, sc)
+            self.assertEqual(sc["last"]["taken"], 3, sc)
             self.assertGreater(sc["last"]["bonus"], 50, "PROJECT_TICK native hook did not execute")
 
             # 5. Export reproducible release bundle twice and verify identical SHA-256

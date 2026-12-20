@@ -3,11 +3,14 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
+import native
 import play
+import starters
 
 
 def run_cli(*args):
@@ -50,6 +53,27 @@ class FighterTests(unittest.TestCase):
         rep = json.loads((ROOT / "games/solar-strike/replays/arcade.json").read_text())
         strict_res = play.strict(rom, rep)
         self.assertTrue(strict_res["ok"], strict_res)
+
+    def test_fighter_starter_is_a_kit_game_that_clears(self):
+        # `cetras new --template fighter` makes the fighter kit: a two-opponent ladder.
+        game, replays = starters.build_preset(ROOT, "fighter", "RING CHAMP")
+        self.assertEqual(native.kit_for(game), "fighter")
+        self.assertEqual(len(game["scene"]["fighter"]["stages"]), 2)
+        play_case = replays["play.json"]
+        self.assertIn("max_wait_scanline", play_case)
+        self.assertTrue(play_case["invariants"])
+        self.assertEqual(play_case["checks"][-1]["state"]["clear"], 1)
+
+        (ROOT / ".cache").mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=ROOT / ".cache") as tmp:
+            proj = Path(tmp) / "starter"
+            rc, out = run_cli("new", str(proj), "--template", "fighter", "--title", "RING CHAMP")
+            self.assertEqual(rc, 0, out)
+            rc, test_out = run_cli("test", "--project", str(proj))
+            self.assertEqual(rc, 0, test_out)
+            self.assertTrue(test_out["ok"], test_out)
+            self.assertEqual(test_out["scenarios"]["play"]["skipped"], 0, test_out)
+            self.assertIn("clear", test_out["scenarios"]["play"]["timing"])
 
 
 if __name__ == "__main__":

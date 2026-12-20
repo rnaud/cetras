@@ -21,49 +21,102 @@ def _ent(eid, x, y, effect, frame="on", ticks=24, dx=0, dy=0, layer="team",
     return e
 
 
-def _patrol(eid, x, y, effect, dx, ticks=24, frame="off", pal=5, **extra):
-    e = dict(
-        id=eid, x=x, y=y,
-        collider=dict(layer="team", half_width=8, half_height=8),
-        phases=[
-            dict(ticks=ticks, dx=dx, dy=0, frame=frame, effect=effect, palette=pal),
-            dict(ticks=ticks, dx=-dx, dy=0, frame=frame, effect=effect, palette=pal),
-        ],
-    )
-    e.update(extra)
-    return e
-
-
 def build_preset(root, genre, title):
     game = _base_scene(root)
     game["title"] = title
 
     if genre == "platformer":
-        game["district"] = "SKY STEPS"
-        game["sections"]["pages"][0]["platforms"] = [[110, 182, 164]]
-        game["sections"]["pages"][1]["platforms"] = [[70, 154, 162]]
+        # Built from kits/platformer: two scrolling stages, each ending in a boss.
+        game["district"] = "HILL PASS"
         game["scene"].update(
-            instruction="STOMP FOES AND GRAB COINS",
-            rules={"immunity_ticks": 45, "hazard_damage": 1, "stomp_bounce": 54},
-            graphics={"parallax": {"sky_shift": 2}, "transition": {"fade_ticks": 8},
-                      "particles": {"kind": "snow", "count": 3, "speed_x": 0, "speed_y": 1, "palette": 4}},
-            objective={"collect": 2, "finish": "exit", "require": ["hopper"]},
-            entities=[
-                _ent("coin1", 104, 174, "take", pal=2),
-                _patrol("hopper", 196, 174, "stomp", -1, ticks=16, pal=5),
-                _ent("coin2", 310, 174, "take", pal=2, after="hopper"),
-            ],
+            instruction="B JUMP  Y SHOT  L DASH",
+            hud_frame=True,
+            saves=True,
+            platformer={
+                "stage_label": "STAGE",
+                "clear_label": "PASS CLEAR",
+                "clear_title": "HILL RUNNER",
+                "clear_subtitle": "TRAIL OPEN",
+                "clear_banner": "THE PASS IS OPEN",
+                "clear_perfect": "FLAWLESS RUN",
+                "clear_good": "STAGES CLEAR",
+                "stages": [
+                    {
+                        "id": "meadow",
+                        "name": "MEADOW",
+                        "dialogue": "JUMP THE GAP  SHOOT DRONES",
+                        "grid": [
+                            "................................",
+                            "................................",
+                            "................................",
+                            "............G.G.................",
+                            "...........=====................",
+                            "................................",
+                            ".....G.G........................",
+                            "....=====.......................",
+                            "...............F..../###\\.......",
+                            "##########...###################",
+                        ],
+                        "movers": [],
+                        "enemies": [
+                            {"x": 200, "y": 128, "kind": "drone", "hp": 1},
+                            {"x": 296, "y": 176, "kind": "turret", "hp": 2},
+                            {"x": 456, "y": 176, "kind": "boss", "hp": 5},
+                        ],
+                    },
+                    {
+                        "id": "ridge",
+                        "name": "RIDGE",
+                        "dialogue": "RIDE THE LIFT  AVOID SPIKES",
+                        "tint": {"rgb": "201040", "percent": 20},
+                        "grid": [
+                            "................................",
+                            "................................",
+                            "................................",
+                            ".................G.G............",
+                            "................=====...........",
+                            "........G.G.....................",
+                            ".......=====....................",
+                            ".............W..................",
+                            "...........F.W..........^^......",
+                            "#####....#######....############",
+                        ],
+                        "movers": [[96, 136, 160]],
+                        "enemies": [
+                            {"x": 180, "y": 120, "kind": "drone", "hp": 1},
+                            {"x": 336, "y": 176, "kind": "turret", "hp": 2},
+                            {"x": 456, "y": 176, "kind": "boss", "hp": 6},
+                        ],
+                    },
+                ],
+            },
         )
+        hold = ["right", "y"]
+        jumps = (92, 110, 338, 352, 400, 434)
+        p1 = [{"frame": 25, "buttons": ["start"]}, {"frame": 28, "buttons": []},
+              {"frame": 45, "buttons": hold}]
+        for f in jumps:
+            p1.append({"frame": f, "buttons": hold + ["b"]})
+            p1.append({"frame": f + 12, "buttons": hold})
+        p1 += [{"frame": 236, "buttons": ["y"]}, {"frame": 320, "buttons": hold},
+               {"frame": 494, "buttons": ["y"]}]
+        p1.sort(key=lambda step: step["frame"])
         replay = {
-            "frames": 260,
-            "p1": [
-                {"frame": 40, "buttons": ["start"]},
-                {"frame": 41, "buttons": ["right"]},
-                {"frame": 85, "buttons": ["right", "b"]},
-                {"frame": 86, "buttons": ["right"]},
+            "frames": 720,
+            "max_wait_scanline": 120,
+            "invariants": [
+                {"state": "level", "never_decreases": True},
+                {"state": "shots_fired", "never_decreases": True},
+                {"state": "saved", "never_decreases": True},
+                {"state": "hearts", "from": 60, "min": 1, "max": 4},
+                {"state": "audio_faults", "max": 0},
             ],
+            "p1": p1,
             "p2": [],
-            "checks": [{"frame": 250, "state": {"clear": 0, "hearts": 2}}],
+            "checks": [
+                {"frame": 330, "state": {"level": 1, "clear": 0}},
+                {"frame": 710, "state": {"level": 1, "clear": 1}},
+            ],
         }
         return game, {"play.json": replay}
 
@@ -311,40 +364,93 @@ def build_preset(root, genre, title):
         return game, {"play.json": replay}
 
     if genre == "rpg":
-        game["district"] = "RELIC QUEST"
+        # Built from kits/rpg: two overworld rooms and a turn-based boss battle.
+        game["district"] = "OLD WOODS"
         game["scene"].update(
-            instruction="COLLECT RELICS AND SAVE",
+            instruction="D-PAD MOVE  B ACT  Y CRIT",
+            hud_frame=True,
             saves=True,
-            combat={"enabled": True},
-            objective={"collect": 1, "finish": "instant"},
-            entities=[_ent("orb", 104, 174, "take", pal=2, grants="shot")],
-            levels=[
-                {
-                    "id": "glade",
-                    "name": "GLADE",
-                    "dialogue": "CLAIM THE BLAST RELIC",
-                    "objective": {"collect": 1, "finish": "instant"},
-                    "entities": [_ent("orb", 104, 174, "take", pal=2, grants="shot")],
-                },
-                {
-                    "id": "keep",
-                    "name": "KEEP",
-                    "dialogue": "DEFEAT THE GUARDIAN",
-                    "objective": {"collect": 1, "finish": "instant"},
-                    "entities": [_ent("guardian", 148, 174, "stomp", frame="off", pal=5, counts=True)],
-                },
-            ],
+            camera={"mode": "locked", "lock_x": 0},
+            rpg={
+                "start_room": 0,
+                "start_x": 40,
+                "start_y": 104,
+                "stage_label": "AREA",
+                "clear_label": "WOODS SAFE",
+                "clear_title": "WOOD WARDEN",
+                "clear_subtitle": "OLD OAK END",
+                "clear_banner": "THE WOODS ARE SAFE",
+                "clear_perfect": "LEGEND OF OAKS",
+                "clear_good": "QUEST COMPLETE",
+                "enemies": [
+                    {"name": "MOSS IMP", "hp": 20, "atk": 4, "def": 1, "xp": 12,
+                     "weak_magic": True, "boss": False, "ow_tile": 10, "bt_tile": 64, "pal": 4},
+                    {"name": "OLD OAK", "hp": 40, "atk": 5, "def": 2, "xp": 40,
+                     "weak_magic": True, "boss": True, "ow_tile": 140, "bt_tile": 256, "pal": 7},
+                ],
+                "rooms": [
+                    {
+                        "id": "clearing",
+                        "name": "CLEARING",
+                        "dialogue": "HEAD EAST TO THE OLD OAK",
+                        "grid": [
+                            "################",
+                            "#~~,,,,,,,,,,~~#",
+                            "#..,,....C,,,..#",
+                            "#..,,,,,,,,,,..#",
+                            "#,,,,,,,,,,,,,,,",
+                            "#,,,,,,,,,,,,,,,",
+                            "#..,,,,,,,,,,..#",
+                            "#..,,,....,,,..#",
+                            "#~~,,,,,,,,,,~~#",
+                            "################",
+                        ],
+                        "exits": {"e": 1},
+                        "chest": {"tx": 9, "ty": 2, "reward": 0},
+                        "encounters": [{"enemy": 0, "x": 184, "y": 56}],
+                    },
+                    {
+                        "id": "oak_grove",
+                        "name": "OAK GROVE",
+                        "dialogue": "THE OLD OAK STIRS",
+                        "grid": [
+                            "################",
+                            "#~~..........~~#",
+                            "#..............#",
+                            "#..,,,,,,,,,,..#",
+                            ",,,,,,,,,,,,,..#",
+                            ",,,,,,,,,,,,,..#",
+                            "#..,,,,,,,,,,..#",
+                            "#..............#",
+                            "#~~..........~~#",
+                            "################",
+                        ],
+                        "exits": {"w": 0},
+                        "encounters": [{"enemy": 1, "x": 112, "y": 104}],
+                    },
+                ],
+            },
         )
+        p1 = [{"frame": 30, "buttons": ["start"]}, {"frame": 33, "buttons": []},
+              {"frame": 40, "buttons": ["right"]}, {"frame": 200, "buttons": []}]
+        for f in range(210, 450, 10):
+            p1.append({"frame": f, "buttons": ["b"]})
+            p1.append({"frame": f + 3, "buttons": []})
         replay = {
-            "frames": 180,
-            "p1": [
-                {"frame": 40, "buttons": ["start"]},
-                {"frame": 41, "buttons": ["right"]},
-                {"frame": 90, "buttons": ["y"]},
-                {"frame": 91, "buttons": []},
+            "frames": 480,
+            "max_wait_scanline": 200,
+            "invariants": [
+                {"state": "level", "never_decreases": True},
+                {"state": "taken", "never_decreases": True},
+                {"state": "saved", "never_decreases": True},
+                {"state": "audio_faults", "max": 0},
             ],
+            "p1": p1,
             "p2": [],
-            "checks": [{"frame": 160, "state": {"level": 1, "upgrades": 8, "saved": 1, "clear": 1}}],
+            "checks": [
+                {"frame": 170, "state": {"level": 1, "clear": 0}},
+                {"frame": 470, "state": {"clear": 1, "taken": 1, "saved": 1}},
+            ],
         }
         return game, {"play.json": replay}
 
@@ -477,28 +583,48 @@ def build_preset(root, genre, title):
         return game, {"play.json": replay}
 
     if genre == "fighter":
+        # Built from kits/fighter: a two-match best-of-three arcade ladder.
         game["district"] = "RING DUEL"
-        game["distance"] = 256
-        game["sections"]["pages"] = [game["sections"]["pages"][0]]
         game["scene"].update(
-            instruction="DEFEAT RIVAL WITH Y OR B",
+            instruction="Y PUNCH B KICK X WAVE A UP",
+            hud_frame=True,
+            saves=True,
             camera={"mode": "locked", "lock_x": 0},
-            rules={"immunity_ticks": 24, "hazard_damage": 1, "stomp_bounce": 52},
-            combat={"enabled": True},
-            objective={"collect": 0, "finish": "instant", "require": ["rival"]},
-            entities=[
-                _ent("rival", 156, 174, "stomp", frame="off", pal=5),
-            ],
+            fighter={
+                "stage_label": "MATCH",
+                "clear_label": "CHAMPION",
+                "clear_title": "RING CHAMP",
+                "clear_subtitle": "BELT WON",
+                "clear_banner": "LADDER COMPLETE",
+                "clear_perfect": "PERFECT LADDER",
+                "clear_good": "LADDER CLEAR",
+                "stages": [
+                    {"id": "harbor", "name": "HARBOR", "opponent": "BRUISER",
+                     "dialogue": "Y PUNCH  B KICK  HOLD BACK", "hp": 28, "ai_level": 1,
+                     "palette": "emerald"},
+                    {"id": "summit", "name": "SUMMIT", "opponent": "TEMPEST",
+                     "dialogue": "FINAL MATCH  L PARRY", "hp": 32, "ai_level": 2,
+                     "palette": "crimson"},
+                ],
+            },
         )
+        # A recorded two-match win: jab/kick chains, parries and specials.
+        p1 = json.loads((Path(root) / "templates/starters/fighter-play.json").read_text())["p1"]
         replay = {
-            "frames": 110,
-            "p1": [
-                {"frame": 40, "buttons": ["start"]},
-                {"frame": 42, "buttons": ["y"]},
-                {"frame": 43, "buttons": []},
+            "frames": 2280,
+            "max_wait_scanline": 100,
+            "invariants": [
+                {"state": "level", "never_decreases": True},
+                {"state": "taken", "never_decreases": True},
+                {"state": "saved", "never_decreases": True},
+                {"state": "audio_faults", "max": 0},
             ],
+            "p1": p1,
             "p2": [],
-            "checks": [{"frame": 90, "state": {"events": 1, "clear": 1}}],
+            "checks": [
+                {"frame": 1100, "state": {"level": 1, "taken": 2, "saved": 1}},
+                {"frame": 2270, "state": {"clear": 1, "level": 1, "taken": 4, "saved": 1}},
+            ],
         }
         return game, {"play.json": replay}
 
