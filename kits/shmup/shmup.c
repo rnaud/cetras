@@ -1774,7 +1774,7 @@ static void commit_screen(void) {
         reload = 1;
     if (blanked == 1) {
         dmaCopyVram(ct_street + STREET_SIZE / 2, STREET_ADDR + STREET_SIZE / 4, STREET_SIZE / 2);
-        dmaCopyVram(ct_streetmap, STREETMAP_ADDR, 4096);
+        dmaCopyVram(ct_streetmap, STREETMAP_ADDR, STREETMAP_SIZE);
         blanked = 2;
     } else if (blanked == 2) {
         setScreenOn();
