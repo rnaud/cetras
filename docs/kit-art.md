@@ -647,6 +647,6 @@ The frame use is from `kits/rpg/rpg.c:929-932`. The wisp and rune are centred; t
 - **Fixed: platformer sky ignored `.pixels.json`.** A 256×168 or 128×168 sheet is now packed exactly; other sizes keep the old fallback.
 - **Fixed: fighter stage docstring** said 256×168; the code resizes to 256×224 (now documented in `compile_stage_bg`).
 - **OBJ palettes 4 and 5, colours 1-4, are overwritten** with icon colours after every kit's palettes (§0). Kept: changing it alters showcase ROMs.
-- **Unused required inputs.** `objects` and the `animation` atlases are required, but no kit draws them.
+- **Unused required input.** The `animation` atlases are required and placed in every kit ROM, but no kit draws them; only `animation.win_ticks` is read (§1). `objects` is no longer allowed in kit games.
 - **Unused converted art.** The platformer gem sprite and heart are converted or drawn but never shown.
 - **Banner file named but missing.** A missing title banner file is a hard error, while a missing key is fine (`tools/marquee.py:132`).

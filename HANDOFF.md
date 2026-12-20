@@ -29,7 +29,7 @@ Engine version `0.4.0-dev` (`VERSION`). See [CHANGELOG.md](CHANGELOG.md).
 | Working-tree builds | The 17 recipes that don't use a kit build byte-identical to their published ROMs. The 7 kit games build new ROMs (expected: they now come from `kits/`) |
 | Kit ports | For each kit game, every replay frame's telemetry and screenshots at title, gameplay, boss and clear frames match the ROM the old runtime built from the same commit (details in `kits/README.md`) |
 | Timing | Every kit game's worst wait scanline is at or below the old runtime's; each replay carries a `max_wait_scanline` budget and state invariants |
-| Test suite | All 26 `tests/test_*.py` modules pass, including `test_core` (a self-test ROM for every core module), `test_golden_assets` and `test_tiled` |
+| Test suite | All 32 `tests/test_*.py` modules pass, including `test_core` (a self-test ROM for every core module, entities included), `test_golden_assets`, `test_exact_art`, `test_kit_schema`, `test_editor` and `test_music_import` |
 
 Not verified:
 
@@ -38,42 +38,50 @@ Not verified:
 - **Physical NTSC console.** Nothing has been run on real hardware. Every
   timing figure is a Luna measurement.
 
+## Edit loop and data
+
+- **Entities as data.** `core/src/ct_entity.c` (hot paths in
+  `ct_entity_fast.asm`) runs kinds and states from ROM tables. The
+  platformer kit uses it, and a game adds enemies in
+  `scene.platformer.kinds` without C. Cobalt Dash plays identically (all
+  1220 replay frames); its worst wait scanline went from 98 to 105 (budget
+  108). See `kits/README.md` § Entities as data.
+- **Exact indexed art.** Every kit reads `<name>.pixels.json` before its PNG
+  and packs it as drawn. `./cetras art quantize` turns a PNG into a sheet
+  plus a 4x preview. Formats are in `docs/kit-art.md` §0.1.
+- **Per-kit schemas.** A kit game validates against `cetras schema scene
+  --kit <genre>`; fields its kit never reads are errors, and `cetras
+  migrate --apply` removes them.
+- **Debug builds and tools.** `--debug` on build, test and replay adds a CPU
+  meter (the screen dims below the line where the update ended) and the
+  platformer's hitbox markers. `cetras watch` rebuilds and replays on save.
+  `cetras editor` writes an offline browser level editor for platformer,
+  top-down and RPG rooms.
+- **Music import.** `cetras import-music` turns MIDI, MOD and XM files into a
+  score patch and reports what it dropped (`docs/music.md`). Tested on
+  synthetic files only; nobody has listened to an imported real song.
+
 ## Open work
 
-1. **Behaviour tables.** Enemy and boss behaviour is still C code inside each
-   kit. The next step is a core state-machine module driven by ROM tables
-   generated from project data, adopted by one kit at a time with the same
-   telemetry and screenshot comparison used for the ports.
-2. **Shared kit code.** The seven kits still repeat some glue: the title and
-   clear screen flow, the HUD label commit and sprite parking. Move what is
-   identical into core once two or more kits use it unchanged.
+1. **More kits on the entity runtime.** Run-and-gun is closest (needs more
+   slots and vertical volleys); shmup needs a sine movement mode; top-down
+   needs a 2D chase and a kit-side wall check (`kits/README.md`).
+2. **Shared kit code.** The kits still repeat the title and clear screen
+   flow, the HUD label commit and sprite parking. Move what is identical
+   into core once two or more kits use it unchanged.
 3. **Republish the `ticks` fix.** The shmup, run-and-gun and top-down kits
    now advance `ticks` during play (blinks, enemy-shot gravity, pickup
    scatter). Sunken Crown, Iron Front and Sunstone Keep still publish the
    ROMs pinned at their old `ref`; a new release of each needs a new `ref`
-   and hash.
-4. **Fix what the reuse trial found.** A fresh agent, given only a brief and
-   `skills/cetras/SKILL.md`, built a two-stage platformer (LANTERN RUN) that
-   passes `./cetras test` without editing `core/`, `kits/`, `engine/` or
-   `tools/`. But it had to read the tools' source to find out what works.
-   In order of impact:
-   - The `platformer` starter template is the generic `scene` runtime, not
-     the platformer kit. A kit game needs `scene.platformer.stages`, which
-     nothing documents; the starters for the other kit genres should be
-     checked for the same gap.
-   - `validate` accepts fields the kits ignore (`scene.hearts`,
-     `movement.*`) or reject at build time (`scene.graphics` on the
-     platformer kit). Hearts and jump height are hard-coded in the kit.
-   - Kit art is read from fixed PNG layouts (2x4 cell sheets, magenta key,
-     resized cells) that are undocumented, and `.pixels.json` from
-     `import-pixels` isn't used by the kits.
-   - The platformer title screen hard-codes "3 ZONES" and its control lines
-     in `tools/art.py`, so a game can't change them.
-   - `preview` and `art-bible` fail on kit games (sprite-size and
-     whole-sheet 15-colour assumptions).
-   - `tiled export` only puts characters already used in some room into the
-     tileset, and `tiled import` bypasses the `--expect` revision guard.
-   - A replay with input events past `frames` reports "frames must increase".
-5. **Hardware.** Run the `./cetras console` checklists on an original NTSC
+   and hash. The same holds for Cobalt Dash on the entity runtime.
+4. **Repeat the reuse trial.** Every finding from the first trial (LANTERN
+   RUN) has been addressed: kit starters, kit-only schemas, documented and
+   exact kit art, title text from data, preview and art-bible on kit games,
+   the Tiled tileset and revision guard, and replay input errors. A second
+   fresh-agent trial would show what is still missing.
+5. **Art limits.** OBJ palettes 4 and 5 lose colours 1-4 to fixed icon
+   colours after the kit writes them. Title banners, horizons, fighter
+   stages and RPG battle backdrops have no exact-art route yet.
+6. **Hardware.** Run the `./cetras console` checklists on an original NTSC
    SNES with a flash cartridge, for the kit games and Libération 0.20/0.21.
    Record the evidence separately from emulator results.

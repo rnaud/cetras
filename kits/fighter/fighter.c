@@ -932,13 +932,7 @@ static void music(void) {
     ct_music_frame(title ? 0 : (clear ? CT_CUE_JINGLE : CUE_STREET), paused,
                    blanked || reload || title);
 #endif
-    telemetry[CT_T_SFX_PITCH] = ct_music_effect;
-    telemetry[CT_T_SCORE_CUE] = ct_music_cue;
-    telemetry[CT_T_SCORE_STEP] = ct_music_beat;
-    telemetry[CT_T_SCORE_PHASE] = ct_music_phase;
-    telemetry[CT_T_SCORE_MASK] = ct_music_sustained;
-    telemetry[CT_T_SCORE_EVENTS] = ct_music_attacks;
-    telemetry[CT_T_AUDIO_FAULTS] = ct_audio_faults;
+    ct_music_publish(telemetry);
 }
 
 static void render(void) {
