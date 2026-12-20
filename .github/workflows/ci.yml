@@ -20,6 +20,9 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          # build-examples --check rebuilds published ROMs from pinned commits
+          fetch-depth: 0
       - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
@@ -32,7 +35,9 @@ jobs:
         run: |
           sdk="$PWD/.cache/managed/active"
           PYTHONPATH="$sdk/python" OPENSNES="$sdk/opensnes" python3 -B -m unittest discover -s tests -v
-      - name: Verify every published ROM recipe
+      - name: Build every example from the working tree
+        run: ./tools/build-examples
+      - name: Reproduce every published ROM from its pinned commit
         # Every recipe, not a hand-picked subset: a hash that only matches on
         # one platform must say so in docs/example-roms.json.
         run: ./tools/build-examples --check

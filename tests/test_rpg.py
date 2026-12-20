@@ -25,7 +25,7 @@ def run_cli(*args):
 class RpgTests(unittest.TestCase):
     def test_astral_loom_build_export_and_full_jrpg_journey(self):
         proc = subprocess.run(
-            [str(ROOT / "tools/build-examples"), "astral-loom", "--check"],
+            [str(ROOT / "tools/build-examples"), "astral-loom"],
             cwd=ROOT,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,

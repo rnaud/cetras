@@ -25,7 +25,7 @@ def run_cli(*args):
 class FighterTests(unittest.TestCase):
     def test_solar_strike_build_export_and_3_stage_arcade_ladder(self):
         proc = subprocess.run(
-            [str(ROOT / "tools/build-examples"), "solar-strike", "--check"],
+            [str(ROOT / "tools/build-examples"), "solar-strike"],
             cwd=ROOT,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,

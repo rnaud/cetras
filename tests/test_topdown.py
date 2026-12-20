@@ -27,7 +27,7 @@ def run_cli(*args):
 class TopdownTests(unittest.TestCase):
     def test_sunstone_keep_build_export_and_full_5_room_quest(self):
         proc = subprocess.run(
-            [str(ROOT / "tools/build-examples"), "sunstone-keep", "--check"],
+            [str(ROOT / "tools/build-examples"), "sunstone-keep"],
             cwd=ROOT,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,

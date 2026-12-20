@@ -6,7 +6,8 @@
       "--scene",
       "drift"
     ],
-    "sha256": "53db1cd9f16eacf09f91a60d793935c83207e0424c65e945da87e7003785aaf6"
+    "sha256": "53db1cd9f16eacf09f91a60d793935c83207e0424c65e945da87e7003785aaf6",
+    "ref": "55c70aecb370e1ca27c50d1fd363e6e1fe6bd984"
   },
   "neon-velocity": {
     "args": [
@@ -15,7 +16,8 @@
       "--scene",
       "night"
     ],
-    "sha256": "8bd99878ac91c166da4768eb6965374c93cbbfa997f6220da2768a39049967dd"
+    "sha256": "8bd99878ac91c166da4768eb6965374c93cbbfa997f6220da2768a39049967dd",
+    "ref": "55c70aecb370e1ca27c50d1fd363e6e1fe6bd984"
   },
   "moon-tide": {
     "args": [
@@ -26,7 +28,8 @@
       "--art-pack",
       "tools/lab/art/moon-tide"
     ],
-    "sha256": "ec2601dd5b3a5842d2bd15740a97f8dde7210057a1630ae8243421a52c492ab4"
+    "sha256": "ec2601dd5b3a5842d2bd15740a97f8dde7210057a1630ae8243421a52c492ab4",
+    "ref": "55c70aecb370e1ca27c50d1fd363e6e1fe6bd984"
   },
   "crown-of-io": {
     "args": [
@@ -35,7 +38,8 @@
       "--scene",
       "gold"
     ],
-    "sha256": "dcbaafc08d2676ff3b061e6c4f641d804385355bf271cea3f40d07d01fa2ce3a"
+    "sha256": "dcbaafc08d2676ff3b061e6c4f641d804385355bf271cea3f40d07d01fa2ce3a",
+    "ref": "55c70aecb370e1ca27c50d1fd363e6e1fe6bd984"
   },
   "magma-vault": {
     "args": [
@@ -44,7 +48,8 @@
       "--scene",
       "fault"
     ],
-    "sha256": "f16291ea849a09641229d934e1ab93f2718b3439590a9f06c7f67ebb99cde506"
+    "sha256": "f16291ea849a09641229d934e1ab93f2718b3439590a9f06c7f67ebb99cde506",
+    "ref": "55c70aecb370e1ca27c50d1fd363e6e1fe6bd984"
   },
   "glass-city": {
     "args": [
@@ -57,7 +62,8 @@
       "--art-pack",
       "tools/lab/art/glass-city"
     ],
-    "sha256": "73550cc775bf7e3b5d0df0f248ab279a4a1dabd1bf7f9d255cbb49e24a8fe199"
+    "sha256": "73550cc775bf7e3b5d0df0f248ab279a4a1dabd1bf7f9d255cbb49e24a8fe199",
+    "ref": "55c70aecb370e1ca27c50d1fd363e6e1fe6bd984"
   },
   "sonic-garden": {
     "args": [
@@ -66,7 +72,8 @@
       "--scene",
       "wave"
     ],
-    "sha256": "148b2ab70f1512fb911f18a9ca977ce446b8b48b4416da86e3d969d65f14bf6c"
+    "sha256": "148b2ab70f1512fb911f18a9ca977ce446b8b48b4416da86e3d969d65f14bf6c",
+    "ref": "55c70aecb370e1ca27c50d1fd363e6e1fe6bd984"
   },
   "coral-flight": {
     "args": [
@@ -82,7 +89,8 @@
     "sha256": {
       "linux_x86_64": "8f0d6dc16f604189e6e7e50be7f5b1215448506b48f748be1fb2d70b6da89d05",
       "darwin_arm64": "6d24a8206d59c3b5eccd1c53f47d2751f417c881418c1c462a042d433862231c"
-    }
+    },
+    "ref": "55c70aecb370e1ca27c50d1fd363e6e1fe6bd984"
   },
   "eclipse": {
     "args": [
@@ -91,7 +99,8 @@
       "--scene",
       "iris"
     ],
-    "sha256": "947486ff517897d4fb30234bf41f05a93dbf2ce68eade9a6ffe360c581fad401"
+    "sha256": "947486ff517897d4fb30234bf41f05a93dbf2ce68eade9a6ffe360c581fad401",
+    "ref": "55c70aecb370e1ca27c50d1fd363e6e1fe6bd984"
   },
   "twin-comets": {
     "args": [
@@ -100,7 +109,8 @@
       "--scene",
       "spark"
     ],
-    "sha256": "ec9279929e716d4d097428ca09e8ef5832c98ccdc023d89d4e8d7a2d46370e37"
+    "sha256": "ec9279929e716d4d097428ca09e8ef5832c98ccdc023d89d4e8d7a2d46370e37",
+    "ref": "55c70aecb370e1ca27c50d1fd363e6e1fe6bd984"
   },
   "aurora-run": {
     "args": [
@@ -109,7 +119,8 @@
       "--scene",
       "vector"
     ],
-    "sha256": "79f8ab1894650703c1f08a3019a05d50346f8aca01c621a543952601404086c7"
+    "sha256": "79f8ab1894650703c1f08a3019a05d50346f8aca01c621a543952601404086c7",
+    "ref": "55c70aecb370e1ca27c50d1fd363e6e1fe6bd984"
   },
   "liberation": {
     "args": [
@@ -123,7 +134,8 @@
     "sha256": {
       "linux_x86_64": "5bdff1991ecad5afcfdb7af34e2c03eb37a6677cdbfb82fb8e7f61deb035da87",
       "darwin_arm64": "17e019c4912c2b9ba4297970164f0a3f258f3950079998123ff18520e8faad23"
-    }
+    },
+    "ref": "55c70aecb370e1ca27c50d1fd363e6e1fe6bd984"
   },
   "liberation-arcade": {
     "args": [
@@ -137,7 +149,8 @@
     "sha256": {
       "linux_x86_64": "97c5c6faf40fdc71af1890bdf670f650f906dadb7fc498a8ba3955060329df16",
       "darwin_arm64": "fdbd42235ab91fd02401d890c40abc70f2b85076732a2e8b271616a8a36c0676"
-    }
+    },
+    "ref": "55c70aecb370e1ca27c50d1fd363e6e1fe6bd984"
   },
   "liberation-album": {
     "args": [
@@ -151,7 +164,8 @@
     "sha256": {
       "linux_x86_64": "6b71bcc75ca7e0df3f609c57ea436d1f6f32f6fda7316e88e15f8bd7192cb96a",
       "darwin_arm64": "b44d1f916f1fe995a9226dd81f7ee7e7acd5f08014489ea87c101787947cf33d"
-    }
+    },
+    "ref": "55c70aecb370e1ca27c50d1fd363e6e1fe6bd984"
   },
   "liberation-crew": {
     "args": [
@@ -162,7 +176,8 @@
       "--patch",
       "games/liberation/patches/paris-crew.json"
     ],
-    "sha256": "2eebedbe0e266b82d235ca23c73628214a5d634a9088caa81cb01213d832b110"
+    "sha256": "2eebedbe0e266b82d235ca23c73628214a5d634a9088caa81cb01213d832b110",
+    "ref": "55c70aecb370e1ca27c50d1fd363e6e1fe6bd984"
   },
   "liberation-timing": {
     "args": [
@@ -173,7 +188,8 @@
       "--patch",
       "games/liberation/patches/paris-timing.json"
     ],
-    "sha256": "2995bc469a496eb3fb85a297e05e7a748ce2892e49f1721a7e6caa546b6fda73"
+    "sha256": "2995bc469a496eb3fb85a297e05e7a748ce2892e49f1721a7e6caa546b6fda73",
+    "ref": "55c70aecb370e1ca27c50d1fd363e6e1fe6bd984"
   },
   "liberation-overhaul": {
     "args": [
@@ -187,7 +203,8 @@
     "sha256": {
       "linux_x86_64": "c7c580ab93c3f408803ad3d0813ec7e99ce8dc4ae0b2dafd8376b00b3002da09",
       "darwin_arm64": "c39381c3673276aa971171babf61665f15a32a33f229a50002801fed2d02d9c8"
-    }
+    },
+    "ref": "55c70aecb370e1ca27c50d1fd363e6e1fe6bd984"
   },
   "sunken-crown": {
     "args": [
@@ -196,7 +213,8 @@
       "games/sunken-crown"
     ],
     "sha256": "ca63bc683e92b2421f35e98d39ec8e45588b9dd5c1a488308d56e268fef7946f",
-    "bytes": 262144
+    "bytes": 262144,
+    "ref": "55c70aecb370e1ca27c50d1fd363e6e1fe6bd984"
   },
   "iron-front": {
     "args": [
@@ -205,7 +223,8 @@
       "games/iron-front"
     ],
     "sha256": "7ab5721dc78349d117ac343681495b747010b180b7ac8cc2a33eac212abfc845",
-    "bytes": 524288
+    "bytes": 524288,
+    "ref": "55c70aecb370e1ca27c50d1fd363e6e1fe6bd984"
   },
   "sunstone-keep": {
     "args": [
@@ -214,7 +233,8 @@
       "games/sunstone-keep"
     ],
     "sha256": "513a028b9a6003d55c3ee41c08f498a87944d20a45de57a51ca99a6edddebda8",
-    "bytes": 262144
+    "bytes": 262144,
+    "ref": "55c70aecb370e1ca27c50d1fd363e6e1fe6bd984"
   },
   "apex-circuit": {
     "args": [
@@ -223,7 +243,8 @@
       "games/apex-circuit"
     ],
     "sha256": "0743f6ad091abb42528c1cc684e145229bd2ee237d12ff7a4df0b16fb07c8736",
-    "bytes": 524288
+    "bytes": 524288,
+    "ref": "55c70aecb370e1ca27c50d1fd363e6e1fe6bd984"
   },
   "solar-strike": {
     "args": [
@@ -232,7 +253,8 @@
       "games/solar-strike"
     ],
     "sha256": "5e685befc59ec6d54bb505657ab9ed4da67010962090c9a2f38ffbf22373bc4e",
-    "bytes": 262144
+    "bytes": 262144,
+    "ref": "55c70aecb370e1ca27c50d1fd363e6e1fe6bd984"
   },
   "cobalt-dash": {
     "args": [
@@ -241,7 +263,8 @@
       "games/cobalt-dash"
     ],
     "sha256": "a609ef8361d9ac8592295dafda9f3fcc24d3fdd84979d23352be7b3e75a770c3",
-    "bytes": 262144
+    "bytes": 262144,
+    "ref": "55c70aecb370e1ca27c50d1fd363e6e1fe6bd984"
   },
   "astral-loom": {
     "args": [
@@ -250,6 +273,7 @@
       "games/astral-loom"
     ],
     "sha256": "c3d9936a355a0e2bb688ea053ff85772f5553d881fc4ae4ee9405a0134407040",
-    "bytes": 262144
+    "bytes": 262144,
+    "ref": "55c70aecb370e1ca27c50d1fd363e6e1fe6bd984"
   }
 }

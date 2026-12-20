@@ -1,14 +1,46 @@
 #!/usr/bin/env python3
-"""Build the exact cartridge recipes from the CETRAS example gallery."""
+"""Build the CETRAS example cartridges.
+
+Two modes:
+
+* ``./tools/build-examples [name]`` builds each example from the working tree,
+  so it follows engine changes. ROMs land in ``roms/``. Hashes are reported
+  but not required to match, because the engine is allowed to change.
+* ``./tools/build-examples [name] --check`` rebuilds each *published* ROM from
+  the source revision pinned in ``docs/example-roms.json`` (``ref``) and
+  requires the recorded hash. ROMs land in ``roms/released/``. This is how old
+  releases stay bit-for-bit reproducible without freezing the shared engine.
+"""
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import platform
+import shutil
 import subprocess
 import sys
+import tarfile
+import io
 
 ROOT = Path(__file__).resolve().parents[1]
+CACHE = Path(os.environ.get("DEV_BUILD", ROOT / ".cache"))
+
+NICE_NAMES = {
+    "sunken-crown": "Sunken-Crown.sfc",
+    "iron-front": "Iron-Front.sfc",
+    "sunstone-keep": "Sunstone-Keep.sfc",
+    "apex-circuit": "Apex-Circuit.sfc",
+    "solar-strike": "Solar-Strike.sfc",
+    "cobalt-dash": "Cobalt-Dash.sfc",
+    "astral-loom": "Astral-Loom.sfc",
+    "liberation-overhaul": "Liberation-0.21-Overhaul.sfc",
+    "liberation-timing": "Liberation-0.20-Timing.sfc",
+    "liberation-crew": "Liberation-0.19-Crew.sfc",
+    "liberation-album": "Liberation-0.18-Album.sfc",
+    "liberation-arcade": "Liberation-0.17-Arcade.sfc",
+    "liberation": "Liberation-0.15.sfc",
+}
 
 
 def host_platform():
@@ -28,69 +60,83 @@ def expected_hash(spec, host):
     return sha.get(host) if isinstance(sha, dict) else sha
 
 
+def source_tree(ref):
+    """Extract ``ref`` once into the cache and return its directory."""
+    sha = subprocess.run(["git", "rev-parse", "--verify", ref + "^{commit}"], cwd=ROOT,
+                         check=True, capture_output=True, text=True).stdout.strip()
+    tree = CACHE / "legacy" / sha
+    if (tree / ".complete").is_file():
+        return tree
+    if tree.exists():
+        shutil.rmtree(tree)
+    tree.mkdir(parents=True)
+    archive = subprocess.run(["git", "archive", "--format=tar", sha], cwd=ROOT,
+                             check=True, capture_output=True).stdout
+    with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
+        try:
+            tar.extractall(tree, filter="data")
+        except TypeError:  # Python < 3.9.17 has no extraction filters
+            tar.extractall(tree)
+    (tree / ".complete").write_text(sha + "\n")
+    return tree
+
+
+def build_one(spec, tree):
+    env = dict(os.environ, DEV_BUILD=str(CACHE))
+    proc = subprocess.run([tree / "cetras", *spec["args"]], cwd=tree, env=env,
+                          stdout=subprocess.PIPE)
+    reply = json.loads(proc.stdout)
+    if proc.returncode or not reply["ok"]:
+        return None, reply
+    if spec["args"][0] == "demos":
+        row, = reply["scenes"]
+        path, reported = tree / row["rom"], row["cartridge"]["sha256"]
+    else:
+        path, reported = tree / reply["rom"], reply["sha256"]
+    if hashlib.sha256(path.read_bytes()).hexdigest() != reported:
+        raise ValueError(f"{path} changed after compilation")
+    return path, reply
+
+
 def main():
     examples = json.loads((ROOT / "docs/example-roms.json").read_text())
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("example", choices=["all", *examples], nargs="?", default="all")
-    parser.add_argument("--check", action="store_true", help="require the published ROM hashes")
+    parser.add_argument("--check", action="store_true",
+                        help="rebuild published ROMs from their pinned ref and require the hash")
     parser.add_argument("--list", action="store_true", help="show recipes without compiling")
     args = parser.parse_args()
     items = examples if args.example == "all" else {args.example: examples[args.example]}
     if args.list:
         return dict(ok=True, examples=items)
     host = host_platform()
+    out_dir = ROOT / "roms" / ("released" if args.check else "")
+    out_dir.mkdir(parents=True, exist_ok=True)
     results = {}
     for key, spec in items.items():
-        print(f"Building {key}", file=sys.stderr, flush=True)
-        proc = subprocess.run([ROOT / "cetras", *spec["args"]], cwd=ROOT, stdout=subprocess.PIPE)
-        reply = json.loads(proc.stdout)
-        if proc.returncode or not reply["ok"]:
+        ref = spec.get("ref") if args.check else None
+        tree = source_tree(ref) if ref else ROOT
+        print(f"Building {key}" + (f" at {ref[:10]}" if ref else ""), file=sys.stderr, flush=True)
+        path, reply = build_one(spec, tree)
+        if path is None:
             return dict(ok=False, example=key, result=reply, completed=results)
-        if spec["args"][0] == "demos":
-            row, = reply["scenes"]
-            path = ROOT / row["rom"]
-            reported = row["cartridge"]["sha256"]
-        else:
-            path = ROOT / reply["rom"]
-            reported = reply["sha256"]
         actual = hashlib.sha256(path.read_bytes()).hexdigest()
-        if actual != reported:
-            raise ValueError(f"{key} changed after compilation")
-        roms_dir = ROOT / "roms"
-        roms_dir.mkdir(exist_ok=True)
-        nice = {
-            "sunken-crown": "Sunken-Crown.sfc",
-            "iron-front": "Iron-Front.sfc",
-            "sunstone-keep": "Sunstone-Keep.sfc",
-            "apex-circuit": "Apex-Circuit.sfc",
-            "solar-strike": "Solar-Strike.sfc",
-            "cobalt-dash": "Cobalt-Dash.sfc",
-            "astral-loom": "Astral-Loom.sfc",
-            "liberation-overhaul": "Liberation-0.21-Overhaul.sfc",
-            "liberation-timing": "Liberation-0.20-Timing.sfc",
-            "liberation-crew": "Liberation-0.19-Crew.sfc",
-            "liberation-album": "Liberation-0.18-Album.sfc",
-            "liberation-arcade": "Liberation-0.17-Arcade.sfc",
-            "liberation": "Liberation-0.15.sfc",
-        }.get(key, "-".join(w.capitalize() for w in key.split("-")) + ".sfc")
-        exported = roms_dir / nice
+        exported = out_dir / NICE_NAMES.get(key, "-".join(w.capitalize() for w in key.split("-")) + ".sfc")
         exported.write_bytes(path.read_bytes())
         expected = expected_hash(spec, host)
-        results[key] = dict(
-            rom=str(path),
-            exported=str(exported),
-            sha256=actual,
-            expected=expected,
-            matches_release=actual == expected,
-        )
+        results[key] = dict(rom=str(path), exported=str(exported), sha256=actual,
+                            ref=ref or "working-tree", expected=expected,
+                            matches_release=actual == expected)
     return dict(ok=not args.check or all(x["matches_release"] for x in results.values()),
+                mode="check" if args.check else "working-tree",
                 platform=host, examples=results, physical_console_tested=False)
 
 
 if __name__ == "__main__":
     try:
         result = main()
-    except (OSError, KeyError, ValueError) as exc:
+    except (OSError, KeyError, ValueError, subprocess.CalledProcessError) as exc:
         result = dict(ok=False, error=str(exc))
     print(json.dumps(result))
     sys.exit(0 if result["ok"] else 1)

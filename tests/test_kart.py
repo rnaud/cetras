@@ -26,7 +26,7 @@ def run_cli(*args):
 class KartTests(unittest.TestCase):
     def test_apex_circuit_build_export_and_full_3_circuit_grand_prix(self):
         proc = subprocess.run(
-            [str(ROOT / "tools/build-examples"), "apex-circuit", "--check"],
+            [str(ROOT / "tools/build-examples"), "apex-circuit"],
             cwd=ROOT,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,

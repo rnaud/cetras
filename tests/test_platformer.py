@@ -25,7 +25,7 @@ def run_cli(*args):
 class PlatformerTests(unittest.TestCase):
     def test_cobalt_dash_build_export_and_3_zone_clear(self):
         proc = subprocess.run(
-            [str(ROOT / "tools/build-examples"), "cobalt-dash", "--check"],
+            [str(ROOT / "tools/build-examples"), "cobalt-dash"],
             cwd=ROOT,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
