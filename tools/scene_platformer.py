@@ -94,6 +94,14 @@ def compile_stage_tilemap_32(grid_rows):
             screens[sc, ty, lx + 1]     = base + 1
             screens[sc, ty + 1, lx]     = base + 2
             screens[sc, ty + 1, lx + 1] = base + 3
+            if r == 9 and mt in (1, 2, 5):
+                # Extend solid cavern stone floor down rows 24..27 so open platformer viewport has no floor gap!
+                sub = (1 << 2) | 0x0800
+                for by in (24, 26):
+                    screens[sc, by, lx]         = sub
+                    screens[sc, by, lx + 1]     = sub + 1
+                    screens[sc, by + 1, lx]     = sub + 2
+                    screens[sc, by + 1, lx + 1] = sub + 3
     return bytes(grid), screens.tobytes()
 
 

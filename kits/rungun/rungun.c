@@ -1004,10 +1004,10 @@ static void rg_draw(void) {
     else
         oamMemory[(23 << 2) + 1] = 224;
 
-    /* OAM 24..27: 4 HUD Hearts (8x8) */
+    /* OAM 24..27: Floating Top-Left Contra/Metal Slug Hearts (x=32..56, y=8 -> right beside 1P!) */
     for (i = 0; i < 4; i++) {
         if (!hide && i < hearts)
-            ct_oam8(24 + i, 128 + (i << 3), 16, (u8)((ICON + 16) & 255), (u8)(0x38 | (((ICON + 16) >> 8) & 1)));
+            ct_oam8(24 + i, 32 + (i << 3), 8, (u8)((ICON + 16) & 255), (u8)(0x38 | (((ICON + 16) >> 8) & 1)));
         else
             oamMemory[((24 + i) << 2) + 1] = 224;
     }
@@ -1108,25 +1108,25 @@ static void rg_vblank(void) {
         }
         return;
     }
-    /* Live 4-segment Grenade gauge (Row 2, cols 21..24) */
+    /* Floating Top-Left Contra/Metal Slug Ordnance Gauge (Row 2, cols 5..8, 4 floating pips!) */
     gseg = rg_grenades >= 6 ? 4 : (rg_grenades >= 4 ? 3 : (rg_grenades >= 2 ? 2 : (rg_grenades ? 1 : 0)));
     if (rg_hud_dirty || gseg != rg_bomb_bar_shown) {
         rg_bomb_bar_shown = gseg;
         REG_VMAIN = 0x80;
-        REG_VMADDL = (HUDMAP_ADDR + 64 + 21) & 255;
-        REG_VMADDH = (HUDMAP_ADDR + 64 + 21) >> 8;
+        REG_VMADDL = (HUDMAP_ADDR + 64 + 5) & 255;
+        REG_VMADDH = (HUDMAP_ADDR + 64 + 5) >> 8;
         for (k = 0; k < 4; k++) {
-            REG_VMDATAL = (k < gseg) ? 19 : 18;
+            REG_VMDATAL = (k < gseg) ? 28 : 27;
             REG_VMDATAH = (k < gseg) ? 0x28 : 0x2C;
         }
     }
-    /* Live 5-segment crimson BOSS HP Bar (Row 2, cols 26..30) */
+    /* Floating Top-Right BOSS HP Bar (Row 2, cols 25..30, ONLY visible during Boss!) */
     if (rg_boss_state == 1 || rg_boss_state == 2) {
-        u16 scaled = (rg_boss_hp << 2) + rg_boss_hp;
+        u16 scaled = (rg_boss_hp << 2) + (rg_boss_hp << 1); /* * 6 */
         bseg = 0;
         if (rg_boss_hp) {
             bseg = 1;
-            while (bseg < 5 && scaled > rg_boss_max) {
+            while (bseg < 6 && scaled > rg_boss_max) {
                 scaled -= rg_boss_max;
                 bseg++;
             }
@@ -1137,23 +1137,42 @@ static void rg_vblank(void) {
     if (rg_hud_dirty || bseg != rg_boss_bar_shown) {
         rg_boss_bar_shown = bseg;
         REG_VMAIN = 0x80;
-        REG_VMADDL = (HUDMAP_ADDR + 64 + 26) & 255;
-        REG_VMADDH = (HUDMAP_ADDR + 64 + 26) >> 8;
-        for (k = 0; k < 5; k++) {
-            REG_VMDATAL = (k < bseg) ? 19 : 18;
-            REG_VMDATAH = (k < bseg) ? 0x24 : 0x2C;
+        REG_VMADDL = (HUDMAP_ADDR + 64 + 20) & 255;
+        REG_VMADDH = (HUDMAP_ADDR + 64 + 20) >> 8;
+        if (bseg) {
+            REG_VMDATAL = 'B'; REG_VMDATAH = 0x24;
+            REG_VMDATAL = 'O'; REG_VMDATAH = 0x24;
+            REG_VMDATAL = 'S'; REG_VMDATAH = 0x24;
+            REG_VMDATAL = 'S'; REG_VMDATAH = 0x24;
+            REG_VMDATAL = 0;   REG_VMDATAH = 0x00;
+            for (k = 0; k < 6; k++) {
+                REG_VMDATAL = (k < bseg) ? 28 : 27;
+                REG_VMDATAH = (k < bseg) ? 0x24 : 0x2C;
+            }
+        } else {
+#ifdef LVLHUD_SIZE
+            dmaCopyVram(ct_lvlhud + scene_level * 44 + 22, HUDMAP_ADDR + 64 + 20, 22);
+#endif
         }
     }
     if (rg_warn_dirty) {
         rg_warn_dirty = 0;
-        dmaCopyVram(ct_lvldlg + (RG_STAGES + scene_level) * 56, HUDMAP_ADDR + 26 * 32 + 2, 56);
+        dmaCopyVram(ct_lvldlg + (RG_STAGES + scene_level) * 56, HUDMAP_ADDR + 25 * 32 + 2, 56);
     }
     if (!rg_hud_dirty)
         return;
     rg_hud_dirty = 0;
-    dmaCopyVram(ct_lvlhud + scene_level * 44, HUDMAP_ADDR + 32 + 4, 22);
-    dmaCopyVram(ct_lvlhud + scene_level * 44 + 22, HUDMAP_ADDR + 64 + 4, 22);
-    dmaCopyVram(ct_lvldlg + scene_level * 56, HUDMAP_ADDR + 26 * 32 + 2, 56);
+    dmaCopyVram(ct_lvlhud + scene_level * 44, HUDMAP_ADDR + 32 + 20, 22);
+    if (!rg_boss_bar_shown)
+        dmaCopyVram(ct_lvlhud + scene_level * 44 + 22, HUDMAP_ADDR + 64 + 20, 22);
+    /* Clear floating Boss Warning stripe on Row 25 so open arcade floor stays clean! */
+    REG_VMAIN = 0x80;
+    REG_VMADDL = (HUDMAP_ADDR + 25 * 32 + 2) & 255;
+    REG_VMADDH = (HUDMAP_ADDR + 25 * 32 + 2) >> 8;
+    for (k = 0; k < 28; k++) {
+        REG_VMDATAL = 0;
+        REG_VMDATAH = 0;
+    }
     dmaCopyCGram(ct_lvlpal + scene_level * 256, 0, 256);
 }
 

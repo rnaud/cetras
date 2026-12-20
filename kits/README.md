@@ -54,6 +54,8 @@ title, gameplay, boss and clear frames. All seven match exactly.
 | Cobalt Dash | dash | 112 | 100 | 0 |
 | Astral Loom | journey | 196 | 190 | 0 |
 
+These were measured before main's HUD redesign (7bc48b2). That redesign was merged into the kits afterwards. All replays pass with the redesigned HUDs, and the merged kit ROMs match main's old-runtime ROMs (telemetry on every replay frame; 80 screenshots).
+
 Most of the gain comes from `core/src/ct_sprite_fast.asm`. A few light
 screens (title, clear) got 1 to 7 lines slower; none comes near a budget.
 

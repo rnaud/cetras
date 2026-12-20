@@ -791,7 +791,7 @@ static void ft_vblank(void) {
     if (ft_hud_dirty) {
         ft_hud_dirty = 0;
 #ifdef LVLHUD_SIZE
-        dmaCopyVram(ct_lvlhud + ft_stage * 16, HUDMAP_ADDR + 32 + 19, 16);
+        dmaCopyVram(ct_lvlhud + ft_stage * 16, HUDMAP_ADDR + 32 + 22, 16);
 #endif
 #ifdef LVLPAL_SIZE
         dmaCopyCGram(ct_lvlpal + ft_stage * 256, 0, 256);
@@ -800,41 +800,54 @@ static void ft_vblank(void) {
     if (ft_dlg_dirty) {
         ft_dlg_dirty = 0;
 #ifdef LVLDLG_SIZE
-        dmaCopyVram(ct_lvldlg + ft_dlg_idx * 56, HUDMAP_ADDR + 26 * 32 + 2, 56);
+        dmaCopyVram(ct_lvldlg + ft_dlg_idx * 56, HUDMAP_ADDR + 24 * 32 + 2, 56);
 #endif
     }
     if (ft_bar_dirty) {
-        u16 t10 = 0, t1 = ft_timer;
+        u16 t10 = 0, t1 = ft_timer, s4 = ft_super[0] >> 2;
         ft_bar_dirty = 0;
         while (t1 >= 10) { t1 -= 10; t10++; }
         REG_VMAIN = 0x80;
-        /* P1 9-tile solid life bar (row 2, cols 4..12 — drains inward toward center!) */
-        REG_VMADDL = (HUDMAP_ADDR + 64 + 4) & 255;
-        REG_VMADDH = (HUDMAP_ADDR + 64 + 4) >> 8;
+        /* P1 9-tile floating SF2 life bar (row 2, cols 2..10 — drains inward toward center!) */
+        REG_VMADDL = (HUDMAP_ADDR + 64 + 2) & 255;
+        REG_VMADDH = (HUDMAP_ADDR + 64 + 2) >> 8;
         for (k = 0; k < 9; k++) {
             u16 lit = (k >= 9 - ft_seg0);
-            REG_VMDATAL = lit ? 19 : 18;
+            REG_VMDATAL = lit ? 28 : 27;
             REG_VMDATAH = lit ? 0x24 : 0x2C;
         }
-        /* Live 2-digit 99s golden countdown clock (row 2, cols 15..16) */
+        /* Live 2-digit floating outlined 99s golden countdown clock (row 2, cols 15..16) */
         REG_VMADDL = (HUDMAP_ADDR + 64 + 15) & 255;
         REG_VMADDH = (HUDMAP_ADDR + 64 + 15) >> 8;
-        REG_VMDATAL = (u8)(117 + t10); REG_VMDATAH = 0x24;
-        REG_VMDATAL = (u8)(117 + t1);  REG_VMDATAH = 0x24;
-        /* FOE 9-tile solid life bar (row 2, cols 19..27 — drains inward toward center!) */
-        REG_VMADDL = (HUDMAP_ADDR + 64 + 19) & 255;
-        REG_VMADDH = (HUDMAP_ADDR + 64 + 19) >> 8;
+        REG_VMDATAL = (u8)(48 + t10); REG_VMDATAH = 0x24;
+        REG_VMDATAL = (u8)(48 + t1);  REG_VMDATAH = 0x24;
+        /* FOE 9-tile floating SF2 life bar (row 2, cols 21..29 — drains inward toward center!) */
+        REG_VMADDL = (HUDMAP_ADDR + 64 + 21) & 255;
+        REG_VMADDH = (HUDMAP_ADDR + 64 + 21) >> 8;
         for (k = 0; k < 9; k++) {
             u16 lit = (k < ft_seg1);
-            REG_VMDATAL = lit ? 19 : 18;
+            REG_VMDATAL = lit ? 28 : 27;
             REG_VMDATAH = lit ? 0x24 : 0x2C;
         }
-        /* Overclock Super Gauge (row 2, cols 29..30) */
-        REG_VMADDL = (HUDMAP_ADDR + 64 + 29) & 255;
-        REG_VMADDH = (HUDMAP_ADDR + 64 + 29) >> 8;
+        /* Round-win gems directly below outer bar edges (row 3: P1 cols 2..3, FOE cols 28..29) */
+        REG_VMADDL = (HUDMAP_ADDR + 96 + 2) & 255;
+        REG_VMADDH = (HUDMAP_ADDR + 96 + 2) >> 8;
         for (k = 0; k < 2; k++) {
-            REG_VMDATAL = (k < ft_sseg) ? 19 : 18;
-            REG_VMDATAH = (k < ft_sseg) ? 0x28 : 0x2C;
+            REG_VMDATAL = (k < ft_wins[0]) ? 30 : 0;
+            REG_VMDATAH = (k < ft_wins[0]) ? 0x24 : 0x00;
+        }
+        REG_VMADDL = (HUDMAP_ADDR + 96 + 28) & 255;
+        REG_VMADDH = (HUDMAP_ADDR + 96 + 28) >> 8;
+        for (k = 0; k < 2; k++) {
+            REG_VMDATAL = (k < ft_wins[1]) ? 30 : 0;
+            REG_VMDATAH = (k < ft_wins[1]) ? 0x28 : 0x00;
+        }
+        /* Bottom-left Super SF2 Turbo Overclock Meter (row 26, cols 5..8, 4 segments!) */
+        REG_VMADDL = (HUDMAP_ADDR + 26 * 32 + 5) & 255;
+        REG_VMADDH = (HUDMAP_ADDR + 26 * 32 + 5) >> 8;
+        for (k = 0; k < 4; k++) {
+            REG_VMDATAL = (k < s4) ? 28 : 27;
+            REG_VMDATAH = (k < s4) ? 0x28 : 0x2C;
         }
     }
 }

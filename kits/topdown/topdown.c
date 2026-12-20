@@ -1070,20 +1070,17 @@ static void td_draw(void) {
             oamMemory[((24 + i) << 2) + 1] = 224;
     }
 
-    /* OAM 32..35: HUD Hearts (Row 2, cols 16..19 -> x=128..152, y=16) */
+    /* OAM 32..35: Iconic Zelda ALttP Top-Right Heart Containers (Row 2, cols 25..28 -> x=200..224, y=16) */
     for (i = 0; i < 4; i++) {
         if (!hide && i < hearts)
-            td_oam(32 + i, 128 + (i << 3), 16, 100, 3, 0, 0);
+            td_oam(32 + i, 200 + (i << 3), 16, 100, 3, 0, 0);
         else
             oamMemory[((32 + i) << 2) + 1] = 224;
     }
-    /* OAM 36..38: HUD Gear Icons (Key, Boomerang, Sunblade in Row 2 cols 21..23) */
-    if (!hide && td_keys) td_oam(36, 168, 16, 105, 2, 0, 0);
-    else oamMemory[(36 << 2) + 1] = 224;
-    if (!hide && td_has_boom) td_oam(37, 178, 16, 106, 2, 0, 0);
-    else oamMemory[(37 << 2) + 1] = 224;
-    if (!hide && td_sword_lv) td_oam(38, 188, 16, 107, 2, 0, 0);
-    else oamMemory[(38 << 2) + 1] = 224;
+    /* BG3 ALttP Equipment Slots now show Sword/Boomerang/Bomb cleanly; hide legacy OAM 36..38! */
+    oamMemory[(36 << 2) + 1] = 224;
+    oamMemory[(37 << 2) + 1] = 224;
+    oamMemory[(38 << 2) + 1] = 224;
 
     /* Hide remaining OAM slots cleanly */
     for (i = 42; i < 48; i++) oamMemory[(i << 2) + 1] = 224;
@@ -1139,25 +1136,32 @@ static void td_vblank(void) {
         }
         td_patch_cnt = 0;
     }
-    if (td_rupee_dirty) {
+    if (td_rupee_dirty || td_hud_dirty) {
         u16 val = td_rupees;
         u16 d0 = 0, d1 = 0;
         td_rupee_dirty = 0;
         while (val >= 100) { val -= 100; d0++; }
         while (val >= 10)  { val -= 10;  d1++; }
         REG_VMAIN = 0x80;
-        REG_VMADDL = (HUDMAP_ADDR + 64 + 26) & 255;
-        REG_VMADDH = (HUDMAP_ADDR + 64 + 26) >> 8;
-        REG_VMDATAL = 117 + (td_keys > 9 ? 9 : td_keys);
-        REG_VMDATAH = 0x24;
-        REG_VMDATAL = 127;
-        REG_VMDATAH = 0x20;
-        REG_VMDATAL = (u8)(117 + d0);
-        REG_VMDATAH = 0x20;
-        REG_VMDATAL = (u8)(117 + d1);
-        REG_VMDATAH = 0x20;
-        REG_VMDATAL = (u8)(117 + val);
-        REG_VMDATAH = 0x20;
+        /* Light up ALttP Equipped Weapon Slots on left (Row 2: col 2 Sword, col 6 Boomerang, col 10 Bomb) */
+        REG_VMADDL = (HUDMAP_ADDR + 64 + 2) & 255;
+        REG_VMADDH = (HUDMAP_ADDR + 64 + 2) >> 8;
+        REG_VMDATAL = 24; REG_VMDATAH = td_sword_lv ? 0x24 : 0x20;
+        REG_VMADDL = (HUDMAP_ADDR + 64 + 6) & 255;
+        REG_VMADDH = (HUDMAP_ADDR + 64 + 6) >> 8;
+        REG_VMDATAL = 25; REG_VMDATAH = td_has_boom ? 0x28 : 0x2C;
+        REG_VMADDL = (HUDMAP_ADDR + 64 + 10) & 255;
+        REG_VMADDH = (HUDMAP_ADDR + 64 + 10) >> 8;
+        REG_VMDATAL = 26; REG_VMDATAH = td_has_bombs ? 0x24 : 0x2C;
+        /* Center Key + Relic Counter (Row 2, cols 14..20: "K0  000") */
+        REG_VMADDL = (HUDMAP_ADDR + 64 + 14) & 255;
+        REG_VMADDH = (HUDMAP_ADDR + 64 + 14) >> 8;
+        REG_VMDATAL = 101; REG_VMDATAH = 0x24; /* 'K' */
+        REG_VMDATAL = (u8)(117 + (td_keys > 9 ? 9 : td_keys)); REG_VMDATAH = 0x24;
+        REG_VMDATAL = 127; REG_VMDATAH = 0x20;
+        REG_VMDATAL = (u8)(117 + d0); REG_VMDATAH = 0x20;
+        REG_VMDATAL = (u8)(117 + d1); REG_VMDATAH = 0x20;
+        REG_VMDATAL = (u8)(117 + val); REG_VMDATAH = 0x20;
     }
     if (td_dlg_dirty) {
         u16 dlg_idx = (td_dlg_dirty == 2) ? (TD_ROOMS + 1) : TD_ROOMS;
@@ -1170,8 +1174,7 @@ static void td_vblank(void) {
         return;
     td_hud_dirty = 0;
 #ifdef LVLHUD_SIZE
-    dmaCopyVram(ct_lvlhud + td_room * 44, HUDMAP_ADDR + 32 + 4, 22);
-    dmaCopyVram(ct_lvlhud + td_room * 44 + 22, HUDMAP_ADDR + 64 + 4, 22);
+    dmaCopyVram(ct_lvlhud + td_room * 18, HUDMAP_ADDR + 32 + 13, 18);
 #endif
 #ifdef LVLDLG_SIZE
     dmaCopyVram(ct_lvldlg + td_room * 56, HUDMAP_ADDR + 26 * 32 + 2, 56);

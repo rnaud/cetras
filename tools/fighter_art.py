@@ -102,18 +102,18 @@ def compile_stage_bg(bg_path, hud_colors16):
                 nt[4 + ty, tx] = known[tile] | (2 << 10)
         return b"".join(pats).ljust(16384, b"\0")[:16384], nt.astype("<u2").tobytes(), bg_cgram
 
-    im = Image.open(bg_path).convert("RGB").resize((256, 176), Image.Resampling.LANCZOS)
+    im = Image.open(bg_path).convert("RGB").resize((256, 224), Image.Resampling.LANCZOS)
     im_rgb = np.asarray(im, dtype=np.float32)
     rev = bytes(int(f"{b:08b}"[::-1], 2) for b in range(256))
 
-    # Quantize 3 horizontal bands (rows 3..24 = y=24..200) into BG palettes 2, 3, 4
-    # with balanced tile budgets (170 tiles per band = 510 <= 511) and RGB-space nearest-tile merge!
+    # Quantize 3 full-screen horizontal bands (rows 0..27 = y=0..224) into BG palettes 2, 3, 4
+    # with balanced tile budgets (165+185+160 = 510 <= 511) so floating Street Fighter II HUD sits directly over the arena!
     pats = [bytes(32)]
     nt = np.zeros((32, 32), dtype=np.uint16)
     band_specs = (
-        (0, 56, 0, 7, 2, 165),     # Sky band (7 rows = 224 tiles -> <=165 unique)
-        (56, 120, 7, 15, 3, 185),  # Mid architecture band (8 rows = 256 tiles -> <=185 unique)
-        (120, 176, 15, 22, 4, 160),# Arena floor band (7 rows = 224 tiles -> <=160 unique)
+        (0, 64, 0, 8, 2, 165),      # Sky/dome band (8 rows)
+        (64, 144, 8, 18, 3, 185),   # Mid architecture band (10 rows)
+        (144, 224, 18, 28, 4, 160), # Arena floor band (10 rows)
     )
     for y0, y1, r0, r1, pal_slot, budget in band_specs:
         band_im = im.crop((0, y0, 256, y1))
@@ -138,7 +138,7 @@ def compile_stage_bg(bg_path, hud_colors16):
             ty_rel, tx = divmod(int(pos), 32)
             tile = raw[int(pos) * 32 : (int(pos) + 1) * 32]
             if tile in band_known:
-                nt[3 + r0 + ty_rel, tx] = band_known[tile] | (pal_slot << 10)
+                nt[r0 + ty_rel, tx] = band_known[tile] | (pal_slot << 10)
             elif len(band_tids) < budget and len(pats) < 511:
                 tid = len(pats)
                 pats.append(tile)
@@ -146,7 +146,7 @@ def compile_stage_bg(bg_path, hud_colors16):
                 band_known.setdefault(tile.translate(rev), tid | 0x4000)
                 band_tids.append(tid)
                 band_rgbs.append(rgb_band[int(pos)])
-                nt[3 + r0 + ty_rel, tx] = tid | (pal_slot << 10)
+                nt[r0 + ty_rel, tx] = tid | (pal_slot << 10)
             else:
                 overflow.append((ty_rel, tx, int(pos)))
 
@@ -155,7 +155,7 @@ def compile_stage_bg(bg_path, hud_colors16):
             for ty_rel, tx, pos in overflow:
                 d = ((bank_rgb - rgb_band[pos]) ** 2).sum(axis=1)
                 best_tid = band_tids[int(np.argmin(d))]
-                nt[3 + r0 + ty_rel, tx] = best_tid | (pal_slot << 10)
+                nt[r0 + ty_rel, tx] = best_tid | (pal_slot << 10)
 
     tile_bytes = b"".join(pats).ljust(16384, b"\0")[:16384]
     return tile_bytes, nt.astype("<u2").tobytes(), bg_cgram

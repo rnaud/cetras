@@ -11,6 +11,8 @@ Engine version `0.4.0-dev` (`VERSION`). See [CHANGELOG.md](CHANGELOG.md).
   `engine/main.c` is now the Libération street runtime plus the generic
   `scene` runtime used by the starters and the other examples. It no
   longer contains any of the seven genres.
+- **HUDs.** Each of the seven showcase games has its own genre HUD layout
+  (merged from main's HUD redesign, `tools/hud_themes.py` and the kits).
 - **Games stay in this repository** (`games/`, `tools/lab/`, `templates/`)
   and build from the engine in the same tree.
 - **Published ROMs are pinned, not frozen.** Each entry in
@@ -49,9 +51,28 @@ Not verified:
    kits never advance `ticks` during play, so blinks keyed on it never show.
    Fixing it changes gameplay. It belongs in a new game release with its own
    `ref` and hash.
-4. **Fresh-agent reuse trial.** Give an agent that has never seen this
-   repository a game brief and only the skill (`skills/cetras/SKILL.md`), and
-   record whether it ships without editing `core/`, `kits/` or `engine/`.
+4. **Fix what the reuse trial found.** A fresh agent, given only a brief and
+   `skills/cetras/SKILL.md`, built a two-stage platformer (LANTERN RUN) that
+   passes `./cetras test` without editing `core/`, `kits/`, `engine/` or
+   `tools/`. But it had to read the tools' source to find out what works.
+   In order of impact:
+   - The `platformer` starter template is the generic `scene` runtime, not
+     the platformer kit. A kit game needs `scene.platformer.stages`, which
+     nothing documents; the starters for the other kit genres should be
+     checked for the same gap.
+   - `validate` accepts fields the kits ignore (`scene.hearts`,
+     `movement.*`) or reject at build time (`scene.graphics` on the
+     platformer kit). Hearts and jump height are hard-coded in the kit.
+   - Kit art is read from fixed PNG layouts (2x4 cell sheets, magenta key,
+     resized cells) that are undocumented, and `.pixels.json` from
+     `import-pixels` isn't used by the kits.
+   - The platformer title screen hard-codes "3 ZONES" and its control lines
+     in `tools/art.py`, so a game can't change them.
+   - `preview` and `art-bible` fail on kit games (sprite-size and
+     whole-sheet 15-colour assumptions).
+   - `tiled export` only puts characters already used in some room into the
+     tileset, and `tiled import` bypasses the `--expect` revision guard.
+   - A replay with input events past `frames` reports "frames must increase".
 5. **Hardware.** Run the `./cetras console` checklists on an original NTSC
    SNES with a flash cartridge, for the kit games and Libération 0.20/0.21.
    Record the evidence separately from emulator results.
