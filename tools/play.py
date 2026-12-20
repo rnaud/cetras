@@ -394,6 +394,11 @@ def replay(rom, case, capture=None, trace=False, review=None, campaign=None, pat
         failures.append("missed game updates")
     if fields is USER_FIELDS and len(hits) != len(frames):
         failures.append("multiple native probes in one frame")
+    # Optional timing budget: Luna is deterministic, so a budget a few lines
+    # above today's worst update catches regressions before frames drop.
+    worst = max(row["line"] for row in hits)
+    if "max_wait_scanline" in case and worst > case["max_wait_scanline"]:
+        failures.append(f"worst wait scanline {worst} exceeds budget {case['max_wait_scanline']}")
     result = dict(
         checks=len(case["checks"]),
         failures=failures,
@@ -403,7 +408,7 @@ def replay(rom, case, capture=None, trace=False, review=None, campaign=None, pat
         updates=len(hits),
         skipped=missed,
         peak_pcm=peak,
-        max_wait_scanline=max(row["line"] for row in hits),
+        max_wait_scanline=worst,
         timing=timing(hits, frames, case["frames"]),
         cpu_active_pct=round(100 * stats["cpu_active"] / stats["total"], 2),
         dma_pct=round(100 * stats["dma"] / stats["total"], 2),

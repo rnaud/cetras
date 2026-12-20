@@ -1,12 +1,55 @@
 /* Core self-test ROM. Each check writes its result into ct_user, which the
- * harness reads after every frame wait (tools/core_tests.py). reg0..reg11
- * hold values; `clear` becomes 1 once every check has run. */
+ * harness reads after every frame wait (tools/corelib.py test). reg0..reg11
+ * hold values; `clear` becomes 1 once the first phase has run. After 20
+ * updates a second phase overwrites reg0..reg11 and sets `section` to 2. */
 #include "cetras/core.h"
 
 u16 ct_user[16]; /* ticks clear paused section reg0..reg11 */
 
 static u8 score[5];
 static u16 live[6];
+static const u8 no_phrases[2];
+static const u16 no_cues[6], no_levels[3];
+
+/* Phase 2: sprite writers (assembly), bands, fx timers, effects, banner. */
+static void phase2(void) {
+    u8 *m = oamMemory;
+    ct_oam8(3, 100, 50, 0x42, 0x35);
+    ct_user[4] = m[12] | (m[13] << 8);
+    ct_user[5] = m[14] | (m[15] << 8);
+    ct_oam8(4, 249, 10, 1, 2);  /* x > 248: hidden */
+    ct_oam8(5, -1, 10, 1, 2);   /* x < 0: hidden */
+    ct_oam8(6, 0, -5, 1, 2);    /* negative y wraps, still written */
+    ct_user[6] = (m[17] == 224) + 2 * (m[21] == 224) + 4 * (m[25] == 251);
+    m[514] = 0xf3;
+    ct_oam(9, -8, 20, 0x1a3, CT_OBJ_ATTR(2, 3, 0), 1);
+    ct_user[7] = m[36] | (m[37] << 8);
+    ct_user[8] = m[38] | (m[39] << 8);
+    ct_oam(10, 30, 20, 5, 0x30, 0); /* small, on-screen: clears its two bits */
+    ct_user[9] = m[514];
+    ct_oam(11, -32, 0, 1, 0x30, 1);
+    ct_oam(12, 256, 0, 1, 0x30, 1);
+    ct_oam(13, 0, -32, 1, 0x30, 1);
+    ct_oam(14, -31, -31, 1, 0x30, 1);
+    ct_user[10] = (m[45] == 224) + 2 * (m[49] == 224) + 4 * (m[53] == 224) + 8 * (m[57] == 225);
+    ct_bands_set(0, 40, 3, 0xe5);
+    ct_bands_end(1);
+    ct_user[11] = ct_bands[0] + ct_bands[1] * 256;
+    ct_user[12] = ct_bands[2] + ct_bands[3] * 256;
+    ct_shake(5, 2);
+    ct_shake(3, 4);
+    ct_hitstop(6);
+    ct_hitstop(2);
+    ct_user[13] = ct_shake_ticks * 16 + ct_shake_mag;
+    ct_user[14] = ct_hitstop_ticks;
+    ct_music_song(no_phrases, no_cues, no_cues, no_cues, no_levels);
+    ct_note(0x1234, 40);
+    ct_note(0x0800, 30); /* quieter: loses to the first */
+    ct_music_frame(0, 0, 0);
+    ct_banner_commit();  /* never set up: must do nothing */
+    ct_user[15] = (ct_music_effect == 0x1234) + 2 * (ct_banner_phase == 0);
+    ct_user[3] = 2;
+}
 
 int main(void) {
     u8 payload[3];
@@ -62,6 +105,8 @@ int main(void) {
     for (i = 0;; i++) {
         ct_frame_begin();
         ct_user[0] = i;
+        if (i == 20)
+            phase2();
         ct_game_wait();
     }
     return 0;

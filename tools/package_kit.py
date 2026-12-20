@@ -7,6 +7,10 @@ ROOT = Path(__file__).resolve().parents[1]
 FIXED_TIME = (2026, 1, 1, 0, 0, 0)
 
 KIT_INCLUDES = (
+    "CHANGELOG.md",
+    "VERSION",
+    "core",
+    "kits",
     "LICENSE",
     "LICENSES.md",
     "README.md",

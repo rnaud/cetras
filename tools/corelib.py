@@ -103,6 +103,23 @@ EXPECTED = dict(
     reg9=1,           # an out-of-range record falls back to the older slot
     reg10=1,          # overlap is inclusive at the edge
     reg11=48,         # clamp and abs
+    section=0,
+)
+
+EXPECTED_PHASE2 = dict(
+    section=2,
+    reg0=100 + 50 * 256,       # ct_oam8 writes x, y
+    reg1=0x42 + 0x35 * 256,    # ... tile, attr
+    reg2=7,                    # culls x>248 and x<0; negative y wraps
+    reg3=248 + 20 * 256,       # ct_oam at x=-8 writes the low X byte
+    reg4=0xA3 + 0x35 * 256,    # tile bit 8 lands in the attribute byte
+    reg5=0xCF,                 # high table: id 9 sets X-high+size, id 10 clears its bits
+    reg6=15,                   # ct_oam culls x<-31, x>255, y<-31 and keeps -31,-31
+    reg7=40 + 3 * 256,         # band 0: lines, CGADSUB
+    reg8=0xE5,                 # band 0 COLDATA; band 1 closes the table
+    reg9=5 * 16 + 4,           # shake keeps the longest time and strongest magnitude
+    reg10=6,                   # hitstop keeps the longest
+    reg11=3,                   # loudest effect committed; banner idle without setup
 )
 
 
@@ -122,7 +139,8 @@ def test():
     import play
     with tempfile.TemporaryDirectory() as t:
         rom, report = build_test(t)
-        case = dict(frames=20, p1=[], p2=[], checks=[dict(frame=15, state=EXPECTED)])
+        case = dict(frames=45, p1=[], p2=[], checks=[dict(frame=15, state=EXPECTED),
+                                                       dict(frame=40, state=EXPECTED_PHASE2)])
         result = play.replay(rom, case)
         return dict(ok=not result["failures"], rom_bytes=report["bytes"],
                     failures=result["failures"], observed=result["last"])

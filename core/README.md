@@ -1,0 +1,77 @@
+# CETRAS core
+
+`core/` is the genre-neutral part of CETRAS: small C modules (plus one
+assembly file) that every kit and native project can link. Each module is
+its own compilation unit, and the linker drops what a game doesn't call
+(`wlalink -d`), so a module costs nothing unless it's used.
+
+```c
+#include "cetras/core.h"   /* every module; needs <snes.h> from OpenSNES */
+```
+
+Version: `CETRAS_CORE_VERSION` in `include/cetras/core.h`. See
+[CHANGELOG.md](../CHANGELOG.md) for what a version guarantees.
+
+## Building with core
+
+Kits get core automatically (`tools/corelib.py use_kit`). For your own
+build directory, `corelib.stage(dir)` copies the headers to `dir/cetras/`
+and the sources next to your code and returns their names. Pass the `.c`
+files to `CSRC` and the `.asm` files to `ASMSRC`; `corelib.makefile()`
+writes a Makefile that does this. Link the OpenSNES modules `console dma
+sprite input background audio hdma`.
+
+`python3 tools/corelib.py test` builds `tests/core_test.c` and checks its
+results in Luna. `tests/test_core.py` runs the same checks in CI.
+
+## Modules
+
+ROM sizes are bytes of linked code in Sunken Crown (Linux build). "—"
+means Sunken Crown doesn't link that function.
+
+| Module | Header | What it does | ROM |
+| --- | --- | --- | --- |
+| frame | `frame.h` | `ct_frame_begin()` waits out VBlank; `ct_game_wait()` waits for the next one. The test harness reads state at `ct_game_wait`. | 23 + wait |
+| input | `input.h` | `ct_input_frame()` fills `ct_pad_now[2]` and new presses in `ct_pad_down[2]`. | 45 |
+| sprite | `sprite.h` | `ct_oam()` (large/small, culls off-screen, sets X-high and size bits) and `ct_oam8()` in assembly; `ct_oam_hide()`, `ct_oam_park()`. | 184 + 32 tables + 80 |
+| fx | `fx.h` | Screen shake and hitstop timers; `ct_scroll_commit()` writes BG1/BG2 scroll with shake applied. | 278 |
+| sfx | `sfx.h` | APU boot, BRR sample loading with fault counting, one prioritised effect per update with screen-X pan. | 376 |
+| music | `music.h` | Three-lane phrase sequencer for the CETRAS score format, cue changes, pause, ducking, and `ct_note()` one-shot effects. | 1068 |
+| save | `save.h` | Two-slot journaled SRAM saves: magic, sequence number, up to 9 payload bytes, checksum and its complement, with range checks on load. | 953 |
+| bcd | `bcd.h` | Decimal score digits that saturate at all nines. | 130 |
+| banner | `banner.h` | Illustrated Mode 1 title screen streamed over BG1 in three VBlanks, then restored. Optional: does nothing until `ct_banner_setup()`. | 409 |
+| bands | `bands.h` | HDMA colour-math bands (water, fog, tinted floors) and a fade-in. Band writes are macros, so they compile to plain stores. | 196 |
+| pool | `pool.h` | First-free slot allocation for fixed entity arrays. | — |
+| math | `math.h` | `CT_ABS/MIN/MAX/CLAMP`, inclusive box overlap, Q8 fixed-point macros, `ct_rng()`. | — |
+| telemetry | `telemetry.h` | Named slots of the 106-word state block that replays check. Header only. | 0 |
+
+## Calling conventions and costs
+
+- All functions follow the cc65816 convention: arguments are 16-bit words
+  on the stack, results in A, and A/X/Y are clobbered. `ct_oam` and
+  `ct_oam8` are hand-written to the same contract (`src/ct_sprite_fast.asm`).
+- Calls between C files are `jsl` and can't be inlined. Keep per-sprite or
+  per-entity work in the kit and call core for the parts that are the same
+  everywhere. For something called dozens of times per update, add an
+  assembly version, as the sprite writers do.
+- In Sunken Crown the assembly sprite writers turned a 6-line average loss
+  from the move to separate files into a gain. The worst co-op update went
+  from scanline 223 (old runtime) to 205. These are Luna measurements, not
+  console measurements.
+
+## Rules for core code
+
+1. Genre-neutral only. If only one genre needs it, it belongs in that kit.
+2. No `#ifdef` that changes behaviour per game. A module adapts at runtime
+   (e.g. `ct_note()` plays directly when no song is loaded), or the kit
+   decides what to call.
+3. A change to an existing function's behaviour is a breaking change: bump
+   the minor version while below 1.0 and note it in the changelog.
+   Published ROMs are pinned to the commit they were built from
+   (`docs/example-roms.json`), so they never block a change.
+4. Every module gets a check in `tests/core_test.c`. Hot paths get a timing
+   check in a kit replay (`max_wait_scanline`).
+
+Project assets also use the `ct_` prefix (`ct_street`, `ct_banner`). Don't
+name an asset after a core module or global (`bands`, `sound`, `saved`,
+`pad_now`).

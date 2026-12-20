@@ -1,5 +1,6 @@
 {
   "frames": 3898,
+  "max_wait_scanline": 212,
   "p1": [
     {
       "frame": 40,

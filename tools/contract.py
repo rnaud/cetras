@@ -938,6 +938,9 @@ REPLAY = obj(
     p2=PAD,
     checks=array(obj(frame=number(0, MAX_FRAMES - 1), state=EXPECT), 0, 640),
 )
+# Fail the replay if any update reaches its frame wait later than this
+# scanline (VBlank starts at 225 on NTSC).
+REPLAY["properties"]["max_wait_scanline"] = number(1, 261)
 REPLAY["properties"]["pcm"] = array(
     obj(
         first=number(0, MAX_FRAMES - 1),
