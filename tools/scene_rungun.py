@@ -62,20 +62,33 @@ def declarations(game):
     yield "#define HAS_SCENE_RUNGUN 1"
     yield "#define HAS_ARCADE_SFX 1"
     yield f"#define RG_STAGES {len(stages)}"
-    if game["scene"].get("saves"):
+    saves = bool(game["scene"].get("saves"))
+    if saves:
         yield "#define HAS_SCENE_SAVES 1"
+    # kits/rungun reads these as runtime constants (0 or 1).
+    yield f"#define RG_SAVES {int(saves)}"
     if game["scene"].get("hud_frame"):
         yield "#define HAS_HUD_FRAME 1"
+    n = len(stages)
     if any("sky" in st or "street" in st for st in stages):
         yield "#define HAS_RG_PER_STAGE_BG 1"
-        sky_ptrs = ", ".join(f"ct_rgsky{i}" for i in range(len(stages)))
-        sky_szs  = ", ".join(f"RGSKY{i}_SIZE" for i in range(len(stages)))
-        smap_ptrs = ", ".join(f"ct_rgskymap{i}" for i in range(len(stages)))
-        str_ptrs = ", ".join(f"ct_rgstr{i}" for i in range(len(stages)))
-        yield f"static u8 *const rg_skys[RG_STAGES] = {{{sky_ptrs}}};"
-        yield f"static const u16 rg_sky_sz[RG_STAGES] = {{{sky_szs}}};"
-        yield f"static u8 *const rg_skymaps[RG_STAGES] = {{{smap_ptrs}}};"
-        yield f"static u8 *const rg_strs[RG_STAGES] = {{{str_ptrs}}};"
+        yield "#define RG_STAGE_BG 1"
+        sky_ptrs = ", ".join(f"ct_rgsky{i}" for i in range(n))
+        sky_szs  = ", ".join(f"RGSKY{i}_SIZE" for i in range(n))
+        smap_ptrs = ", ".join(f"ct_rgskymap{i}" for i in range(n))
+        str_ptrs = ", ".join(f"ct_rgstr{i}" for i in range(n))
+    else:
+        # One shared background: the tables name it for every stage, and
+        # RG_STAGE_BG 0 tells the kit never to swap it.
+        yield "#define RG_STAGE_BG 0"
+        sky_ptrs = ", ".join(["ct_sky"] * n)
+        sky_szs = ", ".join(["SKY_SIZE"] * n)
+        smap_ptrs = ", ".join(["ct_skymap"] * n)
+        str_ptrs = ", ".join(["ct_street"] * n)
+    yield f"static u8 *const rg_skys[RG_STAGES] = {{{sky_ptrs}}};"
+    yield f"static const u16 rg_sky_sz[RG_STAGES] = {{{sky_szs}}};"
+    yield f"static u8 *const rg_skymaps[RG_STAGES] = {{{smap_ptrs}}};"
+    yield f"static u8 *const rg_strs[RG_STAGES] = {{{str_ptrs}}};"
 
     st_len = []
     st_plat_base = []
