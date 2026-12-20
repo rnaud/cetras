@@ -1,5 +1,34 @@
 {
   "frames": 1220,
+  "max_wait_scanline": 108,
+  "invariants": [
+    {
+      "state": "level",
+      "never_decreases": true
+    },
+    {
+      "state": "taken",
+      "never_decreases": true
+    },
+    {
+      "state": "saved",
+      "never_decreases": true
+    },
+    {
+      "state": "shots_fired",
+      "never_decreases": true
+    },
+    {
+      "state": "hearts",
+      "from": 60,
+      "min": 1,
+      "max": 4
+    },
+    {
+      "state": "audio_faults",
+      "max": 0
+    }
+  ],
   "p1": [
     {
       "frame": 25,

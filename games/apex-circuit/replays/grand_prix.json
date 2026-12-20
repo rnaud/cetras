@@ -1,5 +1,32 @@
 {
   "frames": 4428,
+  "max_wait_scanline": 213,
+  "invariants": [
+    {
+      "state": "level",
+      "never_decreases": true
+    },
+    {
+      "state": "taken",
+      "never_decreases": true
+    },
+    {
+      "state": "saved",
+      "never_decreases": true
+    },
+    {
+      "state": "x1",
+      "max": 1023
+    },
+    {
+      "state": "y1",
+      "max": 1023
+    },
+    {
+      "state": "audio_faults",
+      "max": 0
+    }
+  ],
   "p1": [
     {
       "frame": 40,
