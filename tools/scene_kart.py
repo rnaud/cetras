@@ -117,12 +117,19 @@ def declarations(game):
     surf_ptrs = ", ".join(f"ct_ksurf{i}" for i in range(len(tracks)))
     yield f"static u8 *const kt_m7maps[KART_TRACKS] = {{{map_ptrs}}};"
     yield f"static u8 *const kt_surfs[KART_TRACKS] = {{{surf_ptrs}}};"
-    if any("horizon" in trk for trk in tracks):
+    # The kit always reads the sky tables. Without per-track horizons every
+    # track shares the scene's sky (KART_SKY_PER_TRACK 0).
+    per_track = any("horizon" in trk for trk in tracks)
+    if per_track:
         sky_ptrs = ", ".join(f"ct_ksky{i}" for i in range(len(tracks)))
         smap_ptrs = ", ".join(f"ct_kskymap{i}" for i in range(len(tracks)))
         yield "#define HAS_KART_PER_TRACK_SKY 1"
-        yield f"static u8 *const kt_skys[KART_TRACKS] = {{{sky_ptrs}}};"
-        yield f"static u8 *const kt_skymaps[KART_TRACKS] = {{{smap_ptrs}}};"
+    else:
+        sky_ptrs = ", ".join("ct_sky" for _ in tracks)
+        smap_ptrs = ", ".join("ct_skymap" for _ in tracks)
+    yield f"#define KART_SKY_PER_TRACK {int(per_track)}"
+    yield f"static u8 *const kt_skys[KART_TRACKS] = {{{sky_ptrs}}};"
+    yield f"static u8 *const kt_skymaps[KART_TRACKS] = {{{smap_ptrs}}};"
 
     # 256-entry signed sin/cos tables scaled [-128..128] (128 == 1.0)
     # Angle 0 = North (0, -1); 64 = East (+1, 0); 128 = South (0, +1); 192 = West (-1, 0)

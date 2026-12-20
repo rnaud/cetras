@@ -33,6 +33,7 @@
 #define CT_T_BLOCKED 18
 #define CT_T_ROOM 19
 #define CT_T_TRANSITION 21
+#define CT_T_BONUS 23
 #define CT_T_GRADE 24
 #define CT_T_STREET_X1 25
 #define CT_T_STREET_X2 26
