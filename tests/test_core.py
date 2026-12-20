@@ -34,6 +34,15 @@ class CoreROM(unittest.TestCase):
         case["max_wait_scanline"] = 261
         self.assertEqual(play.replay(self.rom, case)["failures"], [])
 
+    def test_invariants_check_every_update(self):
+        base = dict(frames=30, p1=[], p2=[], checks=[])
+        ok = play.replay(self.rom, dict(base, invariants=[dict(state="ticks", never_decreases=True),
+                                                           dict(state="clear", min=1, max=1)]))
+        self.assertEqual(ok["failures"], [])
+        bad = play.replay(self.rom, dict(base, invariants=[dict(state="ticks", max=5)]))
+        self.assertTrue(any(isinstance(f, dict) and f.get("observed") == 6 for f in bad["failures"]),
+                        bad["failures"])
+
 
 if __name__ == "__main__":
     unittest.main()

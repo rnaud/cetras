@@ -1791,8 +1791,15 @@ static void commit_screen(void) {
                     RESULTROWS_SIZE / 2);
         result_dirty = 0;
     }
-    next_label = !hearts ? 3 : (paused ? 4 : (scene_taken >= sc_lvl_goal[scene_level] &&
-                     (scene_events & sc_lvl_req[scene_level]) == sc_lvl_req[scene_level] ? 2 : 0));
+    /* Labels: one page per area, then exit, loss and pause (PAGE_COUNT
+     * comes from the HUD pages in project.h), then optional event prompts. */
+    next_label = !hearts ? PAGE_COUNT + 1 : (paused ? PAGE_COUNT + 2 :
+                 (scene_taken >= sc_lvl_goal[scene_level] &&
+                  (scene_events & sc_lvl_req[scene_level]) == sc_lvl_req[scene_level] ? PAGE_COUNT : 0));
+#ifdef SCENE_PROMPTS
+    if (next_label < PAGE_COUNT && sc_prompt[scene_events])
+        next_label = PAGE_COUNT + 2 + sc_prompt[scene_events];
+#endif
     if (label != next_label) {
         label = next_label;
         dmaCopyVram(ct_labels + label * 24, HUDMAP_ADDR + 130, 24);

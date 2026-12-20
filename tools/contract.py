@@ -941,6 +941,12 @@ REPLAY = obj(
 # Fail the replay if any update reaches its frame wait later than this
 # scanline (VBlank starts at 225 on NTSC).
 REPLAY["properties"]["max_wait_scanline"] = number(1, 261)
+# Rules that must hold on every update, not just at checked frames.
+INVARIANT = obj(state=string("^[a-z][a-z0-9_]{0,47}$"))
+INVARIANT["properties"].update({"min": number(-32768, 65535), "max": number(-32768, 65535),
+                                "never_decreases": {"type": "boolean"},
+                                "from": number(0, MAX_FRAMES - 1)})
+REPLAY["properties"]["invariants"] = array(INVARIANT, 1, 32)
 REPLAY["properties"]["pcm"] = array(
     obj(
         first=number(0, MAX_FRAMES - 1),

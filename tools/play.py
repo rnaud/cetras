@@ -223,6 +223,24 @@ def check_sprite_budget(peaks):
             for key, p in peaks.items() if p["possible_overflow"]]
 
 
+def check_invariant(inv, frames):
+    """A rule that must hold on every update from frame `from` on: a field
+    stays within [min, max], or never decreases. Returns the first breach."""
+    field, prev = inv["state"], None
+    for n in sorted(frames):
+        if n < inv.get("from", 0):
+            continue
+        if field not in frames[n]:
+            return [f"invariant: no field {field} in this ROM's telemetry"]
+        v = frames[n][field]
+        if ("min" in inv and v < inv["min"]) or ("max" in inv and v > inv["max"]):
+            return [dict(frame=n, invariant=inv, observed=v)]
+        if inv.get("never_decreases") and prev is not None and v < prev:
+            return [dict(frame=n, invariant=inv, observed=v, previous=prev)]
+        prev = v
+    return []
+
+
 def replay(rom, case, capture=None, trace=False, review=None, campaign=None, patrol_capacity=0,
            sprite_gate=False, vram_probes=()):
     args = inputs(case)
@@ -386,6 +404,8 @@ def replay(rom, case, capture=None, trace=False, review=None, campaign=None, pat
                         observed=actual.get(key),
                     )
                 )
+    for inv in case.get("invariants", []):
+        failures.extend(check_invariant(inv, frames))
     stats = state["stats"]["mclk"]
     if frames[max(frames)].get("audio_faults"):
         failures.append("native audio initialization or playback failed")
