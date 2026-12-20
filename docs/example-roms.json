@@ -79,7 +79,10 @@
       "--art-pack",
       "tools/lab/art/coral-flight"
     ],
-    "sha256": "6d24a8206d59c3b5eccd1c53f47d2751f417c881418c1c462a042d433862231c"
+    "sha256": {
+      "linux_x86_64": "8f0d6dc16f604189e6e7e50be7f5b1215448506b48f748be1fb2d70b6da89d05",
+      "darwin_arm64": "6d24a8206d59c3b5eccd1c53f47d2751f417c881418c1c462a042d433862231c"
+    }
   },
   "eclipse": {
     "args": [
@@ -117,7 +120,10 @@
       "--patch",
       "games/liberation/patches/paris-tour.json"
     ],
-    "sha256": "17e019c4912c2b9ba4297970164f0a3f258f3950079998123ff18520e8faad23"
+    "sha256": {
+      "linux_x86_64": "5bdff1991ecad5afcfdb7af34e2c03eb37a6677cdbfb82fb8e7f61deb035da87",
+      "darwin_arm64": "17e019c4912c2b9ba4297970164f0a3f258f3950079998123ff18520e8faad23"
+    }
   },
   "liberation-arcade": {
     "args": [
@@ -128,7 +134,10 @@
       "--patch",
       "games/liberation/patches/paris-arcade.json"
     ],
-    "sha256": "fdbd42235ab91fd02401d890c40abc70f2b85076732a2e8b271616a8a36c0676"
+    "sha256": {
+      "linux_x86_64": "97c5c6faf40fdc71af1890bdf670f650f906dadb7fc498a8ba3955060329df16",
+      "darwin_arm64": "fdbd42235ab91fd02401d890c40abc70f2b85076732a2e8b271616a8a36c0676"
+    }
   },
   "liberation-album": {
     "args": [
@@ -139,7 +148,10 @@
       "--patch",
       "games/liberation/patches/paris-album.json"
     ],
-    "sha256": "b44d1f916f1fe995a9226dd81f7ee7e7acd5f08014489ea87c101787947cf33d"
+    "sha256": {
+      "linux_x86_64": "6b71bcc75ca7e0df3f609c57ea436d1f6f32f6fda7316e88e15f8bd7192cb96a",
+      "darwin_arm64": "b44d1f916f1fe995a9226dd81f7ee7e7acd5f08014489ea87c101787947cf33d"
+    }
   },
   "liberation-crew": {
     "args": [
@@ -172,7 +184,10 @@
       "--patch",
       "games/liberation/patches/paris-overhaul.json"
     ],
-    "sha256": "c39381c3673276aa971171babf61665f15a32a33f229a50002801fed2d02d9c8"
+    "sha256": {
+      "linux_x86_64": "c7c580ab93c3f408803ad3d0813ec7e99ce8dc4ae0b2dafd8376b00b3002da09",
+      "darwin_arm64": "c39381c3673276aa971171babf61665f15a32a33f229a50002801fed2d02d9c8"
+    }
   },
   "sunken-crown": {
     "args": [

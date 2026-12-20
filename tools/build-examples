@@ -4,10 +4,28 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import platform
 import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def host_platform():
+    machine = platform.machine().lower()
+    arch = {"amd64": "x86_64", "aarch64": "arm64"}.get(machine, machine)
+    return f"{sys.platform}_{arch}"
+
+
+def expected_hash(spec, host):
+    """Return the recorded hash for this platform.
+
+    A few legacy recipes compile to different (equivalent) bytes on macOS and
+    Linux because cc65816 picks different registers there; those record one
+    hash per platform. ``None`` means no hash was ever recorded for this host.
+    """
+    sha = spec["sha256"]
+    return sha.get(host) if isinstance(sha, dict) else sha
 
 
 def main():
@@ -20,6 +38,7 @@ def main():
     items = examples if args.example == "all" else {args.example: examples[args.example]}
     if args.list:
         return dict(ok=True, examples=items)
+    host = host_platform()
     results = {}
     for key, spec in items.items():
         print(f"Building {key}", file=sys.stderr, flush=True)
@@ -56,14 +75,16 @@ def main():
         }.get(key, "-".join(w.capitalize() for w in key.split("-")) + ".sfc")
         exported = roms_dir / nice
         exported.write_bytes(path.read_bytes())
+        expected = expected_hash(spec, host)
         results[key] = dict(
             rom=str(path),
             exported=str(exported),
             sha256=actual,
-            matches_release=actual == spec["sha256"],
+            expected=expected,
+            matches_release=actual == expected,
         )
     return dict(ok=not args.check or all(x["matches_release"] for x in results.values()),
-                examples=results, physical_console_tested=False)
+                platform=host, examples=results, physical_console_tested=False)
 
 
 if __name__ == "__main__":
