@@ -19,6 +19,7 @@ import cartridge
 import components
 import console_check
 import budget
+import native
 import project_code
 import resources_snes
 import route_search
@@ -727,6 +728,9 @@ def main(a):
         blobs = compile_art(game, a.project / "art")
         try:
             result = budget.describe(game, blobs, district)
+            warnings = native.kit_warnings(game)
+            if warnings:
+                result["warnings"] = warnings
         except resources_snes.Overlap as conflict:
             if cmd == "validate" and not district:
                 patch = changes if a.patch is not None else {}
@@ -809,6 +813,8 @@ def main(a):
             }
             return dict(ok=all(r["ok"] for r in results.values()), backends=results)
         verified = verify(compile_rom(pv), scenarios, pv)
+        if cmd == "test" and result.get("warnings"):
+            verified["warnings"] = result["warnings"]
         if cmd != "release" or not verified["ok"]:
             return verified
         if not bundle and src != project_code.sources(a.project, game):

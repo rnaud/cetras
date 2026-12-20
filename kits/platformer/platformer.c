@@ -11,6 +11,17 @@
 #include "cetras/core.h"
 #include "project.h"
 
+/* Kit settings (scene.platformer in game.json); defaults are the values used before they became data. */
+#ifndef PL_HEARTS
+#define PL_HEARTS 4
+#endif
+#ifndef PL_JUMP
+#define PL_JUMP 7
+#endif
+#ifndef PL_RUN_SPEED
+#define PL_RUN_SPEED 2
+#endif
+
 #ifdef HAS_SCENE_FX
 #error "platformer kit: scene.graphics effects (fade, particles, water) are not supported yet"
 #endif
@@ -186,7 +197,7 @@ static void pl_reset(void) {
     scene_shots_fired = 0;
     pl_gems = 0;
     pl_gameover = 0;
-    hearts = 4;
+    hearts = PL_HEARTS;
     pl_load_stage(0);
 }
 
@@ -278,7 +289,7 @@ static void pl_step_players(void) {
         } else {
             s16 accel = pl_gnd[i] ? 128 : 80;
             s16 deccel = pl_gnd[i] ? 96 : 36;
-            s16 maxr = 512;
+            s16 maxr = PL_RUN_SPEED << 8;
             if (pad & KEY_RIGHT) {
                 pl_face[i] = 0;
                 pl_walk[i]++;
@@ -361,14 +372,14 @@ static void pl_step_players(void) {
         /* Jump (6f Coyote + 6f Jump Buffer), Decoupled Wall-Jump, & Mid-Air Moth-Flutter Double-Jump! */
         if (pl_jbuf[i]) {
             if (pl_gnd[i] || pl_coyote[i]) {
-                pl_vy[i] = -7;
+                pl_vy[i] = -PL_JUMP;
                 pl_gnd[i] = 0;
                 pl_coyote[i] = 0;
                 pl_jbuf[i] = 0;
                 pl_dash[i] = 0;
                 ct_sfx(3, SFX_ZAP, 0x1500, 88, pl_x[i] - (s16)camera);
             } else if (wj) {
-                pl_vy[i] = -7;
+                pl_vy[i] = -PL_JUMP;
                 pl_vx16[i] = (wj == 1) ? -640 : 640;
                 pl_rem_x[i] = 0;
                 pl_x[i] += (wj == 1) ? -2 : 2;
@@ -379,7 +390,7 @@ static void pl_step_players(void) {
                 ct_sfx(3, SFX_ZAP, 0x1800, 96, pl_x[i] - (s16)camera);
             } else if ((fresh & KEY_B) && pl_airjump[i]) {
                 /* Moth-cloak flutter double-jump! */
-                pl_vy[i] = -6;
+                pl_vy[i] = -(PL_JUMP - 1);
                 pl_airjump[i] = 0;
                 pl_jbuf[i] = 0;
                 pl_dash[i] = 0;

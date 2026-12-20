@@ -12,6 +12,20 @@
 #include "cetras/core.h"
 #include "project.h"
 
+/* Kit settings (scene.rungun in game.json); defaults are the values used before they became data. */
+#ifndef RG_HEARTS
+#define RG_HEARTS 4
+#endif
+#ifndef RG_JUMP
+#define RG_JUMP 76
+#endif
+#ifndef RG_RUN_SPEED
+#define RG_RUN_SPEED 2
+#endif
+#ifndef RG_GRENADES
+#define RG_GRENADES 6
+#endif
+
 #define RG_BIG(id, x, y, slot, pal, flip) \
     ct_oam(id, x, y, CT_SLOT_TILE(slot), CT_OBJ_ATTR(pal, 3, (flip) & 0xC0), 1)
 
@@ -281,9 +295,9 @@ static void rg_reset(void) {
     scene_taken = 0;
     scene_shots_fired = 0;
     rg_weapon = 0;
-    rg_grenades = 6;
+    rg_grenades = RG_GRENADES;
     scene_upgrades = 0;
-    hearts = 4;
+    hearts = RG_HEARTS;
     immunity = 0;
     rg_read_saves();
     if (!title && (pad_keys[0] & KEY_X) && rg_saved && rg_saved_stage < RG_STAGES) {
@@ -447,8 +461,8 @@ static void rg_step_players(void) {
         /* Horizontal movement (locked in place when holding L/R for 8-way aim-lock!) */
         dx = 0;
         if (!aim_lock && !rg_crouch[i]) {
-            if (pad & KEY_LEFT)  dx = -2;
-            if (pad & KEY_RIGHT) dx = 2;
+            if (pad & KEY_LEFT)  dx = -RG_RUN_SPEED;
+            if (pad & KEY_RIGHT) dx = RG_RUN_SPEED;
         } else {
             if (pad & KEY_LEFT)  p->face = 1;
             if (pad & KEY_RIGHT) p->face = 0;
@@ -472,7 +486,7 @@ static void rg_step_players(void) {
             p->buffer = 6;
         }
         if (p->buffer && (p->grounded || p->grace)) {
-            p->velocity = -76;
+            p->velocity = -RG_JUMP;
             p->grounded = p->grace = p->buffer = 0;
             ct_sfx(7, SFX_ZAP, 0x1680, 66, p->x - camera);
         }

@@ -44,6 +44,10 @@ def declarations(game):
     yield "#define HAS_SCENE_FIGHTER 1"
     yield "#define HAS_ARCADE_SFX 1"
     yield f"#define FT_STAGES {len(stages)}"
+    # Kit settings: emitted only when set, so the kit default applies otherwise.
+    for field, name in (("jump", "FT_JUMP"),):
+        if field in spec:
+            yield f"#define {name} {spec[field]}"
     if game["scene"].get("saves"):
         yield "#define HAS_SCENE_SAVES 1"
     if game["scene"].get("hud_frame"):

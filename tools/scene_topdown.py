@@ -73,6 +73,10 @@ def declarations(game):
     yield "#define HAS_SCENE_TOPDOWN 1"
     yield "#define HAS_ARCADE_SFX 1"
     yield f"#define TD_ROOMS {len(rooms)}"
+    # Kit settings: emitted only when set, so the kit default applies otherwise.
+    for field, name in (("hearts", "TD_HEARTS"), ("walk_speed", "TD_WALK_SPEED")):
+        if field in spec:
+            yield f"#define {name} {spec[field]}"
     yield f"#define TD_START_ROOM {spec.get('start_room', 0)}"
     yield f"#define TD_START_X {spec.get('start_x', 128)}"
     yield f"#define TD_START_Y {spec.get('start_y', 128)}"
