@@ -1,0 +1,399 @@
+# Art inputs for the genre kits
+
+This page lists what each genre kit (`kits/<genre>/<genre>.c`) expects from the
+files named in `games/<game>/game.json` → `art`. Use it to draw your own art
+without reading the converters. Everything here was checked against the Python
+in `tools/`. Items marked **Unconfirmed** were not traced all the way through.
+
+The showcase games are working examples: `sunken-crown` (shmup), `iron-front`
+(rungun), `sunstone-keep` (topdown), `apex-circuit` (kart), `solar-strike`
+(fighter), `cobalt-dash` (platformer) and `astral-loom` (rpg). Their art is
+mostly 1344×756 generated PNGs, so every converter resizes it heavily. They show
+the layouts, not pixel-exact technique.
+
+An `art` value is a file stem in `games/<game>/art/`, with no extension. Each
+converter adds `.png`, `.json` or `.pixels.json` itself.
+
+## 1. What every kit game needs
+
+The scene schema (`tools/contract.py:365`) requires `art.sky`, `art.street`,
+`art.ground` and `art.objects`. It also requires the top-level `animation` and
+`palettes` blocks (`tools/contract.py:273-277`). In kit games:
+
+| Input | What happens |
+| --- | --- |
+| `sky`, `street`, `ground` | `compile_art` always loads all three and runs them through the shared backdrop pipeline (`tools/art.py:1516`, `:1542`, `:1575`). A missing file stops the build at `tools/art.py:1475`. Shmup and rungun show the result. Platformer reads `sky` again as a PNG (§4.6). Topdown, kart, fighter and rpg throw the result away (they replace the `sky`/`street` blobs). The showcase games for those kits point the three keys at the starter sheets `grid`, `hall` and `deck` (`.pixels.json`). |
+| `objects` | Required by the schema but never read by any kit. It is only read by the generic scene runtime (`tools/art.py:2441`). |
+| `animation.p1/p2` atlases | Still loaded (`tools/art.py:1803`, via `tools/motion.py:273`), so the files they name must exist. No kit source mentions the resulting motion blobs (a grep of `kits/` for `motion` finds nothing). |
+| `palettes.p1/p2` | Written into OBJ palettes 0 and 1, then overwritten by every kit's own sprite palettes. |
+
+### The shared backdrop pipeline (shown by shmup and rungun)
+
+- **Sky:** resized to 256×104, ignoring the aspect ratio (`tools/art.py:1516`). Rows 0-55 become BG palette 1 and rows 56-95 become palette 2. Each palette has 15 colours, chosen by median cut (`indexed`, `tools/art.py:47`). Rows 96-103 are dropped. Pixels with alpha < 110 are transparent.
+- **Street:** pixels with R>200, G<65 and B>200 become transparent (`tools/art.py:1542`). The image is then resized to 256×104.
+- **Ground:** resized to 256×40 and placed under the street, giving one 256×144 panel per `sections.pages` entry.
+- **Panel palettes:** rows 0-47 use palette 3, rows 48-103 palette 4 and rows 104-143 palette 5. Each palette has 15 colours shared across all pages.
+- A band with no visible pixels stops the build ("art contains no visible pixels", `tools/art.py:52`).
+- `.pixels.json` works for these three keys (§2.4), but its pixels are still resized and re-quantized.
+- **Exact pixels:** draw the sky and street at exactly 256×104 and the ground at exactly 256×40, with at most 15 colours per band. A same-size LANCZOS resize is a plain copy in Pillow. **Unconfirmed:** I did not run this path end to end.
+
+## 2. Shared parts
+
+### 2.1 `art.title_banner` (optional)
+
+- Converter: `marquee.banner` (`tools/marquee.py:129`). Called from `tools/art.py:2958`.
+- **PNG only.** Any input size is resized to **256×112** with LANCZOS, ignoring the aspect ratio (`tools/marquee.py:133`). There is no transparency.
+- The banner is 448 tiles of 8×8, with no tile deduplication. Each tile is assigned to one of **7 palettes of 15 colours**. Assignment uses four rounds of median-cut refinement (`tools/marquee.py:136-150`), so the banner has at most 105 colours. Palette 0 is replaced by the HUD palette when `scene.hud_frame` is on (`tools/art.py:2964`).
+- **Missing key:** the kit builds a plain title (every kit checks `#ifdef BANNER_SIZE`, e.g. `kits/platformer/platformer.c:1060`). **Key present but file missing:** the build fails in `Image.open`.
+- **Exact pixels:** draw at 256×112 in colours that are multiples of 8. Give each 8×8 tile at most 15 colours from at most 7 palettes. In a test, synthetic banners built this way (1, 2, 4 and 7 palettes) came back pixel-exact. The algorithm does not guarantee this.
+
+### 2.2 `scene.hud_frame` and `scene.hud_style`
+
+- There is no `hud_theme` key. The theme is set by **`scene.hud_style`**, whose allowed values are listed at `tools/contract.py:393`: `classic` (the default), `clockwork_duel`, `crystal_cavern`, `diesel_cockpit`, `desert_tablet`, `steel_tactical`, `brass_sonar` and `celestial_grimoire`.
+- `hud_frame: true` builds the framed 2bpp BG3 HUD sheet (`_ornate_hud_sheet`, `tools/art.py:320`). The style sets two things. First, BG colours 0-15: 4 palettes of 4 colours (`tools/hud_themes.py:20`, applied at `tools/art.py:1463`). Second, the bezel, divider, gauge and font tiles (`tools/hud_themes.py:95`).
+- None of this comes from an image. Changing the frame art means editing `tools/hud_themes.py`. The theme does not touch the portrait tiles (6-9 and 16).
+- **Unconfirmed:** how a kit looks with `hud_frame: false`. No kit tests the flag, and every showcase game sets it. `AGENTS.md` requires it for showcase games.
+
+### 2.3 `art.hud_portrait` (optional)
+
+- Converter: `tools/art.py:614-639`. The path is looked up at `tools/art.py:697-701`. **PNG only.**
+- The image is converted to **greyscale**, so its colours are discarded.
+- Pixels with brightness ≤ 32 count as border. The image is cropped to the bounding box of the brighter pixels plus a pad of at least 4 px.
+- It is then resized with LANCZOS twice: to **16×16** for HUD tiles 6-9, and to **8×8** for the dialogue badge, tile 16.
+- Brightness is stretched between the 12th and 94th percentiles. The result is split into **3 tones** (BG3 indices 1, 2 and 3; index 0 is never used). The colours come from the HUD palette.
+- **Missing key or file:** a built-in brass mini-submarine emblem is used without a warning (`tools/art.py:562`). Every kit passes `is_shmup=True` (`tools/art.py:703`), so a platformer or RPG without a portrait also shows a submarine.
+- **Exact pixels:** draw it at 16×16 in exactly three greys: 0 for tone 1, 128 for tone 2, 255 for tone 3. Use at least about 12% black and 6% white. Keep some non-black pixel within 4 px of every edge. A test image built this way came through 1:1. The 8×8 badge is always a downscale.
+
+### 2.4 `./cetras import-pixels` and `.pixels.json`
+
+- `./cetras import-pixels sheet.png --out art/<key>.pixels.json [--frame WxH] [--names ...]` (`tools/cli.py:498`, `tools/pixels.py:67`) keeps an indexed PNG's palette and pixels exactly.
+- Palette index 0 is transparent and indices 1-15 become the ramp. An RGBA PNG with ≤ 15 opaque colours also works. Frames are at most 256×224 and are named `frame0`, `frame1` … unless you pass `--names`.
+
+Which build paths read `.pixels.json`:
+
+| Reader | Kits affected | Pixels exact? |
+| --- | --- | --- |
+| `image()` in `compile_art` (`tools/art.py:1468`): `sky`, `street`, `ground` and rungun stage `sky`/`street` | All (only shown by shmup and rungun) | No: resized and re-quantized. The sheet **must have a frame named `base`** (`Sheet.rgba("base")`), so pass `--names base`. If both `<key>.png` and `<key>.pixels.json` exist, the build fails as ambiguous. |
+| `tools/motion.py:273` (`animation` atlases) | All, but kits don't draw them | n/a |
+| `art.objects` (`tools/art.py:2441`) | None: generic scene runtime only | Yes |
+
+**No kit-specific converter reads `.pixels.json`.** `platformer_art.py`, `topdown_art.py`, `kart_art.py`, `fighter_art.py`, `rpg_art.py`, `title_banner`, `hud_portrait`, `horizon` and the platformer `sky` all check for `<key>.png` with `.is_file()`. If only a `.pixels.json` exists, they silently use procedural art. The shmup and rungun sprite packs use their own JSON format (§4.1). The C kits read only compiled blobs.
+
+To use pixel-editor art in a kit: export a PNG laid out as described below, with the background magenta (`#FF00FF`) or transparent.
+
+### 2.5 How sprite sheets are cut (platformer, topdown, kart, fighter, rpg)
+
+All five modules copy the same cell extractor (`platformer_art.py:46`, `topdown_art.py:801`, `kart_art.py:1183`, `fighter_art.py:46`, `rpg_art.py:38`):
+
+1. The sheet is split into rows × cols by integer division of its size. Cell size is whatever the sheet size implies.
+2. A margin of `max(2, cell_width // 40)` px is cut off every side of the cell (`// 44` in rpg).
+3. The cell is cropped to the bounding box of its non-transparent pixels. **An empty cell gives a blank sprite**, though for most groups quantization then crashes (§5).
+4. The box is scaled **up or down** to fit `target − 2·pad`, keeping its aspect ratio. LANCZOS runs on premultiplied alpha. Pixels with alpha ≥ 104 are kept (108 in kart).
+5. The result is centred horizontally. It is either bottom-aligned (leaving `pad` px below) or centred vertically.
+
+Each frame is re-centred on its own bounding box. Frames with different box widths will jitter.
+
+**Colour keying.** `#FF00FF` is always safe. The modules key different colours:
+
+| Module | Becomes transparent | Not transparent, but changed |
+| --- | --- | --- |
+| platformer, fighter (`platformer_art.py:30`, `fighter_art.py:30`) | (R>135, B>135, G<125, R−G>55, B−G>55) or (R>115, B>115, G<130, R+B−2G>95) | Where R−G>30, B−G>26 and B>72, the pixel is **replaced with near-black (16,16,24)** |
+| topdown, kart (`topdown_art.py:784`, `kart_art.py:1166`) | (R>155, B>155, G<115, R−G>70, B−G>70) or (R>140, B>140, G<120, R+B−2G>125) | Where R−G>55, B−G>55, R>110 and B>110, each channel is capped at half the luminance |
+| rpg (`rpg_art.py:22`) | (R>150, B>150, G<118, R−G>65, B−G>65) or (R>135, B>135, G<125, R+B−2G>120) | Where R−G>52, B−G>52, R>105 and B>105, each channel is capped at half the luminance |
+
+So you cannot use magentas, purples, violets or many pinks in sprites. Through the platformer key, (128,64,160) becomes transparent, (100,40,140) and lavender (180,140,220) become near-black, and (90,60,110) survives.
+
+**Quantization** (`_quantize_rgba_group`, e.g. `platformer_art.py:79`): all cells in a group share one 15-colour palette. It holds a fixed near-black outline colour, then `14 − extras` median-cut colours, then any fixed extra colours, all rounded to 5 bits per channel. Each pixel goes to the nearest colour by weighted distance (3R² + 6G² + 2B²). Index 0 is transparent.
+
+**Getting exact pixels through a sprite cell.** All five rules below must hold:
+
+1. The cell is at least `fit + 2·margin` px in both directions. For example, a 30×30 fit needs cells ≥ 34 px, because the margin is 2 px for cells under 80 px.
+2. The art's bounding box has **one side exactly equal to the fit size** and the other side no larger. Then the scale is 1, and Pillow's same-size resize is a plain copy.
+3. The art has no semi-transparent pixels.
+4. Colours are multiples of 8, with no more of them than the group has free palette slots.
+5. No colour falls in the key or "changed" ranges above.
+
+I checked this with a synthetic platformer sheet. With 40×40 cells and art boxes of 30, 28, 14 and 32 px, `build_platformer_sprites` reproduced every pixel at 5-bit precision. The same art drawn in 32×32 cells matched only 9% of pixels: the 2 px margin shrinks the box, and the art is then scaled back up.
+
+## 3. Missing-file behaviour at a glance
+
+| Key | Missing key | Key set but file missing |
+| --- | --- | --- |
+| `sky`, `street`, `ground` | Schema error | Build error |
+| `title_banner` | Plain title | Build error |
+| `hud_portrait` | Submarine emblem | Submarine emblem (silent) |
+| `shmup_pack`, `rungun_pack` | `KeyError` | Build error |
+| Every other kit key in §4, and per-stage `bg`/`horizon` | Procedural art (silent) | Procedural art (silent) |
+
+I found no warning printed for any silent fallback.
+
+## 4. Per genre
+
+### 4.1 Shmup (`scene.shmup`, `art.shmup_pack`, required)
+
+- **Format:** a JSON file `<shmup_pack>.json` (`tools/art.py:1880-2048`) with:
+  - `palettes`: name → 15 `"rrggbb"` strings
+  - `sprites`: name → rows of hex digits. Each character is one pixel and a palette index. `.` and `0` are transparent.
+- **No resizing or quantizing:** pixels are exact; colours are truncated to 5 bits.
+- **Backgrounds:** `sky`, `street` and `ground` (§1). Per-stage `tint` is applied on top.
+
+**Palettes** (names are alternatives): `p1`→OBJ 0, `p2`→1, `weapon`→2, `enemy0`|`bio`→3, `enemy1`|`mech`→6, `fx`→7 (`tools/art.py:1892-1897`). The kit picks the palette for each sprite (e.g. `kits/shmup/shmup.c:1314`, `:1329`).
+
+**Sprites:**
+
+| Slot | Key (alternatives) | Size |
+| --- | --- | --- |
+| 0, 1 | `hero0`\|`sub0`, `hero1`\|`sub1` | 32×32 |
+| 2 | `wave` | 32×32 |
+| 3-5 | `exp0`, `exp1`, `exp2` | 32×32 |
+| 6, 7 | `enemy0`\|`weaver`\|`jelly`, `enemy1`\|`striker`\|`nautilus` | 32×32 |
+| 8, 9 | `powerup`\|`pod`, `relic`\|`crown` | 32×32 |
+| 10-21 | `boss1`\|`boss_spread` (required); `boss2`\|`boss_swoop` and `boss3`\|`boss_barrage` (fall back to boss1) | 64×64 |
+| 22 | `shot16`\|`torp16`, `twin16` (8 rows × 16); `orb16` (16×16); `orb8` and `spread8`\|`podshot` (8×8) | |
+| 23-25 | `turret`\|`mine`, `diver`\|`dart`, `block`\|`reef` (optional) | 32×32 |
+
+**Always procedural:** six 8×8 FX tiles in slot 22: bubble, depth charge, homing torpedo, warning badge, wake and muzzle flash (`tools/art.py:1928-1993`). Slots 23-25 are also procedural when their keys are absent.
+
+There is no PNG-to-pack converter in the repo. `sunken-crown` uses `shmup_sprites.json`.
+
+### 4.2 Run-and-gun (`scene.rungun`, `art.rungun_pack`, required)
+
+**Pack:** same JSON format as the shmup pack, but every name is fixed and required (`tools/art.py:2101-2135`): palettes `p1`, `p2`, `weapon`, `enemy0`, `enemy1`, `fx`; 32×32 sprites `hero0`-`hero2`, `exp0`-`exp2`, `trooper`, `grenadier`, `sniper`, `tankette`, `crate`, `pickup`, `slash`; 64×64 `boss1` (`boss2`/`boss3` fall back to it); and `shot16`, `twin16`, `orb16`, `orb8`, `spread8`.
+
+Nothing in the pack is procedural. `iron-front/art/units_nb3.png` and `bosses_nb3.png` are not read by any build code. Only `rungun_nb3.json` is used.
+
+**Per-stage backgrounds:** `scene.rungun.stages[i].sky` and `.street` (optional; they default to `art.sky`/`art.street`) go through `image()`, so `.pixels.json` works.
+
+- **Sky:** flat rows at the top (row standard deviation ≤ 6), up to half the height, are **cropped off** (`tools/art.py:2177`). The sky is then resized to 256×104. A deliberate flat band at the top of a hand-drawn sky gets stretched away.
+- **Street:** resized to 256×104 with **no magenta key** (`tools/art.py:2194`), unlike `art.street`. Transparency must come from the alpha channel.
+- Each stage gets a default tint of `182238` at 28% unless it sets `tint`.
+
+### 4.3 Top-down (`scene.topdown`)
+
+**Keys:** `art.topdown_tiles` and `art.topdown_sprites`. Both are optional PNGs; when missing, the procedural tiles and sprites are used silently (`tools/art.py:2233`, `:2244`).
+
+**Layout depends on the aspect ratio** (`topdown_art.py:878`, `:1043`): width/height > 1.55 means a 4×2 grid, anything else a 4×3 grid (4 columns).
+
+**Tiles (`build_bg_tiles_nb3`, `topdown_art.py:873`):**
+
+- **Contrast is boosted ×1.16 first, so exact colours are impossible.**
+- Tiles are opaque, with no key.
+- Each cell loses a border, then is resized to 16×16. In the 4×3 grid the border is `max(1, w//64)` px (floor: w/6). In the 4×2 grid it is `max(1, w//48)` (floor `w//8`, alt floor `w//16`).
+- All tiles share one palette: 12 median-cut colours plus 3 fixed ones. From it, three room themes are built: `overworld` (unchanged), `dungeon` and `sanctum` (regraded, `topdown_art.py:997`).
+
+| 4×3 grid | col 0 | col 1 | col 2 | col 3 |
+| --- | --- | --- | --- | --- |
+| row 0 | 0 floor | 1 wall | 2 water | 3 bush/pot |
+| row 1 | 4 switch off | 5 switch on | 6 locked door | 7 gate |
+| row 2 | 8 chest closed | 9 chest open | 10 brazier | 11 carpet floor |
+
+In the 4×3 grid, cells 3, 4, 5, 8, 9 and 10 get their 1 px edge replaced by the floor tile's edge.
+
+The 4×2 grid is: row 0 floor, wall, water, urns; row 1 alt floor (11), chest, switch on (5), cracked wall (12). In that layout, switch off, door, gate, open chest and brazier are derived procedurally (`topdown_art.py:880-937`).
+
+Always procedural tiles: 13, the elder pedestal (`:988`), and in the 4×3 grid 12, the cracked wall (drawn over the wall).
+
+**Sprites (`topdown_art.py:1026`):** keyed with the topdown key, cells centred.
+
+| 4×3 grid | col 0 | col 1 | col 2 | col 3 |
+| --- | --- | --- | --- | --- |
+| row 0 | hero down 16 | hero up 16 | hero right 16 | slime 16 (pad 1) |
+| row 1 | knight 16 | archer 16 | boomerang 16 + 8×8 icon | key 16 + 8×8 icon |
+| row 2 | boss 32 | relic 16 | sword, vertical, 16 + 8×8 icon | heart 8×8 |
+
+In the 4×2 grid, row 0 is hero down, up and right (col 3 unused), and row 1 is slime, knight, archer and boss 32.
+
+- **Facing:** draw the hero facing right. The kit mirrors that frame for left (`kits/topdown/topdown.c:989`). The sword cell points up. The kit rotates it 90° for horizontal swings and flips it for down.
+- **Second frames:** generated, not drawn: a 1 px bob for walk frames (`_walk_bob`), a shift for the slime, a rotation for the boomerang.
+- **Palettes:** 15 colours each. The hero has one, with P2 a regrade of P1. The knight's includes 2 fixed colours (4×3 grid) or 3 (4×2), and the slime's 3. Items (4×3 grid only), archer and boss each get their own.
+- **Always procedural:** the 16×16 explosion, the 8×8 rupee, arrow, fireball and spark, and hit-flash palette 7. In the 4×2 grid, also every item (boomerang, key, relic, sword, icons, heart) and its palette. **Unconfirmed:** these sprites are drawn with fixed indices but displayed with your quantized palettes. Their colours may look wrong; I didn't view them.
+- **Exact pixels:** shapes can be 1:1 under §2.5 (16 px fits, cells ≥ 36 px to also fit the 32 px boss). The 8×8 icons are always downscales of the same cells.
+
+### 4.4 Kart (`scene.kart`)
+
+**Keys** (all optional PNGs): `art.kart_sprites`; `art.kart_pylons`, read **only if** `kart_sprites` is present; `art.horizon`; and per track `scene.kart.tracks[i].horizon`.
+
+The Mode 7 track surface, its palettes and the minimaps are **always procedural** (`kart_art.py:268`, `THEMES`).
+
+**Horizon (`kart_art.py:619`):**
+
+- Resized to **128×48** (aspect ignored), mirrored to 256×48, then reduced to 15 colours.
+- Its top 16 rows are also stretched 2× to fill the 32 rows behind the HUD.
+- At most 125 unique tiles. Extra tiles are silently replaced by their left neighbour (`:655`).
+- **Colours with only `art.horizon` set:** the colours are regraded for track themes `meadow`, `canyon` and `starlight`. For the other themes (`cloud_arch`, `rust_mesa`, `aether_peak`), see §5.
+- **Colours when any track sets its own `horizon`:** every track uses its image's own colours (`scene_kart.py:34-57`).
+- **Exact pixels:** draw it at 128×48 with ≤ 15 colours.
+
+**Kart sheet (2×4 grid, `kart_art.py:1285`):**
+
+| | col 0 | col 1 | col 2 | col 3 |
+| --- | --- | --- | --- | --- |
+| row 0 | kart straight 32 | bank left 32 (also used as the 16 px turning kart) | bank right 32 | spin 32 |
+| row 1 | mid-distance kart 16 | far kart 12 (16, pad 2) | item cube 16 | EMP orb 16 (replaces the shell icons) |
+
+- Pose names come from the code comment at `kart_art.py:1291`. The karts are bottom-aligned; the cube and orb are centred.
+- **Kart colours are thrown away.** Each pixel is classified into a fixed team-palette index (`kart_art.py:1216`):
+
+  | Pixel | Index |
+  | --- | --- |
+  | Cyan (B>R+24, G>R+18, B>110) | exhaust: 11, 12 or 15 |
+  | Red (R−G>30, R−B>30, R>70) | livery: 4, 5 or 6 |
+  | Anything else | by luminance: <34→1, <72→2, <122→3, <178→8, <224→7, else 15 |
+
+  The same art is drawn in four fixed team colourways: crimson, cobalt, emerald and gold.
+- The cube and orb share one quantized palette (14 colours plus near-black).
+
+**Pylons (1×2 grid):** a 32 px pylon and a 16 px buoy. They replace both 32 px tree slots and the 16 px tree, with their own quantized palette.
+
+**Always procedural:** flame, trophy, nitro, dust and star (and the trees, when there are no pylons).
+
+### 4.5 Fighter (`scene.fighter`)
+
+**Keys** (both optional PNGs): `art.fighter_sprites`, and per stage `scene.fighter.stages[i].bg` (a missing one gives a procedural dojo, `fighter_art.py:83`).
+
+**Sprites: 2×4 grid, pose p at row p//4, column p%4** (`fighter_art.py:263`):
+
+| | col 0 | col 1 | col 2 | col 3 |
+| --- | --- | --- | --- | --- |
+| row 0 | 0 stance | 1 walk | 2 crouch/block | 3 jump (centred vertically) |
+| row 1 | 4 jab | 5 roundhouse | 6 fireball cast | 7 uppercut/super |
+
+- Pose meanings come from `kits/fighter/fighter.c:35` and `:363-368`. Walking alternates poses 0 and 1.
+- Draw facing right; the kit flips it.
+- Every cell is fit into **46×46** inside a 48×48 frame, bottom-aligned 1 px above the edge.
+- **One pose set is used for the player and every rival.** Only the palette changes.
+- **Your colours are discarded.** Each pixel is classified (`_map_fighter_semantic`, `fighter_art.py:164`):
+
+  | Pixel | Index |
+  | --- | --- |
+  | Luminance < 38 | 1 (outline) |
+  | Very bright warm (R>228, G>175, R−B>55) | 13-15 (glow) |
+  | Red | 10-12 (accent) |
+  | Warm/brass | 2-5 |
+  | Everything else | 6-9 (cloth) |
+
+  The indices map onto fixed palettes (`:295-347`): 2 is hair, 3-5 skin, 6-9 the gi, 10-12 the trim, 13-15 flame/gold/white. So brass and warm tones end up as skin and hair.
+- **Exact pixels:** you can get exact shapes (box side 46, cells ≥ 50 px). Colours come from the classification above.
+
+**Always procedural:** the fireball, hit spark and guard ring (`fighter_art.py:290-293`), and palettes 4-7.
+
+**Stage background (`fighter_art.py:105`):**
+
+- Resized to **256×224** (aspect ignored; the docstring's 256×168 is out of date).
+- Split into three bands: rows 0-63 (palette 2), 64-143 (palette 3) and 144-223 (palette 4). Each band gets 15 colours.
+- Unique tiles (H-flip shared) are capped per band at 165, 185 and 160. Over budget, the flattest tiles are swapped for the nearest kept tile.
+- **Exact pixels:** draw at 256×224 within those colour and tile limits.
+
+### 4.6 Platformer (`scene.platformer`)
+
+**Keys:** `art.sky` (read as a PNG here), plus the optional PNGs `art.platformer_tiles` and `art.platformer_sprites`. Missing files give a procedural gradient sky, procedural tiles and procedural sprites, silently (`tools/art.py:2383`, `:2387`, `:2413`).
+
+**Sky (`platformer_art.py:109`):**
+
+- Resized to **128×168** (aspect ignored), mirrored to 256×168, then reduced to 15 colours (BG palette 1).
+- At most 340 unique tiles. Extra tiles silently copy their left neighbour (`:154`).
+- Map rows 0-3 are a vertical mirror of rows 4-7, and rows 25-27 repeat row 24.
+- If `sky` names a `.pixels.json`, this genre uses the gradient instead.
+- **Exact pixels:** draw it at 128×168 with ≤ 15 colours.
+
+**Tiles: 2×4 grid** (`platformer_art.py:172`):
+
+| | col 0 | col 1 | col 2 | col 3 |
+| --- | --- | --- | --- | --- |
+| row 0 | 1 floor (made opaque) | 2 wall (made opaque) | 3 ramp up (45° alpha mask) | 4 bridge (stretched to 16×9 at the top) |
+| row 1 | 5 spikes | 6 flag off | 7 flag on | 8 gem |
+
+- Tile 0 is empty. Tile 9, the ramp down, is ramp up mirrored.
+- **Background key:** if sheet pixel (4,4) is near-black (< 24 per channel), pure black (< 16) is keyed. Otherwise the platformer magenta key applies (`:213-219`).
+- **Cropping:** floor, wall, ramp and bridge are cropped to their bounding box **without** the margin. The rest use §2.5 with no padding (spikes and flags bottom-aligned, gem centred).
+- **Palette:** all 8 tiles share BG palette 2: near-black, 11 median-cut colours and 3 fixed ones.
+- **Exact pixels:** use 20×20 cells (an 80×40 sheet) with art in the centre 16×16. Floor and wall must fill the full 16×16, and the bridge must be 16×9.
+
+**Sprites: 2×4 grid** (`platformer_art.py:265`):
+
+| Cell | Use | Target, fit | Align | OBJ palette |
+| --- | --- | --- | --- | --- |
+| row 0, cols 0-3 | hero: idle, walk, airborne, dash (`kits/platformer/platformer.c:690-693`) | 32, **30×30** | bottom | 0 (P2 = pal 1, regraded) |
+| row 1 col 0 | drone | 32, 28×28 | centre | 2 (shared with turret) |
+| row 1 col 1 | turret | 32, 30×30 | bottom | 2 |
+| row 1 col 2 | gem | 16, 14×14 | centre | 4 (11 + 3 fixed) |
+| row 1 col 3 | boss | 32, 32×32 | bottom | 3 |
+
+- Draw the hero facing right; the kit flips for left.
+- The hero, drone/turret and boss palettes each have 15 colours: near-black plus 14 median-cut.
+- The gem sprite (tile 128) is converted but **appears unused**: no `PL_OAM` call in the kit draws tile 128. Gems in levels are BG tile 8.
+
+**Always procedural** (`platformer_art.py:316-356`), all on fixed palette 5: the explosion, the hover platform, the buster shot, the enemy orb and an unused heart. Palettes 5-7 are fixed too.
+
+Checking the reported claims:
+
+| Claim | Verdict |
+| --- | --- |
+| Sprite PNG is a 2×4 grid on magenta: hero frames on top; drone, turret, gem and boss below | Correct |
+| Each cell is auto-cropped, LANCZOS-resized to fit 30×30 and re-quantized | Partly. 30×30 is the hero and turret fit only: the drone fits 28×28, the gem 14×14 and the boss 32×32. A 2 px margin is cut first. Small art is scaled **up**. |
+| Magenta and purple-ish colours are keyed out | Partly. Some purples become transparent; others become near-black (16,16,24) (§2.5). |
+| The sky is a 128×168 half that is mirrored | Correct. It is PNG-only, with a 340-tile cap. |
+| The title banner is 256×112 | Correct. It uses 7 palettes of 15 colours, and any aspect ratio is stretched. |
+| The HUD portrait is reduced to 16×16 at 2bpp | Partly. It becomes greyscale with 3 tones, plus an 8×8 badge. Colours come from the HUD palette. |
+| A missing PNG silently gives procedural art | True for the platformer keys, portrait and horizons. **False** for `sky`/`street`/`ground`, a named but missing `title_banner`, and the packs: those stop the build. |
+| Some sprites are always procedural | Correct: hover platform, shot and explosion, plus the enemy orb, heart and palettes 5-7. |
+
+### 4.7 RPG (`scene.rpg`)
+
+**Keys:** `art.rpg_tiles`, `art.rpg_battle_bg`, `art.rpg_overworld` and `art.rpg_battle_sprites`. All are optional PNGs (`tools/scene_rpg.py:67-74`).
+
+The fallbacks are **flat placeholder boxes**, not drawn art (`rpg_art.py:155`, `:185`, `:315`, `:331`).
+
+**Tiles: 4×2 grid, opaque, no key** (`rpg_art.py:119`):
+
+| | col 0 | col 1 | col 2 | col 3 |
+| --- | --- | --- | --- | --- |
+| row 0 | 0 grass | 1 temple wall | 2 water | 3 heal fountain |
+| row 1 | 4 plaza | 5 chest closed | 6 bridge | 7 portal |
+
+- Each cell is centre-cropped to a square, trimmed by `max(1, s//36)` px and resized to 16×16.
+- Tile 8, the open chest, is derived from the **plaza** cell (§5).
+- **Palettes:** tiles share palettes in groups, 15 colours each: {0, 2}, {1, 4}, {3, 6}, {5, 7, 8}.
+- **Exact pixels:** use 18×18 cells (a 72×36 sheet) with the art in the inner 16×16, and ≤ 15 colours per group.
+
+**Battle background (`rpg_art.py:180`):**
+
+- Resized to **256×144**. Three 48 px bands get 15 colours each, in palettes 5, 6 and 7.
+- At most 254 unique tiles (84, 85 and 85 per band; exact matches only, no flip sharing). Over budget, tiles are merged.
+
+**Overworld sprites: 2×4 grid, 16×16, no padding:**
+
+| | col 0 | col 1 | col 2 | col 3 |
+| --- | --- | --- | --- | --- |
+| row 0 | hero down | hero walk (shared by down **and** side walks) | hero up | hero side (facing right; flipped for left) |
+| row 1 | elder NPC | wisp | sentinel | star rune |
+
+The frame use is from `kits/rpg/rpg.c:929-932`. The wisp and rune are centred; the others are bottom-aligned.
+
+**Battle sprites: 2×4 grid:**
+
+| | col 0 | col 1 | col 2 | col 3 |
+| --- | --- | --- | --- | --- |
+| row 0 | moth 32 | automaton 32 | stalker 32 | hero 32 |
+| row 1 | boss idle 64 (also downscaled to the 32 px overworld boss) | boss attack 64 | second hero 32 | slash FX 32 |
+
+**Palettes** (`rpg_art.py:338-390`): each group shares 14 median-cut colours plus near-black. The groups are 0 hero (overworld + battle), 1 elder + second hero, 2 rune + slash, 4 wisp + moth, 5 sentinel + automaton, 6 stalker, and 7 the boss (idle, attack, overworld).
+
+**Exact pixels:** for the 64 px boss to come through 1:1, every cell must be ≥ 68 px.
+
+**Always procedural:** the floating damage digits, `+ ! * o` (`rpg_art.py:392-433`), and hit-flash palette 3.
+
+## 5. Surprises and likely bugs
+
+- **Empty cell crashes the build.** `_quantize_rgba_group` calls `np.vstack([])` when no cell in a group has visible pixels. An empty platformer boss cell fails with "need at least one array to concatenate". This was reproduced. It also affects `platformer_art.py:82`, `topdown_art.py:837` and `kart_art.py:1263`. `rpg_art.py:73` guards against it.
+- **Purples turn black.** In platformer and fighter sprites, unkeyed purple and pink colours are replaced with near-black (`platformer_art.py:38`, `fighter_art.py:38`).
+- **Kart horizon palette mismatch.** With only `art.horizon` set, tracks themed `cloud_arch`, `rust_mesa` or `aether_peak` show the horizon tiles with the procedural theme palettes. `nb3_sky_pals` only has `meadow`, `canyon` and `starlight` keys (`kart_art.py:1341`), so the indices meet the wrong colours. `apex-circuit` avoids this with per-track horizons.
+- **Pack palettes can corrupt CGRAM.** A pack palette list that isn't 15 entries long changes the length of the `colors` list through slice assignment (`tools/art.py:1892-1897`, `:2108-2113`). Later CGRAM entries shift and nothing reports it.
+- **Open chest built from the wrong tile.** The RPG open chest is built from the plaza tile, not the closed chest (`rpg_art.py:148`).
+- **Rungun sky top trimmed.** A rungun stage sky loses any flat top rows (`tools/art.py:2177`).
+- **Rungun stage street not keyed.** A stage `street` is not magenta-keyed (`tools/art.py:2194`).
+- **Portrait fallback is a submarine.** Every kit's missing-portrait fallback is the shmup submarine (`tools/art.py:703`).
+- **Platformer sky ignores `.pixels.json`.** It silently drops to the gradient (`tools/art.py:2383`).
+- **Unused required inputs.** `objects` and the `animation` atlases are required, but no kit draws them.
+- **Unused converted art.** The platformer gem sprite and heart are converted or drawn but never shown.
+- **Banner file named but missing.** A missing title banner file is a hard error, while a missing key is fine (`tools/marquee.py:132`).
