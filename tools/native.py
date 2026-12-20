@@ -341,22 +341,16 @@ def emit(d, game, blobs, pv, bundle=None):
         if scene_shmup.has_shmup(game):
             header.extend(scene_shmup.declarations(game))
         if scene_rungun.has_rungun(game):
-            shutil.copyfile(ROOT / "engine/scene_rungun.h", d / "scene_rungun.h")
             header.extend(scene_rungun.declarations(game))
         elif scene_topdown.has_topdown(game):
-            shutil.copyfile(ROOT / "engine/scene_topdown.h", d / "scene_topdown.h")
             header.extend(scene_topdown.declarations(game))
         elif scene_kart.has_kart(game):
-            shutil.copyfile(ROOT / "engine/scene_kart.h", d / "scene_kart.h")
             header.extend(scene_kart.declarations(game))
         elif scene_fighter.has_fighter(game):
-            shutil.copyfile(ROOT / "engine/scene_fighter.h", d / "scene_fighter.h")
             header.extend(scene_fighter.declarations(game))
         elif scene_platformer.has_platformer(game):
-            shutil.copyfile(ROOT / "engine/scene_platformer.h", d / "scene_platformer.h")
             header.extend(scene_platformer.declarations(game))
         elif scene_rpg.has_rpg(game):
-            shutil.copyfile(ROOT / "engine/scene_rpg.h", d / "scene_rpg.h")
             header.extend(scene_rpg.declarations(game))
         elif scene_world.has_world(game):
             shutil.copyfile(ROOT / "engine/scene_world.h", d / "scene_world.h")

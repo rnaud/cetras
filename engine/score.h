@@ -51,22 +51,6 @@ static u16 scene_cue(void) {
     if (boss)
         return CUE_BOSS;
 #endif
-#ifdef HAS_SCENE_TOPDOWN
-    if (!hearts)
-        return 0;
-    if (td_boss_alive)
-        return CUE_BOSS;
-    if (td_rm_theme[td_room] >= 1)
-        return CUE_ROOM;
-    return CUE_STREET;
-#endif
-#ifdef HAS_SCENE_KART
-    if (kt_track >= 2)
-        return CUE_BOSS;
-    if (kt_track == 1)
-        return CUE_DRIVE;
-    return CUE_STREET;
-#endif
 #ifdef SIGNALS_SIZE
     if (front_kind)
         return front_kind == DEFEND ? CUE_BOSS : (front_kind == RELAY ? CUE_DRIVE : CUE_ROOM);

@@ -71,13 +71,8 @@ static void scene_fx_draw(void) {
 #ifdef SCENE_FX_PARTICLES
     u16 i;
     for (i = 0; i < SCENE_PARTICLE_COUNT; i++) {
-#if defined(HAS_SCENE_RUNGUN)
-        sprite(100 + i, fx_px[i], hide ? 224 : fx_py[i],
-               ICON + 1, SCENE_PARTICLE_PAL, 0);
-#else
         sprite(33 + i, fx_px[i], hide ? 224 : fx_py[i],
                ICON + 1, SCENE_PARTICLE_PAL, 0);
-#endif
     }
 #endif
 #ifdef SCENE_FX_ATTACHMENTS
