@@ -40,6 +40,7 @@ jobs:
           ./tools/build-examples apex-circuit --check
           ./tools/build-examples solar-strike --check
           ./tools/build-examples cobalt-dash --check
+          ./tools/build-examples astral-loom --check
           ./tools/build-examples liberation-timing --check
       - name: Verify reproducible offline starter kit package
         run: |

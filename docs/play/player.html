@@ -19,6 +19,17 @@
       width: 100%;
       height: 100%;
     }
+    /* Keep the SNES screen 100% unobstructed — controls live below the game, never overlaid! */
+    .ejs_virtualGamepad_parent,
+    .ejs_virtualGamepad_button,
+    .ejs_virtualGamepad_left,
+    .ejs_virtualGamepad_right,
+    .ejs_virtualGamepad_top,
+    .ejs_virtualGamepad_bottom {
+      display: none !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+    }
     .err {
       display: flex;
       align-items: center;
@@ -50,10 +61,67 @@
       window.EJS_startOnLoaded = true;
       window.EJS_color = "#f59e0b";
       window.EJS_backgroundColor = "#060913";
+      window.EJS_VirtualGamepadSettings = [];
       window.EJS_defaultOptions = {
         "snes9x_audio_interpolation": "gaussian",
         "shader": "disabled"
       };
+      // Deterministic SNES keyboard mapping matching the arcade guide:
+      // 0:B=z, 1:Y=a, 2:Select=Shift, 3:Start=Enter, 4:Up, 5:Down, 6:Left, 7:Right, 8:A=x, 9:X=s, 10:L=q, 11:R=w
+      window.EJS_defaultControls = {
+        0: {
+          0: { value: "z", value2: "BUTTON_2" },
+          1: { value: "a", value2: "BUTTON_4" },
+          2: { value: "shift", value2: "SELECT" },
+          3: { value: "enter", value2: "START" },
+          4: { value: "up arrow", value2: "DPAD_UP" },
+          5: { value: "down arrow", value2: "DPAD_DOWN" },
+          6: { value: "left arrow", value2: "DPAD_LEFT" },
+          7: { value: "right arrow", value2: "DPAD_RIGHT" },
+          8: { value: "x", value2: "BUTTON_1" },
+          9: { value: "s", value2: "BUTTON_3" },
+          10: { value: "q", value2: "LEFT_TOP_SHOULDER" },
+          11: { value: "w", value2: "RIGHT_TOP_SHOULDER" }
+        }
+      };
+
+      // Bridge for the tactile below-the-game SNES controller deck (no overlay!)
+      const FALLBACK_KEYS = {
+        0: ["z", "KeyZ", 90],
+        1: ["a", "KeyA", 65],
+        2: ["Shift", "ShiftLeft", 16],
+        3: ["Enter", "Enter", 13],
+        4: ["ArrowUp", "ArrowUp", 38],
+        5: ["ArrowDown", "ArrowDown", 40],
+        6: ["ArrowLeft", "ArrowLeft", 37],
+        7: ["ArrowRight", "ArrowRight", 39],
+        8: ["x", "KeyX", 88],
+        9: ["s", "KeyS", 83],
+        10: ["q", "KeyQ", 81],
+        11: ["w", "KeyW", 87]
+      };
+
+      window.addEventListener("message", function (ev) {
+        const msg = ev.data;
+        if (!msg || msg.type !== "cetras-pad") return;
+        const idx = Number(msg.button);
+        const pressed = msg.pressed ? 1 : 0;
+        try {
+          if (window.EJS_emulator && window.EJS_emulator.gameManager &&
+              typeof window.EJS_emulator.gameManager.simulateInput === "function") {
+            window.EJS_emulator.gameManager.simulateInput(0, idx, pressed);
+            return;
+          }
+        } catch (_) {}
+        const fk = FALLBACK_KEYS[idx];
+        if (!fk) return;
+        const evt = new KeyboardEvent(pressed ? "keydown" : "keyup", {
+          key: fk[0], code: fk[1], keyCode: fk[2], which: fk[2], bubbles: true, cancelable: true
+        });
+        window.dispatchEvent(evt);
+        document.dispatchEvent(evt);
+      });
+
       const script = document.createElement("script");
       script.src = "https://cdn.emulatorjs.org/stable/data/loader.js";
       document.body.appendChild(script);

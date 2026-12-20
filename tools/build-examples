@@ -46,6 +46,7 @@ def main():
             "apex-circuit": "Apex-Circuit.sfc",
             "solar-strike": "Solar-Strike.sfc",
             "cobalt-dash": "Cobalt-Dash.sfc",
+            "astral-loom": "Astral-Loom.sfc",
             "liberation-overhaul": "Liberation-0.21-Overhaul.sfc",
             "liberation-timing": "Liberation-0.20-Timing.sfc",
             "liberation-crew": "Liberation-0.19-Crew.sfc",

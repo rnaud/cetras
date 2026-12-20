@@ -13,6 +13,7 @@ HUD_STYLES = (
     "desert_tablet",
     "steel_tactical",
     "brass_sonar",
+    "celestial_grimoire",
 )
 
 
@@ -71,6 +72,15 @@ def hud_palette16(style):
             0,  bg, _bgr555(176, 116, 40),  _bgr555(248, 212, 88),    # Pal 1: Patinated Nautilus brass
             0,  bg, _bgr555(24, 176, 168),  _bgr555(120, 255, 232),   # Pal 2: Bioluminescent sonar aqua
             0,  bg, _bgr555(28, 62, 72),    _bgr555(172, 68, 72),     # Pal 3: Porthole shadow & pressure red
+        ]
+    if style == "celestial_grimoire":
+        # Deep midnight-velvet JRPG window + moonlit silver text + antique star-gold filigree + astral cyan MP!
+        bg = _bgr555(12, 14, 38)
+        return [
+            bg, bg, _bgr555(152, 160, 216), _bgr555(248, 248, 255),   # Pal 0: Starlight silver & crisp white
+            0,  bg, _bgr555(188, 128, 44),  _bgr555(255, 224, 112),   # Pal 1: Antique celestial gold filigree
+            0,  bg, _bgr555(44, 156, 216),  _bgr555(148, 244, 255),   # Pal 2: Astral sapphire & glowing cyan MP
+            0,  bg, _bgr555(36, 132, 92),   _bgr555(104, 248, 172),   # Pal 3: Emerald HP bar & shaded emerald text
         ]
     # Classic default (exact legacy palette for bit-for-bit compatibility!)
     slate = _bgr555(12, 22, 38)
@@ -515,5 +525,91 @@ def apply_hud_theme_tiles(draw_art, style):
             "12222221",
             "12222221",
             "11222211",
+            "11111111",
+        ])
+        return
+
+    if style == "celestial_grimoire":
+        # Classic SNES JRPG double-filigree scroll border + 4-point star clasps + smooth HP/MP bar segments!
+        draw_art(1, [
+            "11333333",
+            "13322222",
+            "33233333",
+            "32312111",
+            "32321111",
+            "32311111",
+            "32311111",
+            "32311111",
+        ])
+        draw_art(2, [
+            "33333333",
+            "22232223",
+            "13323332",
+            "11111111",
+            "11111111",
+            "11111111",
+            "11111111",
+            "11111111",
+        ])
+        draw_art(3, [
+            "11323111",
+            "11323111",
+            "11333111",
+            "11323111",
+            "11323111",
+            "11333111",
+            "11323111",
+            "11323111",
+        ])
+        draw_art(4, [
+            "33333333",
+            "22232222",
+            "13323331",
+            "11323111",
+            "11323111",
+            "11333111",
+            "11323111",
+            "11323111",
+        ])
+        draw_art(5, [
+            "11111111",
+            "33323332",
+            "22332233",
+            "11111111",
+            "11111111",
+            "11111111",
+            "11111111",
+            "11111111",
+        ])
+        # 4-point starlight emblem
+        draw_art(15, [
+            "11131111",
+            "11131111",
+            "11232111",
+            "33333331",
+            "11232111",
+            "11131111",
+            "11131111",
+            "11111111",
+        ])
+        # Flush JRPG enemy/party HP bar segments
+        draw_art(18, [
+            "22222222",
+            "11111111",
+            "11211211",
+            "11111111",
+            "11111111",
+            "11211211",
+            "22222222",
+            "11111111",
+        ])
+        draw_art(19, [
+            "33333333",
+            "33333333",
+            "32333323",
+            "22222222",
+            "22222222",
+            "22222222",
+            "33333333",
             "11111111",
         ])

@@ -162,6 +162,106 @@ THEMES = {
             (40, 44, 98), (56, 66, 136), (56, 240, 255), (255, 244, 148),
         ],
     },
+    # --- Dieselpunk Sky-Skiff Mode 7 Circuit Themes ---
+    "cloud_arch": {
+        # 16..23: Sunlit billowy cloud-sea below the brass sky-bridge (zero green grass!)
+        "grass": [
+            (132, 168, 212), (164, 196, 232), (204, 224, 244), (242, 244, 238),
+            (102, 138, 188), (228, 214, 184), (252, 236, 196), (255, 252, 244),
+        ],
+        # 24..31: Riveted steel-slate sky-bridge deck & warm brass center dashes
+        "road": [
+            (44, 52, 68), (56, 66, 86), (72, 84, 106), (92, 104, 126),
+            (30, 36, 48), (144, 122, 82), (232, 188, 92), (255, 232, 148),
+        ],
+        # 32..39: Burnished brass & electric-cyan sky-conduit edge rails
+        "curb": [
+            (176, 118, 36), (220, 158, 52), (252, 208, 96), (44, 196, 228),
+            (144, 244, 255), (120, 76, 22), (188, 156, 104), (136, 108, 68),
+        ],
+        # 40..47: Turbo boost chevrons (gold/cyan) & finish checkerboard
+        "boost": [
+            (255, 212, 40), (255, 246, 140), (248, 136, 24), (48, 228, 255),
+            (168, 250, 255), (26, 30, 42), (244, 238, 220), (228, 84, 44),
+        ],
+        # 48..55: Glowing cerulean cloud-rift & brass turbine intake core
+        "wall": [
+            (56, 118, 192), (88, 158, 228), (196, 232, 255), (36, 76, 142),
+            (48, 144, 216), (96, 192, 244), (168, 232, 255), (32, 92, 156),
+        ],
+        # 56..63: Riveted bronze catwalk grating flanking the sky-bridge
+        "apron": [
+            (142, 104, 58), (178, 134, 78), (104, 74, 40), (76, 54, 28),
+            (248, 204, 68), (56, 220, 248), (196, 154, 92), (252, 244, 220),
+        ],
+        "sky_pal": [(40, 112, 216)] * 16,
+        "mtn_pal": [(40, 112, 216)] * 16,
+        "tree_pal": [(40, 112, 216)] * 16,
+    },
+    "rust_mesa": {
+        # 16..23: Deep terracotta & iron-rust canyon basin
+        "grass": [
+            (156, 74, 40), (184, 94, 52), (212, 118, 66), (234, 148, 88),
+            (116, 52, 28), (138, 64, 34), (244, 184, 116), (92, 40, 22),
+        ],
+        # 24..31: Hammered dark-iron viaduct deck & glowing amber dashes
+        "road": [
+            (48, 40, 46), (62, 52, 58), (78, 66, 74), (98, 84, 92),
+            (32, 26, 32), (164, 120, 72), (248, 196, 92), (255, 236, 168),
+        ],
+        # 32..39: Oxidized copper & hazard-amber chevron rails
+        "curb": [
+            (196, 76, 28), (236, 108, 36), (255, 158, 68), (244, 208, 112),
+            (255, 242, 188), (136, 48, 18), (176, 108, 56), (128, 74, 38),
+        ],
+        "boost": [
+            (255, 220, 40), (255, 250, 148), (255, 120, 24), (64, 232, 255),
+            (180, 250, 255), (32, 24, 28), (252, 244, 224), (224, 56, 32),
+        ],
+        "wall": [
+            (144, 54, 28), (188, 80, 40), (244, 196, 132), (96, 36, 20),
+            (120, 48, 24), (168, 78, 40), (224, 134, 72), (76, 28, 16),
+        ],
+        "apron": [
+            (168, 104, 56), (200, 132, 74), (128, 76, 40), (96, 56, 28),
+            (255, 208, 56), (232, 72, 32), (72, 188, 176), (255, 240, 204),
+        ],
+        "sky_pal": [(72, 32, 88)] * 16,
+        "mtn_pal": [(72, 32, 88)] * 16,
+        "tree_pal": [(72, 32, 88)] * 16,
+    },
+    "aether_peak": {
+        # 16..23: Midnight starry aether void & nebula currents
+        "grass": [
+            (12, 14, 38), (18, 22, 56), (28, 36, 84), (48, 62, 128),
+            (6, 8, 22), (76, 98, 182), (124, 232, 255), (248, 252, 255),
+        ],
+        # 24..31: Polished obsidian-indigo crystal skyway & cyan center strip
+        "road": [
+            (24, 30, 62), (34, 42, 84), (48, 60, 114), (70, 86, 146),
+            (14, 18, 42), (76, 172, 232), (144, 236, 255), (240, 252, 255),
+        ],
+        # 32..39: Gold-trimmed electric-cyan & amethyst aether conduit rails
+        "curb": [
+            (188, 56, 184), (236, 88, 224), (255, 164, 244), (44, 224, 255),
+            (164, 250, 255), (124, 32, 128), (108, 84, 188), (68, 52, 132),
+        ],
+        "boost": [
+            (48, 248, 255), (188, 255, 255), (255, 224, 48), (255, 92, 220),
+            (255, 180, 248), (18, 20, 44), (240, 248, 255), (255, 72, 184),
+        ],
+        "wall": [
+            (76, 40, 168), (124, 68, 232), (172, 244, 255), (38, 22, 92),
+            (36, 118, 212), (68, 182, 252), (156, 236, 255), (20, 42, 108),
+        ],
+        "apron": [
+            (48, 42, 98), (72, 62, 138), (32, 28, 72), (20, 18, 50),
+            (255, 224, 64), (255, 76, 196), (52, 236, 212), (248, 252, 255),
+        ],
+        "sky_pal": [(6, 8, 24)] * 16,
+        "mtn_pal": [(6, 8, 24)] * 16,
+        "tree_pal": [(6, 8, 24)] * 16,
+    },
 }
 
 
@@ -271,6 +371,56 @@ def build_m7_tileset():
     tiles[96][1::2, 1::2] = 58
     tiles[96][5, 2] = 59
 
+    # 104..127: Dieselpunk Sky-Bridge, Cloud-Sea / Nebula Void & Riveted Brass Apron tiles!
+    # 104..106: Soft sweeping cloud-bank / canyon strata / nebula current tiles (low-frequency, zero shimmer)
+    tiles[104][:] = 16
+    tiles[104][0:4, :] = 17
+    tiles[104][1:3, 1:7] = 18
+    tiles[105][:] = 17
+    tiles[105][2:6, 1:7] = 18
+    tiles[105][3:5, 2:6] = 19
+    tiles[106][:] = 20
+    tiles[106][2:6, 2:6] = 16
+    tiles[106][3, 3] = 22
+    tiles[106][5, 5] = 23
+
+    # 112..117: Riveted steel/iron sky-bridge deck plates + glowing center dashes
+    for t in range(112, 118):
+        tiles[t][:] = 24
+        tiles[t][0, :] = 28
+        tiles[t][:, 0] = 28
+        tiles[t][1, 1] = 26
+        tiles[t][1, 6] = 26
+        tiles[t][6, 1] = 26
+        tiles[t][6, 6] = 26
+    tiles[113][:] = 25
+    tiles[113][0, :] = 24
+    tiles[113][:, 0] = 24
+    tiles[113][2:6, 2:6] = 24
+    tiles[114][3:5, 1:7] = 30  # Horizontal brass/cyan guide stripe
+    tiles[114][4, 2:6] = 31
+    tiles[115][1:7, 3:5] = 30  # Vertical brass/cyan guide stripe
+    tiles[115][2:6, 4] = 31
+
+    # 120..121: Burnished brass & electric-cyan glowing energy conduit curbs
+    tiles[120][:] = 33
+    tiles[120][0, :] = 37
+    tiles[120][7, :] = 37
+    tiles[120][2:6, 2:6] = 34
+    tiles[121][:] = 35
+    tiles[121][0, :] = 32
+    tiles[121][7, :] = 32
+    tiles[121][2:6, 2:6] = 36
+
+    # 124: Riveted bronze catwalk grating apron
+    tiles[124][:] = 56
+    tiles[124][0, :] = 59
+    tiles[124][4, :] = 59
+    tiles[124][:, 0] = 58
+    tiles[124][:, 4] = 58
+    tiles[124][2, 2] = 57
+    tiles[124][6, 6] = 57
+
     return tiles.tobytes()
 
 
@@ -346,37 +496,45 @@ def compile_track(track):
     best_dy = dy[best_idx]
 
     # Build 128x128 Mode 7 tilemap
+    sky_deck = track.get("theme") in ("cloud_arch", "rust_mesa", "aether_peak")
     tmap = np.zeros((128, 128), dtype=np.uint8)
-    # Checkered grass base (every 4x4 tiles alternates light/dark turf)
+    # Checkered grass base or sweeping cloud-sea/nebula strata
     checker = ((gx // 4) ^ (gy // 4)) & 1
-    tmap[:] = np.where(checker == 0, 0, 1)
-    # Speckled flowers/stars/rocks on off-road
-    speckle = ((gx * 37 + gy * 73) & 31) == 7
-    tmap[speckle] = 2
+    if sky_deck:
+        tmap[:] = np.where(checker == 0, 104, 105)
+        speckle = ((gx * 37 + gy * 73) & 31) == 7
+        tmap[speckle] = 106
+    else:
+        tmap[:] = np.where(checker == 0, 0, 1)
+        speckle = ((gx * 37 + gy * 73) & 31) == 7
+        tmap[speckle] = 2
     # Scenic infield water pond / canyon core / nebula core around world center if far from road
     center_d = np.sqrt((wx - 512.0) ** 2 + (wy - 512.0) ** 2)
     tmap[(center_d < 78.0) & (dist > apron_outer + 24.0)] = 4
     tmap[(center_d < 54.0) & (dist > apron_outer + 24.0)] = 5
 
-    # Gravel apron outside curbs
+    # Gravel apron / riveted bronze catwalk outside curbs
     apron = (dist <= apron_outer) & (dist > curb_outer)
-    tmap[apron] = 96
+    tmap[apron] = 124 if sky_deck else 96
 
-    # Alternating Red & White rumble curbs
+    # Alternating rumble curbs / glowing conduit rails
     curb = (dist <= curb_outer) & (dist > road_half)
     stripe = (np.floor(best_p * 8.0).astype(np.int32)) & 1
-    tmap[curb] = np.where(stripe[curb] == 0, 66, 67)
+    tmap[curb] = np.where(stripe[curb] == 0, 120 if sky_deck else 66, 121 if sky_deck else 67)
 
-    # Asphalt road surface
+    # Road surface (asphalt or riveted sky-bridge deck plates)
     road = dist <= road_half
-    tmap[road] = np.where(((gx + gy) & 3) == 0, 17, 16)[road]
+    if sky_deck:
+        tmap[road] = np.where(((gx + gy) & 1) == 0, 112, 113)[road]
+    else:
+        tmap[road] = np.where(((gx + gy) & 3) == 0, 17, 16)[road]
 
     # Center dashed stripe along spine of road
     center = dist <= 5.5
     dash = (np.floor(best_p * 12.0).astype(np.int32)) & 1
     horiz = np.abs(best_dx) >= np.abs(best_dy)
-    tmap[center & (dash == 0) & horiz] = 18
-    tmap[center & (dash == 0) & (~horiz)] = 19
+    tmap[center & (dash == 0) & horiz] = 114 if sky_deck else 18
+    tmap[center & (dash == 0) & (~horiz)] = 115 if sky_deck else 19
 
     # Boost chevron pads placed at specified waypoint indices
     boost_mask = np.zeros((128, 128), dtype=bool)
@@ -1123,8 +1281,8 @@ def _quantize_kt_group(arr_list):
     return _pal_words([(0, 0, 0)] + pal), out
 
 
-def build_kart_actors_nb3(sprites_path, tracks=None):
-    """Quantize a 4x2 Nano Banana 3 Dieselpunk Sky-Skiff sprite sheet into OBJ_SIZE16_L32 sheet + 8 CGRAM palettes."""
+def build_kart_actors_nb3(sprites_path, tracks=None, pylons_path=None):
+    """Quantize a 4x2 Nano Banana 3 Dieselpunk Sky-Skiff sprite sheet (+ optional 2x1 Sky-Pylon sheet)."""
     from PIL import Image
     obj, pals = build_kart_actors(tracks=tracks)
     sheet = _chroma_key_magenta_kt(Image.open(sprites_path))
@@ -1147,6 +1305,17 @@ def build_kart_actors_nb3(sprites_path, tracks=None):
     obj[64:80, 64:80] = em_idx
     obj[80:96, 16:32] = em_idx
     pals[80:96] = pal5_w
+
+    # Optional 2x1 Nano Banana 3 Brass Wind-Pylon & Floating Aether Buoy (-> Pal 6, replaces pine trees!)
+    if pylons_path is not None:
+        psheet = _chroma_key_magenta_kt(Image.open(pylons_path))
+        pyl32 = _extract_kt_cell(psheet, 1, 2, 0, 0, 32, 32, pad=0, align_bottom=True)
+        pyl16 = _extract_kt_cell(psheet, 1, 2, 0, 1, 16, 16, pad=0, align_bottom=True)
+        pal6_w, [p32_idx, p16_idx] = _quantize_kt_group([pyl32, pyl16])
+        obj[32:64, 0:32] = p32_idx
+        obj[32:64, 96:128] = p32_idx
+        obj[64:80, 112:128] = p16_idx
+        pals[96:112] = pal6_w
 
     # Enhance turquoise thruster glow indices (11..12) across all 4 Sky-Skiff team palettes!
     for p_i in range(4):

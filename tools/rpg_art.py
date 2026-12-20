@@ -1,0 +1,386 @@
+"""SNES 4bpp art compiler for scene.rpg (Overworld tiles, Battle backdrop, and OAM heroes/enemies/boss)."""
+
+import numpy as np
+from PIL import Image
+
+
+def _bgr555(r, g, b):
+    return ((int(b) >> 3) << 10) | ((int(g) >> 3) << 5) | (int(r) >> 3)
+
+
+def _pal_words(rgb_list):
+    return [_bgr555(r, g, b) for r, g, b in rgb_list]
+
+
+def _tiles_4bpp(index):
+    height, width = index.shape
+    t = index.reshape(height // 8, 8, width // 8, 8).transpose(0, 2, 1, 3)
+    p = np.packbits(t[..., None] >> np.arange(4) & 1, axis=3)
+    return p.reshape(-1, 8, 2, 2).transpose(0, 2, 1, 3).tobytes()
+
+
+def _chroma_key_magenta(im):
+    arr = np.asarray(im.convert("RGBA"), dtype=np.int32).copy()
+    r, g, b = arr[:, :, 0], arr[:, :, 1], arr[:, :, 2]
+    is_bg = (r > 150) & (b > 150) & (g < 118) & ((r - g) > 65) & ((b - g) > 65)
+    is_fringe = (r > 135) & (b > 135) & (g < 125) & ((r + b - 2 * g) > 120)
+    mask = is_bg | is_fringe
+    arr[mask, 3] = 0
+    spill = (~mask) & ((r - g) > 52) & ((b - g) > 52) & (r > 105) & (b > 105)
+    if np.any(spill):
+        lum = (arr[spill, 0] * 3 + arr[spill, 1] * 6 + arr[spill, 2]) // 10
+        arr[spill, 0] = np.minimum(arr[spill, 0], lum // 2)
+        arr[spill, 1] = np.minimum(arr[spill, 1], lum // 2)
+        arr[spill, 2] = np.minimum(arr[spill, 2], lum // 2)
+    return Image.fromarray(arr.astype(np.uint8))
+
+
+def _extract_cell(sheet_rgba, rows, cols, r_idx, c_idx, tw, th, pad=0, align_bottom=True):
+    W, H = sheet_rgba.size
+    x0, x1 = (c_idx * W) // cols, ((c_idx + 1) * W) // cols
+    y0, y1 = (r_idx * H) // rows, ((r_idx + 1) * H) // rows
+    cell = sheet_rgba.crop((x0, y0, x1, y1))
+    mx, my = max(2, cell.width // 44), max(2, cell.height // 44)
+    cell = cell.crop((mx, my, cell.width - mx, cell.height - my))
+    bbox = cell.getbbox()
+    if not bbox:
+        return np.zeros((th, tw, 4), dtype=np.uint8)
+    cropped = cell.crop(bbox)
+    aw, ah = max(1, tw - pad * 2), max(1, th - pad * 2)
+    scale = min(aw / cropped.width, ah / cropped.height)
+    nw = max(1, min(aw, int(round(cropped.width * scale))))
+    nh = max(1, min(ah, int(round(cropped.height * scale))))
+    c_arr = np.asarray(cropped, dtype=np.float32)
+    a = c_arr[:, :, 3:4] / 255.0
+    pm = np.concatenate([c_arr[:, :, :3] * a, c_arr[:, :, 3:4]], axis=2)
+    pm_im = Image.fromarray(np.clip(pm, 0, 255).astype(np.uint8)).resize((nw, nh), Image.Resampling.LANCZOS)
+    p_arr = np.asarray(pm_im, dtype=np.float32)
+    keep = p_arr[:, :, 3] >= 104
+    rgb = np.zeros((nh, nw, 3), dtype=np.uint8)
+    if np.any(keep):
+        rgb[keep] = np.clip(p_arr[keep, :3] * (255.0 / np.maximum(p_arr[keep, 3:4], 1.0)), 0, 255).astype(np.uint8)
+    out = np.zeros((th, tw, 4), dtype=np.uint8)
+    ox = (tw - nw) // 2
+    oy = (th - pad - nh) if align_bottom else ((th - nh) // 2)
+    out[oy : oy + nh, ox : ox + nw, :3] = rgb
+    out[oy : oy + nh, ox : ox + nw, 3] = np.where(keep, 255, 0)
+    return out
+
+
+def _quantize_rgba_group(arr_list):
+    """Quantize a group of RGBA sprites sharing one 15-color SNES 4bpp OBJ palette (index 0 = transparent)."""
+    pix = [a[a[:, :, 3] >= 128, :3] for a in arr_list if np.any(a[:, :, 3] >= 128)]
+    if not pix:
+        return [0] * 16, [np.zeros(a.shape[:2], dtype=np.uint8) for a in arr_list]
+    all_rgb = np.vstack(pix)
+    strip = Image.fromarray(all_rgb.reshape(1, -1, 3))
+    q = strip.quantize(colors=14, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    raw = q.getpalette()[: 14 * 3]
+    pal = [(16, 14, 28)] + [(raw[i], raw[i + 1], raw[i + 2]) for i in range(0, len(raw), 3)]
+    pal = [((r >> 3) * 255 // 31, (g >> 3) * 255 // 31, (b >> 3) * 255 // 31) for r, g, b in pal[:15]]
+    while len(pal) < 15:
+        pal.append((255, 255, 255))
+    pal_np = np.array(pal, dtype=np.int32)
+    out = []
+    for a in arr_list:
+        h, w, _ = a.shape
+        m = a[:, :, 3] >= 128
+        idx = np.zeros((h, w), dtype=np.uint8)
+        if np.any(m):
+            diff = a[m, :3].astype(np.int32)[:, None, :] - pal_np[None, :, :]
+            d2 = diff[:, :, 0] ** 2 * 3 + diff[:, :, 1] ** 2 * 6 + diff[:, :, 2] ** 2 * 2
+            idx[m] = np.argmin(d2, axis=1).astype(np.uint8) + 1
+        out.append(idx)
+    return _pal_words([(0, 0, 0)] + pal), out
+
+
+def _quantize_opaque_15(im_list):
+    """Quantize opaque RGB tiles into 15-color BG palette (index 0 reserved for backdrop)."""
+    all_rgb = np.vstack([np.asarray(im.convert("RGB")).reshape(-1, 3) for im in im_list])
+    strip = Image.fromarray(all_rgb.reshape(1, -1, 3))
+    q = strip.quantize(colors=15, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    raw = q.getpalette()[: 15 * 3]
+    pal = [(raw[i], raw[i + 1], raw[i + 2]) for i in range(0, len(raw), 3)]
+    pal = [((r >> 3) * 255 // 31, (g >> 3) * 255 // 31, (b >> 3) * 255 // 31) for r, g, b in pal[:15]]
+    while len(pal) < 15:
+        pal.append((248, 248, 255))
+    pal_np = np.array(pal, dtype=np.int32)
+    out = []
+    for im in im_list:
+        arr = np.asarray(im.convert("RGB"), dtype=np.int32)
+        h, w, _ = arr.shape
+        diff = arr.reshape(-1, 1, 3) - pal_np[None, :, :]
+        d2 = diff[:, :, 0] ** 2 * 3 + diff[:, :, 1] ** 2 * 6 + diff[:, :, 2] ** 2 * 2
+        idx = (np.argmin(d2, axis=1).astype(np.uint8) + 1).reshape(h, w)
+        out.append(idx)
+    return _pal_words([(12, 14, 38)] + pal), out
+
+
+def build_rpg_overworld_tiles(tileset_path):
+    """Compile 4x2 NB3 tileset into 9 16x16 BG1 metatiles (36 8x8 4bpp tiles) + 4 BG palettes (CGRAM 16..79).
+    Metatile IDs:
+      0=star_grass, 1=temple_wall, 2=astral_water, 3=heal_fountain,
+      4=cobble_plaza, 5=chest_closed, 6=crystal_bridge, 7=sanctum_portal, 8=chest_open
+    Palette assignment per metatile (BG Pal 1..4):
+      Pal 1: 0 (star_grass), 2 (astral_water)
+      Pal 2: 1 (temple_wall), 4 (cobble_plaza)
+      Pal 3: 3 (heal_fountain), 6 (crystal_bridge)
+      Pal 4: 5 (chest_closed), 7 (sanctum_portal), 8 (chest_open)
+    """
+    if tileset_path is not None and tileset_path.is_file():
+        src = Image.open(tileset_path).convert("RGB")
+        W, H = src.size
+        raw_tiles = []
+        for r in range(2):
+            for c in range(4):
+                x0, x1 = (c * W) // 4, ((c + 1) * W) // 4
+                y0, y1 = (r * H) // 2, ((r + 1) * H) // 2
+                cell = src.crop((x0, y0, x1, y1))
+                # Center-crop square so 16:9 sheets don't squash tiles horizontally
+                s = min(cell.width, cell.height)
+                cx, cy = (cell.width - s) // 2, (cell.height - s) // 2
+                cell = cell.crop((cx, cy, cx + s, cy + s))
+                # Trim 3% border margin to guarantee crisp seamless edges
+                m = max(1, s // 36)
+                cell = cell.crop((m, m, s - m, s - m)).resize((16, 16), Image.Resampling.LANCZOS)
+                raw_tiles.append(cell)
+        # Tile 8: Opened treasure chest (cobble_plaza with dimmed open lid center)
+        opened = raw_tiles[4].copy()
+        op_arr = np.asarray(opened, dtype=np.uint8).copy()
+        op_arr[5:12, 4:12] = np.clip(op_arr[5:12, 4:12].astype(np.int32) // 2 + 24, 0, 255).astype(np.uint8)
+        op_arr[4:6, 4:12] = (188, 148, 68)
+        op_arr[11:12, 4:12] = (156, 118, 48)
+        raw_tiles.append(Image.fromarray(op_arr))
+    else:
+        # Clean procedural fallback for unit tests/starters without NB3 art
+        cols_rgb = [
+            (32, 92, 68), (88, 80, 108), (28, 78, 152), (68, 208, 224),
+            (66, 72, 98), (196, 144, 52), (56, 196, 224), (224, 176, 68), (84, 78, 96),
+        ]
+        raw_tiles = [Image.new("RGB", (16, 16), c) for c in cols_rgb]
+
+    p1_w, [t0, t2] = _quantize_opaque_15([raw_tiles[0], raw_tiles[2]])
+    p2_w, [t1, t4] = _quantize_opaque_15([raw_tiles[1], raw_tiles[4]])
+    p3_w, [t3, t6] = _quantize_opaque_15([raw_tiles[3], raw_tiles[6]])
+    p4_w, [t5, t7, t8] = _quantize_opaque_15([raw_tiles[5], raw_tiles[7], raw_tiles[8]])
+
+    ordered = [t0, t1, t2, t3, t4, t5, t6, t7, t8]
+    tile_pal = [1, 2, 1, 3, 2, 4, 3, 4, 4]
+    # Pack 9 metatiles x 4 8x8 tiles (TL, TR, BL, BR) sequentially into a 16x144 image -> 36 8x8 tiles!
+    # Put blank tile 0 first (4bpp zeros) so tile index 1..36 hold the 9 metatiles cleanly!
+    chunks = [b"\x00" * 32]
+    for mt in ordered:
+        chunks.append(_tiles_4bpp(mt[0:8, 0:8]))
+        chunks.append(_tiles_4bpp(mt[0:8, 8:16]))
+        chunks.append(_tiles_4bpp(mt[8:16, 0:8]))
+        chunks.append(_tiles_4bpp(mt[8:16, 8:16]))
+    return b"".join(chunks), p1_w + p2_w + p3_w + p4_w, tile_pal
+
+
+def build_rpg_battle_bg(battle_bg_path):
+    """Compile NB3 battle backdrop into BG2 4bpp tiles (<=255 unique tiles = 8,192B) + 32x32 tilemap + 3 BG pals (5..7)."""
+    if battle_bg_path is not None and battle_bg_path.is_file():
+        im = Image.open(battle_bg_path).convert("RGB").resize((256, 144), Image.Resampling.LANCZOS)
+    else:
+        im = Image.new("RGB", (256, 144), (20, 22, 54))
+    arr = np.asarray(im, dtype=np.int32)
+    # 3 vertical bands matching Observatory architecture:
+    #   Pal 5 (rows 0..5): Deep starlit gothic arches & nebula constellations
+    #   Pal 6 (rows 6..11): Pillars, glowing loom threads & horizon rim
+    #   Pal 7 (rows 12..17): Circular stone astrolabe battle floor
+    bands = [(0, 6, 5), (6, 12, 6), (12, 18, 7)]
+    pals = []
+    pal_nps = {}
+    for r0, r1, pid in bands:
+        sub = im.crop((0, r0 * 8, 256, r1 * 8))
+        q = sub.quantize(colors=15, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+        raw = q.getpalette()[: 15 * 3]
+        p = [(raw[i], raw[i + 1], raw[i + 2]) for i in range(0, len(raw), 3)]
+        p = [((r >> 3) * 255 // 31, (g >> 3) * 255 // 31, (b >> 3) * 255 // 31) for r, g, b in p[:15]]
+        while len(p) < 15:
+            p.append((240, 240, 255))
+        pals.extend(_pal_words([(12, 14, 38)] + p))
+        pal_nps[pid] = np.array(p, dtype=np.int32)
+
+    # Quantize each 8x8 tile into its band's palette (18 rows x 32 cols = 576 tiles)
+    grid_tiles = []
+    grid_pals = []
+    for ty in range(18):
+        pid = 5 if ty < 6 else (6 if ty < 12 else 7)
+        pnp = pal_nps[pid]
+        for tx in range(32):
+            block = arr[ty * 8 : ty * 8 + 8, tx * 8 : tx * 8 + 8]
+            diff = block.reshape(-1, 1, 3) - pnp[None, :, :]
+            d2 = diff[:, :, 0] ** 2 * 3 + diff[:, :, 1] ** 2 * 6 + diff[:, :, 2] ** 2 * 2
+            qtile = (np.argmin(d2, axis=1).astype(np.uint8) + 1).reshape(8, 8)
+            grid_tiles.append(qtile)
+            grid_pals.append(pid)
+
+    # Deduplicate + greedy visual merge down to <= 255 unique tiles (8,192 bytes fits SKY_ADDR cleanly!)
+    uniq = [np.zeros((8, 8), dtype=np.uint8)]
+    uniq_rgb = [np.zeros((8, 8, 3), dtype=np.int32)]
+    uniq_pal = [5]
+    mapping = []
+    for idx, (qt, pid) in enumerate(zip(grid_tiles, grid_pals)):
+        # Exact match first
+        found = -1
+        for ui in range(1, len(uniq)):
+            if uniq_pal[ui] == pid and np.array_equal(uniq[ui], qt):
+                found = ui
+                break
+        if found >= 0:
+            mapping.append((found, pid))
+        else:
+            pnp = pal_nps[pid]
+            rgb = pnp[qt - 1]
+            mapping.append((len(uniq), pid))
+            uniq.append(qt)
+            uniq_rgb.append(rgb)
+            uniq_pal.append(pid)
+
+    max_tiles = 255
+    if len(uniq) > max_tiles:
+        # Fast RGB-space k-medoids / greedy similarity merge within each palette band
+        keep = [0]
+        # Allocate budget proportionally across the 3 bands (85 tiles each)
+        remap = {0: 0}
+        for pid, budget in ((5, 84), (6, 85), (7, 85)):
+            idxs = [i for i in range(1, len(uniq)) if uniq_pal[i] == pid]
+            if len(idxs) <= budget:
+                for i in idxs:
+                    remap[i] = len(keep)
+                    keep.append(i)
+            else:
+                vecs = np.array([uniq_rgb[i].reshape(-1) for i in idxs], dtype=np.float32)
+                # Pick well-spread representatives via farthest-point seeding + nearest assignment
+                chosen = [0]
+                dmin = np.sum((vecs - vecs[0]) ** 2, axis=1)
+                for _ in range(budget - 1):
+                    nxt = int(np.argmax(dmin))
+                    chosen.append(nxt)
+                    dnew = np.sum((vecs - vecs[nxt]) ** 2, axis=1)
+                    dmin = np.minimum(dmin, dnew)
+                rep_vecs = vecs[chosen]
+                rep_ids = []
+                for c in chosen:
+                    rep_ids.append(len(keep))
+                    keep.append(idxs[c])
+                for loc_i, orig_i in enumerate(idxs):
+                    best_c = int(np.argmin(np.sum((rep_vecs - vecs[loc_i]) ** 2, axis=1)))
+                    remap[orig_i] = rep_ids[best_c]
+        uniq = [uniq[k] for k in keep]
+        mapping = [(remap[ti], pid) for ti, pid in mapping]
+
+    # Build 4bpp tileset (exact multiple of 32 bytes, padded to 8,192 bytes)
+    chr_bytes = b"".join(_tiles_4bpp(t) for t in uniq)
+    # Build 32x32 BG2 tilemap: rows 0..3 blank under top HUD, rows 4..21 = 18-row Battle Arena, rows 22..31 blank
+    tmap = np.zeros((32, 32), dtype="<u2")
+    for ty in range(18):
+        for tx in range(32):
+            ti, pid = mapping[ty * 32 + tx]
+            tmap[4 + ty, tx] = (pid << 10) | ti
+    return chr_bytes, tmap.tobytes(), pals
+
+
+def build_rpg_sprites(overworld_path, battle_path):
+    """Compile Overworld 16x16 sprites + Battle 32x32 heroes/enemies + 64x64 Boss (2 poses) into 128x256 4bpp OBJ sheet.
+    Layout (OBJ_SIZE16_L32):
+      y=0..15   (tiles 0,2,4,6,8,10,12,14): Overworld 16x16 (Lyra x4, Elder, Wisp, Sentinel, Star-Rune)
+      y=32..63  (tiles 64,68,72,76):        Battle 32x32 (Astral Moth, Brass Automaton, Void Stalker, Lyra Battle)
+      y=64..95  (tiles 128,132,136,140):    Battle 32x32 (Cael Battle, Starlight Slash FX, Boss Overworld 32x32, Star Orb 32x32)
+      y=128..191 (tiles 256,260,320,324):   Boss 64x64 Idle Pose (4x 32x32 quadrants)
+      y=128..191 (tiles 264,268,328,332):   Boss 64x64 Attack/Charge Pose (4x 32x32 quadrants)
+    Palettes (CGRAM 128..255, OBJ Pal 0..7):
+      Pal 0: Lyra (Overworld + Battle)
+      Pal 1: Cael Battle + Weaver Elder NPC
+      Pal 2: Starlight Slash FX + Golden Star-Rune
+      Pal 3: Hit-Flash White/Gold (used when enemy or hero flashes on damage!)
+      Pal 4: Astral Moth (Overworld Wisp + Battle Moth)
+      Pal 5: Brass Automaton (Overworld Sentinel + Battle Automaton)
+      Pal 6: Void Stalker
+      Pal 7: Eclipse Weaver Boss (Idle + Charge + Overworld Boss Avatar)
+    """
+    obj = np.zeros((256, 128), dtype=np.uint8)
+    pals = [0] * 128
+
+    if overworld_path is not None and overworld_path.is_file():
+        ow = _chroma_key_magenta(Image.open(overworld_path))
+        lyra_ow = [_extract_cell(ow, 2, 4, 0, c, 16, 16, pad=0, align_bottom=True) for c in range(4)]
+        elder_ow = _extract_cell(ow, 2, 4, 1, 0, 16, 16, pad=0, align_bottom=True)
+        wisp_ow  = _extract_cell(ow, 2, 4, 1, 1, 16, 16, pad=0, align_bottom=False)
+        sent_ow  = _extract_cell(ow, 2, 4, 1, 2, 16, 16, pad=0, align_bottom=True)
+        rune_ow  = _extract_cell(ow, 2, 4, 1, 3, 16, 16, pad=0, align_bottom=False)
+    else:
+        blank16 = np.zeros((16, 16, 4), dtype=np.uint8)
+        blank16[2:14, 3:13] = (140, 160, 255, 255)
+        lyra_ow = [blank16.copy() for _ in range(4)]
+        elder_ow = wisp_ow = sent_ow = rune_ow = blank16.copy()
+
+    if battle_path is not None and battle_path.is_file():
+        bt = _chroma_key_magenta(Image.open(battle_path))
+        moth_bt   = _extract_cell(bt, 2, 4, 0, 0, 32, 32, pad=0, align_bottom=False)
+        auto_bt   = _extract_cell(bt, 2, 4, 0, 1, 32, 32, pad=0, align_bottom=True)
+        wolf_bt   = _extract_cell(bt, 2, 4, 0, 2, 32, 32, pad=0, align_bottom=True)
+        lyra_bt   = _extract_cell(bt, 2, 4, 0, 3, 32, 32, pad=0, align_bottom=True)
+        boss_idle = _extract_cell(bt, 2, 4, 1, 0, 64, 64, pad=0, align_bottom=True)
+        boss_atk  = _extract_cell(bt, 2, 4, 1, 1, 64, 64, pad=0, align_bottom=True)
+        boss_ow32 = _extract_cell(bt, 2, 4, 1, 0, 32, 32, pad=0, align_bottom=True)
+        cael_bt   = _extract_cell(bt, 2, 4, 1, 2, 32, 32, pad=0, align_bottom=True)
+        slash_bt  = _extract_cell(bt, 2, 4, 1, 3, 32, 32, pad=0, align_bottom=False)
+    else:
+        blank32 = np.zeros((32, 32, 4), dtype=np.uint8)
+        blank32[4:28, 4:28] = (200, 160, 255, 255)
+        blank64 = np.zeros((64, 64, 4), dtype=np.uint8)
+        blank64[6:58, 6:58] = (220, 140, 255, 255)
+        moth_bt = auto_bt = wolf_bt = lyra_bt = cael_bt = slash_bt = boss_ow32 = blank32.copy()
+        boss_idle = boss_atk = blank64.copy()
+
+    # Pal 0: Lyra (Overworld + Battle)
+    p0, [l0, l1, l2, l3, lbt] = _quantize_rgba_group([*lyra_ow, lyra_bt])
+    obj[0:16, 0:16] = l0
+    obj[0:16, 16:32] = l1
+    obj[0:16, 32:48] = l2
+    obj[0:16, 48:64] = l3
+    obj[32:64, 96:128] = lbt
+    pals[0:16] = p0
+
+    # Pal 1: Weaver Elder NPC + Cael Battle Knight
+    p1, [eld, cbt] = _quantize_rgba_group([elder_ow, cael_bt])
+    obj[0:16, 64:80] = eld
+    obj[64:96, 0:32] = cbt
+    pals[16:32] = p1
+
+    # Pal 2: Star-Rune + Starlight Slash Spell Burst
+    p2, [rn, sl] = _quantize_rgba_group([rune_ow, slash_bt])
+    obj[0:16, 112:128] = rn
+    obj[64:96, 32:64] = sl
+    pals[32:48] = p2
+
+    # Pal 3: Brilliant Hit-Flash / Critical Spark Palette
+    pals[48:64] = _pal_words([(0, 0, 0)] + [(255, 252, 232)] * 10 + [(255, 224, 96)] * 5)
+
+    # Pal 4: Astral Moth (Overworld Wisp + Battle Moth)
+    p4, [wsp, mbt] = _quantize_rgba_group([wisp_ow, moth_bt])
+    obj[0:16, 80:96] = wsp
+    obj[32:64, 0:32] = mbt
+    pals[64:80] = p4
+
+    # Pal 5: Brass Automaton (Overworld Sentinel + Battle Automaton)
+    p5, [snt, abt] = _quantize_rgba_group([sent_ow, auto_bt])
+    obj[0:16, 96:112] = snt
+    obj[32:64, 32:64] = abt
+    pals[80:96] = p5
+
+    # Pal 6: Void Stalker
+    p6, [vbt] = _quantize_rgba_group([wolf_bt])
+    obj[32:64, 64:96] = vbt
+    pals[96:112] = p6
+
+    # Pal 7: Colossal 64x64 Eclipse Weaver Boss (Idle + Charge) + Overworld Avatar
+    p7, [bi, ba, bow] = _quantize_rgba_group([boss_idle, boss_atk, boss_ow32])
+    obj[128:192, 0:64] = bi
+    obj[128:192, 64:128] = ba
+    obj[64:96, 96:128] = bow
+    pals[112:128] = p7
+
+    return obj, pals

@@ -378,9 +378,14 @@ SCENE["properties"]["art"]["properties"]["rungun_pack"] = ART
 SCENE["properties"]["art"]["properties"]["topdown_tiles"] = ART
 SCENE["properties"]["art"]["properties"]["topdown_sprites"] = ART
 SCENE["properties"]["art"]["properties"]["kart_sprites"] = ART
+SCENE["properties"]["art"]["properties"]["kart_pylons"] = ART
 SCENE["properties"]["art"]["properties"]["fighter_sprites"] = ART
 SCENE["properties"]["art"]["properties"]["platformer_tiles"] = ART
 SCENE["properties"]["art"]["properties"]["platformer_sprites"] = ART
+SCENE["properties"]["art"]["properties"]["rpg_tiles"] = ART
+SCENE["properties"]["art"]["properties"]["rpg_battle_bg"] = ART
+SCENE["properties"]["art"]["properties"]["rpg_overworld"] = ART
+SCENE["properties"]["art"]["properties"]["rpg_battle_sprites"] = ART
 SCENE["properties"]["scene"]["properties"]["components"] = COMPONENTS
 SCENE["properties"]["scene"]["properties"]["rules"] = SCENE_RULES
 SCENE["properties"]["scene"]["properties"]["camera"] = SCENE_CAMERA
@@ -394,6 +399,7 @@ SCENE["properties"]["scene"]["properties"]["hud_style"] = {
         "desert_tablet",
         "steel_tactical",
         "brass_sonar",
+        "celestial_grimoire",
     ]
 }
 SCENE_GRAPHICS = {
@@ -692,7 +698,7 @@ SCENE_KART_TRACK = {
         "id": ART,
         "name": string("^[A-Z][A-Z0-9 .-]{0,12}$"),
         "dialogue": string("^[A-Z0-9][A-Z0-9 .!?/-]{0,27}$"),
-        "theme": {"enum": ["meadow", "canyon", "starlight"]},
+        "theme": {"enum": ["meadow", "canyon", "starlight", "cloud_arch", "rust_mesa", "aether_peak"]},
         "horizon": ART,
         "laps": number(1, 5),
         "road_width": number(48, 120),
@@ -780,6 +786,79 @@ SCENE["properties"]["scene"]["properties"]["platformer"] = {
     "required": ["stages"],
     "properties": {
         "stages": array(SCENE_PLATFORMER_STAGE, 1, 6),
+        "stage_label": string("^[A-Z][A-Z0-9 .-]{0,6}$"),
+        "clear_label": string("^[A-Z][A-Z0-9 .-]{0,11}$"),
+        "clear_title": string("^[A-Z][A-Z0-9 .-]{0,11}$"),
+        "clear_subtitle": string("^[A-Z][A-Z0-9 .-]{0,11}$"),
+        "clear_banner": string("^[A-Z0-9][A-Z0-9 .-]{0,17}$"),
+        "clear_perfect": string("^[A-Z0-9][A-Z0-9 .-]{0,17}$"),
+        "clear_good": string("^[A-Z0-9][A-Z0-9 .-]{0,17}$"),
+    },
+    "additionalProperties": False,
+}
+SCENE_RPG_ENEMY = {
+    "type": "object",
+    "required": ["name", "hp", "atk", "def", "xp"],
+    "properties": {
+        "name": string("^[A-Z][A-Z0-9 .-]{0,13}$"),
+        "hp": number(10, 240),
+        "atk": number(2, 40),
+        "def": number(0, 20),
+        "xp": number(5, 99),
+        "weak_magic": {"type": "boolean"},
+        "boss": {"type": "boolean"},
+        "ow_tile": number(0, 511),
+        "bt_tile": number(0, 511),
+        "pal": number(0, 7),
+    },
+    "additionalProperties": False,
+}
+SCENE_RPG_ROOM = {
+    "type": "object",
+    "required": ["id", "name", "dialogue", "grid"],
+    "properties": {
+        "id": ART,
+        "name": string("^[A-Z][A-Z0-9 .-]{0,10}$"),
+        "dialogue": string("^[A-Z0-9][A-Z0-9 .!?/-]{0,27}$"),
+        "grid": array(string("^[.#~F,C=P]{16}$"), 10, 10),
+        "exits": {
+            "type": "object",
+            "required": [],
+            "properties": {
+                "n": number(0, 7), "s": number(0, 7), "w": number(0, 7), "e": number(0, 7),
+            },
+            "additionalProperties": False,
+        },
+        "npc": {
+            "type": "object",
+            "required": ["x", "y"],
+            "properties": {"x": number(16, 224), "y": number(40, 176), "msg": number(0, 7)},
+            "additionalProperties": False,
+        },
+        "chest": {
+            "type": "object",
+            "required": ["tx", "ty"],
+            "properties": {"tx": number(1, 14), "ty": number(1, 8), "reward": number(0, 3)},
+            "additionalProperties": False,
+        },
+        "encounters": array({
+            "type": "object",
+            "required": ["enemy", "x", "y"],
+            "properties": {"enemy": number(0, 7), "x": number(16, 224), "y": number(40, 176)},
+            "additionalProperties": False,
+        }, 0, 2),
+    },
+    "additionalProperties": False,
+}
+SCENE["properties"]["scene"]["properties"]["rpg"] = {
+    "type": "object",
+    "required": ["rooms", "enemies"],
+    "properties": {
+        "rooms": array(SCENE_RPG_ROOM, 1, 8),
+        "enemies": array(SCENE_RPG_ENEMY, 1, 8),
+        "start_room": number(0, 7),
+        "start_x": number(16, 224),
+        "start_y": number(40, 176),
         "stage_label": string("^[A-Z][A-Z0-9 .-]{0,6}$"),
         "clear_label": string("^[A-Z][A-Z0-9 .-]{0,11}$"),
         "clear_title": string("^[A-Z][A-Z0-9 .-]{0,11}$"),

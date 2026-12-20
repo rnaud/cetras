@@ -692,6 +692,7 @@ def overlay(game, proceed=None, root=None):
     is_kart = bool(game.get("scene", {}).get("kart"))
     is_fighter = bool(game.get("scene", {}).get("fighter"))
     is_platformer = bool(game.get("scene", {}).get("platformer"))
+    is_rpg = bool(game.get("scene", {}).get("rpg"))
     if hud_frame:
         portrait_path = None
         if root is not None and "hud_portrait" in game.get("art", {}):
@@ -699,7 +700,7 @@ def overlay(game, proceed=None, root=None):
             if cand.is_file():
                 portrait_path = cand
         sheet = _ornate_hud_sheet(
-            is_shmup=(is_shmup or is_rungun or is_topdown or is_kart or is_fighter or is_platformer),
+            is_shmup=(is_shmup or is_rungun or is_topdown or is_kart or is_fighter or is_platformer or is_rpg),
             hud_portrait_path=portrait_path,
             hud_style=hud_style,
         )
@@ -793,6 +794,8 @@ def overlay(game, proceed=None, root=None):
                     grid[16, 3] = grid[16, 28] = grid[25, 3] = grid[25, 28] = 0x2800 | 15
                 if is_kart:
                     framed_line(17, "START  GRAND PRIX CUP", pal=1)
+                elif is_rpg:
+                    framed_line(17, "START  NEW JOURNEY", pal=1)
                 else:
                     framed_line(17, "START  SOLO     P2  CO-OP", pal=1)
                 if game.get("scene", {}).get("saves"):
@@ -811,6 +814,8 @@ def overlay(game, proceed=None, root=None):
                     framed_line(21, "Y PUNCH B KICK X WAVE A UP", pal=0)
                 elif is_platformer:
                     framed_line(21, "B JUMP  Y SHOT  L DASH", pal=0)
+                elif is_rpg:
+                    framed_line(21, "D-PAD EXPLORE  B-Y ACT", pal=0)
                 else:
                     framed_line(21, "B JUMP  Y HARPOON  UP USE", pal=0)
                 if is_kart:
@@ -823,6 +828,8 @@ def overlay(game, proceed=None, root=None):
                     framed_line(23, "HOLD BACK BLOCK  2P VERSUS", pal=0)
                 elif is_platformer:
                     framed_line(23, "WALL-JUMP  SLOPES  3 ZONES", pal=0)
+                elif is_rpg:
+                    framed_line(23, "TURN-BASED JRPG  ARTS CRIT", pal=0)
                 else:
                     framed_line(23, game["scene"]["instruction"], pal=0)
                 framed_line(25, "PRESS START TO BEGIN", pal=1)
@@ -870,14 +877,14 @@ def overlay(game, proceed=None, root=None):
             grid[1, 3] = grid[2, 3] = 0x2400 | 3
             if mode in ("clear", "perfect"):
                 arc_cfg = game.get("scene", {}).get(
-                    "shmup" if is_shmup else ("rungun" if is_rungun else ("topdown" if is_topdown else ("kart" if is_kart else ("fighter" if is_fighter else "platformer")))), {}
-                ) if (is_shmup or is_rungun or is_topdown or is_kart or is_fighter or is_platformer) else {}
+                    "shmup" if is_shmup else ("rungun" if is_rungun else ("topdown" if is_topdown else ("kart" if is_kart else ("fighter" if is_fighter else ("platformer" if is_platformer else "rpg"))))), {}
+                ) if (is_shmup or is_rungun or is_topdown or is_kart or is_fighter or is_platformer or is_rpg) else {}
                 framed_line(1, game["title"][:12].ljust(12), 4, pal=1)
-                framed_line(2, arc_cfg.get("clear_label", "CHAMPION" if is_fighter else ("ALL ZONES" if is_platformer else ("GRAND PRIX" if is_kart else ("ALL ROOMS" if is_topdown else ("ALL STAGES" if is_rungun else "ALL DEPTHS")))))[:11], 4, pal=0)
+                framed_line(2, arc_cfg.get("clear_label", "LOOM SAVED" if is_rpg else ("CHAMPION" if is_fighter else ("ALL ZONES" if is_platformer else ("GRAND PRIX" if is_kart else ("ALL ROOMS" if is_topdown else ("ALL STAGES" if is_rungun else "ALL DEPTHS"))))))[:11], 4, pal=0)
                 grid[0, 16], grid[3, 16] = 0x2400 | 4, 0xA400 | 4
                 grid[1, 16] = grid[2, 16] = 0x2400 | 3
-                framed_line(1, arc_cfg.get("clear_title", "TOURNEY WON" if is_fighter else ("DASH CLEAR" if is_platformer else ("CUP CHAMPION" if is_kart else ("QUEST CLEAR" if is_topdown else ("MISSION WON" if is_rungun else "VOYAGE CLEAR")))))[:12], 18, pal=1)
-                framed_line(2, arc_cfg.get("clear_subtitle", "GRAND MASTER" if is_fighter else ("ZONE HERO" if is_platformer else ("1ST PLACE" if is_kart else ("RELIC CLAIMED" if is_topdown else ("FRONT CLEAR" if is_rungun else "CROWN SECURE")))))[:12], 18, pal=2)
+                framed_line(1, arc_cfg.get("clear_title", "ASTRAL DAWN" if is_rpg else ("TOURNEY WON" if is_fighter else ("DASH CLEAR" if is_platformer else ("CUP CHAMPION" if is_kart else ("QUEST CLEAR" if is_topdown else ("MISSION WON" if is_rungun else "VOYAGE CLEAR"))))))[:12], 18, pal=1)
+                framed_line(2, arc_cfg.get("clear_subtitle", "ECLIPSE END" if is_rpg else ("GRAND MASTER" if is_fighter else ("ZONE HERO" if is_platformer else ("1ST PLACE" if is_kart else ("RELIC CLAIMED" if is_topdown else ("FRONT CLEAR" if is_rungun else "CROWN SECURE"))))))[:12], 18, pal=2)
             else:
                 if is_fighter:
                     arc_cfg = game["scene"]["fighter"]
@@ -898,6 +905,17 @@ def overlay(game, proceed=None, root=None):
                     grid[1, 28] = grid[2, 28] = 0x2400 | 3
                     framed_line(1, "OC", 29, pal=2)
                     grid[2, 29:31] = 0x2C00 | 18
+                elif is_rpg:
+                    arc_cfg = game["scene"]["rpg"]
+                    seq_list = arc_cfg["rooms"]
+                    n_lvls = len(seq_list)
+                    stage_lbl = arc_cfg.get("stage_label", "ZONE")
+                    framed_line(1, seq_list[0]["name"][:11].ljust(11), 4, pal=1)
+                    framed_line(2, f"{stage_lbl} 1-{n_lvls}".ljust(11)[:11], 4, pal=0)
+                    grid[0, 15], grid[3, 15] = 0x2400 | 4, 0xA400 | 4
+                    grid[1, 15] = grid[2, 15] = 0x2400 | 3
+                    framed_line(1, "LV 1  TONIC 3", 16, pal=1)
+                    framed_line(2, "HP36 MP14 XP 0", 16, pal=0)
                 elif is_platformer:
                     arc_cfg = game["scene"]["platformer"]
                     seq_list = arc_cfg["stages"]
@@ -974,7 +992,7 @@ def overlay(game, proceed=None, root=None):
                     # Priority-0 recessed pearl sockets (pal 3 recessed) sit behind OAM pearls!
                     grid[2, 27:30] = 0x0C00 | 14
             if mode == "play" and not is_kart:
-                if is_topdown or is_platformer:
+                if is_topdown or is_platformer or is_rpg:
                     # Seal 1-row seam between 20-row tilemap (rows 4..23) and bottom ribbon (rows 25..27)
                     grid[24, :] = 0x2000 | 127
                 # Ornate Atlantean stone & riveted brass bottom dialogue ribbon (rows 25..27).
@@ -1028,6 +1046,7 @@ def overlay(game, proceed=None, root=None):
                         or game.get("scene", {}).get("kart")
                         or game.get("scene", {}).get("fighter")
                         or game.get("scene", {}).get("platformer")
+                        or game.get("scene", {}).get("rpg")
                         or {}
                     )
                     grid[5, 5] = grid[5, 26] = grid[12, 5] = grid[12, 26] = 0x2800 | 15
@@ -1622,7 +1641,7 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False,
                             for shift, v in zip((0, 5, 10), bytes.fromhex(tint["rgb"])))
     prompts = ["RESCUE LEFT", "HOLD UP"]
     if "scene" in game:
-        prompts = ["", "", "PAUSED"] if ("shmup" in game["scene"] or "rungun" in game["scene"] or "topdown" in game["scene"] or "kart" in game["scene"] or "fighter" in game["scene"] or "platformer" in game["scene"]) else ["GO RIGHT", "START RETRY", "PAUSED"]
+        prompts = ["", "", "PAUSED"] if ("shmup" in game["scene"] or "rungun" in game["scene"] or "topdown" in game["scene"] or "kart" in game["scene"] or "fighter" in game["scene"] or "platformer" in game["scene"] or "rpg" in game["scene"]) else ["GO RIGHT", "START RETRY", "PAUSED"]
         prompts.extend(rule["text"] for rule in game["scene"].get("prompts", []))
     if "circuit" in game:
         prompts = ["GO RIGHT", "LIGHT ALL"]
@@ -2171,7 +2190,8 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False,
         blobs["streetmap"] = words(np.zeros((32, 32), dtype="<u2"))
         # Replace OBJ sheet & palettes with original 3-scale Mode 7 karts, items & props
         if "kart_sprites" in art and (root / (art["kart_sprites"] + ".png")).is_file():
-            kt_obj, kt_obj_pals = kart_art.build_kart_actors_nb3(root / (art["kart_sprites"] + ".png"), tracks=tracks)
+            pyl_p = (root / (art["kart_pylons"] + ".png")) if ("kart_pylons" in art and (root / (art["kart_pylons"] + ".png")).is_file()) else None
+            kt_obj, kt_obj_pals = kart_art.build_kart_actors_nb3(root / (art["kart_sprites"] + ".png"), tracks=tracks, pylons_path=pyl_p)
         else:
             kt_obj, kt_obj_pals = kart_art.build_kart_actors(tracks=tracks)
         obj[:] = kt_obj
@@ -2245,6 +2265,13 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False,
             for idx, txt in enumerate(dlgs)
             for c in txt.center(28)[:28]
         ])
+    elif "scene" in game and "rpg" in game["scene"]:
+        import scene_rpg
+        rpg_blobs, rpg_bg_cgram, rpg_obj, rpg_obj_pals = scene_rpg.compile_rpg_assets(game, colors[:16], root)
+        blobs.update(rpg_blobs)
+        colors[:128] = rpg_bg_cgram
+        obj[:] = rpg_obj
+        colors[128:256] = rpg_obj_pals
     elif "scene" in game and "platformer" in game["scene"]:
         import platformer_art
         import scene_platformer
@@ -2842,7 +2869,7 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False,
     blobs["tone"] = chime()
     if "score" in game:
         blobs.update(music_bank(game["score"]))
-    if "scene" in game and ("shmup" in game["scene"] or "rungun" in game["scene"] or "topdown" in game["scene"] or "kart" in game["scene"] or "fighter" in game["scene"] or "platformer" in game["scene"]):
+    if "scene" in game and ("shmup" in game["scene"] or "rungun" in game["scene"] or "topdown" in game["scene"] or "kart" in game["scene"] or "fighter" in game["scene"] or "platformer" in game["scene"] or "rpg" in game["scene"]):
         blobs.update(arcade_sfx_bank())
     bounds = sorted(VRAM.values()) + [0x8000]
     for label, start in VRAM.items():

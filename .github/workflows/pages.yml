@@ -29,7 +29,7 @@ jobs:
           ./tools/setup
           ./tools/setup --verify
 
-      - name: Build all 23 SNES ROMs
+      - name: Build all 24 SNES ROMs
         run: ./tools/build-examples
 
       - name: Assemble GitHub Pages Web SNES Arcade

@@ -1,0 +1,894 @@
+{
+  "format": 1,
+  "title": "ASTRAL LOOM",
+  "district": "STAR HAVEN",
+  "distance": 256,
+  "movement": {
+    "speed": 2,
+    "jump": 66,
+    "gravity": 3,
+    "buffer": 5,
+    "grace": 3
+  },
+  "melody": [
+    69,
+    72,
+    76,
+    81,
+    79,
+    76,
+    72,
+    74
+  ],
+  "art": {
+    "sky": "grid",
+    "street": "hall",
+    "ground": "deck",
+    "objects": "button",
+    "title_banner": "title_banner_nb3",
+    "hud_portrait": "hud_portrait_nb3",
+    "rpg_tiles": "tileset_nb3",
+    "rpg_battle_bg": "battle_bg_nb3",
+    "rpg_overworld": "overworld_nb3",
+    "rpg_battle_sprites": "battle_sprites_nb3"
+  },
+  "animation": {
+    "version": 1,
+    "height": 40,
+    "idle_ticks": 18,
+    "win_ticks": 16,
+    "land_ticks": 4,
+    "p1": {
+      "source_palette": [
+        "111936",
+        "255693",
+        "2093cd",
+        "47dedc",
+        "fbe9ae",
+        "f9ab44",
+        "fc693a",
+        "fceacb",
+        "9268b1",
+        "692665",
+        "462144",
+        "303357",
+        "86d4dd",
+        "ffffff",
+        "443022"
+      ],
+      "idle": [
+        {
+          "atlas": "robot",
+          "frame": "idle0"
+        },
+        {
+          "atlas": "robot",
+          "frame": "idle1"
+        },
+        {
+          "atlas": "robot",
+          "frame": "idle2"
+        }
+      ],
+      "run": [
+        {
+          "atlas": "robot",
+          "frame": "run0"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run1"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run2"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run3"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run4"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run5"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run6"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run7"
+        }
+      ],
+      "jump": [
+        {
+          "atlas": "robot",
+          "frame": "jump0"
+        },
+        {
+          "atlas": "robot",
+          "frame": "jump1"
+        },
+        {
+          "atlas": "robot",
+          "frame": "jump2"
+        }
+      ],
+      "land": [
+        {
+          "atlas": "robot",
+          "frame": "land0"
+        }
+      ],
+      "win": [
+        {
+          "atlas": "robot",
+          "frame": "win0"
+        },
+        {
+          "atlas": "robot",
+          "frame": "win1"
+        }
+      ]
+    },
+    "p2": {
+      "source_palette": [
+        "141131",
+        "86295f",
+        "de466b",
+        "ff9170",
+        "ffda74",
+        "f9ab44",
+        "97f7f4",
+        "fceacb",
+        "9268b1",
+        "692665",
+        "462144",
+        "303357",
+        "86d4dd",
+        "ffffff",
+        "443022"
+      ],
+      "idle": [
+        {
+          "atlas": "robot",
+          "frame": "idle0"
+        },
+        {
+          "atlas": "robot",
+          "frame": "idle1"
+        },
+        {
+          "atlas": "robot",
+          "frame": "idle2"
+        }
+      ],
+      "run": [
+        {
+          "atlas": "robot",
+          "frame": "run0"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run1"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run2"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run3"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run4"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run5"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run6"
+        },
+        {
+          "atlas": "robot",
+          "frame": "run7"
+        }
+      ],
+      "jump": [
+        {
+          "atlas": "robot",
+          "frame": "jump0"
+        },
+        {
+          "atlas": "robot",
+          "frame": "jump1"
+        },
+        {
+          "atlas": "robot",
+          "frame": "jump2"
+        }
+      ],
+      "land": [
+        {
+          "atlas": "robot",
+          "frame": "land0"
+        }
+      ],
+      "win": [
+        {
+          "atlas": "robot",
+          "frame": "win0"
+        },
+        {
+          "atlas": "robot",
+          "frame": "win1"
+        }
+      ]
+    }
+  },
+  "palettes": {
+    "p1": [
+      "111936",
+      "255693",
+      "2093cd",
+      "47dedc",
+      "fbe9ae",
+      "f9ab44",
+      "fc693a",
+      "fceacb",
+      "9268b1",
+      "692665",
+      "462144",
+      "303357",
+      "86d4dd",
+      "ffffff",
+      "443022"
+    ],
+    "p2": [
+      "141131",
+      "86295f",
+      "de466b",
+      "ff9170",
+      "ffda74",
+      "f9ab44",
+      "97f7f4",
+      "fceacb",
+      "9268b1",
+      "692665",
+      "462144",
+      "303357",
+      "86d4dd",
+      "ffffff",
+      "443022"
+    ]
+  },
+  "score": {
+    "version": 1,
+    "levels": [
+      34,
+      42,
+      22
+    ],
+    "street": {
+      "beats": 4,
+      "ticks": 14,
+      "bars": [
+        {
+          "reed": [
+            67,
+            0,
+            74,
+            71,
+            74,
+            76,
+            79,
+            -1
+          ],
+          "bass": [
+            43,
+            0,
+            50,
+            0,
+            47,
+            0,
+            50,
+            0
+          ],
+          "brush": [
+            1,
+            0,
+            2,
+            0,
+            1,
+            0,
+            2,
+            2
+          ]
+        },
+        {
+          "reed": [
+            78,
+            0,
+            74,
+            71,
+            74,
+            -1,
+            71,
+            67
+          ],
+          "bass": [
+            45,
+            0,
+            52,
+            0,
+            50,
+            0,
+            45,
+            0
+          ],
+          "brush": [
+            1,
+            0,
+            2,
+            0,
+            1,
+            2,
+            2,
+            0
+          ]
+        },
+        {
+          "reed": [
+            69,
+            71,
+            72,
+            74,
+            76,
+            0,
+            74,
+            72
+          ],
+          "bass": [
+            48,
+            0,
+            55,
+            0,
+            50,
+            0,
+            54,
+            0
+          ],
+          "brush": [
+            1,
+            0,
+            2,
+            0,
+            1,
+            0,
+            2,
+            2
+          ]
+        },
+        {
+          "reed": [
+            74,
+            -1,
+            71,
+            67,
+            69,
+            -1,
+            67,
+            -1
+          ],
+          "bass": [
+            43,
+            0,
+            47,
+            0,
+            50,
+            0,
+            43,
+            0
+          ],
+          "brush": [
+            1,
+            2,
+            2,
+            0,
+            1,
+            0,
+            2,
+            0
+          ]
+        }
+      ],
+      "order": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    "room": {
+      "beats": 4,
+      "ticks": 16,
+      "bars": [
+        {
+          "reed": [
+            64,
+            0,
+            67,
+            71,
+            70,
+            0,
+            67,
+            64
+          ],
+          "bass": [
+            40,
+            0,
+            47,
+            0,
+            46,
+            0,
+            43,
+            0
+          ],
+          "brush": [
+            1,
+            0,
+            0,
+            2,
+            1,
+            0,
+            2,
+            0
+          ]
+        },
+        {
+          "reed": [
+            62,
+            0,
+            66,
+            69,
+            67,
+            -1,
+            64,
+            -1
+          ],
+          "bass": [
+            38,
+            0,
+            45,
+            0,
+            40,
+            0,
+            43,
+            0
+          ],
+          "brush": [
+            1,
+            0,
+            2,
+            0,
+            1,
+            0,
+            0,
+            2
+          ]
+        }
+      ],
+      "order": [
+        0,
+        1
+      ]
+    },
+    "drive": {
+      "beats": 4,
+      "ticks": 12,
+      "bars": [
+        {
+          "reed": [
+            67,
+            71,
+            74,
+            79,
+            78,
+            74,
+            71,
+            74
+          ],
+          "bass": [
+            43,
+            43,
+            50,
+            50,
+            47,
+            47,
+            50,
+            50
+          ],
+          "brush": [
+            1,
+            2,
+            1,
+            2,
+            1,
+            2,
+            1,
+            2
+          ]
+        }
+      ],
+      "order": [
+        0
+      ]
+    },
+    "boss": {
+      "beats": 4,
+      "ticks": 10,
+      "bars": [
+        {
+          "reed": [
+            64,
+            65,
+            67,
+            64,
+            70,
+            69,
+            67,
+            64
+          ],
+          "bass": [
+            40,
+            40,
+            43,
+            40,
+            46,
+            45,
+            43,
+            40
+          ],
+          "brush": [
+            1,
+            2,
+            1,
+            2,
+            1,
+            2,
+            1,
+            2
+          ]
+        },
+        {
+          "reed": [
+            71,
+            70,
+            69,
+            67,
+            72,
+            71,
+            69,
+            67
+          ],
+          "bass": [
+            47,
+            47,
+            45,
+            43,
+            48,
+            47,
+            45,
+            43
+          ],
+          "brush": [
+            1,
+            2,
+            1,
+            2,
+            1,
+            2,
+            1,
+            2
+          ]
+        }
+      ],
+      "order": [
+        0,
+        1
+      ]
+    },
+    "clear": {
+      "beats": 4,
+      "ticks": 14,
+      "bars": [
+        {
+          "reed": [
+            67,
+            71,
+            74,
+            79,
+            78,
+            79,
+            83,
+            -1
+          ],
+          "bass": [
+            43,
+            0,
+            50,
+            0,
+            55,
+            0,
+            43,
+            0
+          ],
+          "brush": [
+            1,
+            0,
+            2,
+            2,
+            1,
+            0,
+            2,
+            0
+          ]
+        }
+      ],
+      "order": [
+        0
+      ]
+    }
+  },
+  "scene": {
+    "version": 1,
+    "camera_lead": 80,
+    "hearts": 3,
+    "hud_frame": true,
+    "hud_style": "celestial_grimoire",
+    "saves": true,
+    "instruction": "D-PAD MOVE  B-Y ACT  ARTS",
+    "objective": {
+      "collect": 1,
+      "finish": "instant"
+    },
+    "entities": [
+      {
+        "id": "key",
+        "x": 86,
+        "y": 174,
+        "collider": {
+          "layer": "team",
+          "half_width": 7,
+          "half_height": 7
+        },
+        "phases": [
+          {
+            "ticks": 24,
+            "dx": 0,
+            "dy": 0,
+            "frame": "on",
+            "effect": "take"
+          }
+        ]
+      }
+    ],
+    "camera": {
+      "mode": "locked",
+      "lock_x": 0
+    },
+    "rpg": {
+      "start_room": 0,
+      "start_x": 64,
+      "start_y": 112,
+      "stage_label": "REALM",
+      "clear_label": "LOOM SAVED",
+      "clear_title": "ASTRAL DAWN",
+      "clear_subtitle": "ECLIPSE END",
+      "clear_banner": "TAPESTRY REWOVEN",
+      "clear_perfect": "MASTER WEAVER",
+      "clear_good": "STARLIGHT SAVED",
+      "enemies": [
+        {
+          "name": "ASTRAL MOTH",
+          "hp": 32,
+          "atk": 7,
+          "def": 2,
+          "xp": 22,
+          "weak_magic": true,
+          "boss": false,
+          "ow_tile": 10,
+          "bt_tile": 64,
+          "pal": 4
+        },
+        {
+          "name": "BRASS SENTINEL",
+          "hp": 44,
+          "atk": 9,
+          "def": 4,
+          "xp": 26,
+          "weak_magic": true,
+          "boss": false,
+          "ow_tile": 12,
+          "bt_tile": 68,
+          "pal": 5
+        },
+        {
+          "name": "VOID STALKER",
+          "hp": 52,
+          "atk": 11,
+          "def": 4,
+          "xp": 32,
+          "weak_magic": false,
+          "boss": false,
+          "ow_tile": 10,
+          "bt_tile": 72,
+          "pal": 6
+        },
+        {
+          "name": "ECLIPSE WEAVER",
+          "hp": 88,
+          "atk": 13,
+          "def": 5,
+          "xp": 60,
+          "weak_magic": true,
+          "boss": true,
+          "ow_tile": 140,
+          "bt_tile": 256,
+          "pal": 7
+        }
+      ],
+      "rooms": [
+        {
+          "id": "star_haven",
+          "name": "STAR HAVEN",
+          "dialogue": "SPEAK WITH ELDER OR GO EAST",
+          "grid": [
+            "################",
+            "#~~,,,,,,,,,,~~#",
+            "#..,,,....C,,..#",
+            "#..F,,....,,,..#",
+            "#..,,,,,,,,,,...",
+            "#..,,,,,,,,,,...",
+            "#..,,,,,,,,,,..#",
+            "#..,,,....,,,..#",
+            "#~~,,,,,,,,,,~~#",
+            "################"
+          ],
+          "exits": {
+            "e": 1
+          },
+          "npc": {
+            "x": 112,
+            "y": 80,
+            "msg": 0
+          },
+          "chest": {
+            "tx": 10,
+            "ty": 2,
+            "reward": 0
+          },
+          "encounters": []
+        },
+        {
+          "id": "astral_step",
+          "name": "ASTRAL STEP",
+          "dialogue": "ROAMING FOES - TIMED Y CRIT",
+          "grid": [
+            "################",
+            "#..~~......~~..#",
+            "#......C.......#",
+            "#..##......##..#",
+            ".......,,.......",
+            ".......,,.......",
+            "#..##......##..#",
+            "#..............#",
+            "#..~~......~~..#",
+            "################"
+          ],
+          "exits": {
+            "w": 0,
+            "e": 2
+          },
+          "chest": {
+            "tx": 7,
+            "ty": 2,
+            "reward": 1
+          },
+          "encounters": [
+            {
+              "enemy": 0,
+              "x": 108,
+              "y": 104
+            },
+            {
+              "enemy": 1,
+              "x": 184,
+              "y": 104
+            }
+          ]
+        },
+        {
+          "id": "glass_spire",
+          "name": "GLASS SPIRE",
+          "dialogue": "NORTH TO THE LOOM SANCTUM",
+          "grid": [
+            "#######==#######",
+            "#~~~~~~==~~~~~~#",
+            "#~~====,,====~~#",
+            "#~~=,,,,,,,,=~~#",
+            "====,,====,,=~~#",
+            "====,,====,C=~~#",
+            "#~~=F,,,,,,,=~~#",
+            "#~~==========~~#",
+            "#~~~~~~~~~~~~~~#",
+            "################"
+          ],
+          "exits": {
+            "w": 1,
+            "n": 3
+          },
+          "chest": {
+            "tx": 11,
+            "ty": 5,
+            "reward": 0
+          },
+          "encounters": [
+            {
+              "enemy": 2,
+              "x": 120,
+              "y": 88
+            }
+          ]
+        },
+        {
+          "id": "loom_sanctum",
+          "name": "LOOM SANCTM",
+          "dialogue": "ECLIPSE WEAVER AWAITS AHEAD",
+          "grid": [
+            "################",
+            "#~~,,,,PP,,,,~~#",
+            "#~~,,,,,,,,,,~~#",
+            "#..,,,,,,,,,,..#",
+            "#..,,,,==,,,,..#",
+            "#..,,,,==,,,,..#",
+            "#..,,,,,,,,,,..#",
+            "#~~,,,,==,,,,~~#",
+            "#~~~~~~==~~~~~~#",
+            "#######==#######"
+          ],
+          "exits": {
+            "s": 2
+          },
+          "encounters": [
+            {
+              "enemy": 3,
+              "x": 112,
+              "y": 76
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "sections": {
+    "version": 1,
+    "pages": [
+      {
+        "name": "FUSE ROOM",
+        "shift": 0,
+        "platforms": [],
+        "exit": "open",
+        "material": "timber",
+        "scenery": []
+      }
+    ]
+  }
+}

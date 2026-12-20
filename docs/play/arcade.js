@@ -2,6 +2,7 @@
   const res = await fetch("catalog.json");
   const catalog = await res.json();
 
+  const screenWrap = document.getElementById("screen-wrap");
   const frame = document.getElementById("emu-frame");
   const nowTitle = document.getElementById("now-title");
   const nowGenre = document.getElementById("now-genre");
@@ -13,11 +14,16 @@
   const resetBtn = document.getElementById("reset-rom");
   const fsBtn = document.getElementById("fullscreen-btn");
   const shareBtn = document.getElementById("share-btn");
+  const crtBtn = document.getElementById("crt-btn");
+  const padToggleBtn = document.getElementById("pad-toggle-btn");
+  const gamepadDeck = document.getElementById("gamepad-deck");
   const shelfContainer = document.getElementById("shelves");
   const tabs = document.querySelectorAll(".tab-btn");
 
   let current = null;
   let activeFilter = "all";
+  let crtEnabled = false;
+  let padVisible = true;
 
   function selectGame(game, pushUrl = true) {
     current = game;
@@ -64,7 +70,7 @@
     card.dataset.id = game.id;
 
     const coverHtml = game.cover
-      ? `<img src="${game.cover}" alt="${game.title} title screen" loading="lazy" />`
+      ? `<img src="${game.cover}" alt="${game.title} screenshot" loading="lazy" />`
       : `<div class="cover-fallback"><div class="cart-label">${game.title}</div><div class="cart-sub">${game.genre}</div></div>`;
 
     card.innerHTML = `
@@ -90,9 +96,9 @@
 
   function renderShelves() {
     const groups = [
-      { key: "showcase", title: "Showcase Games (Nano Banana 3 Art)", sub: "6 full multi-stage SNES cartridges" },
+      { key: "showcase", title: "Showcase Games (Original Worlds + Bespoke HUDs)", sub: "7 full multi-stage SNES cartridges with Nano Banana 3 art" },
       { key: "liberation", title: "Libération Editions (0.15 – 0.21)", sub: "6 playable Paris campaign cartridges" },
-      { key: "demo", title: "SNES PPU & Audio Tech Demos", sub: "11 hardware Mode 2/3/7, HDMA & SPC700 cartridges" }
+      { key: "demo", title: "SNES PPU & Audio Tech Demos", sub: "11 hardware Mode 0–7, HDMA, 3D Polygon & SPC700 cartridges" }
     ];
     shelfContainer.innerHTML = "";
     groups.forEach((g) => {
@@ -114,6 +120,53 @@
     });
   }
 
+  // Tactile below-the-game SNES controller deck -> postMessage to EmulatorJS iframe (multi-touch safe!)
+  function sendPad(btnIdx, pressed) {
+    if (frame && frame.contentWindow) {
+      frame.contentWindow.postMessage({ type: "cetras-pad", button: btnIdx, pressed: !!pressed }, "*");
+    }
+  }
+
+  const activePointers = new Map();
+  gamepadDeck.querySelectorAll("[data-btn]").forEach((el) => {
+    const btnIdx = Number(el.dataset.btn);
+    el.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      if (el.setPointerCapture) {
+        try { el.setPointerCapture(e.pointerId); } catch (_) {}
+      }
+      activePointers.set(e.pointerId, { el, btnIdx });
+      el.classList.add("pressed");
+      sendPad(btnIdx, true);
+    });
+    const release = (e) => {
+      const rec = activePointers.get(e.pointerId);
+      if (!rec) return;
+      activePointers.delete(e.pointerId);
+      rec.el.classList.remove("pressed");
+      sendPad(rec.btnIdx, false);
+    };
+    el.addEventListener("pointerup", release);
+    el.addEventListener("pointercancel", release);
+    el.addEventListener("lostpointercapture", release);
+  });
+
+  crtBtn.addEventListener("click", () => {
+    crtEnabled = !crtEnabled;
+    screenWrap.classList.toggle("crt-on", crtEnabled);
+    crtBtn.classList.toggle("active-toggle", crtEnabled);
+    crtBtn.setAttribute("aria-pressed", String(crtEnabled));
+    crtBtn.textContent = crtEnabled ? "CRT: On" : "CRT: Off";
+  });
+
+  padToggleBtn.addEventListener("click", () => {
+    padVisible = !padVisible;
+    gamepadDeck.classList.toggle("hidden", !padVisible);
+    padToggleBtn.classList.toggle("active-toggle", padVisible);
+    padToggleBtn.setAttribute("aria-pressed", String(padVisible));
+    padToggleBtn.textContent = padVisible ? "Gamepad: On" : "Gamepad: Off";
+  });
+
   tabs.forEach((btn) => {
     btn.addEventListener("click", () => {
       activeFilter = btn.dataset.filter;
@@ -127,8 +180,7 @@
   });
 
   fsBtn.addEventListener("click", () => {
-    const el = document.querySelector(".screen-wrap");
-    if (el.requestFullscreen) el.requestFullscreen();
+    if (screenWrap.requestFullscreen) screenWrap.requestFullscreen();
   });
 
   shareBtn.addEventListener("click", async () => {

@@ -23,6 +23,7 @@ import scene_topdown
 import scene_kart
 import scene_fighter
 import scene_platformer
+import scene_rpg
 import scene_shmup
 import project_code
 import convoy
@@ -354,6 +355,9 @@ def emit(d, game, blobs, pv, bundle=None):
         elif scene_platformer.has_platformer(game):
             shutil.copyfile(ROOT / "engine/scene_platformer.h", d / "scene_platformer.h")
             header.extend(scene_platformer.declarations(game))
+        elif scene_rpg.has_rpg(game):
+            shutil.copyfile(ROOT / "engine/scene_rpg.h", d / "scene_rpg.h")
+            header.extend(scene_rpg.declarations(game))
         elif scene_world.has_world(game):
             shutil.copyfile(ROOT / "engine/scene_world.h", d / "scene_world.h")
             header.extend(scene_world.declarations(game))

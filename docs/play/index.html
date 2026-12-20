@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CETRAS SNES Web Arcade — Play All 23 Cartridges</title>
-  <meta name="description" content="Play all 23 compiled Super Nintendo (.sfc) showcase games and hardware demos from CETRAS directly in your browser using open-source Snes9x WebAssembly." />
+  <title>CETRAS SNES Web Arcade — Play All 24 Cartridges</title>
+  <meta name="description" content="Play all 24 compiled Super Nintendo (.sfc) showcase games and hardware demos from CETRAS directly in your browser using open-source Snes9x WebAssembly." />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -19,7 +19,7 @@
         </div>
         <div>
           <h1>CETRAS SNES ARCADE</h1>
-          <small>23 Real Compiled 65816 Super Nintendo Cartridges · Playable in Browser</small>
+          <small>24 Real Compiled 65816 Super Nintendo Cartridges · Playable in Browser</small>
         </div>
       </div>
       <div class="header-links">
@@ -31,28 +31,68 @@
   <main>
     <section class="stage-layout">
       <div class="console-shell">
-        <div class="screen-wrap">
+        <div id="screen-wrap" class="screen-wrap">
           <iframe id="emu-frame" title="SNES Web Emulator" allow="autoplay; fullscreen; gamepad" allowfullscreen></iframe>
+          <div class="crt-scanlines" aria-hidden="true"></div>
         </div>
+
         <div class="console-bar">
           <div class="now-playing">
             <span class="led" aria-hidden="true"></span>
             <div>
-              <strong id="now-title">SOLAR STRIKE</strong><br />
-              <span id="now-genre">1v1 Arcade Fighter · 256 KiB LoROM</span>
+              <strong id="now-title">ASTRAL LOOM</strong><br />
+              <span id="now-genre">16-Bit Turn-Based JRPG · 256 KiB LoROM</span>
             </div>
           </div>
           <div class="actions">
+            <button id="crt-btn" class="btn" type="button" aria-pressed="false">CRT: Off</button>
+            <button id="pad-toggle-btn" class="btn active-toggle" type="button" aria-pressed="true">Gamepad: On</button>
             <button id="reset-rom" class="btn" type="button">Reset</button>
             <button id="fullscreen-btn" class="btn" type="button">Fullscreen</button>
             <button id="share-btn" class="btn" type="button">Copy Link</button>
-            <a id="download-rom" class="btn primary" href="roms/Solar-Strike.sfc" download>Download .sfc</a>
+            <a id="download-rom" class="btn primary" href="roms/Astral-Loom.sfc" download>Download .sfc</a>
+          </div>
+        </div>
+
+        <!-- Tactile Super Famicom / SNES Controller Deck strictly BELOW the game screen (zero overlay!) -->
+        <div id="gamepad-deck" class="gamepad-deck" aria-label="SNES Controller Buttons">
+          <div class="gp-shoulders">
+            <button class="gp-bumper" data-btn="10" type="button">L</button>
+            <span class="gp-deck-label">SUPER FAMICOM CONTROLLER DECK</span>
+            <button class="gp-bumper" data-btn="11" type="button">R</button>
+          </div>
+          <div class="gp-body">
+            <div class="gp-dpad" role="group" aria-label="D-Pad">
+              <button class="gp-dir up" data-btn="4" type="button" aria-label="Up">▲</button>
+              <button class="gp-dir left" data-btn="6" type="button" aria-label="Left">◀</button>
+              <span class="gp-dir-center" aria-hidden="true"></span>
+              <button class="gp-dir right" data-btn="7" type="button" aria-label="Right">▶</button>
+              <button class="gp-dir down" data-btn="5" type="button" aria-label="Down">▼</button>
+            </div>
+
+            <div class="gp-center" role="group" aria-label="Select and Start">
+              <div class="gp-pill-wrap">
+                <button class="gp-pill" data-btn="2" type="button" aria-label="Select"></button>
+                <span>SELECT</span>
+              </div>
+              <div class="gp-pill-wrap">
+                <button class="gp-pill" data-btn="3" type="button" aria-label="Start"></button>
+                <span>START</span>
+              </div>
+            </div>
+
+            <div class="gp-face" role="group" aria-label="Face Buttons">
+              <button class="gp-abxy btn-x" data-btn="9" type="button">X</button>
+              <button class="gp-abxy btn-y" data-btn="1" type="button">Y</button>
+              <button class="gp-abxy btn-a" data-btn="8" type="button">A</button>
+              <button class="gp-abxy btn-b" data-btn="0" type="button">B</button>
+            </div>
           </div>
         </div>
       </div>
 
       <aside class="info-panel">
-        <h2 id="info-title">SOLAR STRIKE</h2>
+        <h2 id="info-title">ASTRAL LOOM</h2>
         <div id="info-badges" class="meta-row"></div>
         <p id="info-tagline" class="tagline"></p>
 
@@ -60,15 +100,15 @@
         <ul id="info-controls" class="controls-list"></ul>
 
         <div class="keymap-note">
-          <strong>Default Keyboard:</strong> Arrow Keys (D-Pad), <code>Z</code> = B, <code>X</code> = A, <code>A</code> = Y, <code>S</code> = X, <code>Q</code> = L, <code>W</code> = R, <code>Enter</code> = Start, <code>Shift</code> = Select.<br />
-          USB / Bluetooth gamepads work automatically. Click inside the game screen to focus input &amp; enable SPC700 audio.
+          <strong>Keyboard Controls:</strong> Arrow Keys (D-Pad), <code>Z</code> = B, <code>X</code> = A, <code>A</code> = Y, <code>S</code> = X, <code>Q</code> = L, <code>W</code> = R, <code>Enter</code> = Start, <code>Shift</code> = Select.<br />
+          Use the tactile SNES controller deck below the screen, keyboard, or USB / Bluetooth gamepads. Click inside the game screen once if your browser pauses SPC700 audio.
         </div>
       </aside>
     </section>
 
     <div class="filter-tabs" role="tablist" aria-label="Cartridge categories">
-      <button class="tab-btn active" data-filter="all" type="button">All 23 Cartridges</button>
-      <button class="tab-btn" data-filter="showcase" type="button">6 Showcase Games</button>
+      <button class="tab-btn active" data-filter="all" type="button">All 24 Cartridges</button>
+      <button class="tab-btn" data-filter="showcase" type="button">7 Showcase Games</button>
       <button class="tab-btn" data-filter="liberation" type="button">6 Libération Editions</button>
       <button class="tab-btn" data-filter="demo" type="button">11 Tech Demos</button>
     </div>

@@ -207,7 +207,7 @@
       "--project",
       "games/apex-circuit"
     ],
-    "sha256": "c66d22cfad85597df26138cf05dcefac84bbab36c671284dac1b777708566116",
+    "sha256": "b07c777cf4c59208d7d9a3aefb021b6772b08da7f8079a130b3c4ab6f08bcd47",
     "bytes": 524288
   },
   "solar-strike": {
@@ -226,6 +226,15 @@
       "games/cobalt-dash"
     ],
     "sha256": "92ee73d6dcf092676aa98c80bc61290ba4ed6b8ebd16ec2ce617d06a4515f0a3",
+    "bytes": 262144
+  },
+  "astral-loom": {
+    "args": [
+      "build",
+      "--project",
+      "games/astral-loom"
+    ],
+    "sha256": "c7138b33b5695d0d9758552901616cea0b0fbc1aac7377cc2fcb1424a6124b03",
     "bytes": 262144
   }
 }

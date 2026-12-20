@@ -28,7 +28,8 @@
     "title_banner": "title_banner_nb3",
     "hud_portrait": "hud_portrait_nb3",
     "horizon": "horizon_nb3",
-    "kart_sprites": "karts_nb3"
+    "kart_sprites": "karts_nb3",
+    "kart_pylons": "pylons_nb3"
   },
   "animation": {
     "version": 1,
@@ -329,7 +330,7 @@
           "id": "meadow_cup",
           "name": "CLOUD ARCH",
           "dialogue": "B GAS L DRIFT X USE ITEM",
-          "theme": "meadow",
+          "theme": "cloud_arch",
           "horizon": "horizon_nb3",
           "laps": 2,
           "road_width": 96,
@@ -382,7 +383,7 @@
           "id": "redrock_way",
           "name": "RUST MESA",
           "dialogue": "DRIFT SHARP CANYON TURNS",
-          "theme": "canyon",
+          "theme": "rust_mesa",
           "horizon": "horizon_canyon_nb3",
           "laps": 2,
           "road_width": 88,
@@ -435,7 +436,7 @@
           "id": "starlight",
           "name": "AETHER PEAK",
           "dialogue": "FINAL CUP COSMIC SPRINT",
-          "theme": "starlight",
+          "theme": "aether_peak",
           "horizon": "horizon_starlight_nb3",
           "laps": 2,
           "road_width": 92,

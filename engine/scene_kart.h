@@ -10,7 +10,7 @@
 #include <snes/sram.h>
 #endif
 static u8 kt_journal[2][16];
-static u16 kt_jslot, kt_saved, kt_saved_track, kt_saved_laps;
+static u16 kt_jslot, kt_saved, kt_saved_track, kt_saved_laps, kt_best_lap;
 
 static u16 kt_valid_save(u8 *p) {
     if (p[0] != 67 || p[1] != 84 || p[2] != 2 || p[3] != KART_TRACKS)
@@ -22,7 +22,7 @@ static u16 kt_valid_save(u8 *p) {
 
 static void kt_read_saves(void) {
     u16 i, delta;
-    kt_saved = kt_jslot = kt_saved_track = kt_saved_laps = 0;
+    kt_saved = kt_jslot = kt_saved_track = kt_saved_laps = kt_best_lap = 0;
 #ifndef PV
     for (i = 0; i < 2; i++) {
         if (sramLoadOffset(kt_journal[i], 16, i << 4) != SRAM_OK || !kt_valid_save(kt_journal[i]))
@@ -33,6 +33,7 @@ static void kt_read_saves(void) {
             kt_jslot = i;
             kt_saved_track = kt_journal[i][5];
             kt_saved_laps = kt_journal[i][6];
+            kt_best_lap = (u16)kt_journal[i][8] | ((u16)kt_journal[i][9] << 8);
         }
     }
 #endif
@@ -49,6 +50,8 @@ static void kt_write_save(u16 trk, u16 total_laps, u16 cleared) {
     p[5] = (u8)(trk < KART_TRACKS ? trk : KART_TRACKS - 1);
     p[6] = (u8)total_laps;
     p[7] = (u8)cleared;
+    p[8] = (u8)(kt_best_lap & 255);
+    p[9] = (u8)(kt_best_lap >> 8);
     p[14] = sramChecksum(p, 14);
     p[15] = p[14] ^ 255;
     if (sramSaveOffset(p, 16, next << 4) == SRAM_OK) {
@@ -73,7 +76,7 @@ static u8 kt_lap, kt_max_laps, kt_half, kt_wp, kt_rank;
 static u8 kt_ang, kt_drift, kt_drift_dir, kt_hop, kt_boost, kt_spin, kt_item;
 static u8 kt_steer_vis, kt_clear_wait, kt_finish_cd;
 static s16 kt_x16, kt_y16, kt_spd, kt_cam_x, kt_cam_y;
-static u16 kt_tick, kt_total_laps;
+static u16 kt_tick, kt_total_laps, kt_lap_tick;
 static u16 kt_hud_r1[14], kt_hud_r2[14];
 
 /* Rivals (up to 3) */
@@ -266,9 +269,9 @@ static void kt_refresh_hud(void) {
     if (spd_bars > 4) spd_bars = 4;
     for (i = 0; i < 4; i++) s2[4 + i] = (i < spd_bars) ? 'I' : '.';
     s2[8]=' ';
-    if (kt_item == 1) { s2[9]='N'; s2[10]='I'; s2[11]='T'; s2[12]='R'; s2[13]='O'; }
-    else if (kt_item == 2) { s2[9]='S'; s2[10]='H'; s2[11]='E'; s2[12]='L'; s2[13]='L'; }
-    else if (kt_boost) { s2[9]='T'; s2[10]='U'; s2[11]='R'; s2[12]='B'; s2[13]='O'; }
+    if (kt_item == 1) { s2[9]='A'; s2[10]='E'; s2[11]='T'; s2[12]='H'; s2[13]='R'; }
+    else if (kt_item == 2) { s2[9]='P'; s2[10]='U'; s2[11]='L'; s2[12]='S'; s2[13]='E'; }
+    else if (kt_boost) { s2[9]='S'; s2[10]='U'; s2[11]='R'; s2[12]='G'; s2[13]='E'; }
     else { s2[9]='-'; s2[10]='-'; s2[11]='-'; s2[12]='-'; s2[13]='-'; }
     s2[14]=0;
     kt_put_row(kt_hud_r2, 0, s2, kt_boost ? 0x2400 : 0x2800);
@@ -330,6 +333,7 @@ static void kt_load_track(u8 trk) {
     kt_track = trk;
     scene_level = trk;
     kt_lap = 0;
+    kt_lap_tick = 0;
     kt_max_laps = kt_trk_laps[trk];
     kt_half = 0;
     kt_wp = 1;
@@ -418,6 +422,7 @@ static void kt_step(void) {
 
     players[0].held = pad;
     kt_tick++;
+    kt_lap_tick++;
     if (kt_clear_wait) {
         kt_clear_wait--;
         if (!kt_clear_wait) {
@@ -576,6 +581,10 @@ static void kt_step(void) {
                 kt_half = 0;
                 kt_wp = 1;
                 kt_finish_cd = 60;
+#ifdef HAS_SCENE_SAVES
+                if (!kt_best_lap || kt_lap_tick < kt_best_lap) kt_best_lap = kt_lap_tick;
+#endif
+                kt_lap_tick = 0;
                 kt_lap++;
                 kt_total_laps++;
                 scene_taken = kt_total_laps;

@@ -1,14 +1,15 @@
 # CETRAS handoff · 19 December 2026
 
-**All 23 ROM recipes — including Solar Strike (1v1 Arcade Fighter), Cobalt Dash (Scrolling Action Platformer), Apex Circuit 2.0 (3 per-track horizons + live minimap), Iron Front 2.0 (3 distinct parallax stages), Sunstone Keep 2.0 (12-room Overworld + 2-Floor Dungeon with Elder NPC & Bombs), Sunken Crown 2.6, faithful Libération 0.21 (`liberation-1944` port), Aurora Run 0.3, Libération 0.15–0.20, all 10 Mode tech demos, and the GitHub Pages Web SNES Arcade — are complete and verified at build and Luna emulator levels.** All 23 cartridges export automatically to the gitignored `roms/` directory via `./tools/build-examples` and deploy to GitHub Pages (`https://rnaud.github.io/cetras/`) via `.github/workflows/pages.yml`. Only physical NTSC SNES console sessions remain open (requiring real hardware).
+**All 24 ROM recipes — including Astral Loom (16-Bit Turn-Based JRPG), Solar Strike (Clockwork Automaton Fighter), Cobalt Dash (Cavern Acrobat Platformer), Apex Circuit (Mode 7 Dieselpunk Sky-Skiff Racer), Iron Front, Sunstone Keep (Desert Nomad Alchemist RPG), Sunken Crown, faithful Libération 0.21 (`liberation-1944` port), Aurora Run 0.3, Libération 0.15–0.20, all 10 Mode tech demos, and the GitHub Pages Web SNES Arcade 2.0 — are complete and verified at build and Luna emulator levels.** All 24 cartridges export automatically to the gitignored `roms/` directory via `./tools/build-examples` and deploy to GitHub Pages (`https://rnaud.github.io/cetras/`) via `.github/workflows/pages.yml`. Only physical NTSC SNES console sessions remain open (requiring real hardware).
 
 ## Verified showcase cartridges on `main`
 
 | Recipe | Command | Verified SHA-256 | Hardware tested |
 |---|---|---|---|
+| Astral Loom (`games/astral-loom`, 16-Bit Turn-Based JRPG) | `./tools/build-examples astral-loom --check` | `c7138b33b5695d0d9758552901616cea0b0fbc1aac7377cc2fcb1424a6124b03` | No (emulator-verified only) |
 | Solar Strike (`games/solar-strike`, Clockwork Automaton Fighter) | `./tools/build-examples solar-strike --check` | `37137d89b43b87892d91ba1c9a2c5999f00b0b28cc7abd24e5ab94b2e523fb02` | No (emulator-verified only) |
 | Cobalt Dash (`games/cobalt-dash`, Cavern Acrobat Platformer) | `./tools/build-examples cobalt-dash --check` | `92ee73d6dcf092676aa98c80bc61290ba4ed6b8ebd16ec2ce617d06a4515f0a3` | No (emulator-verified only) |
-| Apex Circuit (`games/apex-circuit`, Mode 7 Sky-Skiff Racer) | `./tools/build-examples apex-circuit --check` | `c66d22cfad85597df26138cf05dcefac84bbab36c671284dac1b777708566116` | No (emulator-verified only) |
+| Apex Circuit (`games/apex-circuit`, Mode 7 Sky-Skiff Racer) | `./tools/build-examples apex-circuit --check` | `b07c777cf4c59208d7d9a3aefb021b6772b08da7f8079a130b3c4ab6f08bcd47` | No (emulator-verified only) |
 | Iron Front (`games/iron-front`, Industrial Run-and-Gun) | `./tools/build-examples iron-front --check` | `b3d2fb6de22349a4cadd0d5f779b2a37e816ded7372567544b9987265a991cc6` | No (emulator-verified only) |
 | Sunstone Keep (`games/sunstone-keep`, Desert Alchemist RPG) | `./tools/build-examples sunstone-keep --check` | `7ee6568cdd05a1557510e9d3a3b53710b1b096b043701d5e859d0987a2471132` | No (emulator-verified only) |
 | Sunken Crown (`games/sunken-crown`, Bathysphere Shmup) | `./tools/build-examples sunken-crown --check` | `0207bc697e8c101a433666648d15568d119c68b4569a02e2fb72e3667bb4b07d` | No (emulator-verified only) |

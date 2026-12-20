@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "_site"
 
 COVERS = {
+    "astral-loom": ROOT / "games/astral-loom/art/title_banner_nb3.png",
     "solar-strike": ROOT / "games/solar-strike/art/title_banner_nb3.png",
     "cobalt-dash": ROOT / "games/cobalt-dash/art/title_banner_nb3.png",
     "apex-circuit": ROOT / "games/apex-circuit/art/title_banner_nb3.png",
@@ -34,6 +35,11 @@ def main():
     for src in (ROOT / "docs/play").iterdir():
         if src.is_file():
             shutil.copy2(src, SITE / src.name)
+
+    pre_covers = ROOT / "docs/play/covers"
+    if pre_covers.is_dir():
+        for png in sorted(pre_covers.glob("*.png")):
+            shutil.copy2(png, SITE / "covers" / png.name)
 
     for sfc in sfcs:
         shutil.copy2(sfc, SITE / "roms" / sfc.name)
