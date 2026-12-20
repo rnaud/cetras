@@ -81,9 +81,8 @@ Which kits could use it next, and what stops them today:
 - **top-down**: enemies move on both axes, with tile collision and
   knockback; core moves on x only (hop moves y). Needs a 2D chase mode and
   a kit-side wall check after thinking.
-- Shmup, run-and-gun and top-down never advance `ticks` during play (see
-  below), so they would have to feed `ct_ent_ticks` from a counter that
-  does.
+- Shmup, run-and-gun and top-down now advance `ticks` during play (see
+  below), so it can feed `ct_ent_ticks` directly.
 - Kart, fighter and RPG have no entity crowd to share.
 
 ## Results (Luna, NTSC timing)
