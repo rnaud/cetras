@@ -76,9 +76,9 @@ Not verified:
    and hash. The same holds for Cobalt Dash on the entity runtime.
 4. **Reuse trial loose ends.** A second fresh-agent trial (MOSS WARDEN, a
    top-down game) shipped a clearing ROM with no engine edits. Its findings
-   are fixed (CHANGELOG, "Fixes from a second reuse trial") except two
-   top-down HUD details: the A slot shows a bomb icon before bombs are
-   found, and victory screens show a dotted strip above the bottom bar.
+   are fixed (CHANGELOG, "Fixes from a second reuse trial") except one
+   top-down HUD detail: the A slot shows a dim bomb icon even in a game
+   that never gives bombs.
 5. **Art limits.** Done in 0.4.0: kits keep all of OBJ palettes 4 and 5
    (only scene-runtime, shmup and rungun games get the icon colours), and
    title banners, horizons, fighter stages and RPG battle backdrops take

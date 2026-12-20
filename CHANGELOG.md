@@ -147,6 +147,10 @@ was built from (`ref` in `docs/example-roms.json`), and
   - Starters: every kit starter replay has a scanline budget and
     invariants; the top-down starter rooms fit the HUD; `ART.md` lists the
     starter's own art keys.
+  - Top-down clear screens seal row 24 as the play HUD does; the rows past
+    the room no longer show through as a dotted strip above the bottom bar.
+  - The clear-screen header cuts a title over 12 characters after its last
+    whole word ("SUNSTONE", not "SUNSTONE KEE").
 
 ### Testing
 

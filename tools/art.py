@@ -973,7 +973,13 @@ def overlay(game, proceed=None, root=None):
                 arc_cfg = game.get("scene", {}).get(
                     "shmup" if is_shmup else ("rungun" if is_rungun else ("topdown" if is_topdown else ("kart" if is_kart else ("fighter" if is_fighter else ("platformer" if is_platformer else "rpg"))))), {}
                 ) if (is_shmup or is_rungun or is_topdown or is_kart or is_fighter or is_platformer or is_rpg) else {}
-                framed_line(1, game["title"][:12].ljust(12), 4, pal=1)
+                # Twelve cells: a longer title is cut after its last whole word
+                # when that keeps at least six letters.
+                head = game["title"]
+                if len(head) > 12:
+                    cut = head[:13].rsplit(" ", 1)[0]
+                    head = cut if len(cut) >= 6 else head[:12]
+                framed_line(1, head[:12].ljust(12), 4, pal=1)
                 framed_line(2, arc_cfg.get("clear_label", "LOOM SAVED" if is_rpg else ("CHAMPION" if is_fighter else ("ALL ZONES" if is_platformer else ("GRAND PRIX" if is_kart else ("ALL ROOMS" if is_topdown else ("ALL STAGES" if is_rungun else "ALL DEPTHS"))))))[:12], 4, pal=0)
                 grid[0, 16], grid[3, 16] = 0x2400 | 4, 0xA400 | 4
                 grid[1, 16] = grid[2, 16] = 0x2400 | 3
@@ -1223,6 +1229,11 @@ def overlay(game, proceed=None, root=None):
                         else arc_cfg.get("clear_good", "PODIUM FINISH" if is_kart else ("REALM RESTORED" if is_topdown else ("SECTOR LIBERATED" if is_rungun else "CROWN RECLAIMED"))),
                     )
                     panel(10, "GRADE S" if mode == "perfect" else "GRADE A", gold=True)
+                    if is_topdown:
+                        # The top-down room is 20 rows (4..23); its play HUD seals
+                        # row 24, so the clear screen must too, or the rows past the
+                        # room show through above the bottom bar.
+                        grid[24, :] = 0x2000 | 127
                     grid[25:28, :] = 0x2000 | 127
                     grid[25, 1:31] = 0x2000 | 5
                     grid[27, 1:31] = 0xA000 | 5
