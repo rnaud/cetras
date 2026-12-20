@@ -1,0 +1,43 @@
+#include "cetras/core.h"
+
+u16 ct_banner_phase;
+static const u8 *banner_tiles, *banner_map, *banner_palette;
+static u16 banner_size, banner_tile_vram, banner_map_vram;
+
+void ct_banner_setup(const u8 *tiles, u16 tiles_size, const u8 *map, const u8 *palette,
+                     u16 tile_vram, u16 map_vram) {
+    banner_tiles = tiles;
+    banner_size = tiles_size;
+    banner_map = map;
+    banner_palette = palette;
+    banner_tile_vram = tile_vram;
+    banner_map_vram = map_vram;
+    ct_banner_phase = 0;
+}
+
+void ct_banner_commit(void) {
+    if (!ct_banner_phase) {
+        setScreenOff();
+        REG_TM = 0x05;
+        dmaCopyVram(banner_tiles, banner_tile_vram, banner_size / 2);
+        ct_banner_phase = 1;
+    } else if (ct_banner_phase == 1) {
+        dmaCopyVram(banner_tiles + banner_size / 2, banner_tile_vram + banner_size / 4, banner_size / 2);
+        dmaCopyVram(banner_map, banner_map_vram, 2048);
+        dmaCopyCGram(banner_palette, 0, 256);
+        ct_banner_phase = 2;
+    } else if (ct_banner_phase == 2) {
+        setScreenOn();
+        ct_banner_phase = 3;
+    }
+}
+
+u16 ct_banner_leave(const u8 *game_palette, u8 main_screen) {
+    if (!ct_banner_phase)
+        return 0;
+    setScreenOff();
+    REG_TM = main_screen;
+    dmaCopyCGram(game_palette, 0, 256);
+    ct_banner_phase = 0;
+    return 1;
+}
