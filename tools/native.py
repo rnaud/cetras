@@ -562,6 +562,8 @@ def kit_for(game):
     """The genre kit (kits/<name>/) that replaces engine/main.c, if any."""
     if "scene" in game and scene_shmup.has_shmup(game):
         return "shmup"
+    if "scene" in game and scene_topdown.has_topdown(game):
+        return "topdown"
     return None
 
 
