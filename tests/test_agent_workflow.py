@@ -64,8 +64,32 @@ class AgentWorkflowTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(dir=ROOT / ".cache") as tmp:
             root = Path(tmp)
             proj = root / "trial"
-            rc, out = run_cli("new", str(proj), "--template", "fighter", "--title", "TRIAL")
+            # An unfamiliar one-rival combat scene on the generic scene runtime, where
+            # simulate and rule patches act on entities. (The fighter starter is now
+            # the fighter kit, so the scene is set up here from the scene template.)
+            rc, out = run_cli("new", str(proj), "--template", "scene", "--title", "TRIAL")
             self.assertEqual(rc, 0, out)
+            gpath = proj / "game.json"
+            game = json.loads(gpath.read_text())
+            game["district"] = "RING DUEL"
+            game["distance"] = 256
+            game["sections"]["pages"] = game["sections"]["pages"][:1]
+            game["scene"].update(
+                instruction="DEFEAT RIVAL WITH Y OR B",
+                camera={"mode": "locked", "lock_x": 0},
+                rules={"immunity_ticks": 24, "hazard_damage": 1, "stomp_bounce": 52},
+                combat={"enabled": True},
+                objective={"collect": 0, "finish": "instant", "require": ["rival"]},
+                entities=[{
+                    "id": "rival", "x": 156, "y": 174,
+                    "collider": {"layer": "team", "half_width": 8, "half_height": 8},
+                    "phases": [{"ticks": 24, "dx": 0, "dy": 0, "frame": "off",
+                                "effect": "stomp", "palette": 5}],
+                }],
+            )
+            gpath.write_text(json.dumps(game, indent=2) + "\n")
+            for replay in (proj / "replays").glob("*.json"):
+                replay.unlink()
 
             # 1. Agent discovers capabilities for unfamiliar project
             rc, cap = run_cli("capabilities", "--project", str(proj))

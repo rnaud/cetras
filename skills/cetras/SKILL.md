@@ -9,7 +9,24 @@ Run from the directory containing `cetras`. Read project instructions before edi
 
 ## Pick the ownership boundary
 
-Use `./cetras new DIR --template NAME --title "UPPERCASE TITLE"` in a fresh directory. Available templates include `scene` (Relay co-op action), `circuit` (lamp puzzle), `native` (Volt Vault standalone C + 65816), and shared-system genre starters (`platformer`, `shmup`, `topdown`, `racing`, `rpg`, `fighter`). `street` is available only in the full checkout and uses Libération content. Check provenance before reusing art.
+Use `./cetras new DIR --template NAME --title "UPPERCASE TITLE"` in a fresh directory. Available templates include:
+
+- **Kit games.** A genre kit owns the whole frame loop, and the game is built from its kit block in `game.json`:
+  - `platformer` uses `scene.platformer.stages`; the starter has two stages.
+  - `shmup` uses `scene.shmup`.
+  - `rungun` uses `scene.rungun`.
+  - `topdown` uses `scene.topdown`.
+  - `racing` uses `scene.kart`.
+  - `rpg` uses `scene.rpg`; the starter has two rooms and a boss.
+  - `fighter` uses `scene.fighter`; the starter is a two-opponent ladder.
+
+  Each kit starter ships a replay that reaches its clear screen, with a scanline budget and invariants. Project hooks (`src/hooks.h`) and the generic `levels`, `combat` and `entities` fields do not drive kit games.
+- **The generic scene runtime.** `scene` (Relay co-op action) is data-driven entities, levels, combat and rules, and runs project hooks.
+- **Standalone starters.**
+  - `circuit` is a lamp puzzle.
+  - `native` (Volt Vault) is standalone C + 65816.
+
+`street` is available only in the full checkout and uses Libération content. Check provenance before reusing art.
 
 For custom mechanics, inspect `src/hooks.h` or add it to a shared game. For direct PPU, DMA, audio or controller access, the native starter owns `src/main.c` and can link project C and 65816 assembly. Review code before building it. These paths use OpenSNES. Check the starter's telemetry and wait call before changing the loop. Keep a probe for every frame. Prefer the requested ownership level even when it requires writing code.
 

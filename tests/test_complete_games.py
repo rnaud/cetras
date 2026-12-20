@@ -69,7 +69,7 @@ class CompleteGamesROM(unittest.TestCase):
         with tempfile.TemporaryDirectory(dir=ROOT / ".cache") as tmp:
             root = Path(tmp)
 
-            # 1. Build and run all six reusable genre starters on shared systems (no engine fork).
+            # 1. Build and run every genre starter (each on its kit) with its own replay suite.
             for genre in starters.GENRES:
                 proj = root / f"starter_{genre}"
                 rc, out = run_cli("new", str(proj), "--template", genre, "--title", genre.upper())
@@ -78,8 +78,41 @@ class CompleteGamesROM(unittest.TestCase):
                 self.assertEqual(rc, 0, f"{genre} test failed: {out}")
                 self.assertTrue(out["ok"], f"{genre} not ok: {out}")
 
-            # 2. Verify multi-level SRAM save persistence, interrupted-write recovery, corrupt-save reset, and co-op!
-            rpg = root / "starter_rpg"
+            # 2. Verify multi-level SRAM save persistence, interrupted-write recovery, corrupt-save reset, and co-op
+            # on a two-level relic quest built on the generic scene runtime (the rpg starter is now the rpg kit).
+            rpg = root / "relic_quest"
+            rc, out = run_cli("new", str(rpg), "--template", "scene", "--title", "RELIC QUEST")
+            self.assertEqual(rc, 0, out)
+            gpath = rpg / "game.json"
+            game = json.loads(gpath.read_text())
+
+            def ent(eid, x, effect, frame, pal, **extra):
+                e = {"id": eid, "x": x, "y": 174,
+                     "collider": {"layer": "team", "half_width": 8, "half_height": 8},
+                     "phases": [{"ticks": 24, "dx": 0, "dy": 0, "frame": frame,
+                                 "effect": effect, "palette": pal}]}
+                e.update(extra)
+                return e
+
+            orb = ent("orb", 104, "take", "on", 2, grants="shot")
+            game["district"] = "RELIC QUEST"
+            game["scene"].update(
+                instruction="COLLECT RELICS AND SAVE",
+                saves=True,
+                combat={"enabled": True},
+                objective={"collect": 1, "finish": "instant"},
+                entities=[orb],
+                levels=[
+                    {"id": "glade", "name": "GLADE", "dialogue": "CLAIM THE BLAST RELIC",
+                     "objective": {"collect": 1, "finish": "instant"}, "entities": [orb]},
+                    {"id": "keep", "name": "KEEP", "dialogue": "DEFEAT THE GUARDIAN",
+                     "objective": {"collect": 1, "finish": "instant"},
+                     "entities": [ent("guardian", 148, "stomp", "off", 5, counts=True)]},
+                ],
+            )
+            gpath.write_text(json.dumps(game, indent=2) + "\n")
+            for replay in (rpg / "replays").glob("*.json"):
+                replay.unlink()
             rc, build_out = run_cli("build", "--project", str(rpg))
             self.assertEqual(rc, 0, build_out)
             rom = Path(build_out["rom"])
@@ -156,7 +189,7 @@ class CompleteGamesROM(unittest.TestCase):
             res = play.replay(rom, fresh_case, review=SaveIn(totally_corrupt))
             self.assertEqual(res["failures"], [], res)
 
-            # Co-op multi-level run on rpg (both P1 and P2 active from title)!
+            # Co-op multi-level run on the relic quest (both P1 and P2 active from title)!
             coop_case = {
                 "frames": 180,
                 "p1": [
