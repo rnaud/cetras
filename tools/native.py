@@ -560,8 +560,12 @@ include $(OPENSNES)/make/common.mk
 
 def kit_for(game):
     """The genre kit (kits/<name>/) that replaces engine/main.c, if any."""
-    if "scene" in game and scene_shmup.has_shmup(game):
+    if "scene" not in game:
+        return None
+    if scene_shmup.has_shmup(game):
         return "shmup"
+    if scene_rungun.has_rungun(game):
+        return "rungun"
     return None
 
 
