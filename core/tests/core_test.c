@@ -1,7 +1,8 @@
 /* Core self-test ROM. Each check writes its result into ct_user, which the
  * harness reads after every frame wait (tools/corelib.py test). reg0..reg11
  * hold values; `clear` becomes 1 once the first phase has run. After 20
- * updates a second phase overwrites reg0..reg11 and sets `section` to 2. */
+ * updates a second phase overwrites reg0..reg11 and sets `section` to 2;
+ * after 50 a third (entities) sets it to 3. */
 #include "cetras/core.h"
 
 u16 ct_user[16]; /* ticks clear paused section reg0..reg11 */
@@ -11,6 +12,73 @@ static u8 score[5];
 static u16 live[6];
 static const u8 no_phrases[2];
 static const u16 no_cues[6], no_levels[3];
+
+/* Phase 3 entity tables: a walker (kind 0), its projectile (1), a hopper (2). */
+#define NS CT_NO_STATE
+const u16 ct_kinds[3 * CT_KIND_WORDS] = {
+    /* flags hp hw hh dy sprite flash delay stagger death damage state low_hp low_state score vx */
+    CT_KF_HARM | CT_KF_SHOOT, 3, 4, 4, (u16)-2, 0, 5, 2, 3, 0, 1, 0, 1, 4, 0, 1,
+    0, 1, 2, 2, 0, 0, 0, 0, 0, 0, 1, 3, 0, NS, 0, 0,
+    CT_KF_HARM, 1, 4, 4, 0, 0, 0, 0, 0, 0, 1, 5, 0, NS, 0, 0,
+};
+const u16 ct_states[6 * CT_STATE_WORDS] = {
+    /* time next move ma mb mc md | fire_cd n speed spread dx dy aim shot | on_hit */
+    4, 1, CT_MOVE_PATROL, 0, NS, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NS,
+    0, 1, CT_MOVE_BOUNCE, 0, 98, 103, 2, 3, 3, 4, 2, (u16)-1, (u16)-2, CT_AIM_TARGET, 1, 2,
+    0, 2, CT_MOVE_CHASE, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, NS,
+    0, 3, CT_MOVE_NONE, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NS,
+    2, 0, CT_MOVE_NONE, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NS, /* low-hp phase */
+    0, 5, CT_MOVE_HOP, NS, 3, 4, 1, 0, 0, 0, 0, 0, 0, 0, 0, NS,
+};
+
+static void think0(u16 from, u16 to) {
+    for (; from <= to; from++) {
+        ct_ent_ticks = from;
+        ct_entity_think(0);
+    }
+}
+
+/* Phase 3: entity runtime (spawn, states, movement, volleys, damage, hits). */
+static void phase3(void) {
+    u16 a, b, c, e;
+    ct_entity_init(8, 4);
+    ct_ent_view_lo = 0;
+    ct_ent_view_hi = 255;
+    ct_ent_aim_x = 0;
+    ct_shot_lo = 0;
+    ct_shot_hi = 255;
+    ct_shot_top = 0;
+    ct_shot_bottom = 223;
+    ct_entity_spawn(0, 100, 50);
+    ct_entity_spawn(0, 300, 50);
+    think0(1, 8); /* patrol 4 updates, then bounce 98..103 and fire once */
+    ct_user[4] = ct_ent_x[0] + 256 * ct_ent_state[0];
+    ct_user[5] = ct_ent_vx[0] + 16 * ct_ent_cd[0];
+    ct_user[6] = (ct_shot_vy[0] + 2) + 16 * (ct_shot_vy[1] + 2) + 256 * (ct_shot_vy[2] + 2);
+    ct_shot_update();
+    ct_user[7] = ct_shot_x[0] + 256 * ct_shot_y[0];
+    ct_user[8] = (u16)ct_shot_vx[1];
+    ct_user[9] = ct_ent_cd[1] + 256 * ct_ent_hp[1];
+    a = ct_entity_damage(0, 1); /* on-hit state */
+    b = ct_entity_damage(0, 1); /* low-hp state */
+    ct_user[10] = a + 2 * b + 4 * (ct_ent_state[0] == 4) + 8 * (ct_ent_flash[0] == 5) + 16 * (ct_ent_live[0] == 3);
+    think0(9, 10); /* the low-hp state times out back to state 0 */
+    ct_user[11] = ct_ent_state[0] + 16 * ct_ent_timer[0];
+    c = ct_entity_damage(0, 1);
+    ct_user[12] = c + 2 * ct_ent_live[0] + 4 * ct_entity_count();
+    e = ct_entity_spawn(2, 50, 100);
+    think0(1, 7);
+    ct_user[13] = 100 - ct_ent_y[0];
+    think0(8, 11);
+    ct_user[13] += 16 * (ct_ent_y[0] == 100 && ct_ent_vy[0] == 0) + 64 * (e == 0);
+    ct_user[14] = CT_ENT_TOUCH(1, 306, 48, 2, 1) + 2 * CT_ENT_TOUCH(1, 307, 48, 2, 1) +
+                  4 * CT_ENT_TOUCH(1, 300, 54, 2, 1) + 8 * CT_ENT_TOUCH(1, 300, 43, 2, 1);
+    ct_user[15] = 16 * CT_SHOT_TOUCH(1, 98, 48, 1, 1);
+    ct_shot_x[0] = 300;
+    ct_shot_update();
+    ct_user[15] += ct_shot_live[0] + ct_shot_live[1] + ct_shot_live[2] + ct_shot_live[3];
+    ct_user[3] = 3;
+}
 
 /* Phase 2: sprite writers (assembly), bands, fx timers, effects, banner. */
 static void phase2(void) {
@@ -111,6 +179,8 @@ int main(void) {
         ct_user[0] = i;
         if (i == 20)
             phase2();
+        if (i == 50)
+            phase3();
         ct_game_wait();
     }
     return 0;

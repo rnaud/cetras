@@ -28,5 +28,6 @@
 #include "pool.h"
 #include "bands.h"
 #include "telemetry.h"
+#include "entity.h"
 
 #endif

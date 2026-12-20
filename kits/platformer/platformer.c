@@ -97,14 +97,19 @@ static u16 pl_gh_f[3], pl_gh_t[3], pl_gh_wr;
 static u16 pl_mv_n;
 static s16 pl_mv_x[PL_MAX_MV], pl_mv_y[PL_MAX_MV], pl_mv_dir[PL_MAX_MV], pl_mv_min[PL_MAX_MV], pl_mv_max[PL_MAX_MV];
 
-/* Enemies + Stage Boss */
-static u16 pl_en_live[PL_MAX_EN], pl_en_kind[PL_MAX_EN], pl_en_hp[PL_MAX_EN], pl_en_flash[PL_MAX_EN], pl_en_cd[PL_MAX_EN];
-static s16 pl_en_x[PL_MAX_EN], pl_en_y[PL_MAX_EN], pl_en_vx[PL_MAX_EN];
+/* Enemies, pickups and their projectiles are core entities (cetras/entity.h)
+ * whose kinds and states come from scene.platformer.kinds. The kit decides
+ * what touching them does. Hitbox half-sizes of the player and the player's
+ * shot; a kind's own half-size is added to these. */
+#define PL_HALF_W 4
+#define PL_HALF_H 4
+#define PL_SHOT_HALF_W 5
+#define PL_SHOT_HALF_H 6
+#define PL_DEATH_BOSS 1 /* CT_K_DEATH: the boss's two-stage explosion */
 
-/* Shots + FX */
-static u16 pl_ps_live[PL_MAX_PS], pl_es_live[PL_MAX_ES], pl_fx_tick;
+/* Player shots + FX */
+static u16 pl_ps_live[PL_MAX_PS], pl_fx_tick;
 static s16 pl_ps_x[PL_MAX_PS], pl_ps_y[PL_MAX_PS], pl_ps_vx[PL_MAX_PS];
-static s16 pl_es_x[PL_MAX_ES], pl_es_y[PL_MAX_ES], pl_es_vx[PL_MAX_ES];
 static s16 pl_fx_x, pl_fx_y;
 
 static void pl_queue_patch(u16 idx, u8 mt) {
@@ -159,28 +164,21 @@ static void pl_load_stage(u16 st) {
         pl_mv_y[i] = (s16)pl_mv_ry[base + i];
         pl_mv_dir[i] = 1;
     }
-    for (i = 0; i < PL_MAX_EN; i++) pl_en_live[i] = 0;
+    ct_entity_init(PL_MAX_EN, PL_MAX_ES);
     pl_boss_alive = 0;
     base = pl_en_base[st];
     cnt = pl_en_cnt[st];
     if (cnt > PL_MAX_EN) cnt = PL_MAX_EN;
     for (i = 0; i < cnt; i++) {
         u16 k = pl_sp_kind[base + i];
-        pl_en_live[i] = 1;
-        pl_en_kind[i] = k;
-        pl_en_x[i] = (s16)pl_sp_x[base + i];
-        pl_en_y[i] = (s16)pl_sp_y[base + i];
-        pl_en_hp[i] = pl_sp_hp[base + i];
-        pl_en_flash[i] = 0;
-        pl_en_cd[i] = 44 + (i << 3);
-        pl_en_vx[i] = -1;
-        if (k == 2) {
+        u16 e = ct_entity_spawn(k, (s16)pl_sp_x[base + i], (s16)pl_sp_y[base + i]);
+        ct_ent_hp[e] = pl_sp_hp[base + i];
+        if (CT_KIND(k, CT_K_FLAGS) & CT_KF_BOSS) {
             pl_boss_alive = 1;
-            pl_boss_hp_max = pl_en_hp[i];
+            pl_boss_hp_max = ct_ent_hp[e];
         }
     }
     for (i = 0; i < PL_MAX_PS; i++) pl_ps_live[i] = 0;
-    for (i = 0; i < PL_MAX_ES; i++) pl_es_live[i] = 0;
     pl_fx_tick = 0;
     camera = 0;
     horizon = 0;
@@ -201,7 +199,7 @@ static void pl_reset(void) {
     pl_load_stage(0);
 }
 
-static void pl_hurt(u16 who) {
+static void pl_hurt_by(u16 who, u16 damage) {
     /* Crystal Phase-Blink grants clean i-frames through enemy orbs & spikes (except bottomless pits)! */
     if ((pl_dash[who] && pl_y[who] <= 194) || immunity || !hearts) return;
     immunity = 56;
@@ -209,14 +207,20 @@ static void pl_hurt(u16 who) {
     ct_shake(8, 2);
     ct_hitstop(2);
     ct_sfx(5, SFX_BOOM, 0x0900, 122, pl_x[who] - (s16)camera);
-    if (!--hearts) {
+    if (hearts <= damage) {
+        hearts = 0;
         pl_gameover = 1;
-    } else if (pl_y[who] > 194) {
+        return;
+    }
+    hearts -= damage;
+    if (pl_y[who] > 194) {
         pl_x[who] = (s16)pl_ck_x;
         pl_y[who] = (s16)pl_ck_y;
         pl_vx[who] = pl_vy[who] = pl_vx16[who] = pl_rem_x[who] = 0;
     }
 }
+
+#define pl_hurt(who) pl_hurt_by(who, 1)
 
 static void pl_drop_ghost(s16 x, s16 y, u16 face) {
     u16 g = pl_gh_wr;
@@ -549,7 +553,7 @@ static u16 pl_finish_boss_die(void) {
         ct_sfx(5, SFX_BOOM, 0x0900 + ((42 - pl_boss_die) << 5), 124, pl_fx_x - (s16)camera);
     }
     if (pl_boss_die) return 0;
-    for (j = 0; j < PL_MAX_ES; j++) pl_es_live[j] = 0;
+    for (j = 0; j < PL_MAX_ES; j++) ct_shot_live[j] = 0;
     if (pl_stage + 1 < PL_STAGES) {
 #ifdef HAS_SCENE_SAVES
         pl_write_save(pl_stage + 1, 0);
@@ -580,32 +584,30 @@ static u16 pl_step_shots(void) {
             continue;
         }
         for (j = 0; j < PL_MAX_EN; j++) {
-            s16 dx, dy;
-            if (!pl_en_live[j]) continue;
-            dx = pl_ps_x[i] - pl_en_x[j];
-            dy = pl_ps_y[i] - (pl_en_y[j] - 14);
-            if (dx >= -14 && dx <= 14 && dy >= -16 && dy <= 16) {
+            u16 k;
+            if (!ct_ent_live[j]) continue;
+            k = ct_ent_kind[j];
+            if (!(ct_ent_flags[j] & CT_KF_SHOOT)) continue;
+            if (CT_ENT_TOUCH(j, pl_ps_x[i], pl_ps_y[i], PL_SHOT_HALF_W, PL_SHOT_HALF_H)) {
                 pl_ps_live[i] = 0;
-                pl_en_flash[j] = 6;
-                if (pl_en_hp[j] > 1) {
-                    pl_en_hp[j]--;
-                    ct_sfx(4, SFX_CLANG, 0x1400, 96, pl_en_x[j] - (s16)camera);
+                if (ct_entity_damage(j, 1)) {
+                    ct_sfx(4, SFX_CLANG, 0x1400, 96, ct_ent_x[j] - (s16)camera);
                 } else {
-                    u16 was_boss = (pl_en_kind[j] == 2);
-                    pl_en_live[j] = 0;
-                    pl_fx_x = pl_en_x[j];
-                    pl_fx_y = pl_en_y[j] - 14;
+                    u16 was_boss = CT_KIND(k, CT_K_DEATH) == PL_DEATH_BOSS;
+                    pl_fx_x = ct_ent_x[j];
+                    pl_fx_y = ct_ent_y[j] - 14;
                     pl_fx_tick = 14;
                     scene_events++;
                     ct_sfx(5, SFX_BOOM, was_boss ? 0x0800 : 0x0C00, 124, pl_fx_x - (s16)camera);
+                    if (ct_ent_flags[j] & CT_KF_BOSS)
+                        pl_boss_alive = 0;
                     if (was_boss) {
                         u16 es;
-                        pl_boss_alive = 0;
                         pl_boss_die = 42;
-                        pl_boss_dx = pl_en_x[j];
-                        pl_boss_dy = pl_en_y[j];
+                        pl_boss_dx = ct_ent_x[j];
+                        pl_boss_dy = ct_ent_y[j];
                         immunity = 64;
-                        for (es = 0; es < PL_MAX_ES; es++) pl_es_live[es] = 0;
+                        for (es = 0; es < PL_MAX_ES; es++) ct_shot_live[es] = 0;
                         ct_hitstop(4);
                         ct_shake(14, 3);
                         return 0;
@@ -620,70 +622,52 @@ static u16 pl_step_shots(void) {
 
 static void pl_step_enemies(void) {
     u16 i, j;
-    /* Update Enemies & Cyber Mech Boss */
+    ct_ent_ticks = ticks;
+    ct_ent_view_lo = (s16)camera;
+    ct_ent_view_hi = (s16)camera + 252;
     for (i = 0; i < PL_MAX_EN; i++) {
-        u16 k;
-        if (!pl_en_live[i]) continue;
-        k = pl_en_kind[i];
-        if (pl_en_flash[i]) pl_en_flash[i]--;
-        if (k == 0) {
-            /* Patrol Drone hovers back & forth */
-            if (!(ticks & 1)) pl_en_x[i] += pl_en_vx[i];
-            if ((ticks & 63) == 0) pl_en_vx[i] = -pl_en_vx[i];
-        } else if (k == 2) {
-            /* Cyber Mech Boss patrols right arena & fires crimson plasma orbs */
-            if (!(ticks & 1)) pl_en_x[i] += pl_en_vx[i];
-            if (pl_en_x[i] < 436) pl_en_vx[i] = 1;
-            if (pl_en_x[i] > 488) pl_en_vx[i] = -1;
-        }
-        if (pl_en_cd[i]) pl_en_cd[i]--;
-        else if (pl_en_x[i] > (s16)camera && pl_en_x[i] < (s16)camera + 252) {
-            pl_en_cd[i] = (k == 2) ? 46 : 72;
-            for (j = 0; j < PL_MAX_ES; j++) {
-                if (!pl_es_live[j]) {
-                    pl_es_live[j] = 1;
-                    pl_es_x[j] = pl_en_x[i] - 10;
-                    pl_es_y[j] = pl_en_y[i] - 14;
-                    pl_es_vx[j] = (pl_x[0] < pl_en_x[i]) ? -2 : 2;
-                    break;
-                }
-            }
-        }
-        /* Player stomp or contact */
+        u16 k, f;
+        if (!ct_ent_live[i]) continue;
+        ct_ent_aim_x = pl_x[0];
+        ct_entity_think(i);
+        k = ct_ent_kind[i];
+        f = ct_ent_flags[i];
         for (j = 0; j < active; j++) {
-            s16 dx = pl_x[j] - pl_en_x[i];
-            s16 dy = (pl_y[j] - 14) - (pl_en_y[i] - 14);
-            if (dx >= -13 && dx <= 13 && dy >= -14 && dy <= 14) {
-                if (pl_vy[j] > 0 && pl_y[j] < pl_en_y[i] - 8 && k != 2) {
-                    /* Mario-style stomp bounce! */
-                    pl_vy[j] = -6;
-                    pl_en_live[i] = 0;
-                    pl_fx_x = pl_en_x[i];
-                    pl_fx_y = pl_en_y[i] - 12;
-                    pl_fx_tick = 12;
-                    scene_events++;
-                    ct_sfx(5, SFX_BOOM, 0x0E00, 114, pl_fx_x - (s16)camera);
-                } else {
-                    pl_hurt(j);
-                }
+            if (!CT_ENT_TOUCH(i, pl_x[j], pl_y[j] - 14, PL_HALF_W, PL_HALF_H)) continue;
+            if (f & CT_KF_PICKUP) {
+                ct_ent_live[i] = 0;
+                hearts += CT_KIND(k, CT_K_DAMAGE);
+                if (hearts > 4) hearts = 4;
+                scene_taken++;
+                pl_hud_dirty = 1;
+                ct_sfx(4, SFX_ZAP, 0x1800, 100, ct_ent_x[i] - (s16)camera);
+                break;
+            }
+            if ((f & CT_KF_STOMP) && pl_vy[j] > 0 && pl_y[j] < ct_ent_y[i] - 8) {
+                pl_vy[j] = -6;
+                ct_ent_live[i] = 0;
+                pl_fx_x = ct_ent_x[i];
+                pl_fx_y = ct_ent_y[i] - 12;
+                pl_fx_tick = 12;
+                scene_events++;
+                ct_sfx(5, SFX_BOOM, 0x0E00, 114, pl_fx_x - (s16)camera);
+            } else if (f & CT_KF_HARM) {
+                pl_hurt_by(j, CT_KIND(k, CT_K_DAMAGE));
             }
         }
     }
-
-    /* Update Enemy Orbs */
+    /* Enemy projectiles */
+    ct_shot_lo = (s16)camera - 8;
+    ct_shot_hi = (s16)camera + 264;
+    ct_shot_top = -64;
+    ct_shot_bottom = 288;
+    ct_shot_update();
     for (i = 0; i < PL_MAX_ES; i++) {
-        if (!pl_es_live[i]) continue;
-        pl_es_x[i] += pl_es_vx[i];
-        if (pl_es_x[i] < (s16)camera - 8 || pl_es_x[i] > (s16)camera + 264) {
-            pl_es_live[i] = 0;
-            continue;
-        }
+        if (!ct_shot_live[i]) continue;
         for (j = 0; j < active; j++) {
-            s16 dx = pl_es_x[i] - pl_x[j];
-            s16 dy = pl_es_y[i] - (pl_y[j] - 14);
-            if (dx >= -8 && dx <= 8 && dy >= -12 && dy <= 12) {
-                pl_es_live[i] = 0;
-                pl_hurt(j);
+            if (CT_SHOT_TOUCH(i, pl_x[j], pl_y[j] - 14, PL_HALF_W, PL_HALF_H)) {
+                ct_shot_live[i] = 0;
+                pl_hurt_by(j, CT_KIND(ct_shot_kind[i], CT_K_DAMAGE));
                 break;
             }
         }
@@ -716,12 +700,14 @@ static void pl_draw_oam(void) {
                 PL_OAM(oam++, pl_mv_x[i] - (s16)camera - 8, pl_mv_y[i], 130, 5, 0, 0);
             }
             for (i = 0; i < PL_MAX_EN; i++) {
-                if (!pl_en_live[i]) continue;
+                if (!ct_ent_live[i]) continue;
                 {
-                    u16 k = pl_en_kind[i];
-                    u16 t = k == 0 ? 64 : (k == 1 ? 68 : 72);
-                    u16 pal = pl_en_flash[i] ? 7 : (k == 2 ? 3 : 2);
-                    PL_OAM(oam++, pl_en_x[i] - (s16)camera - 16, pl_en_y[i] - 32, t, pal, 1, 0);
+                    u16 sp = ct_ent_sprite[i];
+                    u16 pal = ct_ent_flash[i] ? 7 : CT_SPRITE_PAL(sp);
+                    if (CT_SPRITE_LARGE(sp))
+                        PL_OAM(oam++, ct_ent_x[i] - (s16)camera - 16, ct_ent_y[i] - 32, CT_SPRITE_TILE(sp), pal, 1, 0);
+                    else
+                        PL_OAM(oam++, ct_ent_x[i] - (s16)camera - 8, ct_ent_y[i] - 16, CT_SPRITE_TILE(sp), pal, 0, 0);
                 }
             }
             for (i = 0; i < PL_MAX_PS; i++) {
@@ -729,8 +715,10 @@ static void pl_draw_oam(void) {
                     PL_OAM(oam++, pl_ps_x[i] - (s16)camera - 8, pl_ps_y[i] - 8, 132, 5, 0, 0);
             }
             for (i = 0; i < PL_MAX_ES; i++) {
-                if (pl_es_live[i])
-                    PL_OAM(oam++, pl_es_x[i] - (s16)camera - 8, pl_es_y[i] - 8, 134, 5, 0, 0);
+                if (ct_shot_live[i]) {
+                    u16 sp = CT_KIND(ct_shot_kind[i], CT_K_SPRITE);
+                    PL_OAM(oam++, ct_shot_x[i] - (s16)camera - 8, ct_shot_y[i] - 8, CT_SPRITE_TILE(sp), CT_SPRITE_PAL(sp), 0, 0);
+                }
             }
             if (pl_fx_tick) {
                 PL_OAM(oam++, pl_fx_x - (s16)camera - 16, pl_fx_y - 16, 76, 5, 1, (pl_fx_tick & 2) ? 0x40 : 0);
@@ -742,6 +730,10 @@ static void pl_draw_oam(void) {
                 else
                     oamMemory[((32 + i) << 2) + 1] = 224;
             }
+#ifdef CT_DEBUG
+            /* Hitbox corners in spare OAM 40..71 (debug builds only). */
+            ct_entity_debug_draw(40, 72, (s16)camera, 134, CT_OBJ_ATTR(7, 3, 0), 16);
+#endif
             /* Vertical Mega Man X LIFE tower replaces horizontal OAM hearts! */
             for (i = 0; i < 4; i++) oamMemory[((28 + i) << 2) + 1] = 224;
             while (oam < 28) {
@@ -750,6 +742,9 @@ static void pl_draw_oam(void) {
             }
         } else {
             for (i = 0; i < 35; i++) oamMemory[(i << 2) + 1] = 224;
+#ifdef CT_DEBUG
+            for (i = 40; i < 72; i++) oamMemory[(i << 2) + 1] = 224;
+#endif
         }
     }
     oam_update_flag = 1;

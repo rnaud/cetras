@@ -42,6 +42,14 @@ was built from (`ref` in `docs/example-roms.json`), and
   byte-identical to their published ROMs.
 - `core/` adds `ct_sfx_cancel()` and the `CT_T_BONUS` and `CT_T_GRADE`
   telemetry slots.
+- **`core/` entity runtime** (`cetras/entity.h`): enemies, pickups and
+  projectiles driven by ROM tables of kinds and states (movement modes,
+  volleys, timed states, on-hit and low-hp boss phases). The platformer kit
+  uses it; Cobalt Dash replays identically. `ct_entity_debug_draw()` marks
+  hitboxes in builds that define `CT_DEBUG`.
+- `scene.platformer.kinds` defines new enemy, pickup and projectile kinds
+  in game.json, or changes the built-in drone, turret, boss and orb.
+  `enemies[].kind` accepts any defined kind name.
 
 ### Reproducibility
 
