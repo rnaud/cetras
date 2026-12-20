@@ -29,7 +29,7 @@ Engine version `0.4.0-dev` (`VERSION`). See [CHANGELOG.md](CHANGELOG.md).
 | Working-tree builds | The 17 recipes that don't use a kit build byte-identical to their published ROMs. The 7 kit games build new ROMs (expected: they now come from `kits/`) |
 | Kit ports | For each kit game, every replay frame's telemetry and screenshots at title, gameplay, boss and clear frames match the ROM the old runtime built from the same commit (details in `kits/README.md`) |
 | Timing | Every kit game's worst wait scanline is at or below the old runtime's; each replay carries a `max_wait_scanline` budget and state invariants |
-| Test suite | All 32 `tests/test_*.py` modules pass, including `test_core` (a self-test ROM for every core module, entities included), `test_golden_assets`, `test_exact_art`, `test_kit_schema`, `test_editor` and `test_music_import` |
+| Test suite | All 34 `tests/test_*.py` modules pass, including `test_core` (a self-test ROM for every core module, entities included), `test_golden_assets`, `test_exact_art`, `test_kit_schema`, `test_editor` and `test_music_import` |
 
 Not verified:
 
