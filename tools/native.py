@@ -568,6 +568,8 @@ def kit_for(game):
         return "rpg"
     if "scene" in game and scene_topdown.has_topdown(game):
         return "topdown"
+    if "scene" in game and scene_kart.has_kart(game):
+        return "kart"
     return None
 
 
