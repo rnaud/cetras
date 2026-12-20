@@ -9,7 +9,7 @@ end in `pack_kart_actors`.
 import math
 import numpy as np
 
-from indexed_art import Indexed, Layout, Role
+from indexed_art import Backdrop, Indexed, Layout, Picture, Role, load_backdrop, tile_overflow
 
 SPRITES = Layout("kart_sprites", 32, 32, 4, 2, (
     Role("kart", 0, 0, 32, 32, "team"),
@@ -648,86 +648,117 @@ def compile_track(track):
     }
 
 
-def _quantize_nb3_horizon(horizon_path):
-    """Quantize a Nano Banana 3 panoramic horizon PNG cleanly into 256x80 4bpp tiles (<=124 unique tiles)."""
+HORIZON = Backdrop(
+    "horizon", ((256, 48), (128, 48), (256, 80)), bands=(("horizon", 0, 80),),
+    extra_palettes=("canyon", "starlight"),
+    note="One frame (`base` or the only frame). 256x48 is the band below the HUD; its top 16 rows are "
+         "doubled to fill the 32 rows behind the HUD. 128x48 is mirrored to 256x48 first. 256x80 is "
+         "drawn exactly, HUD rows included. At most 125 unique 8x8 tiles (H-flips shared). Palette "
+         "`horizon` (BG palette 4); `canyon` and `starlight` (optional) replace the regrades used by "
+         "those themes when no track has its own horizon.")
+HORIZON_TILES = 125
+
+
+def _horizon_regrade(rgb, mode):
+    r, g, b = rgb
+    if mode == "meadow":
+        return (r, g, b)
+    if mode == "canyon":
+        # Warm desert sunset regrading preserving full NB3 luminance detail!
+        nr = min(255, int(r * 0.95 + g * 0.35 + 32))
+        ng = min(255, int(r * 0.45 + g * 0.55 + b * 0.10))
+        nb = min(255, int(b * 0.42 + r * 0.15))
+        return (nr, ng, nb)
+    # starlight: deep twilight indigo + glowing cyan/violet highlights
+    lum = (r * 3 + g * 5 + b * 2) // 10
+    nr = min(255, int(lum * 0.42 + (64 if lum > 170 else 0)))
+    ng = min(255, int(lum * 0.55 + (56 if lum > 150 else 0)))
+    nb = min(255, int(lum * 0.95 + 48))
+    return (nr, ng, nb)
+
+
+def _horizon_rows(data):
+    """A horizon frame as the full 256x80 picture the kit shows."""
+    if data.shape[1] == 128:
+        data = np.hstack((data, data[:, ::-1]))
+    if data.shape[0] == 48:
+        data = np.vstack((np.repeat(data[0:16, :], 2, axis=0), data))
+    return data
+
+
+def horizon_indexed(horizon_path):
+    """High-colour step: resize a panorama to a 128x48 half, mirror it to 256x48 and reduce it to 15
+    colours. Past 125 unique tiles a tile repeats its left neighbour; the picture returned is what
+    the kit shows."""
     from PIL import Image
 
     im = Image.open(horizon_path).convert("RGB")
-    # Crop/resize cleanly to 256x48 for rows 4..9 (y=32..79, right below the 32px HUD bar!)
-    # Mirror horizontally if needed? No, 128px mirrored -> 256px guarantees 100% seamless 360-deg wrap AND <=110 tiles!
     half = im.resize((128, 48), Image.Resampling.LANCZOS)
     strip = Image.new("RGB", (256, 48))
     strip.paste(half, (0, 0))
     strip.paste(half.transpose(Image.Transpose.FLIP_LEFT_RIGHT), (128, 0))
-
-    # Quantize to 15 rich SNES colors (BG Pal 4 = CGRAM 64..79, index 0 reserved for backdrop)
+    # 15 colours in BG palette 4 (CGRAM 64..79); index 0 is the backdrop.
     q = strip.quantize(colors=15, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
     pal_flat = list(q.getpalette()[:45])
     pal_flat.extend([0] * (45 - len(pal_flat)))
     rgb_pal = [(pal_flat[i], pal_flat[i + 1], pal_flat[i + 2]) for i in range(0, 45, 3)]
-    idx_48 = np.asarray(q, dtype=np.uint8) + 1  # 1..15
+    img = _horizon_rows(np.asarray(q, dtype=np.uint8) + 1)  # 1..15
 
-    # Build 256x80 image: stretch top sky gradient across rows 0..3 so floating racing HUD sits over real sky!
-    img = np.zeros((80, 256), dtype=np.uint8)
-    img[0:32, :] = np.repeat(idx_48[0:16, :], 2, axis=0)
-    img[32:80, :] = idx_48
+    seen, stored = {bytes(64)}, 0
+    for ty in range(10):
+        for tx in range(32):
+            cell = img[ty * 8 : ty * 8 + 8, tx * 8 : tx * 8 + 8]
+            if cell.tobytes() in seen:
+                continue
+            if stored >= HORIZON_TILES:
+                cell[:] = img[ty * 8 : ty * 8 + 8, tx * 8 - 8 : tx * 8] if tx else 0
+                continue
+            stored += 1
+            seen.update((cell.tobytes(), cell[:, ::-1].tobytes()))
+    frame = img[32:] if np.array_equal(img[:32], np.repeat(img[32:48], 2, axis=0)) else img
+    return Picture(dict(base=frame), dict(horizon=rgb_pal))
 
-    # Deduplicate tiles (with horizontal flip sharing -> 128px mirror only uses <= 96 unique tiles!)
+
+def pack_horizon(pic, path=None):
+    """Horizon tiles, map and theme palettes from a picture (exact)."""
+    img = _horizon_rows(pic.frames["base"])
     raw = _tiles_4bpp(img)
     patterns = [bytes(32)]
     known = {patterns[0]: 0}
     rev = bytes(int(f"{b:08b}"[::-1], 2) for b in range(256))
     nt = np.zeros((32, 32), dtype=np.uint16)
-
     for ty in range(10):
         for tx in range(32):
             off = (ty * 32 + tx) * 32
             tile = raw[off : off + 32]
             if tile not in known:
-                if len(patterns) >= 126:
-                    tid = int(nt[ty, max(0, tx - 1)] & 0x43FF)
-                    nt[ty, tx] = tid | (4 << 10)
-                    continue
                 n = len(patterns)
                 patterns.append(tile)
                 known[tile] = n
                 known.setdefault(tile.translate(rev), n | 0x4000)
             nt[ty, tx] = known[tile] | (4 << 10)
-
+    if len(patterns) - 1 > HORIZON_TILES:
+        raise tile_overflow(path, "horizon", len(patterns) - 1, HORIZON_TILES, "H-flips shared")
     nt_bytes = np.asarray(nt, dtype="<u2").tobytes()
     skymap = nt_bytes + nt_bytes
     sky_bytes = b"".join(patterns).ljust(4096, b"\0")[:4096]
-
-    # Derive 3 cohesive theme palettes directly from the Nano Banana 3 master palette:
-    # meadow (original NB3 colors), canyon (warm sunset tint), starlight (deep neon indigo cosmos)
-    def regrade(rgb, mode):
-        r, g, b = rgb
-        if mode == "meadow":
-            return (r, g, b)
-        if mode == "canyon":
-            # Warm desert sunset regrading preserving full NB3 luminance detail!
-            nr = min(255, int(r * 0.95 + g * 0.35 + 32))
-            ng = min(255, int(r * 0.45 + g * 0.55 + b * 0.10))
-            nb = min(255, int(b * 0.42 + r * 0.15))
-            return (nr, ng, nb)
-        # starlight: deep twilight indigo + glowing cyan/violet highlights
-        lum = (r * 3 + g * 5 + b * 2) // 10
-        nr = min(255, int(lum * 0.42 + (64 if lum > 170 else 0)))
-        ng = min(255, int(lum * 0.55 + (56 if lum > 150 else 0)))
-        nb = min(255, int(lum * 0.95 + 48))
-        return (nr, ng, nb)
-
+    # meadow keeps the colours; canyon and starlight regrade them unless the sheet names its own.
+    base = [tuple(c) for c in pic.palettes["horizon"]]
     theme_sky_pals = {}
     for mode in ("meadow", "canyon", "starlight"):
-        cols = [(0, 0, 0)] + [regrade(c, mode) for c in rgb_pal]
+        given = pic.palettes.get(mode) if mode != "meadow" else None
+        cols = [(0, 0, 0)] + ([tuple(c) for c in given] if given else [_horizon_regrade(c, mode) for c in base])
         theme_sky_pals[mode] = _pal_words(cols)
     return sky_bytes, skymap, theme_sky_pals
 
 
 def build_horizon_sky(horizon_path=None):
-    """Build seamless 256x80 Mode 1 BG2 360-deg horizon (uses Nano Banana 3 PNG if provided)."""
+    """Build seamless 256x80 Mode 1 BG2 360-deg horizon: NAME.pixels.json exactly, NAME.png through
+    `horizon_indexed`, or the procedural sky when there is no file."""
     if horizon_path is not None:
-        return _quantize_nb3_horizon(horizon_path)
+        if str(horizon_path).endswith(".pixels.json"):
+            return pack_horizon(load_backdrop(horizon_path, HORIZON), horizon_path)
+        return pack_horizon(horizon_indexed(horizon_path), horizon_path)
     W, H = 256, 80
     img = np.zeros((H, W), dtype=np.uint8)
     pal_grid = np.full((10, 32), 4, dtype=np.uint8)

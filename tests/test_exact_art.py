@@ -58,15 +58,53 @@ def decode_2bpp_tile(data, n):
 
 
 def obj_palette(cgram, slot):
-    """OBJ palette `slot` colours 1..15. Colours 1-4 of OBJ palettes 4 and 5 are always replaced by the
-    engine's icon colours (tools/art.py, colors[192:197] and [208:213]); see docs/kit-art.md §5."""
-    words = list(cgram[128 + slot * 16 + 1 : 128 + slot * 16 + 16])
-    return words[4:] if slot in (4, 5) else words
+    """OBJ palette `slot` colours 1..15, all of them: kits other than shmup and rungun no longer get
+    the engine's icon colours over OBJ palettes 4 and 5 (docs/kit-art.md §0)."""
+    return list(cgram[128 + slot * 16 + 1 : 128 + slot * 16 + 16])
 
 
 def expect(pal, slot):
-    words = [word(c) for c in pal]
-    return words[4:] if slot in (4, 5) else words
+    return [word(c) for c in pal]
+
+
+def bg_render(chr_bytes, map_bytes, cgram, rows=32):
+    """A BG layer as CGRAM words per pixel (-1 where index 0 leaves it transparent)."""
+    tiles = decode_4bpp(chr_bytes, width=8).reshape(-1, 8, 8)
+    cgram = np.asarray(cgram, dtype=np.int64)
+    nt = np.frombuffer(bytes(map_bytes)[:2048], dtype="<u2").reshape(32, 32)
+    out = np.full((rows * 8, 256), -1, dtype=np.int64)
+    for ty in range(rows):
+        for tx in range(32):
+            e = int(nt[ty, tx])
+            t = tiles[e & 1023]
+            t = t[:, ::-1] if e & 0x4000 else t
+            t = t[::-1] if e & 0x8000 else t
+            out[ty * 8 : ty * 8 + 8, tx * 8 : tx * 8 + 8] = np.where(t > 0, cgram[((e >> 10) & 7) * 16 + t], -1)
+    return out
+
+
+def tile_bank(seed, n):
+    """`n` distinct random 8x8 tiles using indices 1..15 (and a few 0 holes)."""
+    rng = np.random.default_rng(seed)
+    bank = rng.integers(1, 16, (n, 8, 8)).astype(np.uint8)
+    bank[:, 3, 3] = 0
+    return bank
+
+
+def picture(seed, h, w, n):
+    """A `w`x`h` picture built from `n` distinct tiles, so it fits a kit's tile budget."""
+    rng = np.random.default_rng(seed + 1)
+    bank = tile_bank(seed, n)
+    pick = rng.integers(0, n, (h // 8, w // 8))
+    pick.flat[:n] = np.arange(n)  # use every tile at least once
+    return bank[pick].transpose(0, 2, 1, 3).reshape(h, w)
+
+
+def write_sheet(path, frames, palettes):
+    """Write a .pixels.json holding `frames` {name: grid} and `palettes` {name: colours}."""
+    names = list(palettes)
+    spec = indexed_art._sheet_spec("test", list(frames.items()), [(n, palettes[n]) for n in names])
+    path.write_text(json.dumps(spec))
 
 
 def colours(seed, n=15):
@@ -255,15 +293,203 @@ class ExactRoute(unittest.TestCase):
                 indexed_art.load(path, art.PORTRAIT)
 
 
+class ExactBackdrops(unittest.TestCase):
+    """Title banner, kart horizon, fighter stage and RPG battle backdrop: drawn, compiled, decoded."""
+
+    def test_title_banner_layers_are_pixel_exact(self):
+        rng = np.random.default_rng(3)
+        owner = rng.integers(0, 3, (14, 32))  # tiles in banner1, banner4 and banner7
+        owner[0, 0] = 3  # one tile left empty: index 0 everywhere
+        cells = picture(30, 112, 256, 300)
+        layers = {}
+        for g, name in ((0, "banner1"), (1, "banner4"), (2, "banner7")):
+            mask = np.repeat(np.repeat(owner == g, 8, axis=0), 8, axis=1)
+            layers[name] = np.where(mask, cells, 0).astype(np.uint8)
+        pals = {f"banner{i}": colours(40 + i) for i in range(1, 8)}
+        with tempfile.TemporaryDirectory() as tmp:
+            proj, game = copy_game("sunstone-keep", tmp)  # hud_frame: palette 0 stays the HUD's
+            write_sheet(proj / "art" / (game["art"]["title_banner"] + ".pixels.json"), layers, pals)
+            blobs = compile_art(game, proj / "art")
+        pal = np.frombuffer(blobs["bannerpal"], dtype="<u2")
+        cgram = np.frombuffer(blobs["colors"], dtype="<u2")
+        self.assertEqual(list(pal[:16]), list(cgram[:16]))
+        for i in range(1, 8):
+            self.assertEqual(list(pal[i * 16 + 1 : i * 16 + 16]), [word(c) for c in pals[f"banner{i}"]])
+        shown = bg_render(blobs["banner"], blobs["bannermap"], pal, rows=14)
+        want = np.full((112, 256), -1, dtype=np.int64)
+        for name, data in layers.items():
+            words = np.array([0] + [word(c) for c in pals[name]])
+            want[data > 0] = words[data][data > 0]
+        self.assertTrue(np.array_equal(shown, want))
+
+    def test_title_banner_from_one_imported_frame(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            idx = picture(5, 112, 256, 448).astype(np.uint8)
+            pal = colours(6)
+            im = Image.frombytes("P", (256, 112), idx.tobytes())
+            im.putpalette([c for rgb in [(0, 0, 0)] + pal for c in rgb])
+            im.save(Path(tmp) / "b.png", transparency=0)
+            proj, game = copy_game("sunken-crown", tmp)
+            import_png(Path(tmp) / "b.png", proj / "art" / (game["art"]["title_banner"] + ".pixels.json"))
+            blobs = compile_art(game, proj / "art")
+        pal_words = np.frombuffer(blobs["bannerpal"], dtype="<u2")
+        shown = bg_render(blobs["banner"], blobs["bannermap"], pal_words, rows=14)
+        words = np.array([0] + [word(c) for c in pal])
+        self.assertTrue(np.array_equal(shown, np.where(idx > 0, words[idx], -1)))
+
+    def test_kart_horizon_is_pixel_exact(self):
+        band = picture(7, 48, 128, 20)  # mirrored, so flips are shared; the doubled HUD rows add tiles
+        pal, canyon = colours(8), colours(9)
+        with tempfile.TemporaryDirectory() as tmp:
+            proj, game = copy_game("apex-circuit", tmp)
+            name = game["art"]["horizon"]
+            write_sheet(proj / "art" / (name + ".pixels.json"), dict(base=band), dict(horizon=pal))
+            for track in game["scene"]["kart"]["tracks"]:
+                track["horizon"] = name  # every track: the horizon's own colours
+            blobs = compile_art(game, proj / "art")
+        lvlpal = np.frombuffer(blobs["lvlpal"], dtype="<u2")
+        full = np.hstack((band, band[:, ::-1]))
+        full = np.vstack((np.repeat(full[:16], 2, axis=0), full))
+        words = np.array([0] + [word(c) for c in pal])
+        for i in range(len(game["scene"]["kart"]["tracks"])):
+            cg = lvlpal[i * 128 : (i + 1) * 128]
+            self.assertEqual(list(cg[65:80]), [word(c) for c in pal])
+            shown = bg_render(blobs[f"ksky{i}"], blobs[f"kskymap{i}"], cg, rows=10)
+            self.assertTrue(np.array_equal(shown, np.where(full > 0, words[full], -1)))
+        # A full 256x80 frame is shown as drawn; `canyon` replaces that theme's regrade.
+        tall = picture(11, 80, 256, 110)
+        _, sky_map, themes = kart_art.pack_horizon(indexed_art.Picture(dict(base=tall), dict(horizon=pal, canyon=canyon)))
+        sky, _, _ = kart_art.pack_horizon(indexed_art.Picture(dict(base=tall), dict(horizon=pal)))
+        cg = np.zeros(128, dtype=np.int64)
+        cg[64:80] = themes["meadow"]
+        shown = bg_render(sky, sky_map, cg, rows=10)
+        self.assertTrue(np.array_equal(shown, np.where(tall > 0, np.array([0] + [word(c) for c in pal])[tall], -1)))
+        self.assertEqual(themes["canyon"][1:], [word(c) for c in canyon])
+        self.assertEqual(themes["starlight"][1:], [word(kart_art._horizon_regrade(c, "starlight")) for c in pal])
+
+    def test_fighter_stage_is_pixel_exact(self):
+        stage = np.vstack([picture(20, 64, 256, 150), picture(21, 80, 256, 180), picture(22, 80, 256, 170)])
+        pals = dict(top=colours(23), middle=colours(24), bottom=colours(25))
+        with tempfile.TemporaryDirectory() as tmp:
+            proj, game = copy_game("solar-strike", tmp)
+            for st in game["scene"]["fighter"]["stages"]:
+                st["bg"] = "hand_stage"
+            write_sheet(proj / "art" / "hand_stage.pixels.json", dict(stage=stage), pals)
+            blobs = compile_art(game, proj / "art")
+        cg = np.frombuffer(blobs["lvlpal"], dtype="<u2")[:128]
+        for slot, name in ((2, "top"), (3, "middle"), (4, "bottom")):
+            self.assertEqual(list(cg[slot * 16 + 1 : slot * 16 + 16]), [word(c) for c in pals[name]])
+        shown = bg_render(blobs["fbg0"], blobs["fmap0"], cg, rows=28)
+        want = np.full((224, 256), -1, dtype=np.int64)
+        for (y0, y1), name in (((0, 64), "top"), ((64, 144), "middle"), ((144, 224), "bottom")):
+            words = np.array([0] + [word(c) for c in pals[name]])
+            part = stage[y0:y1]
+            want[y0:y1] = np.where(part > 0, words[part], -1)
+        self.assertTrue(np.array_equal(shown, want))
+
+    def test_rpg_battle_backdrop_is_pixel_exact(self):
+        bd = np.vstack([picture(50, 48, 256, 80), picture(51, 48, 256, 90), picture(52, 48, 256, 84)])
+        pals = dict(top=colours(53), middle=colours(54), bottom=colours(55))
+        with tempfile.TemporaryDirectory() as tmp:
+            proj, game = copy_game("astral-loom", tmp)
+            write_sheet(proj / "art" / (game["art"]["rpg_battle_bg"] + ".pixels.json"), dict(base=bd), pals)
+            blobs = compile_art(game, proj / "art")
+        cg = np.frombuffer(blobs["colors"], dtype="<u2")
+        for slot, name in ((5, "top"), (6, "middle"), (7, "bottom")):
+            self.assertEqual(list(cg[slot * 16 + 1 : slot * 16 + 16]), [word(c) for c in pals[name]])
+        shown = bg_render(blobs["sky"], blobs["skymap"], cg)
+        want = np.full((256, 256), -1, dtype=np.int64)
+        for (y0, y1), name in (((0, 48), "top"), ((48, 96), "middle"), ((96, 144), "bottom")):
+            words = np.array([0] + [word(c) for c in pals[name]])
+            want[32 + y0 : 32 + y1] = np.where(bd[y0:y1] > 0, words[bd[y0:y1]], -1)
+        self.assertTrue(np.array_equal(shown, want))
+
+    def test_backdrops_reject_what_they_cannot_pack(self):
+        import marquee
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "x.pixels.json"
+            pal = dict(horizon=colours(1))
+            write_sheet(path, dict(base=picture(1, 40, 256, 10)), pal)
+            with self.assertRaisesRegex(ValueError, "frame base is 256x40; horizon needs 256x48 or 128x48 or 256x80"):
+                indexed_art.load_backdrop(path, kart_art.HORIZON)
+            write_sheet(path, dict(base=picture(1, 48, 256, 10)), dict(dusk=colours(1)))
+            with self.assertRaisesRegex(ValueError, "unknown palette dusk"):
+                indexed_art.load_backdrop(path, kart_art.HORIZON)
+            write_sheet(path, dict(a=picture(1, 48, 256, 10), b=picture(2, 48, 256, 10)), pal)
+            with self.assertRaisesRegex(ValueError, "horizon needs one frame; got a, b"):
+                indexed_art.load_backdrop(path, kart_art.HORIZON)
+            write_sheet(path, dict(base=picture(3, 48, 256, 160)), pal)
+            with self.assertRaisesRegex(ValueError, r"horizon has \d+ unique 8x8 tiles .* holds 125"):
+                kart_art.build_horizon_sky(path)
+            write_sheet(path, dict(base=picture(4, 224, 256, 600)), dict(top=colours(2)))
+            with self.assertRaisesRegex(ValueError, r"bg has \d+ unique 8x8 tiles .* holds 510"):
+                fighter_art.compile_stage_bg(path, [0] * 16)
+            write_sheet(path, dict(base=picture(5, 144, 256, 300)), dict(top=colours(2)))
+            with self.assertRaisesRegex(ValueError, r"rpg_battle_bg has \d+ unique 8x8 tiles .* holds 254"):
+                rpg_art.build_rpg_battle_bg(path)
+            one = np.zeros((112, 256), dtype=np.uint8)
+            one[8:16, 16:24] = 1
+            write_sheet(path, dict(banner2=one, banner5=one), dict(banner2=colours(3)))
+            with self.assertRaisesRegex(ValueError, "tile at x=16 y=8 is drawn in both banner2 and banner5"):
+                marquee.banner(path)
+            write_sheet(path, dict(banner2=one, sketch=one), dict(banner2=colours(3)))
+            with self.assertRaisesRegex(ValueError, "title_banner needs frames named banner1, .*; got banner2, sketch"):
+                marquee.banner(path)
+
+    def test_missing_banner_names_both_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            proj, game = copy_game("cobalt-dash", tmp)
+            game["art"]["title_banner"] = "nowhere"
+            with self.assertRaisesRegex(ValueError, r"title_banner: no nowhere.pixels.json or nowhere.png"):
+                compile_art(game, proj / "art")
+
+    def test_over_budget_pictures_round_trip_through_their_sheets(self):
+        # The high-colour step merges tiles past each budget; its sheet is what the kit shows,
+        # so building the sheet gives the same bytes as building the PNG.
+        rng = np.random.default_rng(9)
+        with tempfile.TemporaryDirectory() as tmp:
+            png = Path(tmp) / "noise.png"
+            Image.fromarray(rng.integers(0, 256, (224, 256, 3)).astype(np.uint8)).save(png)
+            for step, bd, build in (
+                    (kart_art.horizon_indexed, kart_art.HORIZON, kart_art.build_horizon_sky),
+                    (fighter_art.stage_bg_indexed, fighter_art.STAGE, lambda p: fighter_art.compile_stage_bg(p, [0] * 16)),
+                    (rpg_art.battle_bg_indexed, rpg_art.BATTLE_BG, rpg_art.build_rpg_battle_bg)):
+                with self.subTest(bd.key):
+                    sheet = Path(tmp) / f"{bd.key}.pixels.json"
+                    indexed_art.write_backdrop(step(png), bd, sheet, force=True)
+                    self.assertEqual(build(sheet), build(png))
+
+
+class IconColours(unittest.TestCase):
+    def test_only_games_that_draw_the_icons_get_their_colours(self):
+        icon4 = [0x1842, 0x7FFF, 0x137F, 0x10BF]
+        for name, draws in (("sunken-crown", True), ("iron-front", True), ("liberation", True),
+                            ("cobalt-dash", False), ("sunstone-keep", False), ("apex-circuit", False),
+                            ("solar-strike", False), ("astral-loom", False)):
+            with self.subTest(name):
+                game = json.loads((ROOT / "games" / name / "game.json").read_text())
+                self.assertEqual(art.draws_icons(game), draws)
+                blobs = compile_art(game, ROOT / "games" / name / "art")
+                cgram = list(np.frombuffer(blobs["colors"], dtype="<u2"))
+                heart = decode_4bpp(blobs["actors"])[232:240, 32:40]  # tile 468, the HUD heart
+                self.assertEqual(cgram[193:197] == icon4, draws)
+                self.assertEqual(bool(heart.any()), draws)
+
+
 class Quantize(unittest.TestCase):
     def test_quantize_then_exact_build_matches_the_high_colour_build(self):
         # For every kit showcase: write the indexed sheets, hide the PNGs, rebuild: same bytes.
-        for name in ("cobalt-dash", "sunstone-keep", "solar-strike", "apex-circuit", "astral-loom"):
+        backdrops = {"apex-circuit": {"title_banner", "horizon"}, "astral-loom": {"title_banner", "rpg_battle_bg"},
+                     "solar-strike": {"title_banner", "bg"}}
+        for name in ("cobalt-dash", "sunstone-keep", "solar-strike", "apex-circuit", "astral-loom",
+                     "sunken-crown", "iron-front"):
             with self.subTest(name), tempfile.TemporaryDirectory() as tmp:
                 proj, game = copy_game(name, tmp)
                 before = compile_art(game, ROOT / "games" / name / "art")
                 report = art_quantize.quantize(proj)
                 self.assertTrue(report["written"], report)
+                keys = {item["key"] for item in report["written"]}
+                self.assertLessEqual(backdrops.get(name, {"title_banner"}), keys)
                 for item in report["written"]:
                     self.assertTrue(Path(item["preview"]).is_file())
                     Path(item["source"]).rename(Path(item["source"]).with_suffix(".was"))

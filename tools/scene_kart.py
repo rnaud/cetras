@@ -21,11 +21,9 @@ def compile_kart_assets(game, hud_colors16, root=None):
     tracks = k["tracks"]
     blobs = {}
     blobs["m7chr"] = build_m7_tileset()
-    horizon_path = None
-    if root is not None and "horizon" in game.get("art", {}):
-        cand = root / (game["art"]["horizon"] + ".png")
-        if cand.is_file():
-            horizon_path = cand
+    from indexed_art import backdrop_input
+    # NAME.pixels.json is packed exactly; NAME.png goes through the high-colour step.
+    horizon_path = backdrop_input(root, game.get("art", {}).get("horizon"))[1]
     sky_bytes, skymap_bytes, nb3_sky_pals = build_horizon_sky(horizon_path)
     blobs["sky"] = sky_bytes
     blobs["skymap"] = skymap_bytes
@@ -39,8 +37,8 @@ def compile_kart_assets(game, hud_colors16, root=None):
         trk_sky_pals = nb3_sky_pals
         if per_track_sky:
             h_name = trk.get("horizon") or game.get("art", {}).get("horizon")
-            hp = (root / (h_name + ".png")) if h_name else None
-            if hp is not None and hp.is_file():
+            hp = backdrop_input(root, h_name)[1]
+            if hp is not None:
                 ts_bytes, ts_map, ts_pals = build_horizon_sky(hp)
                 blobs[f"ksky{idx}"] = ts_bytes.ljust(4096, b"\0")[:4096]
                 blobs[f"kskymap{idx}"] = ts_map

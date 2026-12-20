@@ -1526,6 +1526,16 @@ def traffic_art(images, colors, blobs):
     return [lookup[cell] for cell in cells]
 
 
+ICON_KITS = ("shmup", "rungun")  # kits that draw the slot-29 icons
+
+
+def draws_icons(game):
+    """Whether a game draws the engine's slot-29 icon set (and so needs its OBJ palette 4/5 colours)."""
+    scene = game.get("scene", {})
+    kits = [k for k in ("shmup", "rungun", "topdown", "kart", "fighter", "platformer", "rpg") if k in scene]
+    return not kits or kits[0] in ICON_KITS
+
+
 def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False, combat_overhaul=None):
     if "native" in game:
         from project_code import assets
@@ -2419,7 +2429,8 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False,
         n_st = len(stages)
         pal_bytes = bytearray()
         for idx, st in enumerate(stages):
-            bg_p = (root / (st["bg"] + ".png")) if ("bg" in st and (root / (st["bg"] + ".png")).is_file()) else None
+            # NAME.pixels.json is packed exactly; NAME.png goes through the high-colour step.
+            bg_p = indexed_art.backdrop_input(root, st.get("bg"))[1]
             fbg, fmap, fpal = fighter_art.compile_stage_bg(bg_p, colors[:16])
             blobs[f"fbg{idx}"] = fbg
             blobs[f"fmap{idx}"] = fmap
@@ -2744,9 +2755,16 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False,
             group([frame(art["guard"], k) for k in ("base", "aim0")], 14)
         ):
             put(30 + j, data)
-    # Unused slot 29 also holds the 8x8 icon set.
-    colors[208:213] = [0, 0x1042, 0x4A52, 0x2D69, 0x2D69]
-    colors[192:197] = [0, 0x1842, 0x7FFF, 0x137F, 0x10BF]
+    # Slot 29 holds the engine's 8x8 icon set (tiles 452..455 and 468..471),
+    # drawn in OBJ palettes 4 and 5, colours 1..4. Only games that draw those
+    # icons get them: the scene runtime, and the shmup and rungun kits (HUD
+    # hearts, rungun sparks), whose packs leave OBJ palettes 4 and 5 free.
+    # Every other kit writes all 15 colours of its own OBJ palettes 4 and 5
+    # and has no use for the icons, so they would only clobber its art.
+    icons = draws_icons(game)
+    if icons:
+        colors[208:213] = [0, 0x1042, 0x4A52, 0x2D69, 0x2D69]
+        colors[192:197] = [0, 0x1842, 0x7FFF, 0x137F, 0x10BF]
     road = game.get("patrol", {})
     convoy = road.get("convoy")
     if "barriers" in road or convoy:
@@ -2803,6 +2821,7 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False,
             # Each pose has four 256-byte body rows and two 128-byte
             # head strips. The street restores the smoke cels from ct_actors.
             blobs["bike"] = b"".join(tiles(cell[8:]) + tiles(cell[:8]) for cell in cells)
+    kit_slot29 = obj[224:240, 32:64].copy()
     for i, rows in enumerate(
         (
             [
@@ -2881,6 +2900,8 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False,
     ):
         for y, row in enumerate(rows):
             obj[232 + y, 32 + i * 8 : 40 + i * 8] = list(map(int, row))
+    if not icons:
+        obj[224:240, 32:64] = kit_slot29  # a kit without the icons keeps its own pixels there
     if "scene" in game and "weapon" in art:
         wpn = keyed_prop(image(art["weapon"]))
         wb = wpn.getbbox()
@@ -3068,7 +3089,11 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False,
         )
     if "title_banner" in art:
         import marquee
-        b = marquee.banner(root / (art["title_banner"] + ".png"))
+        route, banner_path = indexed_art.backdrop_input(root, art["title_banner"])
+        if route is None:
+            raise ValueError(f"$.art.title_banner: no {art['title_banner']}.pixels.json "
+                             f"or {art['title_banner']}.png in {root}")
+        b = marquee.banner(banner_path)
         if game.get("scene", {}).get("hud_frame"):
             # Preserve our 3-tone metallic BG3 HUD palettes (0..15) on the title menu plaque!
             bpal = np.frombuffer(b["bannerpal"], dtype="<u2").copy()

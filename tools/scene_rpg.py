@@ -67,7 +67,8 @@ def compile_rpg_assets(game, hud_colors16, root):
     from indexed_art import kit_input, load
 
     ts_route, ts_p = kit_input(root, art, "rpg_tiles")
-    bg_p = (root / (art["rpg_battle_bg"] + ".png")) if ("rpg_battle_bg" in art and (root / (art["rpg_battle_bg"] + ".png")).is_file()) else None
+    from indexed_art import backdrop_input
+    bg_p = backdrop_input(root, art.get("rpg_battle_bg"))[1]  # .pixels.json exactly, else the PNG
     ow_route, ow_p = kit_input(root, art, "rpg_overworld")
     bt_route, bt_p = kit_input(root, art, "rpg_battle_sprites")
 
