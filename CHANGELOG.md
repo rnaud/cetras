@@ -188,6 +188,21 @@ was built from (`ref` in `docs/example-roms.json`), and
 
 ### Tools
 
+- The web arcade (GitHub Pages) loads games again. EmulatorJS's "stable"
+  CDN channel moved to 4.x, which reads control tables for all four players;
+  the player set only player 1's and stopped with a TypeError before any
+  game loaded. The player now pins EmulatorJS 4.2.3 and sets all four.
+- The web arcade plays with a controller, for handhelds such as the Retroid
+  Pocket. The first controller press turns the shelf into a grid of covers:
+  the D-pad or left stick picks a game, L and R change the category, A or
+  START opens it full page. On the player page a tap goes full screen and
+  holding SELECT + START goes back to the shelf. Face buttons map by position
+  (bottom B, right A, left Y, top X), and a pad that is already connected
+  when the page loads is given to player 1 (EmulatorJS 4.2.3 missed it). A
+  web app manifest with `display: fullscreen` lets the page be added to the
+  home screen without browser bars. `tools/check-arcade` (and
+  tests/test_web_arcade.py) checks all of this in Chromium with a stubbed
+  gamepad and a local copy of EmulatorJS from npm.
 - `./cetras editor --project P --out DIR`: static browser level editor for
   platformer stages, top-down and RPG rooms (tiles from the generator
   legends, enemies/NPCs/encounters, room fields); saves game.json or a merge

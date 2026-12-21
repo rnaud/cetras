@@ -62,6 +62,17 @@ def main():
         else:
             shutil.copy2(src, dst)
 
+    # Home-screen icons for the web app manifest (docs/play/manifest.webmanifest):
+    # the middle square of a showcase banner.
+    icon_src = COVERS["sunken-crown"]
+    if Image is not None and icon_src.is_file():
+        im = Image.open(icon_src).convert("RGB")
+        side = min(im.size)
+        left = (im.width - side) // 2
+        square = im.crop((left, 0, left + side, side))
+        for size in (192, 512):
+            square.resize((size, size), Image.Resampling.LANCZOS).save(SITE / f"icon-{size}.png", optimize=True)
+
     (SITE / ".nojekyll").write_text("")
 
     catalog = json.loads((SITE / "catalog.json").read_text())

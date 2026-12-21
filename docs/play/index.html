@@ -5,6 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CETRAS SNES Web Arcade — Play All 24 Cartridges</title>
   <meta name="description" content="Play all 24 compiled Super Nintendo (.sfc) showcase games and hardware demos from CETRAS directly in your browser using open-source Snes9x WebAssembly." />
+  <meta name="theme-color" content="#060913" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon-192.png" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -49,6 +54,7 @@
             <button id="pad-toggle-btn" class="btn active-toggle" type="button" aria-pressed="true">Gamepad: On</button>
             <button id="reset-rom" class="btn" type="button">Reset</button>
             <button id="fullscreen-btn" class="btn" type="button">Fullscreen</button>
+            <button id="play-full-btn" class="btn" type="button">Play Full Page</button>
             <button id="share-btn" class="btn" type="button">Copy Link</button>
             <a id="download-rom" class="btn primary" href="roms/Astral-Loom.sfc" download>Download .sfc</a>
           </div>
@@ -101,10 +107,15 @@
 
         <div class="keymap-note">
           <strong>Keyboard Controls:</strong> Arrow Keys (D-Pad), <code>Z</code> = B, <code>X</code> = A, <code>A</code> = Y, <code>S</code> = X, <code>Q</code> = L, <code>W</code> = R, <code>Enter</code> = Start, <code>Shift</code> = Select.<br />
-          Use the tactile SNES controller deck below the screen, keyboard, or USB / Bluetooth gamepads. Click inside the game screen once if your browser pauses SPC700 audio.
+          Use the SNES controller deck below the screen, the keyboard, or a USB / Bluetooth gamepad (face buttons by position: bottom B, right A, left Y, top X). Click inside the game screen once if your browser pauses audio.<br />
+          <strong>Handhelds (Retroid Pocket and similar):</strong> press any controller button to switch to controller mode, or add this page to the home screen to play without browser bars.
         </div>
       </aside>
     </section>
+
+    <div class="pad-banner" aria-live="polite">
+      <strong>Controller mode</strong> · D-pad to choose · <kbd>A</kbd> or <kbd>START</kbd> to play full screen · <kbd>L</kbd> <kbd>R</kbd> category · hold <kbd>SELECT</kbd> + <kbd>START</kbd> in a game to come back
+    </div>
 
     <div class="filter-tabs" role="tablist" aria-label="Cartridge categories">
       <button class="tab-btn active" data-filter="all" type="button">All 24 Cartridges</button>

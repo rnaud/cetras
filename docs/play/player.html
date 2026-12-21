@@ -2,7 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="manifest.webmanifest" />
   <title>CETRAS SNES Player</title>
   <style>
     html, body {
@@ -10,16 +14,19 @@
       padding: 0;
       width: 100%;
       height: 100%;
-      background: #060913;
+      background: #000;
       color: #e2e8f0;
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       overflow: hidden;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
     }
     #game {
-      width: 100%;
-      height: 100%;
+      position: fixed;
+      inset: 0;
     }
-    /* Keep the SNES screen 100% unobstructed — controls live below the game, never overlaid! */
+    /* The SNES screen stays unobstructed: no on-screen touch pad over the game. */
     .ejs_virtualGamepad_parent,
     .ejs_virtualGamepad_button,
     .ejs_virtualGamepad_left,
@@ -39,15 +46,45 @@
       padding: 24px;
       color: #f87171;
     }
+    #hint {
+      position: fixed;
+      left: 50%;
+      bottom: 4vh;
+      transform: translateX(-50%);
+      z-index: 10000;
+      padding: 10px 18px;
+      border-radius: 10px;
+      background: rgba(6, 9, 19, 0.86);
+      border: 1px solid #f59e0b;
+      font-size: 14px;
+      line-height: 1.5;
+      text-align: center;
+      white-space: nowrap;
+      transition: opacity 0.4s;
+    }
+    #hint.gone { opacity: 0; pointer-events: none; }
+    #hint kbd {
+      color: #f59e0b;
+      font-family: inherit;
+      font-weight: bold;
+    }
   </style>
 </head>
 <body>
   <div id="game"></div>
   <script>
     (function () {
+      // EmulatorJS is pinned: its "stable" channel changes without notice, and this
+      // page stopped loading when it moved to 4.x. Run tools/check-arcade before
+      // changing the version.
+      const EJS_DATA = "https://cdn.emulatorjs.org/4.2.3/data/";
       const params = new URLSearchParams(window.location.search);
       const rom = params.get("rom") || "";
       const title = params.get("title") || "CETRAS SNES";
+      const game = params.get("game") || "";
+      // Full-page play (a handheld or a phone): the shelf opens this page itself rather
+      // than in its preview frame.
+      const standalone = window.top === window.self;
       if (!/^roms\/[A-Za-z0-9._-]+\.sfc$/.test(rom)) {
         document.getElementById("game").innerHTML =
           '<div class="err">Invalid cartridge path. Select a game from the CETRAS shelf.</div>';
@@ -57,35 +94,70 @@
       window.EJS_core = "snes";
       window.EJS_gameName = title;
       window.EJS_gameUrl = rom;
-      window.EJS_pathtodata = "https://cdn.emulatorjs.org/stable/data/";
+      window.EJS_pathtodata = EJS_DATA;
       window.EJS_startOnLoaded = true;
       window.EJS_color = "#f59e0b";
-      window.EJS_backgroundColor = "#060913";
+      window.EJS_backgroundColor = "#000000";
       window.EJS_VirtualGamepadSettings = [];
       window.EJS_defaultOptions = {
         "snes9x_audio_interpolation": "gaussian",
         "shader": "disabled"
       };
-      // Deterministic SNES keyboard mapping matching the arcade guide:
-      // 0:B=z, 1:Y=a, 2:Select=Shift, 3:Start=Enter, 4:Up, 5:Down, 6:Left, 7:Right, 8:A=x, 9:X=s, 10:L=q, 11:R=w
+      // SNES pad 0 (EmulatorJS numbering):
+      //   0 B, 1 Y, 2 Select, 3 Start, 4-7 Up Down Left Right, 8 A, 9 X, 10 L, 11 R.
+      // Keyboard: arrows, Z = B, X = A, A = Y, S = X, Q = L, W = R, Enter, Shift.
+      // Gamepads (standard mapping) go by position, as on an SNES pad: bottom face
+      // button (BUTTON_1) = B, right = A, left = Y, top = X.
+      // EmulatorJS reads all four players' tables, so players 2-4 need empty ones.
       window.EJS_defaultControls = {
         0: {
-          0: { value: "z", value2: "BUTTON_2" },
-          1: { value: "a", value2: "BUTTON_4" },
+          0: { value: "z", value2: "BUTTON_1" },
+          1: { value: "a", value2: "BUTTON_3" },
           2: { value: "shift", value2: "SELECT" },
           3: { value: "enter", value2: "START" },
           4: { value: "up arrow", value2: "DPAD_UP" },
           5: { value: "down arrow", value2: "DPAD_DOWN" },
           6: { value: "left arrow", value2: "DPAD_LEFT" },
           7: { value: "right arrow", value2: "DPAD_RIGHT" },
-          8: { value: "x", value2: "BUTTON_1" },
-          9: { value: "s", value2: "BUTTON_3" },
+          8: { value: "x", value2: "BUTTON_2" },
+          9: { value: "s", value2: "BUTTON_4" },
           10: { value: "q", value2: "LEFT_TOP_SHOULDER" },
           11: { value: "w", value2: "RIGHT_TOP_SHOULDER" }
-        }
+        },
+        1: {
+          0: { value2: "BUTTON_1" }, 1: { value2: "BUTTON_3" }, 2: { value2: "SELECT" },
+          3: { value2: "START" }, 4: { value2: "DPAD_UP" }, 5: { value2: "DPAD_DOWN" },
+          6: { value2: "DPAD_LEFT" }, 7: { value2: "DPAD_RIGHT" }, 8: { value2: "BUTTON_2" },
+          9: { value2: "BUTTON_4" }, 10: { value2: "LEFT_TOP_SHOULDER" }, 11: { value2: "RIGHT_TOP_SHOULDER" }
+        },
+        2: {},
+        3: {}
       };
 
-      // Bridge for the tactile below-the-game SNES controller deck (no overlay!)
+      // EmulatorJS gives a pad to a player when it sees the pad connect, but its handler
+      // first polls inside its constructor, before that listener exists: a pad already in
+      // use when the page loads (as after picking a game on the shelf) would stay
+      // unassigned. Give every known pad a free player once the game runs.
+      function assignPads() {
+        const emu = window.EJS_emulator;
+        if (!emu || !emu.gamepad || !emu.gamepadSelection) return;
+        let changed = false;
+        emu.gamepad.gamepads.forEach((pad) => {
+          const id = pad.id + "_" + pad.index;
+          if (emu.gamepadSelection.includes(id)) return;
+          const free = emu.gamepadSelection.indexOf("");
+          if (free >= 0) {
+            emu.gamepadSelection[free] = id;
+            changed = true;
+          }
+        });
+        if (changed && typeof emu.updateGamepadLabels === "function") emu.updateGamepadLabels();
+      }
+      window.EJS_onGameStart = assignPads;
+      window.addEventListener("gamepadconnected", () => setTimeout(assignPads, 100));
+      setInterval(assignPads, 1000);
+
+      // The shelf's on-screen controller deck sends presses here when this page is its preview.
       const FALLBACK_KEYS = {
         0: ["z", "KeyZ", 90],
         1: ["a", "KeyA", 65],
@@ -122,8 +194,60 @@
         document.dispatchEvent(evt);
       });
 
+      if (standalone) {
+        const hint = document.createElement("div");
+        hint.id = "hint";
+        const installed = window.matchMedia("(display-mode: fullscreen)").matches ||
+                          window.matchMedia("(display-mode: standalone)").matches;
+        hint.innerHTML = (installed ? "" : "<kbd>Tap</kbd> for full screen &middot; ") +
+                         "Hold <kbd>SELECT</kbd> + <kbd>START</kbd> for the shelf";
+        document.body.appendChild(hint);
+        let hideTimer = setTimeout(() => hint.classList.add("gone"), 6000);
+
+        function goFullscreen() {
+          const el = document.documentElement;
+          if (!document.fullscreenElement && el.requestFullscreen) {
+            el.requestFullscreen({ navigationUI: "hide" }).then(() => {
+              if (screen.orientation && screen.orientation.lock) {
+                screen.orientation.lock("landscape").catch(() => {});
+              }
+            }).catch(() => {});
+          }
+          hint.classList.add("gone");
+          clearTimeout(hideTimer);
+        }
+        // A tap is a user gesture, so it may enter full screen (and unmute audio).
+        document.addEventListener("pointerdown", goFullscreen, { capture: true });
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === "f") goFullscreen();
+        }, { capture: true });
+
+        // Hold SELECT + START (standard buttons 8 and 9) for one second: back to the shelf.
+        let held = 0;
+        let last = performance.now();
+        function poll(now) {
+          const dt = now - last;
+          last = now;
+          const pads = navigator.getGamepads ? Array.from(navigator.getGamepads()) : [];
+          const combo = pads.some((p) => p && p.buttons[8] && p.buttons[9] &&
+                                         p.buttons[8].pressed && p.buttons[9].pressed);
+          held = combo ? held + dt : 0;
+          if (held > 1000) {
+            held = -1e9;
+            if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+            window.location.href = "index.html" + (game ? "?game=" + encodeURIComponent(game) : "");
+            return;
+          }
+          if (pads.some((p) => p && p.buttons.some((b) => b.pressed))) {
+            hint.classList.add("gone");
+          }
+          requestAnimationFrame(poll);
+        }
+        requestAnimationFrame(poll);
+      }
+
       const script = document.createElement("script");
-      script.src = "https://cdn.emulatorjs.org/stable/data/loader.js";
+      script.src = EJS_DATA + "loader.js";
       document.body.appendChild(script);
     })();
   </script>

@@ -13,6 +13,7 @@
   const dlBtn = document.getElementById("download-rom");
   const resetBtn = document.getElementById("reset-rom");
   const fsBtn = document.getElementById("fullscreen-btn");
+  const playFullBtn = document.getElementById("play-full-btn");
   const shareBtn = document.getElementById("share-btn");
   const crtBtn = document.getElementById("crt-btn");
   const padToggleBtn = document.getElementById("pad-toggle-btn");
@@ -87,7 +88,13 @@
         </div>
       </div>
     `;
+    card.tabIndex = 0;
     card.addEventListener("click", () => {
+      // Phones and handhelds play full page, where full screen and gamepads work best.
+      if (padMode || coarse.matches) {
+        launch(game);
+        return;
+      }
       selectGame(game);
       window.scrollTo({ top: 0, behavior: "smooth" });
     });
@@ -197,4 +204,135 @@
   const initial = catalog.find((c) => c.id === requested) || catalog[0];
   renderShelves();
   selectGame(initial, false);
+
+  // ---- Handhelds and controllers -------------------------------------------------
+  // The first controller press turns the page into a shelf of covers: the D-pad or
+  // left stick picks a game, L and R change the category, A or START plays it full page.
+  // Buttons follow the standard Gamepad mapping: 0 bottom, 1 right, 4 L, 5 R, 9 START,
+  // 12-15 D-pad up, down, left, right.
+  function playUrl(game) {
+    return `player.html?rom=${encodeURIComponent(game.rom)}&title=${encodeURIComponent(game.title)}` +
+           `&game=${encodeURIComponent(game.id)}`;
+  }
+
+  function launch(game) {
+    window.location.href = playUrl(game);
+  }
+
+  function visibleCards() {
+    return Array.from(document.querySelectorAll(".card"));
+  }
+
+  let focused = null;
+  function focusCard(card) {
+    if (!card) return;
+    if (focused) focused.classList.remove("focused");
+    focused = card;
+    card.classList.add("focused");
+    card.focus({ preventScroll: true });
+    card.scrollIntoView({ block: "center", behavior: "smooth" });
+  }
+
+  // The nearest card whose centre lies in the pressed direction.
+  function moveFocus(dx, dy) {
+    const cards = visibleCards();
+    if (!cards.length) return;
+    if (!focused || !cards.includes(focused)) {
+      focusCard(cards.find((c) => c.dataset.id === (current && current.id)) || cards[0]);
+      return;
+    }
+    const a = focused.getBoundingClientRect();
+    const ax = a.left + a.width / 2, ay = a.top + a.height / 2;
+    let best = null, bestScore = Infinity;
+    cards.forEach((c) => {
+      if (c === focused) return;
+      const b = c.getBoundingClientRect();
+      const vx = b.left + b.width / 2 - ax, vy = b.top + b.height / 2 - ay;
+      const along = vx * dx + vy * dy;
+      if (along <= 1) return;
+      const across = Math.abs(vx * dy - vy * dx);
+      const score = along + across * 3;
+      if (score < bestScore) { bestScore = score; best = c; }
+    });
+    if (best) focusCard(best);
+  }
+
+  let padMode = false;
+  const coarse = window.matchMedia("(pointer: coarse)");
+  function enterPadMode() {
+    if (padMode) return;
+    padMode = true;
+    document.body.classList.add("pad-mode");
+    frame.src = "about:blank"; // the preview would hear the same controller
+    moveFocus(0, 0);
+  }
+
+  function switchTab(step) {
+    const list = Array.from(tabs);
+    const i = list.findIndex((t) => t.classList.contains("active"));
+    const next = list[(i + step + list.length) % list.length];
+    next.click();
+    focused = null;
+    moveFocus(0, 0);
+  }
+
+  const prev = {};
+  let repeatAt = 0;
+  function padLoop(now) {
+    const pads = navigator.getGamepads ? Array.from(navigator.getGamepads()).filter(Boolean) : [];
+    pads.forEach((pad) => {
+      const down = (i) => !!(pad.buttons[i] && pad.buttons[i].pressed);
+      const ax = pad.axes[0] || 0, ay = pad.axes[1] || 0;
+      const dir = {
+        up: down(12) || ay < -0.5, down: down(13) || ay > 0.5,
+        left: down(14) || ax < -0.5, right: down(15) || ax > 0.5
+      };
+      const was = prev[pad.index] || {};
+      const pressed = (k, v) => v && !was[k];
+      const any = pad.buttons.some((b) => b.pressed) || dir.up || dir.down || dir.left || dir.right;
+      if (any && !padMode) {
+        enterPadMode();
+      } else if (padMode) {
+        const held = dir.up || dir.down || dir.left || dir.right;
+        const fresh = ["up", "down", "left", "right"].some((k) => pressed(k, dir[k]));
+        if (fresh || (held && now > repeatAt)) {
+          repeatAt = now + (fresh ? 400 : 150);
+          if (dir.up) moveFocus(0, -1);
+          else if (dir.down) moveFocus(0, 1);
+          else if (dir.left) moveFocus(-1, 0);
+          else if (dir.right) moveFocus(1, 0);
+        }
+        if (pressed("a", down(0)) || pressed("start", down(9))) {
+          const game = focused && catalog.find((c) => c.id === focused.dataset.id);
+          if (game) launch(game);
+        }
+        if (pressed("l", down(4))) switchTab(-1);
+        if (pressed("r", down(5))) switchTab(1);
+      }
+      prev[pad.index] = Object.assign({}, dir, {
+        a: down(0), start: down(9), l: down(4), r: down(5)
+      });
+    });
+    requestAnimationFrame(padLoop);
+  }
+  requestAnimationFrame(padLoop);
+
+  // Keyboard on the shelf in pad mode: arrows move, Enter plays.
+  document.addEventListener("keydown", (e) => {
+    if (!padMode) return;
+    const moves = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+    if (moves[e.key]) { e.preventDefault(); moveFocus(...moves[e.key]); }
+    if (e.key === "Enter" && focused) {
+      const game = catalog.find((c) => c.id === focused.dataset.id);
+      if (game) launch(game);
+    }
+  });
+
+  playFullBtn.addEventListener("click", () => { if (current) launch(current); });
+
+  // Returning from a game with SELECT + START keeps the controller shelf.
+  if (requested && navigator.getGamepads &&
+      Array.from(navigator.getGamepads()).some(Boolean)) {
+    enterPadMode();
+  }
 })();

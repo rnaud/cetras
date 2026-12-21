@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+"""Check the GitHub Pages web arcade in Chromium with a stubbed standard gamepad.
+
+Builds _site/ with tools/build-pages (from the ROMs already in roms/), serves it locally
+with the EmulatorJS version docs/play/player.html pins, fetched once from npm into
+.cache/emulatorjs/, and runs tools/arcade_check.js with Playwright. Prints one JSON line.
+Needs node, npm and Playwright with Chromium; nothing here talks to the EmulatorJS CDN.
+"""
+import functools
+import http.server
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+import threading
+
+ROOT = Path(__file__).resolve().parents[1]
+SITE = ROOT / "_site"
+PACKAGES = ("@emulatorjs/emulatorjs", "@emulatorjs/core-snes9x")
+
+
+def pinned_version():
+    m = re.search(r'cdn\.emulatorjs\.org/([0-9.]+)/data/', (ROOT / "docs/play/player.html").read_text())
+    if not m:
+        raise SystemExit("docs/play/player.html does not pin an EmulatorJS version")
+    return m.group(1)
+
+
+def emulatorjs(version):
+    """data/ of EmulatorJS VERSION with the Snes9x cores, cached under .cache/emulatorjs/."""
+    dest = ROOT / ".cache/emulatorjs" / version
+    data = dest / "data"
+    if (data / "loader.js").is_file() and (data / "cores/snes9x-wasm.data").is_file():
+        return data
+    with tempfile.TemporaryDirectory() as tmp:
+        for pkg in PACKAGES:
+            subprocess.run(["npm", "pack", f"{pkg}@{version}", "--silent"], cwd=tmp, check=True,
+                           stdout=subprocess.DEVNULL)
+        unpacked = Path(tmp) / "x"
+        for tgz in Path(tmp).glob("*.tgz"):
+            target = unpacked / tgz.stem
+            with tarfile.open(tgz) as tar:
+                tar.extractall(target, filter="data")
+        main = next(unpacked.glob("emulatorjs-emulatorjs-*")) / "package/data"
+        core = next(unpacked.glob("emulatorjs-core-snes9x-*")) / "package"
+        if data.exists():
+            shutil.rmtree(data)
+        shutil.copytree(main, data)
+        (data / "cores/reports").mkdir(parents=True, exist_ok=True)
+        for f in core.glob("*.data"):
+            shutil.copy2(f, data / "cores" / f.name)
+        for f in (core / "reports").glob("*.json"):
+            shutil.copy2(f, data / "cores/reports" / f.name)
+    return data
+
+
+def main():
+    version = pinned_version()
+    data = emulatorjs(version)
+    sdk = ROOT / ".cache/managed/active/python"
+    env = dict(os.environ, PYTHONPATH=str(sdk))
+    built = subprocess.run([sys.executable, str(ROOT / "tools/build-pages")], cwd=ROOT, env=env,
+                           capture_output=True, text=True)
+    if built.returncode:
+        print(json.dumps({"ok": False, "error": "build-pages failed", "detail": built.stderr[-2000:]}))
+        return 1
+    # Serve the pinned EmulatorJS locally instead of the CDN.
+    shutil.copytree(data, SITE / "ejs/data")
+    player = SITE / "player.html"
+    player.write_text(player.read_text().replace(f"https://cdn.emulatorjs.org/{version}/data/", "ejs/data/"))
+
+    class Quiet(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=str(SITE)))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    out = ROOT / ".cache/arcade-check"
+    out.mkdir(parents=True, exist_ok=True)
+    try:
+        run = subprocess.run(["node", str(ROOT / "tools/arcade_check.js"),
+                              f"http://127.0.0.1:{server.server_address[1]}", str(out)],
+                             capture_output=True, text=True, timeout=300)
+    finally:
+        server.shutdown()
+        shutil.rmtree(SITE, ignore_errors=True)
+    line = (run.stdout.strip().splitlines() or ["{}"])[-1]
+    try:
+        result = json.loads(line)
+    except json.JSONDecodeError:
+        result = {"ok": False, "error": "no result", "detail": (run.stdout + run.stderr)[-2000:]}
+    if result.get("ok"):
+        # The emulator draws with WebGL, which the page cannot read back: count the
+        # colours of the game screen in the screenshot instead.
+        from PIL import Image
+        shot = Image.open(out / "player.png").convert("RGB")
+        w, h = shot.size
+        colours = len(set(shot.crop((w // 4, h // 8, 3 * w // 4, h // 2)).getdata()))
+        result["checks"]["player_runs"]["colours"] = colours
+        if colours < 16:
+            result.update(ok=False, error=f"the game screen looks blank ({colours} colours)")
+    result.update(emulatorjs=version, screenshots=str(out))
+    print(json.dumps(result))
+    return 0 if result.get("ok") else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

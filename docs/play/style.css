@@ -682,3 +682,31 @@ footer a:hover { text-decoration: underline; }
   .gp-center { gap: 10px; }
   .gp-pill { width: 38px; }
 }
+
+/* ---- Controller mode (handhelds): a shelf of covers, picked with the D-pad ---- */
+.pad-banner {
+  display: none;
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border: 1px solid #f59e0b;
+  border-radius: 10px;
+  background: rgba(245, 158, 11, 0.08);
+  font-size: 14px;
+}
+.pad-banner kbd {
+  color: #f59e0b;
+  font-family: inherit;
+  font-weight: bold;
+}
+body.pad-mode .pad-banner { display: block; }
+body.pad-mode .stage-layout { display: none; }
+body.pad-mode header { display: none; }
+body.pad-mode .grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+body.pad-mode .card-desc { display: none; }
+.card:focus { outline: none; }
+.card.focused {
+  outline: 3px solid #f59e0b;
+  outline-offset: 3px;
+  transform: translateY(-3px) scale(1.02);
+  box-shadow: 0 0 0 6px rgba(245, 158, 11, 0.18), 0 18px 40px rgba(0, 0, 0, 0.55);
+}
