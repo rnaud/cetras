@@ -479,6 +479,8 @@ Tiles 6-9 and 16 stay the portrait (§2.3). Tiles 11-13 (gear icons), 20-30 (eac
 
 Both sheets may be one whole-grid frame (empty cells are left out) or one frame per piece, named as above (§0). A transparent cell in a whole-grid frame counts as left out; to blank a piece, give it as its own frame. On the **PNG route** the image is the layout's size or a whole multiple of it (scaled down by sampling); transparent or magenta pixels become 0, dark 1, mid 2, bright 3; the colours stay the style's. `./cetras art quantize --key ui_frame` (or `ui_font`) writes the sheet to edit. Errors name the sheet: index above 3, a wrong frame size, an unknown palette name, a pixel outside every cell, or either key without `scene.hud_frame`.
 
+**Generated explorations (optional).** `./cetras art ui_menu --project P --direction "…"` asks the image model for a full-screen title-menu mock-up; `ui_clear` does the same for the clear screen, and `ui_frame` and `ui_font` ask for frame-piece and font study sheets. Each request sends the game's title banner as a reference image and states the BG3 limits in the prompt. The result is saved beside its `.prompt.json` (prompt, model, references) and changes nothing in `game.json`: it is something to redraw from, not an art input. Draw the exact `ui_frame`/`ui_font` sheets from it (or run `art quantize` on a cleaned-up copy), and record the exploration's prompt, model and date in the game's ART.md.
+
 **`scene.menu`** (needs `scene.hud_frame`; left out, every kit keeps its layout). Screen positions are in tiles: 32 columns × 28 rows.
 
 `scene.menu.title` lays out the menu over `art.title_banner` (it needs a banner; the banner fills rows 0-13):

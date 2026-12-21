@@ -56,11 +56,79 @@ SLOTS = {
 }
 
 
+# Menu and HUD explorations (scene.menu, art.ui_frame, art.ui_font). The result is
+# a reference to redraw from, never an art input: BG3 is 2bpp, so every sheet is
+# reduced by hand or with `art quantize` (docs/kit-art.md §2.6).
+UI_SLOTS = {
+    "ui_menu": (
+        "1:1",
+        256,
+        224,
+        "A full-screen SNES title menu mock-up at 256x224: the title banner art fills the top"
+        " half, and below it a menu box listing START, P2 START, X START RESUME and the"
+        " controls, then a PRESS START bar along the bottom.",
+    ),
+    "ui_clear": (
+        "1:1",
+        256,
+        224,
+        "A full-screen SNES victory screen mock-up at 256x224 over the game's scenery: a"
+        " header plaque, a results box with a banner line, a result line and GRADE S, then a"
+        " PRESS START TO REPLAY bar along the bottom.",
+    ),
+    "ui_frame": (
+        "4:1",
+        64,
+        16,
+        "A frame and ornament study sheet laid out on a strict 8x8 pixel grid: box corners,"
+        " horizontal beams, vertical pillars, a joint, a ribbon edge, a jewel, a bullet and"
+        " filled panel tiles, each shown on its own cell against flat black.",
+    ),
+    "ui_font": (
+        "4:1",
+        104,
+        24,
+        "A bitmap font specimen on a strict 8x8 pixel grid: the capital letters A to Z, the"
+        " digits 0 to 9, a dash and a period, in three rows, light letters with a dark"
+        " outline against flat black.",
+    ),
+}
+UI_LIMITS = (
+    " Hardware limits: Super Nintendo BG3, 2 bits per pixel, so every 8x8 tile uses one of"
+    " four palettes of three colours plus transparent; all menu text is an 8x8 capital font;"
+    " no gradients, anti-aliasing or soft shadows inside the menu, only hard pixel steps."
+)
+KIT_GENRES = dict(shmup="side-scrolling shoot-'em-up", rungun="run-and-gun action game",
+                  topdown="top-down action adventure", kart="Mode 7 kart racer",
+                  fighter="one-on-one fighting game", platformer="action platformer",
+                  rpg="turn-based role-playing game")
+
+
+def ui_brief(game, slot, direction, model):
+    """A menu or HUD exploration brief. The title banner, when there is one, goes with the
+    request as a reference image so the menu matches its palette and ornament."""
+    ratio, w, h, notes = UI_SLOTS[slot]
+    kit = next((k for k in KIT_GENRES if k in game.get("scene", {})), None)
+    genre = KIT_GENRES.get(kit, "16-bit action game")
+    article = "an" if genre[0] in "aeiou" else "a"
+    prompt = (
+        f"Original Super Nintendo menu art for {game['title']}, {article} {genre}. {direction}. {notes}"
+        f"{UI_LIMITS} Crisp pixel art at 1:1 pixel scale, a limited palette taken from the"
+        " reference banner, no logos of real companies, no photo realism."
+    )
+    refs = [game["art"]["title_banner"]] if "title_banner" in game.get("art", {}) else []
+    return dict(slot=slot, model=model, target=[w, h], prompt=prompt, ratio=ratio, references=refs)
+
+
 def brief(game, slot, direction, model, root=None, section=None, prop=None):
     if not re.fullmatch("[A-Za-z0-9._-]+", model):
         raise ValueError("invalid model id")
     if not direction.strip():
         raise ValueError("supply the scene description with --direction")
+    if slot in UI_SLOTS:
+        if section is not None or prop is not None:
+            raise ValueError("--section and --prop are for scenery")
+        return ui_brief(game, slot, direction, model)
     if slot == "scenery":
         route = game.get("sections", {}).get("pages", [])
         if section is None or not 0 <= section < len(route):
@@ -171,6 +239,14 @@ def request_image(spec, references=()):
     return data
 
 
+def reference_png(root, name):
+    """PNG bytes of an art input, NAME.png, for a request's reference image."""
+    path = root / (name + ".png")
+    if not path.is_file():
+        raise ValueError(f"reference art {name}.png not found in {root}")
+    return path.read_bytes()
+
+
 def generate(spec, root, game=None):
     scenery = spec["slot"] == "scenery"
     if scenery and (game is None or spec["revision"] != digest(game)):
@@ -183,7 +259,8 @@ def generate(spec, root, game=None):
     path = root / (name + ".png")
     cached = path.is_file()
     if not cached:
-        data = request_image(spec)
+        refs = [reference_png(root, ref) for ref in spec.get("references", ())]
+        data = request_image(spec, refs)
         with Image.open(io.BytesIO(data)) as source:
             if source.format not in ("PNG", "JPEG", "WEBP"):
                 raise ValueError("unsupported generated asset format")
@@ -192,6 +269,10 @@ def generate(spec, root, game=None):
             with path.open("xb") as out:
                 source.convert("RGBA").save(out, format="PNG")
         path.with_suffix(".prompt.json").write_text(json.dumps(spec, indent=2) + "\n")
+    if spec["slot"] in UI_SLOTS:
+        # An exploration: nothing in game.json points at it. Redraw the exact sheets from it.
+        return dict(asset=str(path), cached=cached, patch={},
+                    sha256=hashlib.sha256(path.read_bytes()).hexdigest())
     if scenery:
         with Image.open(path) as image:
             keyed_prop(image.convert("RGBA"))

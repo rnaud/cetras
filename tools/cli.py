@@ -30,7 +30,7 @@ import motion
 import score
 import sequence
 import starters as genre_starters
-from ai import MODEL, SLOTS, brief, generate, pose_brief, stage_pose
+from ai import MODEL, SLOTS, UI_SLOTS, brief, generate, pose_brief, stage_pose
 from art import compile_art
 from contract import (
     SCHEMA,
@@ -367,7 +367,7 @@ def arguments():
                 help="stage a named indexed detail file from the art directory",
             )
         if command == "art":
-            s.add_argument("slot", choices=[*SLOTS, "scenery", "pose", "quantize"],
+            s.add_argument("slot", choices=[*SLOTS, *UI_SLOTS, "scenery", "pose", "quantize"],
                            help="quantize: write each kit PNG input's indexed result as <name>.pixels.json")
             s.add_argument("--key", help="quantize: only this art key (e.g. platformer_sprites)")
             s.add_argument("--force", action="store_true", help="quantize: replace an existing .pixels.json")
