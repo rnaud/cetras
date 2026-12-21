@@ -44,6 +44,19 @@ was built from (`ref` in `docs/example-roms.json`), and
   do not fit, boxes off screen and clear layouts that change rows outside
   7-11. Without the new keys every game builds to the same bytes as
   before. See docs/kit-art.md §2.6.
+- The seven showcase games use it, each with its own frame sheet, font
+  and layout (`games/<game>/source/ui/make_ui.py`, hand-drawn in Python;
+  see each game's ART.md). Iron Front: a riveted plate on the left and a
+  hazard-tape start bar. Sunken Crown, Cobalt Dash and Solar Strike: a
+  frameless title over the banner. Astral Loom: a centred starfield
+  window. Sunstone Keep: a carved tablet. Apex Circuit: a kerb-striped
+  box with italic letters. The clear screens are `full` (Iron Front,
+  Astral Loom), `minimal` (Sunken Crown, Cobalt Dash, Solar Strike) or
+  `panel` (Sunstone Keep, Apex Circuit). Gameplay is unchanged: every
+  replay gives the same telemetry on every frame as before. Apex
+  Circuit's clear screen leaves rows 14-24 empty because the kart kit
+  draws nothing there. Issue #1 covers redoing these menus and HUDs
+  from generated explorations.
 - OBJ palettes 4 and 5 now belong to the kit. The engine's 8x8 icon set
   (HUD hearts, sparks) and its colours 1-4 in those two palettes are only
   written for games that draw them: the scene runtime and the shmup and

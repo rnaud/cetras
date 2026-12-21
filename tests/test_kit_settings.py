@@ -38,6 +38,8 @@ class KitSettings(unittest.TestCase):
     def test_title_lines_replace_only_the_title_screen(self):
         game = json.loads((ROOT / "games/cobalt-dash/game.json").read_text())
         art = ROOT / "games/cobalt-dash/art"
+        # The game's own menu lines replace the kit's, so take them out to see title_lines.
+        game["scene"].get("menu", {}).get("title", {}).pop("lines", None)
         before = digest(compile_art(game, art))
         game["scene"]["platformer"]["title_lines"] = ["B JUMP  Y LANTERN", "2 STAGES"]
         after = digest(compile_art(game, art))

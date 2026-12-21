@@ -95,6 +95,10 @@ Not verified:
    when the sheet names their palettes. A picture sheet without those
    names, as in the starters, is still resized and re-quantized. Page
    props, setbacks, a panorama repeat and platform art stay PNG-only.
+   Menus: each showcase game draws its own title and clear screens
+   (`scene.menu`, `art.ui_frame`, `art.ui_font`). The art is hand-drawn
+   pixel art; redoing the menus and HUDs from Nano Banana 3 explorations
+   is GitHub issue #1 and needs a `GEMINI_API_KEY`.
 6. **Hardware.** Run the `./cetras console` checklists on an original NTSC
    SNES with a flash cartridge, for the kit games and Libération 0.20/0.21.
    Record the evidence separately from emulator results.
