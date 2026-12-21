@@ -14,3 +14,12 @@ All gameplay, title, HUD, submarine, weapon, enemy, boss, and explosion artwork 
 - **Mode 1 Title Screen Banner (`art/title_banner_nb3.png`):** 256×112, 7×15-color Mode 1 tile subpalettes via `marquee.banner`.
 - **1993–1994 Riveted Brass HUD (`scene.hud_frame: true`):** 2bpp BG3 3-tone metallic-shaded 7×7 font, 16×16 brass mini-submarine emblem, recessed heart sockets, live cyan `WAVE` charge bar, live `BOSS` HP bar, and chiseled stone bottom warning ribbon.
 - **Ocean Ruins Backdrops:** `art/sky_76b61516d141058f.png`, `art/street_2e78f801bcce4c1e.png`, `art/ground_71a1726ba90f46ae.png` with per-stage depth CGRAM tints and HDMA shimmering water.
+
+## Menu frame and font (`art/ui_frame.pixels.json`, `art/ui_font.pixels.json`)
+
+Hand-drawn in code by `source/ui/make_ui.py`; no AI generation and no tracing. The script places every pixel and rewrites both sheets (and their `.preview.png`) byte for byte: `python3 games/sunken-crown/source/ui/make_ui.py`.
+
+- **Frame:** brass. HUD bars are brass pipes with a coupling ring in every tile and rounded elbows at the corners. Box frames are porthole rings with bolts. The PRESS START bar and the results strip are edged with foam-crested waves and rising bubbles. Gauge cells are verdigris bubbles and coral pearls, heart sockets are verdigris portholes, and coral pearls mark the bar ends.
+- **Font:** a rounded 6×7 nautical serif, with bracketed feet on B, D, E, F, L, P, R and T. It has foam on the upper rows, sea-glass below and a navy outline all round.
+- **Palettes:** abyss navy colour 1 in all four; foam and sea-glass text, brass accent, coral highlight, verdigris recess; a deep-water backdrop under the banner.
+- **Layout (`scene.menu`):** the title menu is frameless, with centred lines set straight into the deep water below the banner and a brass-and-wave PRESS START bar. The clear screen is the `minimal` results strip between two wave ribbons, with the bar.
