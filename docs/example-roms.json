@@ -222,9 +222,9 @@
       "--project",
       "games/iron-front"
     ],
-    "sha256": "b404b2b3d76171b68482d7168ec8e849c8c13a1d6daeded799e099ead27f760b",
+    "sha256": "ae54460f182ea1c3156b89142ebb854e3abe93b02fe1e19f45e65577baa5bb31",
     "bytes": 524288,
-    "ref": "05606362da5a0e989cb4b757ff956e38fe108dc7"
+    "ref": "af844e27925a447a10c905fb5272815ad143f78b"
   },
   "sunstone-keep": {
     "args": [
@@ -242,9 +242,9 @@
       "--project",
       "games/apex-circuit"
     ],
-    "sha256": "edd8ebf1a1c5f31577798617d91f5899e46d12db5c95f0dd51cb56317a9ad9ef",
+    "sha256": "a996d91713837394c0f5ecb74a2bd5eefe0256261ef85b9abc64db3de4184f36",
     "bytes": 524288,
-    "ref": "05606362da5a0e989cb4b757ff956e38fe108dc7"
+    "ref": "af844e27925a447a10c905fb5272815ad143f78b"
   },
   "solar-strike": {
     "args": [
@@ -272,8 +272,8 @@
       "--project",
       "games/astral-loom"
     ],
-    "sha256": "f183fcda69304c55edd05e57de724db9f3d7899571702db83315051292ab9d1c",
+    "sha256": "6c425fb2429960f4d03cc587b435e61162419fff12e35df4c2f16a708da479fc",
     "bytes": 262144,
-    "ref": "05606362da5a0e989cb4b757ff956e38fe108dc7"
+    "ref": "af844e27925a447a10c905fb5272815ad143f78b"
   }
 }

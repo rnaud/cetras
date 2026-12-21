@@ -146,6 +146,10 @@ was built from (`ref` in `docs/example-roms.json`), and
   carry the `ticks` fix, the entity runtime, the art-limit changes and the
   shared session glue. Title, gameplay and victory screens were inspected
   in Luna. CI reproduces the same hashes on Linux and macOS.
+- Iron Front, Apex Circuit and Astral Loom are republished again from
+  af844e2, for the run-and-gun headroom work, the kart HUD-map fix and the
+  RPG kit fixes. Title, gameplay and victory screens were inspected in
+  Luna.
 
 ### Tools
 

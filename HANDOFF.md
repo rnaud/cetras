@@ -71,8 +71,9 @@ Not verified:
    BG1 reload after the title banner, sprite-range hiding and the boot
    frame alignment live in core (`kits/README.md`, "Shared session glue").
    What is still repeated is listed there with the reason.
-3. **Republished showcase ROMs.** Done: all seven showcase games are
-   pinned at 0560636 with new hashes (`docs/example-roms.json`);
+3. **Republished showcase ROMs.** Done: the seven showcase games are
+   pinned at 0560636 (Iron Front, Apex Circuit and Astral Loom at
+   af844e2) with new hashes (`docs/example-roms.json`);
    `./tools/build-examples --check` reproduces them in CI on Linux and
    macOS.
 4. **Reuse trial.** A second fresh-agent trial (MOSS WARDEN, a top-down
