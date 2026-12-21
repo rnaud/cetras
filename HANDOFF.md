@@ -82,9 +82,11 @@ Not verified:
 5. **Art limits.** Done in 0.4.0: kits keep all of OBJ palettes 4 and 5
    (only scene-runtime, shmup and rungun games get the icon colours), and
    title banners, horizons, fighter stages and RPG battle backdrops take
-   exact `.pixels.json` sheets (`docs/kit-art.md` §0.1). Still PNG-only:
-   the shmup/rungun `sky`, `street` and `ground` backdrops (resized and
-   re-quantized).
+   exact `.pixels.json` sheets (`docs/kit-art.md` §0.1), and so do the
+   shmup and rungun `sky`, `street` and `ground` (rungun stages included)
+   when the sheet names their palettes. A picture sheet without those
+   names, as in the starters, is still resized and re-quantized. Page
+   props, setbacks, a panorama repeat and platform art stay PNG-only.
 6. **Hardware.** Run the `./cetras console` checklists on an original NTSC
    SNES with a flash cartridge, for the kit games and Libération 0.20/0.21.
    Record the evidence separately from emulator results.

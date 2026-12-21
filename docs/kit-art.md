@@ -61,18 +61,25 @@ sheets share palette groups, so they are quantized together.
 
 Quantize also covers the full-screen pictures: `--key title_banner`,
 `--key horizon` (`art.horizon` and every track's `horizon`), `--key bg` (every
-fighter stage) and `--key rpg_battle_bg`. For these the sheet is what the kit
+fighter stage), `--key rpg_battle_bg`, and in shmup and rungun games `--key sky`,
+`--key street` (each including every rungun stage's own) and `--key ground`. For these the sheet is what the kit
 shows *after* the high-colour step, including any tiles it merged to fit the
 tile budget, so the exact build gives the same bytes. Their previews are at
 2× scale. For all seven kit
 showcases, quantizing every key and building with the PNGs removed gives
 byte-identical compiled assets (`tests/test_exact_art.py`).
 
-Not covered by the exact route: the shared `sky`/`street`/`ground` backdrops
-of the shmup and rungun kits (and rungun stage skies and streets). They take
-PNGs, or `.pixels.json` that is still resized and re-quantized (§1). The
-platformer `sky` is exact (below); the shmup and rungun sprite packs were
-already exact (§4.1).
+For the shmup and rungun `sky`, `street` and `ground`, quantize runs a build
+that records what the PNG route produced for each name (`street_art.captured`),
+so a rungun stage that names the same PNG as `art.street` gets the picture the
+stage shows. It refuses a street or ground that page `scenery`, a `setback`, a
+`panorama` repeat or `art.platform` blend into (they are composited in RGB and
+have no exact equivalent), and it skips a picture sheet (below).
+
+In the other kits, and in shmup and rungun games whose sheet names none of
+the backdrop's palettes (the starters' `grid`, `hall` and `deck`), `sky`,
+`street` and `ground` sheets are still pictures: drawn, resized and
+re-quantized (§1). The platformer `sky` is exact in its own format (below).
 
 **OBJ palettes 4 and 5 belong to the kit.** The engine's 8×8 icon set (slot
 29: tiles 452-455 and 468-471, drawn in OBJ palettes 4 and 5, colours 1-4) is
@@ -277,6 +284,9 @@ a build error that gives the count; the PNG route merges tiles instead.
 | `art.horizon`, `scene.kart.tracks[i].horizon` | 256×48, 128×48 (mirrored to 256) or 256×80 | `horizon` (4), all rows | 125 unique, H-flips shared |
 | fighter `scene.fighter.stages[i].bg` | 256×224 | `top` rows 0-63 (2), `middle` 64-143 (3), `bottom` 144-223 (4) | 510 unique in all; each band stores its own, H-flips shared |
 | `art.rpg_battle_bg` | 256×144 | `top` rows 0-47 (5), `middle` 48-95 (6), `bottom` 96-143 (7) | 254 unique; a tile repeated in the same band is stored once, no flips |
+| shmup/rungun `art.sky`, `scene.rungun.stages[i].sky` | 256×96 | `sky_top` rows 0-55 (1), `sky_low` 56-95 (2) | none needed: 384 cells, deduplicated with flips |
+| shmup/rungun `art.street`, `scene.rungun.stages[i].street` | 256×104 | `roof` rows 0-47 (3), `facade` 48-103 (4) | none needed: stored column by column |
+| shmup/rungun `art.ground` | 256×40 | `ground` (5), all rows | none needed: stored with the street |
 
 - **Banner layers.** Draw each 8×8 tile in exactly one of the frames
   `banner1`..`banner7`; every layer is 256×112 and holds index 0 wherever
@@ -292,6 +302,20 @@ a build error that gives the count; the PNG route merges tiles instead.
   horizons every track uses its own sheet's `horizon` palette.
 - **Fighter stage** fills map rows 0-27. **RPG battle backdrop** fills map
   rows 4-21 under the top HUD.
+- **Shmup and rungun backdrops** (`tools/street_art.py`). A sheet is exact
+  only when it names the backdrop's palettes (`sky_top` and `sky_low`;
+  `roof` and `facade`; `ground`); naming some but not all is an error. One
+  that names none, like the starters' `grid`, `hall` and `deck`, is a
+  picture, drawn and re-quantized as before (§1). The sky's last 8 rows
+  repeat down to the street, and the kit mirrors it for the second screen.
+  Index 0 in the street shows the sky; the ground is drawn below it on every
+  screen. `art.street_repeat: mirror` flips every second page and a page's
+  `shift` scrolls the street (not the ground), as on the PNG route.
+  `facade_tint` and a stage's `tint` still tint the colours. Errors: the
+  PNG-only fields `sky_crop`, `street_crop`, `street_bands`, `street_inset`
+  and `street_repeat: panorama` beside an exact sheet, and page `scenery`,
+  `setback` or `art.platform` over an exact street (scenery over an exact
+  ground), which are blended in RGB.
 
 **`hud_portrait`** (Every kit with `hud_frame`): grid 3×2 cells of 8×8 = **24×16**; every role optional; indices 0-3.
 
@@ -330,8 +354,7 @@ project. The generic scene runtime keeps the full scene schema.
 - **Ground:** resized to 256×40 and placed under the street, giving one 256×144 panel per `sections.pages` entry.
 - **Panel palettes:** rows 0-47 use palette 3, rows 48-103 palette 4 and rows 104-143 palette 5. Each palette has 15 colours shared across all pages.
 - A band with no visible pixels stops the build ("art contains no visible pixels", `tools/art.py:52`).
-- `.pixels.json` works for these three keys (§2.4), but its pixels are still resized and re-quantized.
-- **Exact pixels:** draw the sky and street at exactly 256×104 and the ground at exactly 256×40, with at most 15 colours per band. A same-size LANCZOS resize is a plain copy in Pillow. **Unconfirmed:** I did not run this path end to end.
+- In shmup and rungun games a `.pixels.json` that names the backdrop's palettes is packed exactly (§0.1). Any other `.pixels.json` for these three keys (§2.4) is still resized and re-quantized.
 
 ## 2. Shared parts
 
@@ -369,11 +392,12 @@ Which build paths read `.pixels.json`:
 
 | Reader | Kits affected | Pixels exact? |
 | --- | --- | --- |
-| `image()` in `compile_art` (`tools/art.py:1468`): `sky`, `street`, `ground` and rungun stage `sky`/`street` | All (only shown by shmup and rungun) | No: resized and re-quantized. The sheet **must have a frame named `base`** (`Sheet.rgba("base")`), so pass `--names base`. If both `<key>.png` and `<key>.pixels.json` exist, the build fails as ambiguous. |
+| `image()` in `compile_art` (`tools/art.py:1468`): `sky`, `street`, `ground` and rungun stage `sky`/`street`, unless the sheet is an exact backdrop (next rows) | All (only shown by shmup and rungun) | No: resized and re-quantized. The sheet **must have a frame named `base`** (`Sheet.rgba("base")`), so pass `--names base`. If both `<key>.png` and `<key>.pixels.json` exist, the build fails as ambiguous. |
 | `tools/motion.py:273` (`animation` atlases) | All, but kits don't draw them | n/a |
 | `art.objects` (`tools/art.py:2441`) | None: generic scene runtime only | Yes |
 | Kit sprite, tile and portrait keys, and the platformer `sky` (§0) | platformer, topdown, kart, fighter, rpg, all `hud_frame` kits | **Yes**: packed exactly |
 | `title_banner`, `horizon`, fighter stage `bg`, `rpg_battle_bg` (§0.1) | every kit with a banner; kart; fighter; rpg | **Yes**: packed exactly |
+| `sky`, `street`, `ground` and rungun stage `sky`/`street` sheets that name the backdrop's palettes (§0.1) | shmup, rungun | **Yes**: packed exactly |
 
 The shmup and rungun sprite packs use their own exact JSON format (§4.1). The C kits read only compiled blobs.
 
@@ -435,7 +459,7 @@ This section describes the high-colour PNG route and what each kit builds around
   - `palettes`: name → 15 `"rrggbb"` strings
   - `sprites`: name → rows of hex digits. Each character is one pixel and a palette index. `.` and `0` are transparent.
 - **No resizing or quantizing:** pixels are exact; colours are truncated to 5 bits.
-- **Backgrounds:** `sky`, `street` and `ground` (§1). Per-stage `tint` is applied on top.
+- **Backgrounds:** `sky`, `street` and `ground` (§1), from PNGs or exact sheets (§0.1). Per-stage `tint` is applied on top.
 
 **Palettes** (names are alternatives): `p1`→OBJ 0, `p2`→1, `weapon`→2, `enemy0`|`bio`→3, `enemy1`|`mech`→6, `fx`→7 (`tools/art.py:1892-1897`). OBJ palettes 4 and 5 hold the engine's icon colours: palette 4 draws the HUD hearts (§0). The kit picks the palette for each sprite (e.g. `kits/shmup/shmup.c:1314`, `:1329`).
 
@@ -462,7 +486,7 @@ There is no PNG-to-pack converter in the repo. `sunken-crown` uses `shmup_sprite
 
 Nothing in the pack is procedural. `iron-front/art/units_nb3.png` and `bosses_nb3.png` are not read by any build code. Only `rungun_nb3.json` is used.
 
-**Per-stage backgrounds:** `scene.rungun.stages[i].sky` and `.street` (optional; they default to `art.sky`/`art.street`) go through `image()`, so `.pixels.json` works.
+**Per-stage backgrounds:** `scene.rungun.stages[i].sky` and `.street` (optional; they default to `art.sky`/`art.street`). An exact sheet (§0.1) is drawn as it is; the PNG route:
 
 - **Sky:** flat rows at the top (row standard deviation ≤ 6), up to half the height, are **cropped off** (`tools/art.py:2177`). The sky is then resized to 256×104. A deliberate flat band at the top of a hand-drawn sky gets stretched away.
 - **Street:** resized to 256×104 with **no magenta key** (`tools/art.py:2194`), unlike `art.street`. Transparency must come from the alpha channel.
