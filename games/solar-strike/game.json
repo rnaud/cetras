@@ -18,7 +18,9 @@
     "ground": "deck",
     "title_banner": "title_banner_nb3",
     "hud_portrait": "hud_portrait_nb3",
-    "fighter_sprites": "fighter_nb3"
+    "fighter_sprites": "fighter_nb3",
+    "ui_frame": "ui_frame",
+    "ui_font": "ui_font"
   },
   "animation": {
     "version": 1,
@@ -327,7 +329,28 @@
         }
       ]
     },
-    "hud_style": "clockwork_duel"
+    "hud_style": "clockwork_duel",
+    "menu": {
+      "title": {
+        "layout": "frameless",
+        "position": "bottom",
+        "align": "centre",
+        "start_bar": true,
+        "lines": [
+          "START ARCADE . P2 START VS",
+          "X START  RESUME TOURNAMENT",
+          "Y PUNCH . B KICK . X WAVE",
+          "A UPPERCUT . L OR R PARRY",
+          "HOLD BACK TO BLOCK"
+        ],
+        "prompt": "PRESS START TO FIGHT",
+        "height": 10
+      },
+      "clear": {
+        "layout": "minimal",
+        "start_bar": true
+      }
+    }
   },
   "score": {
     "version": 1,
