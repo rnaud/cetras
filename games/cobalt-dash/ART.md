@@ -36,7 +36,7 @@ and no generation runs during builds. To regenerate the sheets byte for byte, ru
   - Recess is deep frost `2b4760` and light frost `759cb1`.
   - The backdrop is `0d1528`, the navy sampled under the mock-up's banner.
 - **Layout (`scene.menu`):**
-  - Title: a 28×11 `panel` at column 2, row 14, directly under the banner, with left-aligned key/action lines and the prompt in the ice-slab start bar.
+  - Title: 1 PLAYER, 2 PLAYERS and CONTINUE (once there is a save) straight on the dark water under the banner, with an ice crystal as the cursor. The exploration's glass box, control lines and start bar are left out to keep the title simple.
   - Clear: `minimal`, a single ice-slab strip across the stage, with a start bar.
 
 ## Other art

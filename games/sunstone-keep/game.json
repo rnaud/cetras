@@ -738,20 +738,18 @@
     "hud_style": "desert_tablet",
     "menu": {
       "title": {
-        "layout": "panel",
-        "position": "bottom",
-        "width": 24,
-        "height": 11,
-        "align": "left",
-        "start_bar": true,
-        "lines": [
-          "START     SOLO QUEST",
-          "P2 START  JOIN CO-OP",
-          "X START   CONTINUE",
-          "Y SCIMITAR  X PRISM",
-          "A BOMB  L-R SHIELD"
+        "items": [
+          {
+            "action": "start"
+          },
+          {
+            "action": "coop"
+          },
+          {
+            "action": "continue"
+          }
         ],
-        "prompt": "PRESS START"
+        "selected": "text"
       },
       "clear": {
         "layout": "panel"

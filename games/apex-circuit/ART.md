@@ -41,10 +41,9 @@ What was taken from it:
   the near-black of an LED panel.
 
 The menus are laid out in `scene.menu`:
-- **Title:** a 30-wide box at the bottom, under the banner, with a PRESS START bar. The
-  START line glows orange; X START resumes the saved cup; two lines give the controls.
-  The exploration's steel truss strip and thin divider above the controls are left out:
-  the title layout has no row for them.
+- **Title:** the choices alone, straight on the dark LED panel under the banner: GRAND PRIX,
+  and CONTINUE once a cup is saved, with an amber lamp as the cursor. The exploration's box,
+  control lines and PRESS START bar are left out to keep the title simple.
 - **Clear screen:** the minimal layout: one LED-edged strip (GRAND PRIX WON, then the
   result and grade) with the aurora horizon above it and the last view of the final
   circuit below it, and a PRESS START bar.

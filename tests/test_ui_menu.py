@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import art  # noqa: E402
 import contract  # noqa: E402
+import play  # noqa: E402
 import indexed_art  # noqa: E402
 import starters  # noqa: E402
 import ui_art  # noqa: E402
@@ -26,6 +27,7 @@ def game_with(menu=None, art_keys=None, genre="topdown", banner=True):
     if banner:
         game["art"]["title_banner"] = "banner"  # overlay only checks that one is named
     game["art"].update(art_keys or {})
+    game["scene"].pop("menu", None)
     if menu is not None:
         game["scene"]["menu"] = menu
     return game
@@ -187,6 +189,83 @@ class Layouts(unittest.TestCase):
         title = maps(game_with(menu=menu))[3]
         text = [row_text(title, y, 15, 32).strip() for y in range(28)]
         self.assertEqual([t for t in text if t], ["START  PLAY", "X  CONTINUE", "PRESS START"])
+
+    def test_items_make_a_menu_of_choices(self):
+        three = [dict(action="start"), dict(action="coop"), dict(action="continue")]
+        for layout, cursor in (("frameless", ui_art.CURSOR_TILE), ("panel", 15)):
+            game = game_with(menu=dict(title=dict(items=three, layout=layout)))
+            info = ui_art.title_items(game)
+            title = maps(game)[3]
+            text = [row_text(title, y).strip() for y in range(28)]
+            grey = ["CONTINUE"] if layout == "panel" else []  # no save at boot
+            self.assertEqual([t for t in text if t], ["1 PLAYER", "2 PLAYERS"] + grey)
+            y, x = info["y"], info["x"]
+            self.assertEqual(int(title[y, x]) & 0x3FF, cursor)
+            self.assertNotEqual(int(title[y + 2, x]) & 0x3FF, cursor)
+            self.assertEqual(info["rows"].shape, (7, len("2 PLAYERS") + 2))
+        lines = list(ui_art.title_declarations(game_with(menu=dict(title=dict(items=three)))))
+        self.assertIn("#define TITLE_ITEMS 3", lines)
+        self.assertIn(f"#define TITLE_ACTIONS {0x321}", lines)
+        self.assertEqual(list(ui_art.title_declarations(game_with())), [])
+
+    def test_item_errors(self):
+        start = dict(action="start")
+        for title, message in (
+            (dict(items=[start], prompt="PRESS START"), "items replaces prompt"),
+            (dict(items=[dict(action="coop")]), "must have the action start"),
+            (dict(items=[start, start]), "may appear once"),
+            (dict(items=[start], width=5), "need a box at least 10x1"),
+            (dict(items=[start], x=30), "leaves the 32x28 screen"),
+        ):
+            with self.assertRaisesRegex(ValueError, message):
+                maps(game_with(menu=dict(title=title)))
+        game = game_with(menu=dict(title=dict(items=[start, dict(action="continue")])))
+        del game["scene"]["saves"]
+        with self.assertRaisesRegex(ValueError, "needs scene.saves"):
+            maps(game)
+
+    def test_the_menu_starts_coop_and_continues_a_save(self):
+        (ROOT / ".cache").mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=ROOT / ".cache") as tmp:
+            proj = Path(tmp) / "menu"
+            run = lambda *a: subprocess.run([str(ROOT / "cetras"), *a], cwd=ROOT, capture_output=True, text=True)
+            self.assertEqual(run("new", str(proj), "--template", "topdown", "--title", "MENU").returncode, 0)
+            proc = run("build", "--project", str(proj))
+            self.assertEqual(proc.returncode, 0, proc.stdout[-2000:] + proc.stderr[-2000:])
+            rom = Path(json.loads(proc.stdout.strip().splitlines()[-1])["rom"])
+            sym = rom.with_suffix(".sym").read_text()
+
+            def at_the_end(case, *extra):
+                """The menu's choice, players in, title flag and room at the last update of `case`."""
+                names = ("ct_title_at", "active.topdown", "title.topdown", "td_room.topdown")
+                peeks = [a for n in names for a in ("--peek", f"{play.probe_address(sym, n)}:2")]
+                out = Path(tmp) / "state.json"
+                play.run([play.LUNA, "state", rom, "--until-frame", str(case["frames"]), "--no-render",
+                          "--peek-at", play.probe_address(sym, "ct_game_wait"), *peeks, *map(str, extra),
+                          "--out", out, *map(str, play.inputs(case))], timeout=200)
+                last = json.loads(out.read_text())["peek_hits"][-1]["peeks"]
+                return [int.from_bytes(bytes.fromhex(v["bytes_hex"]), "little") for v in last]
+
+            def tap(*keys):
+                """Pad 1 taps `keys` on the title, ten frames apart."""
+                p1 = []
+                for i, key in enumerate(keys):
+                    p1 += [dict(frame=30 + 10 * i, buttons=[key]), dict(frame=33 + 10 * i, buttons=[])]
+                return dict(frames=50 + 10 * len(keys), p1=p1, p2=[], checks=[])
+
+            self.assertEqual(at_the_end(tap()), [0, 1, 1, 0])
+            self.assertEqual(at_the_end(tap("down", "down")), [0, 1, 1, 0], "CONTINUE is skipped without a save")
+            self.assertEqual(at_the_end(tap("start")), [0, 1, 0, 0])
+            self.assertEqual(at_the_end(tap("down", "a")), [1, 2, 0, 0], "2 PLAYERS brings player 2 in")
+
+            # The starter's own run saves the last room; the menu then opens on CONTINUE.
+            save = Path(tmp) / "save.srm"
+            quest = json.loads((proj / "replays/play.json").read_text())
+            room = at_the_end(quest, "--srm-out", save)[3]
+            self.assertGreater(room, 0)
+            self.assertEqual(at_the_end(tap(), "--srm-in", save), [2, 1, 1, 0])
+            self.assertEqual(at_the_end(tap("start"), "--srm-in", save), [2, 1, 0, room])
+            self.assertEqual(at_the_end(tap("up", "up", "start"), "--srm-in", save), [0, 1, 0, 0], "a new game")
 
     def test_clear_full_and_minimal(self):
         game = game_with(menu=dict(clear=dict(layout="full")))

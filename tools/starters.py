@@ -18,6 +18,11 @@ KIT_ART = {
 }
 
 
+def _title_menu(items=(("start", None), ("coop", None), ("continue", None))):
+    """scene.menu for a title that offers these choices, in a box so they read over the stage."""
+    return {"title": {"layout": "panel", "items": [{"action": a, **({"label": name} if name else {})} for a, name in items]}}
+
+
 def art_notes(genre, game):
     """ART.md for a new genre starter: where its art comes from and what to
     replace before it ships."""
@@ -86,6 +91,7 @@ def _preset(root, genre, title):
             instruction="B JUMP  Y SHOT  L DASH",
             hud_frame=True,
             saves=True,
+            menu=_title_menu(),
             platformer={
                 "clear_label": "PASS CLEAR",
                 "clear_title": "HILL RUNNER",
@@ -181,6 +187,7 @@ def _preset(root, genre, title):
             instruction="HOLD Y WAVE  B FIRE",
             hud_frame=True,
             saves=True,
+            menu=_title_menu(),
             graphics={
                 "parallax": {"sky_shift": 2},
                 "particles": {"kind": "sparks", "count": 4, "speed_x": -2, "speed_y": 0, "palette": 4},
@@ -267,6 +274,7 @@ def _preset(root, genre, title):
             instruction="Y SWORD X BOOMERANG L SHIELD",
             hud_frame=True,
             saves=True,
+            menu=_title_menu(),
             objective={"collect": 1, "finish": "instant"},
             entities=[_ent("chest", 188, 174, "take", pal=2)],
             topdown={
@@ -356,6 +364,7 @@ def _preset(root, genre, title):
             instruction="B GAS L DRIFT X ITEM",
             hud_frame=True,
             saves=True,
+            menu=_title_menu([("start", "GRAND PRIX"), ("continue", None)]),
             objective={"collect": 1, "finish": "instant"},
             entities=[_ent("cup", 188, 174, "take", pal=2)],
             kart={
@@ -420,6 +429,7 @@ def _preset(root, genre, title):
             instruction="D-PAD MOVE  B ACT  Y CRIT",
             hud_frame=True,
             saves=True,
+            menu=_title_menu([("start", "NEW GAME"), ("continue", None)]),
             rpg={
                 "start_room": 0,
                 "start_x": 40,
@@ -511,6 +521,7 @@ def _preset(root, genre, title):
             instruction="Y FIRE B JUMP X BOMB L AIM",
             hud_frame=True,
             saves=True,
+            menu=_title_menu(),
             graphics={
                 "parallax": {"sky_shift": 2},
                 "particles": {"kind": "sparks", "count": 3, "speed_x": -1, "speed_y": 0, "palette": 4},
@@ -640,6 +651,7 @@ def _preset(root, genre, title):
             instruction="Y PUNCH B KICK X WAVE A UP",
             hud_frame=True,
             saves=True,
+            menu=_title_menu([("start", "ARCADE"), ("coop", "VERSUS"), ("continue", None)]),
             fighter={
                 "clear_label": "CHAMPION",
                 "clear_title": "RING CHAMP",

@@ -464,19 +464,15 @@
     "hud_style": "diesel_cockpit",
     "menu": {
       "title": {
-        "layout": "panel",
-        "position": "bottom",
-        "width": 30,
-        "height": 11,
-        "align": "left",
-        "start_bar": true,
-        "lines": [
-          "START . 3 CIRCUIT GRAND PRIX",
-          "X START . RESUME SAVED CUP",
-          "B GAS . Y BRAKE . X ITEM",
-          "L OR R HELD . DRIFT HOP"
-        ],
-        "prompt": "PRESS START TO RACE"
+        "items": [
+          {
+            "action": "start",
+            "label": "GRAND PRIX"
+          },
+          {
+            "action": "continue"
+          }
+        ]
       },
       "clear": {
         "layout": "minimal",

@@ -38,9 +38,9 @@ backdrop.
   - Recess (sockets, empty beads, items not yet found) is deep lapis `1d2c55` with fleck `6b7995`.
   - The backdrop is dark brown `2a1c18`.
 - **Layout (`scene.menu`):**
-  - Title: a centred 24×11 cartouche (columns 4-27, rows 14-24) under the banner, with left-aligned key/action lines and the START line in gold, above the PRESS START bar.
-  - Clear: the `panel` layout, a header plaque and a 24-wide box of results with a scarab in each inner corner, the same width as the title cartouche. It keeps the room's rows clear.
-- **Not matched:** the exploration edges the whole screen with a lapis border and puts the START line behind a gold diamond cursor, with a gold rule between the menu lines and the controls. `scene.menu` has no screen border, no cursor and no divider line (a line cannot start with `.` or `-`), so these are left out. The PRESS START bar's rules are ivory rather than gold: the bar is drawn in the text palette, and that palette's third colour has to stay dark to keep the letters legible.
+  - Title: 1 PLAYER, 2 PLAYERS and CONTINUE (once there is a save) under the banner, with the gold scarab as the cursor. The exploration's cartouche, control lines and start bar are left out to keep the title simple.
+  - Clear: the `panel` layout, a header plaque and a 24-wide box of results with a scarab in each inner corner, It keeps the room's rows clear.
+- **Not matched:** the exploration edges the whole screen with a lapis border, which `scene.menu` cannot draw.
 
 ## Other art
 

@@ -28,7 +28,7 @@
       ],
       [
         "Start",
-        "Begin Journey / X+Start Resume SRAM Save"
+        "Choose / Pause"
       ]
     ],
     "badges": [
@@ -71,7 +71,7 @@
       ],
       [
         "Start",
-        "Start Match / 2P Join"
+        "Choose / Pause / 2P Join"
       ]
     ],
     "badges": [
@@ -110,7 +110,7 @@
       ],
       [
         "Start",
-        "1P Start (P2 Start for Co-op)"
+        "Choose / Pause (P2 Start joins)"
       ]
     ],
     "badges": [
@@ -149,7 +149,7 @@
       ],
       [
         "Start",
-        "Start Sky Cup"
+        "Choose / Pause"
       ]
     ],
     "badges": [

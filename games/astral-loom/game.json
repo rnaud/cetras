@@ -866,18 +866,17 @@
     },
     "menu": {
       "title": {
+        "items": [
+          {
+            "action": "start",
+            "label": "NEW GAME"
+          },
+          {
+            "action": "continue"
+          }
+        ],
         "layout": "panel",
-        "x": 1,
-        "width": 30,
-        "height": 9,
-        "align": "left",
-        "start_bar": true,
-        "lines": [
-          "START  NEW JOURNEY",
-          "X START  CONTINUE",
-          "D-PAD MOVE  B-Y ACT",
-          "TURN-BASED  ARTS CRIT"
-        ]
+        "selected": "text"
       },
       "clear": {
         "layout": "full"

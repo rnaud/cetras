@@ -1084,6 +1084,7 @@ static void show_title(void) {
     reset_stage();
     title = 1;
     hud = INTRO_ADDR;
+    ct_title_open(ct_saved);
 }
 
 static void step(void) {
@@ -1099,7 +1100,7 @@ static void step(void) {
             kt_load_track((u8)kt_saved_track);
         }
     }
-    if (active == 1 && (pad_keys[1] & KEY_START)) {
+    if (active == 1 && ct_title_join()) {
         active = 2;
         spawn(&players[1], (players[0].x & 255) > 223 ? players[0].x - 20 : players[0].x + 20);
     }
@@ -1156,6 +1157,7 @@ static void commit_screen(void) {
     if (title) {
         reload = blanked = 0;
         ct_banner_commit();
+        ct_title_commit();
         return;
     }
     if (ct_banner_leave(ct_colors, 0x17))
@@ -1218,6 +1220,9 @@ int main(void) {
     ct_oam_park(108, 24);
 #ifdef BANNER_SIZE
     ct_banner_setup(ct_banner, BANNER_SIZE, ct_bannermap, ct_bannerpal, STREET_ADDR, STREETMAP_ADDR);
+#endif
+#ifdef TITLE_ITEMS /* scene.menu.title.items */
+    ct_title_setup(ct_titlerows, TITLE_ROW_BYTES, INTRO_ADDR + TITLE_OFFSET, TITLE_ACTIONS, TITLE_ITEMS);
 #endif
     show_title();
     ct_hud_setup(ct_labels, HUDMAP_ADDR + 130, PAGE_COUNT);

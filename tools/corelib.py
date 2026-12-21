@@ -169,7 +169,10 @@ EXPECTED_PHASE5 = dict(
     reg4=1 + 4 + 8 + 16 + 32 * 2 + 128 + 256,  # banner return: leave, reload in two steps, screen on
     reg5=0x38,                 # ct_oam_hide_range hides [3, 6) only
     reg6=1,                    # ct_frame_align returns on the first visible scanlines
-    reg7=0, reg8=0, reg9=0, reg10=0, reg11=0,
+    reg7=0x932,                # title menu: START lit, COOP idle, CONTINUE's no-save row
+    reg8=3 + 16 * 1 + 256 * 0 + 4096 * 1,  # down to COOP, then past CONTINUE; up wraps once
+    reg9=1 + 16 * 1 + 64 + 256 * 2,  # COOP begins, joins once; a save starts on CONTINUE
+    reg10=0, reg11=0,
 )
 
 PHASES = [dict(frame=15, state=EXPECTED), dict(frame=40, state=EXPECTED_PHASE2),

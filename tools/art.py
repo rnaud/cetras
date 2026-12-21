@@ -377,7 +377,7 @@ def portrait_indexed(path):
 
 
 def _ornate_hud_sheet(is_shmup=False, hud_portrait_path=None, hud_style="classic", emblem=None, portrait=None,
-                      ui_frame=None, ui_font=None):
+                      ui_frame=None, ui_font=None, cursor=None):
     """Authentic 1993-1994 SNES 2bpp 3-tone beveled brass & Atlantean HUD tileset.
 
     `emblem` picks the 16x16 portrait fallback (tiles 6-9) and 8x8 badge (tile 16): "submarine" for the
@@ -754,6 +754,9 @@ def _ornate_hud_sheet(is_shmup=False, hud_portrait_path=None, hud_style="classic
     if ui_frame is not None or ui_font is not None:
         import ui_art
         ui_art.apply(glyph, ui_frame, ui_font)
+    if cursor is not None:
+        import ui_art
+        ui_art.cut_cursor(glyph, cursor)
     return sheet
 
 
@@ -761,6 +764,7 @@ def overlay(game, proceed=None, root=None):
     import ui_art
     ui_frame, ui_font = ui_art.load(root, game)
     menu_title, menu_clear = ui_art.menu(game)
+    choices = ui_art.title_items(game)
     hud_frame = bool(game.get("scene", {}).get("hud_frame"))
     hud_style = game.get("scene", {}).get("hud_style", "classic")
     is_shmup = bool(game.get("scene", {}).get("shmup"))
@@ -783,6 +787,7 @@ def overlay(game, proceed=None, root=None):
             hud_style=hud_style,
             ui_frame=ui_frame,
             ui_font=ui_font,
+            cursor=menu_title.get("cursor", "jewel") if choices is not None and not choices["framed"] else None,
         )
         title = game["title"].split()[0][:10]
         panel_chars = PANEL_CHARS
@@ -1067,6 +1072,16 @@ def overlay(game, proceed=None, root=None):
                 bottom_bar("PRESS START TO REPLAY")
 
         if mode == "title":
+            if choices is not None:
+                if not has_banner:  # spell the name where the banner would be
+                    line(5, game["title"], pal=1)
+                if choices["framed"]:
+                    plaque(*choices["box"])
+                for i in range(len(choices["items"])):  # as at boot, the cursor on the first
+                    y, x = choices["y"] + 2 * i, choices["x"]
+                    grid[y, x : x + choices["width"]] = choices["rows"][
+                        2 if i == 0 else (0 if choices["items"][i]["action"] == "continue" else 1 + 2 * i)]
+                return words(grid)
             if has_banner:
                 # Top rows 0..13 stay transparent for the Mode 1 illustrated banner.
                 draw_title_menu(menu_title or ui_art.TITLE_DEFAULTS, title_menu_lines())
@@ -2092,6 +2107,10 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False,
     blobs["hud"], blobs["hudmap"], blobs["clearmap"], blobs["intro"], perfect = overlay(
         game, proceed, root=root
     )
+    import ui_art
+    choices = ui_art.title_items(game)
+    if choices is not None:
+        blobs["titlerows"] = choices["rows"].tobytes()
     # Change only the grade and postcard rows when a player finishes.
     blobs["resultrows"] = (
         blobs["clearmap"][7 * 64 : 12 * 64] + perfect[7 * 64 : 12 * 64]

@@ -87,6 +87,49 @@ static u16 vram_word(u16 addr) {
     return lo | ((u16)REG_RDVRAMH << 8);
 }
 
+/* Three choices of one word: the row without a save, then idle and lit. */
+static const u8 title_words[14] = {9, 0, 1, 0, 2, 0, 3, 0, 4, 0, 5, 0, 6, 0};
+
+/* The menu's three words in VRAM, one nibble each. */
+static u16 title_shown(void) {
+    ct_title_commit();
+    return vram_word(0x7400) | (vram_word(0x7440) << 4) | (vram_word(0x7480) << 8);
+}
+
+/* The title menu, with the screen off: moves, a skipped CONTINUE, choices. */
+static void title_menu(void) {
+    u16 a, b;
+    setScreenOff();
+    ct_title_setup(title_words, 2, 0x7400, CT_TITLE_START | (CT_TITLE_COOP << 4) | (CT_TITLE_CONTINUE << 8), 3);
+    title = 1;
+    ct_title_open(0);
+    ct_user[11] = title_shown();             /* START lit, no save */
+    a = session(KEY_DOWN, 0, 0, 3);          /* HOLD; on COOP */
+    a |= ct_title_at << 4;
+    session(0, 0, 0, 3);
+    session(KEY_DOWN, 0, 0, 3);              /* skips CONTINUE */
+    a |= ct_title_at << 8;
+    session(0, 0, 0, 3);
+    session(KEY_UP, 0, 0, 3);                /* wraps past it */
+    session(KEY_UP, 0, 0, 3);                /* held: no repeat */
+    a |= ct_title_at << 12;
+    ct_user[12] = a;
+    b = session(KEY_A, 0, 0, 3);             /* COOP: BEGIN, player 2 joins once */
+    b |= ct_title_join() << 4;
+    b |= ct_title_join() << 5;
+    session(0, 0, 0, 3);
+    title = 1;
+    ct_title_open(1);                        /* a save: starts on CONTINUE */
+    b |= (title_shown() == 0x631) << 6;
+    b |= session(KEY_START, 0, 0, 3) << 8;   /* CONTINUE */
+    b |= title << 12;
+    ct_user[13] = b;
+    ct_title_items = 0;
+    pad_keys[0] = 0;
+    ct_input_frame();
+    setScreenOn();
+}
+
 /* Phase 5: session flow, HUD label and map, BG1 reload after the banner,
  * OAM ranges and the first-frame wait. */
 static void phase5(void) {
@@ -157,9 +200,7 @@ static void phase5(void) {
     ct_user[9] = a;
 
     ct_user[10] = aligned; /* measured at boot, before the first update */
-    ct_user[11] = 0;
-    ct_user[12] = 0;
-    ct_user[13] = 0;
+    title_menu();
     ct_user[14] = 0;
     ct_user[15] = 0;
     ct_user[3] = 5;

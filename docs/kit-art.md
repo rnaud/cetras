@@ -483,7 +483,23 @@ Both sheets may be one whole-grid frame (empty cells are left out) or one frame 
 
 **`scene.menu`** (needs `scene.hud_frame`; left out, every kit keeps its layout). Screen positions are in tiles: 32 columns × 28 rows.
 
-`scene.menu.title` lays out the menu over `art.title_banner` (it needs a banner; the banner fills rows 0-13):
+`scene.menu.title` lays out the title menu. Use `items`: a title should get the player where they want to go, not explain the buttons.
+
+```json
+"menu": {"title": {"items": [{"action": "start"}, {"action": "coop"}, {"action": "continue"}]}}
+```
+
+| Field | Values | Default |
+| --- | --- | --- |
+| `items` | 1 to 3 choices, top to bottom, each `{"action", "label"}`. `start`: a new game. `coop`: a new game with player 2 in (the rival in a fighter). `continue`: the save; it needs `scene.saves` | labels `1 PLAYER`, `2 PLAYERS`, `CONTINUE` |
+| `layout` | `frameless` (letters straight over the picture) or `panel` (a framed box, for a busy background) | `frameless` |
+| `cursor` | the `ui_frame` piece beside the choice: `jewel` or `bullet`. Frameless menus cut away the `fill` colour around it | `jewel` |
+| `selected` | the palette of the choice under the cursor, `accent` or `text`; the others use the other one. Pick the brighter | `accent` |
+| `position`, `x`, `y`, `width`, `height` | as below | sized to the words, centred in rows 14-27 |
+
+Up, Down and Select move the cursor; Start, A or B chooses. Without a save CONTINUE is hidden (greyed in a `panel`); with one the cursor starts on it. The menu works without a title banner too: the build then writes the game's `title` on row 5. Games that use it: all seven showcase games and the starters. To drive it from your own C, see `core/README.md`, "Title menu".
+
+Without `items` the title is a list of text lines and a PRESS START prompt over `art.title_banner` (it needs a banner; the banner fills rows 0-13):
 
 | Field | Values | Default |
 | --- | --- | --- |

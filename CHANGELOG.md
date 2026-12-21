@@ -76,6 +76,15 @@ was built from (`ref` in `docs/example-roms.json`), and
   sheets are still drawn by hand in each game's `source/ui/make_ui.py`; each
   ART.md records the exploration's prompt, model, date, reference and hash.
   Gameplay is unchanged: every replay gives the same telemetry on every frame.
+- Title screens are menus of choices, as on real SNES games.
+  `scene.menu.title.items` lists them (1 PLAYER, 2 PLAYERS, CONTINUE, or
+  your own labels) and a cursor picks one: Up, Down or Select moves; Start,
+  A or B chooses. CONTINUE appears only when there is a save, and the cursor
+  then starts on it. The seven showcase games and all kit starters use it
+  in place of the boxes that listed the controls, which the arcade page still
+  lists. Start on pad 2 and X + Start still work. The new
+  core module is `title.h`; games without `items` keep their title. Every
+  replay gives the same telemetry on its last 120 frames as before.
 - Kart clear screens with the `minimal` or `full` layout keep the last
   view of the track under the text, instead of an empty backdrop: Mode 7
   stays on from line 96 down to the PRESS START bar. Apex Circuit uses

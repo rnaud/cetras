@@ -332,21 +332,19 @@
     "hud_style": "clockwork_duel",
     "menu": {
       "title": {
-        "layout": "panel",
-        "position": "bottom",
-        "width": 22,
-        "height": 11,
-        "align": "left",
-        "start_bar": true,
-        "lines": [
-          "START    ARCADE",
-          "P2 START VERSUS",
-          "X START  RESUME",
-          "Y PUNCH . B KICK",
-          "X WAVE . A UPPERCUT"
-        ],
-        "prompt": "PRESS START TO FIGHT",
-        "y": 14
+        "items": [
+          {
+            "action": "start",
+            "label": "ARCADE"
+          },
+          {
+            "action": "coop",
+            "label": "VERSUS"
+          },
+          {
+            "action": "continue"
+          }
+        ]
       },
       "clear": {
         "layout": "minimal",

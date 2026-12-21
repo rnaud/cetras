@@ -555,20 +555,18 @@
     "hud_style": "steel_tactical",
     "menu": {
       "title": {
-        "y": 12,
-        "width": 22,
-        "height": 13,
-        "align": "left",
-        "start_bar": true,
-        "lines": [
-          "START     . DEPLOY",
-          "P2 START  . CO-OP",
-          "X START   . RESUME",
-          "CONTROLS ---------",
-          "B JUMP      Y FIRE",
-          "X BOMB      L AIM"
+        "items": [
+          {
+            "action": "start"
+          },
+          {
+            "action": "coop"
+          },
+          {
+            "action": "continue"
+          }
         ],
-        "prompt": "PRESS START TO DEPLOY"
+        "cursor": "bullet"
       },
       "clear": {
         "layout": "panel"

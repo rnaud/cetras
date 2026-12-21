@@ -7,7 +7,7 @@ A 12-room 60 fps SNES top-down action-adventure showcase built on the CETRAS top
 - **Y / B:** Directional Sword Slash (cuts bushes/pots, knocks back enemies, deflects arrows, activates switches, opens chests)
 - **X / A:** Returning Golden Boomerang (flies over water moats & pillars, flips distant crystal switches, stuns enemies, fetches remote drops)
 - **L / R:** Raise Shield (blocks frontal enemy arrows with metallic clang)
-- **Start:** Pause / Start (hold **X + Start** on Title to resume saved SRAM progress)
+- **Start:** Pause / Start ; on the title, **Up / Down** picks 1 PLAYER, 2 PLAYERS or CONTINUE (the saved quest)
 - **2P Co-op:** Controller 2 joins directly as the azure-tunic companion!
 
 ## Quest flow (12 connected rooms)

@@ -6,6 +6,8 @@
  * - On the title, a new START press on pad 1, or START held on pad 2,
  *   clears *title and returns CT_SESSION_BEGIN, or CT_SESSION_CONTINUE when
  *   X is held on either pad (the player asks for the saved game).
+ *   With a title menu (title.h) pad 1 picks a choice instead, and the
+ *   code says which; pad 2's START and X + START still work.
  * - In play, a new START press on pad 1 toggles *paused and holds, or
  *   returns CT_SESSION_RESET on the game-over (hearts == 0) and clear
  *   screens.

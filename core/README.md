@@ -40,7 +40,8 @@ means Sunken Crown doesn't link that function.
 | save | `save.h` | Two-slot journaled SRAM saves: magic, sequence number, up to 9 payload bytes, checksum and its complement, with range checks on load. | 953 |
 | bcd | `bcd.h` | Decimal score digits that saturate at all nines. | 130 |
 | banner | `banner.h` | Illustrated Mode 1 title screen streamed over BG1 in three VBlanks, then restored. `ct_banner_return()` also reloads BG1's own tiles and map (`ct_banner_game()`) over the next three. Optional: does nothing until `ct_banner_setup()`. | 742 |
-| session | `session.h` | `ct_session_step()` reads the pads and applies START: leave the title (X held asks for the save), pause, restart on game over or clear. Returns what the update does. | 219 |
+| session | `session.h` | `ct_session_step()` reads the pads and applies START: leave the title (X held asks for the save), pause, restart on game over or clear. Returns what the update does. | 298 |
+| title | `title.h` | The title menu: a cursor over up to three choices (new game, co-op, continue), CONTINUE only with a save, and the map rows that changed. | 627 |
 | hud | `hud.h` | The HUD's BG3 map page (`ct_hud_map()`) and status label (`ct_hud_status()`: game over, paused, goal reached, or the area page), each written only when it changes. | 195 |
 | bands | `bands.h` | HDMA colour-math bands (water, fog, tinted floors) and a fade-in. Band writes are macros, so they compile to plain stores. | 196 |
 | pool | `pool.h` | First-free slot allocation for fixed entity arrays. | — |
@@ -146,6 +147,27 @@ In VBlank, `ct_banner_return()` takes over from the title banner,
 `ct_hud_status(!hearts, paused, goal_reached, page)` keeps the label and
 `ct_hud_map(hud)` the map page. `ct_hud_setup(labels, vram, pages)`
 names the label rows once at boot.
+
+### Title menu (`title.h`)
+
+`scene.menu.title.items` in game.json gives the title a cursor over a few
+choices instead of "press START". The art tool draws them and defines
+`TITLE_ITEMS`; the kit then needs four calls:
+
+```c
+#ifdef TITLE_ITEMS /* at boot, before the first show_title() */
+    ct_title_setup(ct_titlerows, TITLE_ROW_BYTES, INTRO_ADDR + TITLE_OFFSET, TITLE_ACTIONS, TITLE_ITEMS);
+#endif
+    ct_title_open(ct_saved);              /* each time the title shows */
+    ct_title_commit();                    /* in VBlank while it shows */
+    if (active == 1 && ct_title_join())   /* player 2: START, or the co-op choice */
+```
+
+`ct_session_step()` runs the menu: up, down and SELECT move, START, A or B
+choose, and it returns `CT_SESSION_BEGIN` or `CT_SESSION_CONTINUE`. The
+cursor skips CONTINUE without a save and starts on it with one. START on
+pad 2 and X + START still work. Without `ct_title_setup()` the title stays
+the plain one that START leaves.
 
 ## Calling conventions and costs
 

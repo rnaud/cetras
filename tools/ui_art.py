@@ -194,8 +194,113 @@ def menu(game):
     if m and not scene.get("hud_frame"):
         raise ValueError("scene.menu lays out the framed menus; it needs scene.hud_frame: true")
     title = dict(TITLE_DEFAULTS, **m["title"]) if "title" in m else None
+    if title and "items" in title:
+        title = _item_box(title, m["title"], scene)
     clear = dict(dict(layout="panel"), **m["clear"]) if "clear" in m else None
     return title, clear
+
+
+ITEM_ACTIONS = {"start": 1, "coop": 2, "continue": 3}  # CT_TITLE_* in core/include/cetras/title.h
+ITEM_LABELS = {"start": "1 PLAYER", "coop": "2 PLAYERS", "continue": "CONTINUE"}
+CURSORS = {"jewel": (15, 2), "bullet": (44, 1)}  # frame piece -> (tile, palette)
+CURSOR_TILE = 31  # the cursor piece with its panel fill cut away, for a frameless menu
+BANNER_ROWS = 14
+
+
+def _item_box(cfg, given, scene):
+    """Defaults for a menu of choices: no box, sized to its words, in the middle of the
+    rows below the banner."""
+    where = "scene.menu.title"
+    for key in ("lines", "prompt", "start_bar", "align"):
+        if key in given:
+            raise ValueError(f"{where}: items replaces {key}; give one or the other")
+    for kit, spec in scene.items():
+        if isinstance(spec, dict) and "title_lines" in spec:
+            raise ValueError(f"{where}: items replaces scene.{kit}.title_lines; give one or the other")
+    items = [dict(i, label=i.get("label", ITEM_LABELS[i["action"]])) for i in cfg["items"]]
+    actions = [i["action"] for i in items]
+    if len(set(actions)) != len(actions):
+        raise ValueError(f"{where}.items: each action may appear once")
+    if "start" not in actions:
+        raise ValueError(f"{where}.items: one item must have the action start")
+    if "continue" in actions and not scene.get("saves"):
+        raise ValueError(f"{where}.items: continue needs scene.saves: true")
+    cfg = dict(cfg, items=items, layout=given.get("layout", "frameless"))
+    framed = cfg["layout"] == "panel"
+    w = max(len(i["label"]) for i in items) + 2  # the cursor and a space
+    h = 2 * len(items) - 1
+    cfg["width"] = given.get("width", w + (4 if framed else 0))
+    cfg["height"] = given.get("height", h + (4 if framed else 0))
+    room, rows = (cfg["width"] - 2, cfg["height"] - 2) if framed else (cfg["width"], cfg["height"])
+    if w > room or h > rows:
+        raise ValueError(f"{where}: {len(items)} items need a box at least {w + 2 * framed}x{h + 2 * framed}; "
+                         f"it is {cfg['width']}x{cfg['height']}")
+    if "y" not in given and cfg["position"] == "bottom":
+        cfg["y"] = BANNER_ROWS + max(0, SCREEN_ROWS - BANNER_ROWS - cfg["height"]) // 2
+    return cfg
+
+
+def title_items(game):
+    """A menu of choices as the kits draw it, or None: dict(x, y, width, items, framed) and
+    `rows`, BG3 map words: CONTINUE without a save, then each item idle and under the cursor."""
+    cfg, _ = menu(game)
+    if not cfg or "items" not in cfg:
+        return None
+    x0, y0, w, h = title_box(cfg)
+    if x0 < 0 or y0 < 0 or x0 + w > 32 or y0 + h > SCREEN_ROWS:
+        raise ValueError(f"scene.menu.title: the {w}x{h} box at x={x0}, y={y0} leaves the 32x28 screen")
+    framed = cfg["layout"] == "panel"
+    items = cfg["items"]
+    width = max(len(i["label"]) for i in items) + 2
+    blank = 0x2000 | 127 if framed else 0
+    tile, pal = CURSORS[cfg.get("cursor", "jewel")]
+    cursor = 0x2000 | (pal << 10) | (tile if framed else CURSOR_TILE)
+    panel = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+
+    def cell(c, pal):
+        if c == " ":
+            return blank
+        if framed:
+            c = 91 + panel.index(c) if c in panel else {"-": 17, ".": 44}[c]
+        else:
+            c = ord(c)
+        return 0x2000 | (pal << 10) | c
+
+    # Without a save, CONTINUE is left out; in a box, which keeps its size, it is greyed.
+    saved = next((i["label"] for i in items if i["action"] == "continue"), "")
+    rows = [[blank, blank] + [cell(c, 3) if framed else blank for c in saved.ljust(width - 2)]]
+    lit = PALETTES.index(cfg.get("selected", "accent"))
+    for item in items:
+        text = item["label"].ljust(width - 2)
+        rows.append([blank, blank] + [cell(c, 1 - lit) for c in text])
+        rows.append([cursor, blank] + [cell(c, lit) for c in text])
+    return dict(x=x0 + (w - width) // 2, y=y0 + (h - (2 * len(items) - 1)) // 2, width=width,
+                items=items, framed=framed, box=(x0, y0, w, h), rows=np.array(rows, dtype="<u2"))
+
+
+def title_declarations(game):
+    """What the kits pass to ct_title_setup() (core/include/cetras/title.h)."""
+    info = title_items(game)
+    if info is None:
+        return
+    actions = sum(ITEM_ACTIONS[i["action"]] << 4 * n for n, i in enumerate(info["items"]))
+    yield f"#define TITLE_ITEMS {len(info['items'])}"
+    yield f"#define TITLE_ACTIONS {actions}"
+    yield f"#define TITLE_ROW_BYTES {2 * info['width']}"
+    yield f"#define TITLE_OFFSET {32 * info['y'] + info['x']}"
+
+
+def cut_cursor(glyph, piece):
+    """Tile CURSOR_TILE: the cursor piece without the fill (colour 1) that reaches its edge."""
+    data = glyph(CURSORS[piece][0]).copy()
+    todo = [(y, x) for y in range(8) for x in range(8) if y in (0, 7) or x in (0, 7)]
+    while todo:
+        y, x = todo.pop()
+        if data[y, x] == 1:
+            data[y, x] = 0
+            todo += [(v, u) for v, u in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1))
+                     if 0 <= v < 8 and 0 <= u < 8]
+    glyph(CURSOR_TILE)[:] = data
 
 
 def title_box(cfg):

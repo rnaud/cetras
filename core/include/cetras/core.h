@@ -27,6 +27,7 @@
 #include "banner.h"
 #include "hud.h"
 #include "session.h"
+#include "title.h"
 #include "pool.h"
 #include "bands.h"
 #include "telemetry.h"

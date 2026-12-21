@@ -425,6 +425,22 @@ SCENE["properties"]["scene"]["properties"]["menu"] = dict(
                     "the menu's lines above the prompt, replacing the kit's (start, saves, controls, "
                     "tagline); the first is drawn in the accent palette, the rest in text. Say what "
                     "the kit does: START begins, X START resumes a save, P2 START joins co-op")),
+                items=dict(array(dict(
+                    type="object", required=["action"], additionalProperties=False,
+                    properties=dict(
+                        action=dict(enum=["start", "coop", "continue"], description=(
+                            "start: a new game; coop: a new game with player 2 in (the rival in a "
+                            "fighter); continue: the save, shown only when there is one")),
+                        label=dict(string("^[A-Z0-9][A-Z0-9 .-]{0,19}$"), description=(
+                            "default 1 PLAYER, 2 PLAYERS or CONTINUE")),
+                    )), 1, 3), description=(
+                    "a menu of choices with a cursor, in place of lines, prompt and start_bar; the "
+                    "default layout is then frameless, sized to the words")),
+                cursor=dict(enum=["jewel", "bullet"],
+                            description="the ui_frame piece that marks the choice (default jewel)"),
+                selected=dict(enum=["accent", "text"], description=(
+                    "the palette of the choice under the cursor (default accent); the others use "
+                    "the other one. Pick the brighter")),
                 prompt=dict(string("^[A-Z0-9][A-Z0-9 .-]{0,27}$"),
                             description="the prompt line (default PRESS START TO BEGIN)"),
             ),

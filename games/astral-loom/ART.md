@@ -39,14 +39,12 @@ generated when the script or the build runs. To regenerate the sheets byte for b
   `b08030` and gold `e8c060`; recess is slate `6d727d` and bright silver `d8dce8`. The backdrop is
   `0c1022`.
 - **Layout (`scene.menu`):**
-  - Title: a full-width 30×9 panel at column 1 (rows 16-24), under the banner, with the start,
-    resume and control lines aligned left, and PRESS START TO BEGIN in its own bar on rows 25-27.
+  - Title: a small filigree window under the banner with NEW GAME and CONTINUE (greyed until there
+    is a save) and the gold star as the cursor.
   - Clear: the `full` layout, with a header plaque and the result written straight over the
     sanctum art.
-- **Not matched:** the exploration's thin rule between the menu lines and the controls, the
-  triangle cursor on the START line and the rounded boxes around the button hints have no
-  `scene.menu` equivalent, so they are left out. The PRESS START bar's left end is the HUD portrait's
-  badge tile, not a second star.
+- **Not matched:** the exploration's button hints and PRESS START bar are left out to keep the
+  title simple.
 
 ## Other art
 

@@ -65,8 +65,9 @@ UI_SLOTS = {
         256,
         224,
         "A full-screen SNES title menu mock-up at 256x224: the title banner art fills the top"
-        " half, and below it a menu box listing START, P2 START, X START RESUME and the"
-        " controls, then a PRESS START bar along the bottom.",
+        " half, and below it, on a plain dark ground, only a short menu of choices: 1 PLAYER,"
+        " 2 PLAYERS and CONTINUE, with a small cursor beside the first. No button"
+        " explanations, no other text, plenty of empty space.",
     ),
     "ui_clear": (
         "1:1",

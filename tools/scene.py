@@ -207,6 +207,8 @@ def declarations(game):
     entities = resolve(spec)
     phases, first, following = programs(entities, "components" in spec)
     yield "#define HAS_SCENE 1"
+    import ui_art  # ui_art reads the schema, which reads this module
+    yield from ui_art.title_declarations(game)
     if "prompts" in info:
         lookup = [0] * (1 << len(entities))
         for index, mask in enumerate(info["prompts"]["masks"], 1):
