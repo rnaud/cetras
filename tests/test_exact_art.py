@@ -26,6 +26,7 @@ import kart_art
 import pixels
 import platformer_art
 import rpg_art
+import street_art
 import topdown_art
 
 
@@ -138,6 +139,25 @@ def grid_png(layout, path, seed, top=15):
 
 def import_png(png, out):
     out.write_text(json.dumps(pixels.from_png(png)) + "\n")
+
+
+def street_columns(panel):
+    """One street panel as packed (33 slots of 18 tiles, column by column) back to 144x256 indices."""
+    cols = decode_4bpp(panel, width=8).reshape(32, 144, 8)
+    return np.hstack(list(cols))
+
+
+def words_of(pal):
+    return np.array([0] + [word(c) for c in pal])
+
+
+def banded(data, bands, pals):
+    """`data` as CGRAM words per pixel, each row band in its own palette (-1 for index 0)."""
+    out = np.full(data.shape, -1, dtype=np.int64)
+    for group, y0, y1 in bands:
+        part = data[y0:y1]
+        out[y0:y1] = np.where(part > 0, words_of(pals[group])[part], -1)
+    return out
 
 
 def copy_game(name, tmp):
@@ -460,6 +480,98 @@ class ExactBackdrops(unittest.TestCase):
                     self.assertEqual(build(sheet), build(png))
 
 
+class StreetBackdrops(unittest.TestCase):
+    """Shmup and run-and-gun sky, street and ground (street_art): drawn, compiled, decoded."""
+
+    def sheets(self, art_dir, names, seed=60):
+        sky = np.vstack([picture(seed, 56, 256, 140), picture(seed + 1, 40, 256, 100)])
+        street = np.vstack([picture(seed + 2, 48, 256, 120), picture(seed + 3, 56, 256, 150)])
+        street[:9, 40:90] = 0  # open sky between the roofs
+        ground = picture(seed + 4, 40, 256, 90)
+        pals = dict(sky_top=colours(seed + 5), sky_low=colours(seed + 6), roof=colours(seed + 7),
+                    facade=colours(seed + 8), ground=colours(seed + 9))
+        for key, data, groups in (("sky", sky, ("sky_top", "sky_low")), ("street", street, ("roof", "facade")),
+                                  ("ground", ground, ("ground",))):
+            write_sheet(art_dir / (names[key] + ".pixels.json"), dict(base=data), {g: pals[g] for g in groups})
+        return sky, street, ground, pals
+
+    def test_shmup_sky_street_and_ground_are_pixel_exact(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            proj, game = copy_game("sunken-crown", tmp)  # its PNGs stay beside the sheets
+            game.pop("facade_tint", None)
+            game["sections"]["pages"][1]["shift"] = 40
+            sky, street, ground, pals = self.sheets(proj / "art", game["art"])
+            blobs = compile_art(game, proj / "art")
+        cg = np.frombuffer(blobs["colors"], dtype="<u2")
+        for bank, group in ((1, "sky_top"), (2, "sky_low"), (3, "roof"), (4, "facade"), (5, "ground")):
+            self.assertEqual(list(cg[bank * 16 + 1 : bank * 16 + 16]), [word(c) for c in pals[group]], group)
+        shown = bg_render(blobs["sky"], blobs["skymap"], cg, rows=12)
+        self.assertTrue(np.array_equal(shown, banded(sky, street_art.SKY.bands, pals)))
+        skymap = np.frombuffer(blobs["skymap"], dtype="<u2").reshape(64, 32)
+        self.assertTrue((skymap[12:23] == skymap[11]).all())  # last sky row repeated to the street
+        panel = np.vstack((street, ground))
+        bands = street_art.STREET.bands + (("ground", 104, 144),)
+        shown = bg_render(blobs["street"], blobs["streetmap"], cg)[80:224]
+        self.assertTrue(np.array_equal(shown, banded(panel, bands, pals)))
+        # Page 1 is the same picture scrolled by its shift; the ground does not scroll.
+        page1 = street_columns(blobs["panel1"])
+        self.assertTrue(np.array_equal(page1, np.vstack((np.roll(street, -40, axis=1), ground))))
+
+    def test_rungun_stage_backdrops_are_pixel_exact(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            proj, game = copy_game("iron-front", tmp)
+            stage = game["scene"]["rungun"]["stages"][1]
+            stage["tint"] = dict(rgb="000000", percent=0)
+            names = dict(sky=stage["sky"], street=stage["street"], ground=game["art"]["ground"])
+            sky, street, ground, pals = self.sheets(proj / "art", names, seed=70)
+            blobs = compile_art(game, proj / "art")
+        cg = np.frombuffer(blobs["lvlpal"], dtype="<u2")[128:256]  # 128 colours per stage
+        for bank, group in ((1, "sky_top"), (2, "sky_low"), (3, "roof"), (4, "facade"), (5, "ground")):
+            self.assertEqual(list(cg[bank * 16 + 1 : bank * 16 + 16]), [word(c) for c in pals[group]], group)
+        shown = bg_render(blobs["rgsky1"], blobs["rgskymap1"], cg, rows=12)
+        self.assertTrue(np.array_equal(shown, banded(sky, street_art.SKY.bands, pals)))
+        packed = street_columns(blobs["rgstr1"][32 : 32 + 32 * 18 * 32])
+        self.assertTrue(np.array_equal(packed, np.vstack((street, ground))))
+        # Stage 0 keeps its PNGs; its ground is the exact sheet too.
+        self.assertTrue(np.array_equal(street_columns(blobs["rgstr0"][32 : 32 + 32 * 18 * 32])[104:], ground))
+
+    def test_picture_sheets_stay_pictures(self):
+        # The starters' grid, hall and deck name no backdrop palettes: drawn and re-quantized as before.
+        for name, key in (("grid", "sky"), ("hall", "street"), ("deck", "ground")):
+            self.assertEqual(street_art.route(ROOT / "templates/circuit/art", name, key)[0], "picture")
+
+    def test_backdrops_reject_what_they_cannot_draw(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            proj, game = copy_game("sunken-crown", tmp)
+            art_dir = proj / "art"
+            self.sheets(art_dir, game["art"])
+            sky = art_dir / (game["art"]["sky"] + ".pixels.json")
+            street = art_dir / (game["art"]["street"] + ".pixels.json")
+            cases = [
+                (lambda g: write_sheet(sky, dict(base=picture(1, 104, 256, 50)),
+                                       dict(sky_top=colours(1), sky_low=colours(2))),
+                 "frame base is 256x104; sky needs 256x96"),
+                (lambda g: write_sheet(sky, dict(base=picture(1, 96, 256, 50)), dict(sky_top=colours(1))),
+                 r"an exact sky sheet names every palette \(sky_top, sky_low\); it names only sky_top"),
+                (lambda g: write_sheet(street, dict(base=picture(1, 104, 256, 50)),
+                                       dict(roof=colours(1), facade=colours(2), dusk=colours(3))),
+                 "unknown palette dusk"),
+                (lambda g: g["art"].update(sky_crop=[0, 0, 100, 50]), r"\$.art.sky_crop: shapes a PNG sky"),
+                (lambda g: g["art"].update(street_bands=[[0, 10]]), r"\$.art.street_bands: shapes a PNG street"),
+                (lambda g: g["art"].update(street_repeat="panorama"), r"\$.art.street_repeat: panorama"),
+                (lambda g: g["sections"]["pages"][0]["scenery"].append(
+                    dict(atlas="x", frame=0, left=0, bottom=180, width=16)),
+                 r"\$.sections.pages\[0\].scenery: blends a picture into the street"),
+            ]
+            for change, message in cases:
+                with self.subTest(message):
+                    self.sheets(art_dir, game["art"])
+                    trial = json.loads(json.dumps(game))
+                    change(trial)
+                    with self.assertRaisesRegex(ValueError, message):
+                        compile_art(trial, art_dir)
+
+
 class IconColours(unittest.TestCase):
     def test_only_games_that_draw_the_icons_get_their_colours(self):
         icon4 = [0x1842, 0x7FFF, 0x137F, 0x10BF]
@@ -480,7 +592,9 @@ class Quantize(unittest.TestCase):
     def test_quantize_then_exact_build_matches_the_high_colour_build(self):
         # For every kit showcase: write the indexed sheets, hide the PNGs, rebuild: same bytes.
         backdrops = {"apex-circuit": {"title_banner", "horizon"}, "astral-loom": {"title_banner", "rpg_battle_bg"},
-                     "solar-strike": {"title_banner", "bg"}}
+                     "solar-strike": {"title_banner", "bg"},
+                     "sunken-crown": {"title_banner", "sky", "street", "ground"},
+                     "iron-front": {"title_banner", "sky", "street", "ground"}}
         for name in ("cobalt-dash", "sunstone-keep", "solar-strike", "apex-circuit", "astral-loom",
                      "sunken-crown", "iron-front"):
             with self.subTest(name), tempfile.TemporaryDirectory() as tmp:

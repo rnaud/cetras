@@ -56,6 +56,18 @@ was built from (`ref` in `docs/example-roms.json`), and
   differ (decoded screens compared pixel for pixel).
 - A `title_banner` naming a missing file now says which two files it
   looked for.
+- Exact sheets for the shmup and run-and-gun backdrops: `art.sky` (256x96,
+  palettes `sky_top` and `sky_low`), `art.street` (256x104, `roof` and
+  `facade`), `art.ground` (256x40, `ground`) and each rungun stage's own
+  `sky` and `street` (`tools/street_art.py`, `docs/kit-art.md` §0.1). A
+  sheet is exact when it names those palettes; one that names none, like
+  the starters' `grid`, `hall` and `deck`, is still drawn and re-quantized,
+  so the starters build as before. PNG-only fields (`sky_crop`,
+  `street_bands`, `street_inset`, `street_crop`, a panorama repeat) and
+  page props, setbacks or platform art over an exact street are errors.
+  `art quantize --key sky|street|ground` writes what the PNG route
+  produced; for Sunken Crown and Iron Front, quantize-then-build without
+  the PNGs gives byte-identical compiled assets and the same ROM bytes.
 
 ### Engine layout
 

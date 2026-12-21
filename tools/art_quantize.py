@@ -4,7 +4,9 @@ Each kit input given as `<name>.png` is cut, scaled and quantized exactly as a
 build would, and the indexed sheet that step produced is written as
 `<name>.pixels.json` (plus `<name>.preview.png` to look at). This covers the
 sprite, tile and portrait sheets and the full-screen pictures: the title
-banner, kart horizons, fighter stage backgrounds and the RPG battle backdrop.
+banner, kart horizons, fighter stage backgrounds, the RPG battle backdrop and
+the shmup and run-and-gun sky, street and ground (a run-and-gun stage's own
+sky and street included).
 For a picture, the sheet is what the kit shows, after any tile merging. From then on the
 build reads the .pixels.json through the exact route, so the compiled bytes
 stay the same until someone edits the sheet by hand.
@@ -13,6 +15,7 @@ import json
 from pathlib import Path
 
 import indexed_art
+import street_art
 
 
 def _kit(game):
@@ -53,9 +56,11 @@ def _entries(kit, game):
     return out
 
 
-def _backdrops(kit, game):
+def _backdrops(kit, game, project=None):
     """(key, Backdrop, high-colour step, art names) for every full-screen picture a game names.
-    `horizon` covers art.horizon and every track's horizon; `bg` every fighter stage."""
+    `horizon` covers art.horizon and every track's horizon; `bg` every fighter stage; `sky` and
+    `street` every run-and-gun stage's own. The shmup and run-and-gun steps take the PNG path and
+    return what a build recorded for it (street_art.captured), or None if it can't be recorded."""
     import marquee
     art_map, scene = game.get("art", {}), game.get("scene", {})
     out = []
@@ -76,6 +81,24 @@ def _backdrops(kit, game):
     elif kit == "rpg" and "rpg_battle_bg" in art_map:
         import rpg_art
         out.append(("rpg_battle_bg", rpg_art.BATTLE_BG, rpg_art.battle_bg_indexed, [art_map["rpg_battle_bg"]]))
+    elif kit in street_art.KITS:
+        runs = {}
+
+        def recorded(key):
+            def step(path, force=False):
+                if force not in runs:
+                    runs[force] = street_art.captured(project, force=force)
+                name = path.name[: -len(".png")]
+                pic = runs[force]["pics"].get(key, {}).get(name)
+                if pic is None:  # the reason the build gave, as a string
+                    return runs[force]["refused"].get(key, {}).get(
+                        name, f"the build did not read {path.name} through the {key} route")
+                return pic
+            return step
+
+        for key, names in street_art.names(game).items():
+            if names:
+                out.append((key, street_art.BACKDROPS[key], recorded(key), names))
     return out
 
 
@@ -91,7 +114,7 @@ def quantize(project, key=None, force=False):
     art_map = game.get("art", {})
     kit = _kit(game)
     entries = _entries(kit, game)
-    backdrops = _backdrops(kit, game)
+    backdrops = _backdrops(kit, game, project)
     known = [k for k, _, _ in entries] + [k for k, _, _, _ in backdrops]
     if key is not None and key not in known:
         raise ValueError(f"--key {key}: not a quantizable input of this {kit or 'non-kit'} project "
@@ -134,19 +157,35 @@ def quantize(project, key=None, force=False):
     for name, bd, step, names in backdrops:
         if key is not None and name != key:
             continue
+        recorded = kit in street_art.KITS and name in street_art.BACKDROPS
         for art_name in names:
-            route, path = indexed_art.backdrop_input(root, art_name)
+            if recorded:
+                route, path = street_art.input_route(root, art_name, name)
+            else:
+                route, path = indexed_art.backdrop_input(root, art_name)
             png = root / (art_name + ".png")
             if route == "exact" and force and png.is_file():
                 route, path = "png", png
             if route != "png":
                 reason = (f"already exact ({path.name}); pass --force to quantize {png.name} over it"
-                          if route == "exact" else f"no {png.name} (built-in art)")
+                          if route == "exact" else
+                          f"{path.name} is a picture sheet (it names no {name} palettes): the build "
+                          f"draws and re-quantizes it; quantize reads a PNG"
+                          if route == "picture-sheet" else f"no {png.name} (built-in art)")
                 if key is not None and len(names) == 1:
                     raise ValueError(f"{name}: {reason}")
                 skipped.append(dict(key=name, name=art_name, reason=reason))
                 continue
-            pic = step(path)
+            if recorded:
+                pic = step(path, force=force)
+                if isinstance(pic, str):
+                    reason = pic
+                    if key is not None and len(names) == 1:
+                        raise ValueError(f"{name}: {reason}")
+                    skipped.append(dict(key=name, name=art_name, reason=reason))
+                    continue
+            else:
+                pic = step(path)
             out = root / (art_name + ".pixels.json")
             preview = indexed_art.write_backdrop(pic, bd, out, force=force)
             written.append(dict(key=name, source=str(path), sheet=str(out), preview=str(preview),

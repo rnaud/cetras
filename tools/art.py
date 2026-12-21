@@ -15,6 +15,7 @@ from pixels import Sheet
 from streampack import COLUMN_BYTES, MAP_BYTES, SLOTS, compact
 import indexed_art
 from indexed_art import kit_input
+import street_art
 
 # VRAM addresses in words. The panorama and the street use double-width maps.
 VRAM = {
@@ -68,6 +69,12 @@ def pack_ramp(pals, pack_key, *names):
 
 def indexed(images, count=15):
     # Lock one palette for every pose of an actor. Exclude the transparent gutter.
+    mapped, rgb = indexed_rgb(images, count)
+    return mapped, [0] + palette(rgb)
+
+
+def indexed_rgb(images, count=15):
+    """indexed() with the palette as `count` 8-bit RGB tuples (what an exact sheet stores)."""
     pixels = np.concatenate([np.asarray(im).reshape(-1, 4) for im in images])
     opaque = pixels[pixels[:, 3] >= 110, :3]
     if not len(opaque):
@@ -88,7 +95,7 @@ def indexed(images, count=15):
                 "uint8"
             )
         )
-    return mapped, [0] + palette(pal)
+    return mapped, pal
 
 
 def layer(parts):
@@ -1605,14 +1612,30 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False,
         dst.paste(cel, (left, height - round(f["ay"] * scale)))
         return dst
 
+    last_rgb = {}
+
     def group(ims, bank):
-        data, pal = indexed(ims)
-        colors[bank * 16 : bank * 16 + 16] = pal
+        data, rgb = indexed_rgb(ims)
+        colors[bank * 16 : bank * 16 + 16] = [0] + palette(rgb)
+        last_rgb[bank] = rgb
         return data
+
+    # Shmup and run-and-gun games may give sky, street and ground as exact
+    # sheets (street_art); everything else draws them from pictures.
+    kit_backdrops = street_art.applies(game)
+
+    def backdrop_route(key, name):
+        return street_art.route(root, name, key) if kit_backdrops else ("picture", None, None)
+
+    def picture(name):
+        if street_art.png_forced(root, name):  # art quantize --force: the PNG beside a sheet
+            with Image.open(root / (name + ".png")) as im:
+                return im.convert("RGBA")
+        return image(name)
 
     # Give sunset and rooftops separate palettes. Repeat the last roof row under the street.
     def backdrop(slot):
-        source = image(art[slot])
+        source = picture(art[slot])
         crop = slot + "_crop"
         if crop not in art:
             return source
@@ -1621,18 +1644,31 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False,
             raise ValueError(f"$.art.{crop}: expected [x,y,w,h] inside {slot} source")
         return source.crop((x, y, x + w, y + h))
 
-    sky = backdrop("sky").resize((256, 104), Image.Resampling.LANCZOS)
-
     def strip(im, a, b, bank):
         return group([im.crop((0, a, 256, b))], bank)[0]
 
     sc_cfg = game.get("scene", {})
     open_sky_hud = bool(sc_cfg.get("shmup") or sc_cfg.get("rungun"))
-    if sc_cfg.get("hud_frame") and not open_sky_hud:
+    sky_route, sky_pic, sky_path = backdrop_route("sky", art["sky"])
+    if sky_route == "exact":
+        street_art.check_fields(art, "sky", sky_path)
+        data = sky_pic.frames["base"]
+        colors[16:32] = [0] + palette(sky_pic.palettes["sky_top"])
+        colors[32:48] = [0] + palette(sky_pic.palettes["sky_low"])
+        blobs["sky"], blobs["skymap"] = layer([(data[:56], 0, 1), (data[56:96], 56, 2)])
+    elif kit_backdrops:
+        sky = backdrop("sky").resize((256, 104), Image.Resampling.LANCZOS)
+        top, low = strip(sky, 0, 56, 1), strip(sky, 56, 96, 2)
+        street_art.record("sky", art["sky"], np.vstack((top, low)),
+                          dict(sky_top=last_rgb[1], sky_low=last_rgb[2]))
+        blobs["sky"], blobs["skymap"] = layer([(top, 0, 1), (low, 56, 2)])
+    elif sc_cfg.get("hud_frame") and not open_sky_hud:
+        sky = backdrop("sky").resize((256, 104), Image.Resampling.LANCZOS)
         blobs["sky"], blobs["skymap"] = layer(
             [(strip(sky, 32, 56, 1), 32, 1), (strip(sky, 56, 96, 2), 56, 2)]
         )
     else:
+        sky = backdrop("sky").resize((256, 104), Image.Resampling.LANCZOS)
         blobs["sky"], blobs["skymap"] = layer(
             [(strip(sky, 0, 56, 1), 0, 1), (strip(sky, 56, 96, 2), 56, 2)]
         )
@@ -1646,11 +1682,28 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False,
     # Cover open space behind recessed rooflines through the paving.
     skygrid[12:23] = skygrid[11]
     blobs["skymap"] = words(skygrid) + words(skygrid[:, ::-1] ^ 0x4000)
-    raw = np.array(backdrop("street"))
-    magenta = (raw[:, :, 0] > 200) & (raw[:, :, 1] < 65) & (raw[:, :, 2] > 200)
-    raw[magenta, 3] = 0
-    full_street = raw
-    if "street_bands" in art:
+    route = pages(game)
+    street_route, street_pic, street_path = backdrop_route("street", art["street"])
+    ground_route, ground_pic, ground_path = backdrop_route("ground", art["ground"])
+    exact_street, exact_ground = street_route == "exact", ground_route == "exact"
+    if exact_street:
+        street_art.check_fields(art, "street", street_path)
+    if exact_street or exact_ground:
+        street_art.check_pages(game, route, exact_street, exact_ground)
+    # What the PNG route can hand to `art quantize`: the street as page 0
+    # shows it before its shift, and the ground. Props, setbacks, a panorama
+    # and platform art are blended in RGB and have no exact equivalent.
+    blended = street_art.blended(game, route)
+    if kit_backdrops:
+        for key, why in blended.items():
+            street_art.refuse(key, art[key], f"{why} is blended into the PNG {key}")
+    panorama = False
+    if not exact_street:
+        raw = np.array(backdrop("street"))
+        magenta = (raw[:, :, 0] > 200) & (raw[:, :, 1] < 65) & (raw[:, :, 2] > 200)
+        raw[magenta, 3] = 0
+        full_street = raw
+    if not exact_street and "street_bands" in art:
         # Crop whole horizontal courses before quantization. Enforce source
         # order so overlaps cannot silently multiply the working set.
         rows = []
@@ -1661,15 +1714,16 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False,
             rows.append(raw[a:b])
             end = b
         raw = np.concatenate(rows)
-    inset = art.get("street_inset", 0)
-    panorama = art.get("street_repeat") == "panorama"
-    span = 512 if panorama else 256
-    front = Image.new("RGBA", (span, 104))
-    front.paste(Image.fromarray(raw).resize(
-        (span, 104 - inset), Image.Resampling.LANCZOS
-    ), (0, inset))
-    back = (front.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
-            if art.get("street_repeat") == "mirror" else front)
+    if not exact_street:
+        inset = art.get("street_inset", 0)
+        panorama = art.get("street_repeat") == "panorama"
+        span = 512 if panorama else 256
+        front = Image.new("RGBA", (span, 104))
+        front.paste(Image.fromarray(raw).resize(
+            (span, 104 - inset), Image.Resampling.LANCZOS
+        ), (0, inset))
+        back = (front.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+                if art.get("street_repeat") == "mirror" else front)
     if panorama:
         # The parallax sky ends at scanline 95. Hide the repeated last row
         # behind a more distant roofline, even where the near roof dips.
@@ -1680,23 +1734,26 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False,
             distant, Image.new("RGBA", distant.size, (126, 99, 119, 255)), 0.48
         )
         distant.putalpha(opacity)
-    ground = image(art["ground"]).resize((256, 40), Image.Resampling.LANCZOS)
-    route = pages(game)
+    ground = (None if exact_ground else
+              picture(art["ground"]).resize((256, 40), Image.Resampling.LANCZOS))
     facades = []
     for i, page in enumerate(route):
+        panel = Image.new("RGBA", (256, 144))
+        if exact_street:
+            pass  # drawn from the sheet below
         # Mirror the repeating surface only. Doorways and other landmarks stay authored.
-        if panorama:
+        elif panorama:
             # World-locked pairs share a continuous skyline. Individual page
             # shifts belong to the single-screen wrap and mirror modes.
             origin = (i % 2) * 256
             street = front.crop((origin, 0, origin + 256, 104))
         else:
             street = back if i % 2 else front
-        panel = Image.new("RGBA", (256, 144))
-        shift = 0 if panorama else page["shift"]
-        panel.paste(street, (-shift, 0))
-        panel.paste(street, (256 - shift, 0))
-        if page.get("setback"):
+        if not exact_street:
+            shift = 0 if panorama else page["shift"]
+            panel.paste(street, (-shift, 0))
+            panel.paste(street, (256 - shift, 0))
+        if not exact_street and page.get("setback"):
             # A lower row of houses reveals a second, hazier block behind it.
             # Keep the pavement and the parallax skyline at their usual height.
             dy = page["setback"]
@@ -1717,7 +1774,8 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False,
             layers.paste(distant, (0, 0))
             layers.alpha_composite(panel)
             panel = layers
-        panel.paste(ground, (0, 104))
+        if not exact_ground:
+            panel.paste(ground, (0, 104))
         for j, prop in enumerate(page["scenery"]):
             key, pose = prop["atlas"], prop["frame"]
             try:
@@ -1745,8 +1803,7 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False,
                 ) from exc
         facades.append(panel)
 
-    def band(a, b, bank):
-        pixels = group([panel.crop((0, a, 256, b)) for panel in facades], bank)
+    def tint(bank):
         if bank in (3, 4) and "facade_tint" in game:
             # Tint the stone ramp before the platforms receive their own colors.
             tint = game["facade_tint"]
@@ -1765,7 +1822,32 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False,
                     << shift
                     for shift, channel in zip((0, 5, 10), target)
                 )
+
+    def band(a, b, bank):
+        pixels = group([panel.crop((0, a, 256, b)) for panel in facades], bank)
+        tint(bank)
         return pixels
+
+    if exact_street:
+        colors[48:64] = [0] + palette(street_pic.palettes["roof"])
+        colors[64:80] = [0] + palette(street_pic.palettes["facade"])
+        tint(3)
+        tint(4)
+        rows = street_art.screens(street_pic, route, art.get("street_repeat") == "mirror")
+        roofs, fronts = [r[:48] for r in rows], [r[48:] for r in rows]
+    else:
+        roofs, fronts = band(0, 48, 3), band(48, 104, 4)
+        if kit_backdrops and "street" not in blended:
+            first = np.roll(np.vstack((roofs[0], fronts[0])), route[0]["shift"], axis=1)
+            street_art.record("street", art["street"], first,
+                              dict(roof=last_rgb[3], facade=last_rgb[4]))
+    if exact_ground:
+        colors[80:96] = [0] + palette(ground_pic.palettes["ground"])
+        pavings = [ground_pic.frames["base"].copy() for _ in route]
+    else:
+        pavings = band(104, 144, 5)
+        if kit_backdrops and "ground" not in blended:
+            street_art.record("ground", art["ground"], pavings[0], dict(ground=last_rgb[5]))
 
     custom_plat = None
     if "platform" in art:
@@ -1778,9 +1860,7 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False,
     panels = []
     plat_tiles = []
     plat_slots = []
-    for p_idx, (page, roof, facade, paving) in enumerate(zip(
-        route, band(0, 48, 3), band(48, 104, 4), band(104, 144, 5)
-    )):
+    for p_idx, (page, roof, facade, paving) in enumerate(zip(route, roofs, fronts, pavings)):
         banks = np.full((18, 32), 4, dtype="uint8")
         banks[:6] = 3
         banks[13:] = 5
@@ -2278,19 +2358,33 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False,
             if has_stage_bg:
                 st_sky_name = st.get("sky", art["sky"])
                 st_str_name = st.get("street", art["street"])
-                st_sky_im = image(st_sky_name)
-                st_sky_arr = np.asarray(st_sky_im.convert("RGB"), dtype=np.float32)
-                # Auto-trim any flat top margin so fiery clouds reach all the way to y=0 behind floating Contra HUD!
-                row_stds = st_sky_arr.std(axis=(1, 2))
-                non_flat = np.where(row_stds > 6.0)[0]
-                if len(non_flat) > 0 and int(non_flat[0]) > 0 and int(non_flat[0]) < st_sky_im.height // 2:
-                    st_sky_im = st_sky_im.crop((0, int(non_flat[0]), st_sky_im.width, st_sky_im.height))
-                s_sky = st_sky_im.resize((256, 104), Image.Resampling.LANCZOS)
-                def _s_strip(im, a, b, bank):
-                    d, p = indexed([im.crop((0, a, 256, b))])
-                    lv_colors[bank * 16 : bank * 16 + 16] = p
-                    return d[0]
-                sk_b, sm_b = layer([(_s_strip(s_sky, 0, 56, 1), 0, 1), (_s_strip(s_sky, 56, 96, 2), 56, 2)])
+
+                def _s_rgb(im, a, b, bank):
+                    d, rgb = indexed_rgb([im.crop((0, a, 256, b))])
+                    lv_colors[bank * 16 : bank * 16 + 16] = [0] + palette(rgb)
+                    return d[0], rgb
+
+                def _s_exact(pic, bank_rows):
+                    for group, bank in bank_rows:
+                        lv_colors[bank * 16 : bank * 16 + 16] = [0] + palette(pic.palettes[group])
+                    return pic.frames["base"]
+
+                sky_kind, sky_pic, sky_path = street_art.route(root, st_sky_name, "sky")
+                if sky_kind == "exact":
+                    sky_px = _s_exact(sky_pic, (("sky_top", 1), ("sky_low", 2)))
+                    s_top, s_low = sky_px[:56], sky_px[56:96]
+                else:
+                    st_sky_im = picture(st_sky_name)
+                    st_sky_arr = np.asarray(st_sky_im.convert("RGB"), dtype=np.float32)
+                    # Auto-trim any flat top margin so fiery clouds reach all the way to y=0 behind floating Contra HUD!
+                    row_stds = st_sky_arr.std(axis=(1, 2))
+                    non_flat = np.where(row_stds > 6.0)[0]
+                    if len(non_flat) > 0 and int(non_flat[0]) > 0 and int(non_flat[0]) < st_sky_im.height // 2:
+                        st_sky_im = st_sky_im.crop((0, int(non_flat[0]), st_sky_im.width, st_sky_im.height))
+                    s_sky = st_sky_im.resize((256, 104), Image.Resampling.LANCZOS)
+                    (s_top, rgb1), (s_low, rgb2) = _s_rgb(s_sky, 0, 56, 1), _s_rgb(s_sky, 56, 96, 2)
+                    street_art.record("sky", st_sky_name, np.vstack((s_top, s_low)), dict(sky_top=rgb1, sky_low=rgb2))
+                sk_b, sm_b = layer([(s_top, 0, 1), (s_low, 56, 2)])
                 sg = np.frombuffer(sm_b, dtype="<u2").reshape(32, 32).copy()
                 if len(sk_b) == 385 * 32 and np.all(sg[:12] & 1023):
                     sk_b = sk_b[-32:] + sk_b[32:-32]
@@ -2299,15 +2393,25 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False,
                 blobs[f"rgsky{s_idx}"] = sk_b
                 blobs[f"rgskymap{s_idx}"] = words(sg) + words(sg[:, ::-1] ^ 0x4000)
 
-                s_raw = image(st_str_name).resize((256, 104), Image.Resampling.LANCZOS)
+                # A stage street is one screen, mirrored for the loop: no crop, key, bands or pages.
+                str_kind, str_pic, str_path = street_art.route(root, st_str_name, "street")
                 s_panel = Image.new("RGBA", (256, 144))
-                s_panel.paste(s_raw, (0, 0))
-                s_panel.paste(ground, (0, 104))
-                def _s_band(a, b, bank):
-                    d, p = indexed([s_panel.crop((0, a, 256, b))])
-                    lv_colors[bank * 16 : bank * 16 + 16] = p
-                    return d[0]
-                s_px = np.vstack((_s_band(0, 48, 3), _s_band(48, 104, 4), _s_band(104, 144, 5)))
+                if str_kind != "exact":
+                    s_panel.paste(picture(st_str_name).resize((256, 104), Image.Resampling.LANCZOS), (0, 0))
+                if not exact_ground:
+                    s_panel.paste(ground, (0, 104))
+                if str_kind == "exact":
+                    s_street = _s_exact(str_pic, (("roof", 3), ("facade", 4)))
+                else:
+                    (s_roof, rgb3), (s_front, rgb4) = _s_rgb(s_panel, 0, 48, 3), _s_rgb(s_panel, 48, 104, 4)
+                    s_street = np.vstack((s_roof, s_front))
+                    street_art.record("street", st_str_name, s_street, dict(roof=rgb3, facade=rgb4))
+                if exact_ground:
+                    s_ground = _s_exact(ground_pic, (("ground", 5),))
+                else:
+                    s_ground, rgb5 = _s_rgb(s_panel, 104, 144, 5)
+                    street_art.record("ground", art["ground"], s_ground, dict(ground=rgb5))
+                s_px = np.vstack((s_street, s_ground))
                 s_banks = np.full((18, 32), 4, dtype="uint8")
                 s_banks[:6] = 3
                 s_banks[13:] = 5
