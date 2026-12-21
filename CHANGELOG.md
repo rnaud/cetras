@@ -120,8 +120,7 @@ was built from (`ref` in `docs/example-roms.json`), and
   Apex Circuit, Solar Strike, Cobalt Dash and Astral Loom. The new ROMs
   carry the `ticks` fix, the entity runtime, the art-limit changes and the
   shared session glue. Title, gameplay and victory screens were inspected
-  in Luna. The hashes were produced on Linux; macOS builds have not been
-  compared against them yet.
+  in Luna. CI reproduces the same hashes on Linux and macOS.
 
 ### Tools
 

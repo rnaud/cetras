@@ -72,9 +72,9 @@ Not verified:
    frame alignment live in core (`kits/README.md`, "Shared session glue").
    What is still repeated is listed there with the reason.
 3. **Republished showcase ROMs.** Done: all seven showcase games are
-   pinned at 0560636 with new hashes (`docs/example-roms.json`), checked
-   by `./tools/build-examples --check` on Linux. CI's macOS job will show
-   whether macOS builds give the same bytes; if not, record a second hash.
+   pinned at 0560636 with new hashes (`docs/example-roms.json`);
+   `./tools/build-examples --check` reproduces them in CI on Linux and
+   macOS.
 4. **Reuse trial.** A second fresh-agent trial (MOSS WARDEN, a top-down
    game) shipped a clearing ROM with no engine edits; every finding is fixed
    (CHANGELOG, "Fixes from a second reuse trial"). A third trial in another
