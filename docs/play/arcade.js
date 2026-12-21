@@ -254,6 +254,11 @@
       const score = along + across * 3;
       if (score < bestScore) { bestScore = score; best = c; }
     });
+    if (!best && dy === 0) {
+      // Left and right run on in reading order at the end of a row.
+      const i = cards.indexOf(focused) + dx;
+      if (i >= 0 && i < cards.length) best = cards[i];
+    }
     if (best) focusCard(best);
   }
 
