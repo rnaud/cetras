@@ -19,7 +19,9 @@
     "title_banner": "title_banner_nb3",
     "hud_portrait": "hud_portrait_nb3",
     "topdown_tiles": "tileset_nb3",
-    "topdown_sprites": "sprites_nb3"
+    "topdown_sprites": "sprites_nb3",
+    "ui_frame": "ui_frame",
+    "ui_font": "ui_font"
   },
   "animation": {
     "version": 1,
@@ -733,7 +735,26 @@
         }
       ]
     },
-    "hud_style": "desert_tablet"
+    "hud_style": "desert_tablet",
+    "menu": {
+      "title": {
+        "width": 30,
+        "height": 11,
+        "align": "left",
+        "start_bar": true,
+        "lines": [
+          "START       SOLO QUEST",
+          "P2 START    JOIN CO-OP",
+          "X START     RESUME QUEST",
+          "Y SCIMITAR  X PRISM  A BOMB",
+          "L-R SHIELD  CLAIM THE STONE"
+        ],
+        "prompt": "PRESS START"
+      },
+      "clear": {
+        "layout": "panel"
+      }
+    }
   },
   "score": {
     "version": 1,

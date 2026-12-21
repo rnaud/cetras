@@ -19,7 +19,9 @@
     "title_banner": "title_banner_nb3",
     "hud_portrait": "hud_portrait_nb3",
     "platformer_tiles": "tileset_nb3",
-    "platformer_sprites": "sprites_nb3"
+    "platformer_sprites": "sprites_nb3",
+    "ui_frame": "ui_frame",
+    "ui_font": "ui_font"
   },
   "animation": {
     "version": 1,
@@ -438,7 +440,30 @@
         }
       ]
     },
-    "hud_style": "crystal_cavern"
+    "hud_style": "crystal_cavern",
+    "menu": {
+      "title": {
+        "layout": "frameless",
+        "align": "left",
+        "x": 4,
+        "width": 26,
+        "height": 11,
+        "start_bar": true,
+        "lines": [
+          "START      SOLO DASH",
+          "P2 START   CO-OP DASH",
+          "X START    RESUME SAVE",
+          "B JUMP  Y LANCE  L PHASE",
+          "WALL-JUMP  3 CAVES  BOSSES"
+        ],
+        "prompt": "PRESS START",
+        "y": 14
+      },
+      "clear": {
+        "layout": "minimal",
+        "start_bar": true
+      }
+    }
   },
   "score": {
     "version": 1,
