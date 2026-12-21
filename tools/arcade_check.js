@@ -82,17 +82,28 @@ function fail(msg) {
   // 4. On the shelf, a controller press enters controller mode; the D-pad moves and A plays.
   await page.evaluate(() => { window.__pad.press(8, false); window.__pad.press(9, false); });
   await page.waitForTimeout(500);
-  await page.evaluate(() => { window.__pad.press(15, true); });
-  await page.waitForTimeout(100);
-  await page.evaluate(() => { window.__pad.press(15, false); });
+  // Hold right until the focus moves, as a person would: a press that starts and ends
+  // inside one busy stretch of the page (it is still loading) is never seen by the poll.
+  const focusedId = () => page.evaluate(() => {
+    const c = document.querySelector(".card.focused");
+    return c ? c.dataset.id : null;
+  });
+  const right = async () => {
+    const before = await focusedId();
+    await page.evaluate(() => window.__pad.press(15, true));
+    await page.waitForFunction((b) => {
+      const c = document.querySelector(".card.focused");
+      return c && c.dataset.id !== b;
+    }, before, { timeout: 3000 }).catch(() => {});
+    await page.evaluate(() => window.__pad.press(15, false));
+    await page.waitForTimeout(150);
+  };
+  await right();
   await page.waitForFunction(() => document.body.classList.contains("pad-mode"), null, { timeout: 5000 })
     .catch(() => fail("the shelf did not enter controller mode"));
-  const first = await page.evaluate(() => document.querySelector(".card.focused") && document.querySelector(".card.focused").dataset.id);
-  await page.evaluate(() => window.__pad.press(15, true));
-  await page.waitForTimeout(100);
-  await page.evaluate(() => window.__pad.press(15, false));
-  await page.waitForTimeout(200);
-  const second = await page.evaluate(() => document.querySelector(".card.focused") && document.querySelector(".card.focused").dataset.id);
+  const first = await focusedId();
+  await right();
+  const second = await focusedId();
   if (!first || !second || first === second) fail(`the D-pad did not move the focus (${first} -> ${second})`);
   await page.screenshot({ path: path.join(out, "shelf.png") });
   await page.evaluate(() => window.__pad.press(0, true));
