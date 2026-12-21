@@ -115,6 +115,13 @@ was built from (`ref` in `docs/example-roms.json`), and
 - The five recipes that compile differently on macOS and Linux record one
   hash per platform. The cause is cc65816 register allocation in
   Libération's `move_actor`, not the preprocessor.
+- The seven showcase games are republished from 0560636 (`ref` and hash in
+  `docs/example-roms.json`): Sunken Crown, Iron Front, Sunstone Keep,
+  Apex Circuit, Solar Strike, Cobalt Dash and Astral Loom. The new ROMs
+  carry the `ticks` fix, the entity runtime, the art-limit changes and the
+  shared session glue. Title, gameplay and victory screens were inspected
+  in Luna. The hashes were produced on Linux; macOS builds have not been
+  compared against them yet.
 
 ### Tools
 

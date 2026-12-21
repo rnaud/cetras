@@ -71,11 +71,10 @@ Not verified:
    BG1 reload after the title banner, sprite-range hiding and the boot
    frame alignment live in core (`kits/README.md`, "Shared session glue").
    What is still repeated is listed there with the reason.
-3. **Republish the `ticks` fix.** The shmup, run-and-gun and top-down kits
-   now advance `ticks` during play (blinks, enemy-shot gravity, pickup
-   scatter). Sunken Crown, Iron Front and Sunstone Keep still publish the
-   ROMs pinned at their old `ref`; a new release of each needs a new `ref`
-   and hash. The same holds for Cobalt Dash on the entity runtime.
+3. **Republished showcase ROMs.** Done: all seven showcase games are
+   pinned at 0560636 with new hashes (`docs/example-roms.json`), checked
+   by `./tools/build-examples --check` on Linux. CI's macOS job will show
+   whether macOS builds give the same bytes; if not, record a second hash.
 4. **Reuse trial.** A second fresh-agent trial (MOSS WARDEN, a top-down
    game) shipped a clearing ROM with no engine edits; every finding is fixed
    (CHANGELOG, "Fixes from a second reuse trial"). A third trial in another
@@ -85,8 +84,7 @@ Not verified:
    title banners, horizons, fighter stages and RPG battle backdrops take
    exact `.pixels.json` sheets (`docs/kit-art.md` §0.1). Still PNG-only:
    the shmup/rungun `sky`, `street` and `ground` backdrops (resized and
-   re-quantized). Republishing Apex Circuit, Astral Loom, Cobalt Dash,
-   Solar Strike and Sunstone Keep needs a new `ref` and hash.
+   re-quantized).
 6. **Hardware.** Run the `./cetras console` checklists on an original NTSC
    SNES with a flash cartridge, for the kit games and Libération 0.20/0.21.
    Record the evidence separately from emulator results.

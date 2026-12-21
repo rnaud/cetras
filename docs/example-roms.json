@@ -212,9 +212,9 @@
       "--project",
       "games/sunken-crown"
     ],
-    "sha256": "4b7ad52a66a960e02315c7c1594abc44e0d62815f9b71d0c178603e4a85b5573",
+    "sha256": "5b6aca413e7e0861e6c253e6af20c0a5942303df38d8fdd2dbe991f3fd38f466",
     "bytes": 262144,
-    "ref": "0ab41785f79eb4d5fb3f1892b4389ffd498fb568"
+    "ref": "05606362da5a0e989cb4b757ff956e38fe108dc7"
   },
   "iron-front": {
     "args": [
@@ -222,9 +222,9 @@
       "--project",
       "games/iron-front"
     ],
-    "sha256": "e9729502f200abefdd84d1d4daac40d0ddde10edcf5fad6778d8379d6f72f883",
+    "sha256": "b404b2b3d76171b68482d7168ec8e849c8c13a1d6daeded799e099ead27f760b",
     "bytes": 524288,
-    "ref": "0ab41785f79eb4d5fb3f1892b4389ffd498fb568"
+    "ref": "05606362da5a0e989cb4b757ff956e38fe108dc7"
   },
   "sunstone-keep": {
     "args": [
@@ -232,9 +232,9 @@
       "--project",
       "games/sunstone-keep"
     ],
-    "sha256": "df8354bde1341b5e618abc66a0dbff6e2ea7050cf1f2282412c958a35411f6aa",
+    "sha256": "013509d6f9a3abfd6a344d462753153f4039b83e8e5c7353f6d1d306ebea4706",
     "bytes": 262144,
-    "ref": "0ab41785f79eb4d5fb3f1892b4389ffd498fb568"
+    "ref": "05606362da5a0e989cb4b757ff956e38fe108dc7"
   },
   "apex-circuit": {
     "args": [
@@ -242,9 +242,9 @@
       "--project",
       "games/apex-circuit"
     ],
-    "sha256": "0c6cac2c0a7805c2201cfd4deaa2f7c337ad4887d2329a19621f33329aec9e69",
+    "sha256": "edd8ebf1a1c5f31577798617d91f5899e46d12db5c95f0dd51cb56317a9ad9ef",
     "bytes": 524288,
-    "ref": "0ab41785f79eb4d5fb3f1892b4389ffd498fb568"
+    "ref": "05606362da5a0e989cb4b757ff956e38fe108dc7"
   },
   "solar-strike": {
     "args": [
@@ -252,9 +252,9 @@
       "--project",
       "games/solar-strike"
     ],
-    "sha256": "6afc765099a7d496476c429fcad599ae91622b88351859dc78b4414c8bd48307",
+    "sha256": "d40c2fb2586b74e8f8529f1c8e7bfab2d03da4ce7221efd2f841b61bd42126f1",
     "bytes": 262144,
-    "ref": "0ab41785f79eb4d5fb3f1892b4389ffd498fb568"
+    "ref": "05606362da5a0e989cb4b757ff956e38fe108dc7"
   },
   "cobalt-dash": {
     "args": [
@@ -262,9 +262,9 @@
       "--project",
       "games/cobalt-dash"
     ],
-    "sha256": "eef550874f068580d9ecfed28aed5dd11bc34be5aa3183e8716dc6ef27e0b79b",
+    "sha256": "a65879160d7077d5dfa91dcc891e4a63662a5fd1bf7d4ea441f441f6cb6b85c4",
     "bytes": 262144,
-    "ref": "0ab41785f79eb4d5fb3f1892b4389ffd498fb568"
+    "ref": "05606362da5a0e989cb4b757ff956e38fe108dc7"
   },
   "astral-loom": {
     "args": [
@@ -272,8 +272,8 @@
       "--project",
       "games/astral-loom"
     ],
-    "sha256": "2fb0f383c7f78cded62b967d17cc0f174f7629171f0a309e434037ef2efa74e7",
+    "sha256": "f183fcda69304c55edd05e57de724db9f3d7899571702db83315051292ab9d1c",
     "bytes": 262144,
-    "ref": "0ab41785f79eb4d5fb3f1892b4389ffd498fb568"
+    "ref": "05606362da5a0e989cb4b757ff956e38fe108dc7"
   }
 }
