@@ -63,12 +63,14 @@ Not verified:
 
 ## Open work
 
-1. **More kits on the entity runtime.** Run-and-gun is closest (needs more
-   slots and vertical volleys); shmup needs a sine movement mode; top-down
-   needs a 2D chase and a kit-side wall check (`kits/README.md`).
-2. **Shared kit code.** The kits still repeat the title and clear screen
-   flow, the HUD label commit and sprite parking. Move what is identical
-   into core once two or more kits use it unchanged.
+1. **Entity runtime.** Done: the platformer, run-and-gun, top-down and
+   shmup kits run their enemies and enemy shots on core's entity runtime
+   (`scene.<kit>.kinds`). The kart, fighter and RPG kits keep their own
+   opponent code (rival karts, one fighter, turn-based battles).
+2. **Shared kit code.** Done: session flow, HUD labels and map page, the
+   BG1 reload after the title banner, sprite-range hiding and the boot
+   frame alignment live in core (`kits/README.md`, "Shared session glue").
+   What is still repeated is listed there with the reason.
 3. **Republish the `ticks` fix.** The shmup, run-and-gun and top-down kits
    now advance `ticks` during play (blinks, enemy-shot gravity, pickup
    scatter). Sunken Crown, Iron Front and Sunstone Keep still publish the

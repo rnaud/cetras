@@ -36,6 +36,10 @@ const path = require("path");
 
   // Open another game through the picker.
   await page.setInputFiles("#file", other);
+  // The picker reads the file asynchronously: wait until the status line no
+  // longer shows the save above.
+  await page.waitForFunction(() => !document.querySelector("#status").textContent.startsWith("Saved"),
+                             null, { timeout: 15000 });
   report.other_status = await page.textContent("#status");
   report.other_tiles = await page.$$eval("#tiles button", bs => bs.map(b => b.dataset.char));
   await page.screenshot({ path: path.join(out, "editor.png") });

@@ -59,8 +59,9 @@ The kits also lost `win_clock`, which counted clear-screen frames that
 nothing read. The kits are 291 lines shorter (442 removed, 151 added).
 
 Check (Luna): each showcase game built from the kits before the move
-(e5ffd64) and after it gives the same telemetry on every frame of every
-replay, and the same screenshots at 8 frames spread over each replay.
+(9456ff9, already on the entity runtime) and after it gives the same
+telemetry on every frame of every replay, and the same screenshots at 8
+frames spread over each replay.
 Extra cases the shipped replays don't reach (pauses, a pad-2 join, X held
 on the title, START on the clear and game-over screens, an idle run with
 START taps) give the same telemetry on every frame and the same
@@ -70,19 +71,20 @@ commits its scroll registers after VBlank on the clear screen, so on that
 frame the CPU is still writing registers into the first visible lines
 before and after the move. The calls into core cost about one scanline of
 VBlank, so those writes now land one line later. Worst wait scanlines stay
-within each budget:
+within each budget (Iron Front's solo replay now sits exactly on its
+budget of 204):
 
 | Game | Replay | Before | After | Budget |
 | --- | --- | --- | --- | --- |
-| Sunken Crown | coop_voyage | 206 | 207 | 212 |
-| Sunken Crown | voyage | 171 | 173 | 178 |
-| Iron Front | coop | 214 | 212 | 220 |
-| Iron Front | solo | 202 | 200 | 204 |
-| Sunstone Keep | quest | 154 | 154 | 166 |
-| Sunstone Keep | elder_bombs | 133 | 134 | 146 |
+| Sunken Crown | coop_voyage | 206 | 204 | 212 |
+| Sunken Crown | voyage | 170 | 169 | 178 |
+| Iron Front | coop | 215 | 217 | 220 |
+| Iron Front | solo | 202 | 204 | 204 |
+| Sunstone Keep | quest | 158 | 159 | 166 |
+| Sunstone Keep | elder_bombs | 137 | 139 | 146 |
 | Apex Circuit | grand_prix | 205 | 202 | 213 |
 | Solar Strike | arcade | 83 | 82 | 90 |
-| Cobalt Dash | dash | 105 | 105 | 108 |
+| Cobalt Dash | dash | 106 | 106 | 108 |
 | Astral Loom | journey | 192 | 188 | 198 |
 
 Still repeated, on purpose:
