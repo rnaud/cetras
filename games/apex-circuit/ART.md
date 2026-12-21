@@ -24,8 +24,8 @@ python3 games/apex-circuit/source/ui/make_ui.py
 The menus are laid out in `scene.menu`:
 - **Title:** a left-aligned box below the banner, so the airships stay in view, with a
   PRESS START bar.
-- **Clear screen:** the full podium layout, with a CUP WINNER header and the letter-spaced
-  GRAND PRIX WON banner.
+- **Clear screen:** the panel layout: a header plaque with the portrait, APEX CIRCUIT / CUP WINNER and
+  GOLD TROPHY, over a kerb-framed results box (GRAND PRIX WON, the result, the grade).
 
 ## Other art
 
