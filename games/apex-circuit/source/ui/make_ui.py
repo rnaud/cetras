@@ -1,8 +1,14 @@
 #!/usr/bin/env python3
-"""Draw Apex Circuit's menu sheets: art/ui_frame.pixels.json (checkered-flag
-edges, red-and-cream kerb sides, start-light jewels) and art/ui_font.pixels.json
-(an oblique racing face with a drop shadow). Hand-drawn in code; rerun to
-regenerate the sheets byte for byte:
+"""Draw Apex Circuit's menu sheets: art/ui_frame.pixels.json (a brass-rimmed
+scoreboard box with riveted corner plates, brass rails lined with square LED
+blocks for the PRESS START bar and HUD bars, lit LED lamps) and
+art/ui_font.pixels.json (an orange-and-cream LED dot-matrix face).
+
+Hand-drawn pixel by pixel in code FROM a Nano Banana 3 exploration: the title
+menu mock-up `apex-circuit_ui_menu_c.png` ("Pit-lane LED scoreboard with orange
+dot-matrix lettering"; ART.md records its provenance). The exploration is only
+a reference that was read by eye; nothing here reads it or generates anything.
+Rerun to regenerate both sheets and their previews byte for byte:
 
     python3 games/apex-circuit/source/ui/make_ui.py
 """
@@ -18,14 +24,17 @@ import indexed_art  # noqa: E402
 import ui_art  # noqa: E402
 
 OUT = Path(__file__).resolve().parents[2] / "art"
-ASPHALT = (26, 22, 30)  # colour 1 everywhere: panel fill, outline and shadow
+# Colour 1 everywhere: the scoreboard's dark leather-brown fill, the letters'
+# shadow and the outline of every piece.
+LEATHER = (56, 40, 24)
+BRASS = (192, 140, 80)  # brass rim, and the dim glow between LED dots
 PALETTES = {
-    "text": [ASPHALT, (176, 172, 168), (252, 248, 236)],      # grey, cream
-    "accent": [ASPHALT, (236, 48, 36), (248, 236, 214)],     # racing red, flag cream
-    "highlight": [ASPHALT, (232, 140, 16), (255, 222, 96)],  # amber, start-light yellow
-    "recess": [ASPHALT, (74, 66, 76), (110, 214, 64)],       # dark rubber, green light
+    "text": [LEATHER, BRASS, (255, 240, 208)],                # brass glow, cream LEDs
+    "accent": [LEATHER, BRASS, (255, 154, 48)],               # brass, orange LEDs
+    "highlight": [LEATHER, (216, 104, 32), (255, 208, 120)],  # lit lamp: orange, hot amber
+    "recess": [LEATHER, (82, 43, 26), (128, 72, 40)],         # unlit LEDs
 }
-BACKDROP = (30, 16, 22)  # the screen behind the menus: dark pit-lane maroon
+BACKDROP = (24, 16, 8)  # the screen behind the menus: the near-black LED panel
 
 
 def rows(*lines):
@@ -33,44 +42,45 @@ def rows(*lines):
 
 
 def frame():
-    # Menu box: a two-row checkered flag strip over a red stripe, then the fill.
-    plaque_edge = rows("31313131", "31313131", "13131313", "13131313",
-                       "22222222", "11111111", "11111111", "11111111")
-    # Sides are track kerbs: red and cream diagonal blocks, rolling inward.
-    plaque_side = rows("33221111", "32221111", "22231111", "22331111",
-                       "23321111", "33321111", "33221111", "32221111")
-    plaque_corner = rows("00313131", "03313131", "31131313", "13131313",
-                         "22222222", "33221111", "32221111", "22231111")
-    # HUD bars and header: a speed-striped beam (cream line, red band, dark).
-    beam = rows("33333333", "11111111", "22222222", "22222222",
-                "11111111", "11111111", "11111111", "11111111")
-    pillar = beam.T.copy()
-    corner = rows("00033333", "00311111", "03122222", "31222222",
-                  "31221111", "31211111", "31211111", "31211111")
-    joint = rows("33333333", "11111111", "22222222", "22222222",
-                 "12211111", "12211111", "12211111", "12211111")
+    # Menu box: a brass rim (an orange-lit outer edge over two rows of brass)
+    # round a leather fill, with a square riveted plate in each corner.
+    plaque_edge = rows("11111111", "33333333", "22222222", "22222222",
+                       "11111111", "11111111", "11111111", "11111111")
+    plaque_side = plaque_edge.T.copy()
+    plaque_corner = rows("11111111", "13333333", "13222212", "13232212",
+                         "13222211", "13222211", "13111111", "13221111")
+    # PRESS START bar edge: a brass rule over a row of square LED blocks, every
+    # other one lit. The HUD bars and header use the same rail (beam) in the
+    # accent palette, so they meet the corners the same way.
+    ribbon = rows("11111111", "22222222", "11111111", "12221222",
+                  "12321222", "12221222", "11111111", "11111111")
+    beam = ribbon.copy()
+    # Bar ends and HUD dividers: a plain brass rule down the side.
+    pillar = rows(*["12111111"] * 8)
+    joint = beam.copy()
+    joint[6:] = pillar[6:]
+    # Corner: the two rules meet, with one lit lamp where the LED row starts.
+    corner = rows("11111111", "12222222", "12111111", "12112221",
+                  "12112321", "12112221", "12111111", "12111111")
     frames = dict(
-        corner=corner, beam=beam, pillar=pillar, joint=joint,
-        # Prompt bar edge: a chequered ribbon in the text greys.
-        ribbon=rows("00000000", "11111111", "31313131", "13131313",
-                    "31313131", "11111111", "22222222", "11111111"),
-        # A start light: amber ring, yellow lamp.
-        jewel=rows("11111111", "11222211", "12333321", "12333321",
-                   "12333321", "12333321", "11222211", "11111111"),
-        # '.' on a panel line: a small speed chevron.
-        bullet=rows("11111111", "11311111", "11131111", "11113111",
-                    "11131111", "11311111", "11111111", "11111111"),
+        corner=corner, beam=beam, pillar=pillar, joint=joint, ribbon=ribbon,
+        # A lit LED lamp: hot amber core in an orange square.
+        jewel=rows("11111111", "11111111", "11222211", "11233211",
+                   "11233211", "11222211", "11111111", "11111111"),
+        # '.' on a panel line: one square LED.
+        bullet=rows("11111111", "11111111", "11222111", "11232111",
+                    "11222111", "11111111", "11111111", "11111111"),
         plaque_corner=plaque_corner, plaque_edge=plaque_edge, plaque_side=plaque_side,
         fill=np.ones((8, 8), dtype=np.uint8),
-        # Gauge cells lean forward like the font.
-        cell_empty=rows("00000000", "00022220", "00211120", "00211200",
-                        "02111200", "02112000", "02222000", "00000000"),
-        cell_lit=rows("00000000", "00022220", "00233320", "00233200",
-                      "02333200", "02332000", "02222000", "00000000"),
-        socket=rows("00000000", "00222200", "02111120", "21122112",
-                    "21122112", "02111120", "00222200", "00000000"),
-        pip_socket=rows("00000000", "00000000", "00222000", "02111200",
-                        "02111200", "00222000", "00000000", "00000000"),
+        # Gauge cells: one LED segment, dark when off, lit when on.
+        cell_empty=rows("00000000", "01111110", "01222210", "01222210",
+                        "01222210", "01222210", "01111110", "00000000"),
+        cell_lit=rows("00000000", "01111110", "01222210", "01233210",
+                      "01233210", "01222210", "01111110", "00000000"),
+        socket=rows("00000000", "01111110", "12222221", "12333221",
+                    "12322221", "12222221", "01111110", "00000000"),
+        pip_socket=rows("00000000", "00000000", "00111100", "01222210",
+                        "01232210", "01222210", "00111100", "00000000"),
     )
     pal = {k: v + [(0, 0, 0)] * 12 for k, v in PALETTES.items()}
     pal["backdrop"] = [BACKDROP] + [(0, 0, 0)] * 14
@@ -78,22 +88,30 @@ def frame():
 
 
 def glyph(ch):
-    """Oblique racing letter: the 5x7 base leant forward (top rows shifted right),
-    a bright upper half and a darker lower half, and a heavy shadow to the right
-    and below so the letters hold up over the banner and the stage art."""
+    """LED dot-matrix letter: the upright 5x7 base, lit as separate lamps. Dots on
+    a checkerboard are bright cores (3); a dot between them in the middle of a
+    straight run is dimmed to a brass glow (2), so strokes read as rows of
+    lamps, while corners, stroke ends and diagonal steps stay bright and keep
+    letters like D and O apart. A dark outline round every dot keeps the
+    letters legible over the sky and the track."""
     bits = bytes.fromhex(art.FONT[ch])
-    g = np.zeros((8, 8), dtype=np.uint8)
-    lean = (2, 2, 1, 1, 1, 0, 0)
+    ink = np.zeros((8, 8), dtype=bool)
     for y, row in enumerate(bits):
         for i in range(5):
             if row & (16 >> i):
-                g[y, i + lean[y]] = 3 if y < 4 else 2
-    ink = g > 0
-    shadow = np.zeros_like(ink)
-    shadow[1:, 1:] |= ink[:-1, :-1]
-    shadow[:, 1:] |= ink[:, :-1]
-    shadow[1:, :] |= ink[:-1, :]
-    g[shadow & ~ink] = 1
+                ink[y, i + 1] = True
+    lit = lambda y, x: 0 <= y < 8 and 0 <= x < 8 and ink[y, x]
+    g = np.zeros((8, 8), dtype=np.uint8)
+    for y in range(8):
+        for x in range(8):
+            if ink[y, x]:
+                mid_run = (lit(y, x - 1) and lit(y, x + 1)) or (lit(y - 1, x) and lit(y + 1, x))
+                g[y, x] = 2 if (x + y) % 2 and mid_run else 3
+    outline = np.zeros_like(ink)  # every pixel next to a dot (the top row has none above it)
+    for y in range(8):
+        for x in range(8):
+            outline[y, x] = any(lit(y + dy, x + dx) for dy in (-1, 0, 1) for dx in (-1, 0, 1))
+    g[outline & ~ink] = 1
     return g
 
 
