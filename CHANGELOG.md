@@ -34,6 +34,16 @@ was built from (`ref` in `docs/example-roms.json`), and
 
 ### Art
 
+- Each kit game can draw its own menus. `art.ui_frame` (frame pieces and
+  the four BG3 HUD palettes) and `art.ui_font` (the HUD and menu letters)
+  are exact 2bpp `.pixels.json` sheets, or PNGs through `art quantize`;
+  pieces a sheet leaves out keep the `hud_style`'s. `scene.menu.title`
+  places the title menu (panel or frameless, position, size, alignment, a
+  separate PRESS START bar, own lines) and `scene.menu.clear` picks the
+  clear screen (`panel`, `full` or `minimal`). Validation names lines that
+  do not fit, boxes off screen and clear layouts that change rows outside
+  7-11. Without the new keys every game builds to the same bytes as
+  before. See docs/kit-art.md §2.6.
 - OBJ palettes 4 and 5 now belong to the kit. The engine's 8x8 icon set
   (HUD hearts, sparks) and its colours 1-4 in those two palettes are only
   written for games that draw them: the scene runtime and the shmup and

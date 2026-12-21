@@ -376,12 +376,14 @@ def portrait_indexed(path):
     return indexed_art.Indexed(frames, {"hud": PORTRAIT_PREVIEW})
 
 
-def _ornate_hud_sheet(is_shmup=False, hud_portrait_path=None, hud_style="classic", emblem=None, portrait=None):
+def _ornate_hud_sheet(is_shmup=False, hud_portrait_path=None, hud_style="classic", emblem=None, portrait=None,
+                      ui_frame=None, ui_font=None):
     """Authentic 1993-1994 SNES 2bpp 3-tone beveled brass & Atlantean HUD tileset.
 
     `emblem` picks the 16x16 portrait fallback (tiles 6-9) and 8x8 badge (tile 16): "submarine" for the
     shmup, "crest" for other kits. `is_shmup` is the older spelling of emblem="submarine". A portrait
-    (an Indexed from portrait_indexed or the exact route, or a PNG path) replaces them."""
+    (an Indexed from portrait_indexed or the exact route, or a PNG path) replaces them. `ui_frame` and
+    `ui_font` (Indexed sheets, ui_art.FRAME / ui_art.FONT) replace the hud_style's frame tiles and font."""
     if emblem is None and is_shmup:
         emblem = "submarine"
     if portrait is None and hud_portrait_path is not None:
@@ -749,10 +751,16 @@ def _ornate_hud_sheet(is_shmup=False, hud_portrait_path=None, hud_style="classic
     if hud_style and hud_style != "classic":
         import hud_themes
         hud_themes.apply_hud_theme_tiles(draw_art, hud_style, glyph=glyph)
+    if ui_frame is not None or ui_font is not None:
+        import ui_art
+        ui_art.apply(glyph, ui_frame, ui_font)
     return sheet
 
 
 def overlay(game, proceed=None, root=None):
+    import ui_art
+    ui_frame, ui_font = ui_art.load(root, game)
+    menu_title, menu_clear = ui_art.menu(game)
     hud_frame = bool(game.get("scene", {}).get("hud_frame"))
     hud_style = game.get("scene", {}).get("hud_style", "classic")
     is_shmup = bool(game.get("scene", {}).get("shmup"))
@@ -773,6 +781,8 @@ def overlay(game, proceed=None, root=None):
             emblem="submarine" if is_shmup else ("crest" if kit else None),
             portrait=portrait,
             hud_style=hud_style,
+            ui_frame=ui_frame,
+            ui_font=ui_font,
         )
         title = game["title"].split()[0][:10]
         panel_chars = PANEL_CHARS
@@ -868,72 +878,202 @@ def overlay(game, proceed=None, root=None):
         hud_frame = bool(game.get("scene", {}).get("hud_frame"))
         has_banner = "title_banner" in game.get("art", {})
 
+        def plaque(x0, y0, w, h, jewels=False):
+            """The menu box: fill, plaque corners (41), edges (42) and sides (43)."""
+            x1, y1 = x0 + w - 1, y0 + h - 1
+            grid[y0 : y1 + 1, x0 : x1 + 1] = 0x2000 | 127
+            grid[y0, x0 + 1 : x1] = 0x2400 | 42
+            grid[y1, x0 + 1 : x1] = 0xA400 | 42
+            grid[y0 + 1 : y1, x0] = 0x2400 | 43
+            grid[y0 + 1 : y1, x1] = 0x6400 | 43
+            grid[y0, x0], grid[y0, x1], grid[y1, x0], grid[y1, x1] = [
+                x | 41 for x in (0x2400, 0x6400, 0xA400, 0xE400)
+            ]
+            if jewels:
+                # Riveted cyan corner jewels inside the brass plaque corners
+                grid[y0 + 1, x0 + 1] = grid[y0 + 1, x1 - 1] = 0x2800 | 15
+                grid[y1 - 1, x0 + 1] = grid[y1 - 1, x1 - 1] = 0x2800 | 15
+
+        def bottom_bar(text, rows=(25, 26, 27)):
+            """The PRESS START bar: ribbons (5), pillar ends (3), corners (1), badge and jewel."""
+            top, mid, bot = rows
+            grid[top : bot + 1, :] = 0x2000 | 127
+            grid[top, 1:31] = 0x2000 | 5
+            grid[bot, 1:31] = 0xA000 | 5
+            grid[mid, 0] = 0x2400 | 3
+            grid[mid, 31] = 0x6400 | 3
+            grid[top, 0], grid[top, 31], grid[bot, 0], grid[bot, 31] = [
+                x | 1 for x in (0x2400, 0x6400, 0xA400, 0xE400)
+            ]
+            grid[mid, 1] = 0x2400 | 16
+            grid[mid, 30] = 0x2800 | 15
+            framed_line(mid, text, pal=1)
+
+        def title_menu_lines():
+            """The title menu's lines, [(text, palette)], the last one the PRESS START prompt."""
+            if menu_title is not None and "lines" in menu_title:
+                own = menu_title["lines"]
+                return ([(own[0], 1)] + [(text, 0) for text in own[1:]]
+                        + [(menu_title.get("prompt", "PRESS START TO BEGIN"), 1)])
+            out = []
+            if is_kart:
+                out.append(("START  GRAND PRIX CUP", 1))
+            elif is_rpg:
+                out.append(("START  NEW JOURNEY", 1))
+            else:
+                out.append(("START  SOLO     P2  CO-OP", 1))
+            if game.get("scene", {}).get("saves"):
+                out.append(("X START  RESUME SAVED GAME", 2))
+            else:
+                out.append((game["scene"]["instruction"], 0))
+            # A kit game may replace the two descriptive lines (controls, tagline).
+            genre_cfg = next((game["scene"][g] for g in ("shmup", "rungun", "topdown", "kart", "fighter", "platformer", "rpg")
+                              if isinstance(game.get("scene", {}).get(g), dict)), {})
+            title_lines = genre_cfg.get("title_lines", [])
+            if len(title_lines) > 0:
+                out.append((title_lines[0], 0))
+            elif is_shmup:
+                out.append(("B FIRE  Y WAVE  L POD", 0))
+            elif is_rungun:
+                out.append(("B JUMP Y FIRE X BOMB L AIM", 0))
+            elif is_kart:
+                out.append(("B GAS   L DRIFT   X ITEM", 0))
+            elif is_topdown:
+                out.append(("Y SWORD  X BOOM  L SHIELD", 0))
+            elif is_fighter:
+                out.append(("Y PUNCH B KICK X WAVE A UP", 0))
+            elif is_platformer:
+                out.append(("B JUMP  Y SHOT  L DASH", 0))
+            elif is_rpg:
+                out.append(("D-PAD EXPLORE  B-Y ACT", 0))
+            else:
+                out.append(("B JUMP  Y HARPOON  UP USE", 0))
+            if len(title_lines) > 1:
+                out.append((title_lines[1], 0))
+            elif is_kart:
+                out.append(("3 CIRCUITS  MODE 7 RACING", 0))
+            elif is_rungun:
+                out.append(("3 STAGES  3 BOSSES  CO-OP", 0))
+            elif is_topdown:
+                out.append(("EXPLORE  CLAIM THE RELIC", 0))
+            elif is_fighter:
+                out.append(("HOLD BACK BLOCK  2P VERSUS", 0))
+            elif is_platformer:
+                out.append(("WALL-JUMP  SLOPES  3 ZONES", 0))
+            elif is_rpg:
+                out.append(("TURN-BASED JRPG  ARTS CRIT", 0))
+            else:
+                out.append((game["scene"]["instruction"], 0))
+            out.append((menu_title.get("prompt", "PRESS START TO BEGIN") if menu_title else "PRESS START TO BEGIN", 1))
+            return out
+
+        def draw_title_menu(cfg, lines):
+            """The title menu over the banner, laid out by scene.menu.title (ui_art.TITLE_DEFAULTS
+            is the layout every kit had)."""
+            if menu_title is not None:
+                ui_art.check_title(cfg, lines)
+            x0, y0, w, h = ui_art.title_box(cfg)
+            framed = cfg["layout"] == "panel"
+            body = lines[:-1] if cfg["start_bar"] else lines
+            if framed:
+                rows = ui_art.line_rows(y0 + 1, h - 2, len(body))
+                left, room = x0 + 1, w - 2
+            else:
+                rows = ui_art.line_rows(y0, h, len(body))
+                left, room = x0, w
+            widest = max(len(t) for t, _ in body)
+            pad = min(1, room - widest) if cfg["align"] == "left" else 0
+            placed = []
+            for y, (text, pal) in zip(rows, body):
+                x = left + pad if cfg["align"] == "left" else left + (room - len(text)) // 2
+                placed.append((y, x, text, pal))
+            if framed:
+                plaque(x0, y0, w, h)
+                if hud_frame:
+                    # Riveted corner jewels inside the plaque corners, in pairs, on rows where
+                    # no text runs next to them
+                    for jy in (y0 + 1, y0 + h - 2):
+                        cells = (x0 + 1, x0 + w - 2)
+                        if not any(y == jy and x - 1 <= jx <= x + len(text)
+                                   for y, x, text, _ in placed for jx in cells):
+                            grid[jy, cells[0]] = grid[jy, cells[1]] = 0x2800 | 15
+            for y, x, text, pal in placed:
+                if framed and menu_title is None:
+                    x = None  # the layout every kit had: centred on the screen
+                (framed_line if framed else float_line)(y, text, x, pal=pal)
+            if cfg["start_bar"]:
+                bottom_bar(lines[-1][0])
+
+        def clear_texts(mode):
+            """The clear screen's words for the hud_frame kits."""
+            kinds = ("shmup", "rungun", "topdown", "kart", "fighter", "platformer", "rpg")
+            arc_cfg = game.get("scene", {}).get(
+                "shmup" if is_shmup else ("rungun" if is_rungun else ("topdown" if is_topdown else ("kart" if is_kart else ("fighter" if is_fighter else ("platformer" if is_platformer else "rpg"))))), {}
+            ) if any(game.get("scene", {}).get(k) for k in kinds) else {}
+            box_cfg = next((game.get("scene", {}).get(k) for k in kinds if game.get("scene", {}).get(k)), None) or {}
+            # Twelve cells: a longer title is cut after its last whole word
+            # when that keeps at least six letters.
+            head = game["title"]
+            if len(head) > 12:
+                cut = head[:13].rsplit(" ", 1)[0]
+                head = cut if len(cut) >= 6 else head[:12]
+            return dict(
+                head=head[:12],
+                label=arc_cfg.get("clear_label", "LOOM SAVED" if is_rpg else ("CHAMPION" if is_fighter else ("ALL ZONES" if is_platformer else ("GRAND PRIX" if is_kart else ("ALL ROOMS" if is_topdown else ("ALL STAGES" if is_rungun else "ALL DEPTHS")))))),
+                title=arc_cfg.get("clear_title", "ASTRAL DAWN" if is_rpg else ("TOURNEY WON" if is_fighter else ("DASH CLEAR" if is_platformer else ("CUP CHAMPION" if is_kart else ("QUEST CLEAR" if is_topdown else ("MISSION WON" if is_rungun else "VOYAGE CLEAR")))))),
+                subtitle=arc_cfg.get("clear_subtitle", "ECLIPSE END" if is_rpg else ("GRAND MASTER" if is_fighter else ("ZONE HERO" if is_platformer else ("1ST PLACE" if is_kart else ("RELIC CLAIMED" if is_topdown else ("FRONT CLEAR" if is_rungun else "CROWN SECURE")))))),
+                banner=box_cfg.get("clear_banner", "GRAND PRIX WON" if is_kart else ("QUEST COMPLETE" if is_topdown else ("MISSION COMPLETE" if is_rungun else "VOYAGE COMPLETE"))),
+                result=box_cfg.get("clear_perfect", "APEX LEGEND" if is_kart else ("LEGENDARY HERO" if is_topdown else ("ELITE COMMANDO" if is_rungun else "PERFECT DIVE")))
+                if mode == "perfect"
+                else box_cfg.get("clear_good", "PODIUM FINISH" if is_kart else ("REALM RESTORED" if is_topdown else ("SECTOR LIBERATED" if is_rungun else "CROWN RECLAIMED"))),
+                grade="GRADE S" if mode == "perfect" else "GRADE A",
+            )
+
+        def draw_clear_layout(cfg, mode):
+            """scene.menu.clear layouts other than "panel". Everything that differs between the
+            clear and perfect screens stays in rows 7..11, the rows kits swap (resultrows)."""
+            t = clear_texts(mode)
+            bar = cfg.get("start_bar", cfg["layout"] == "full")
+            if cfg["layout"] == "full":
+                grid[0:4, :] = 0x2000 | 127
+                grid[0, 1:31] = 0x2400 | 2
+                grid[3, 1:31] = 0xA400 | 2
+                grid[1:3, 0] = 0x2400 | 3
+                grid[1:3, 31] = 0x6400 | 3
+                grid[0, 0], grid[0, 31], grid[3, 0], grid[3, 31] = [
+                    x | 1 for x in (0x2400, 0x6400, 0xA400, 0xE400)
+                ]
+                framed_line(1, t["title"], pal=1)
+                framed_line(2, f"{t['label']} - {t['subtitle']}", pal=2)
+                banner = t["banner"]
+                if 2 * len(banner) - 1 <= 30:
+                    banner = " ".join(banner)  # letter-spaced: the large title line
+                float_line(7, banner, pal=1)
+                float_line(9, t["result"], pal=0)
+                float_line(11, t["grade"], pal=2)
+            else:  # minimal: one strip, rows 7..11
+                grid[7:12, :] = 0x2000 | 127
+                grid[7, :] = 0x2000 | 5
+                grid[11, :] = 0xA000 | 5
+                framed_line(8, t["banner"], pal=1)
+                framed_line(10, f"{t['result']} - {t['grade']}", pal=0)
+            if is_topdown or is_rpg:
+                # The top-down room and the RPG map are 20 rows (4..23): seal the rows
+                # around them, where the play HUD sits.
+                if cfg["layout"] == "minimal":
+                    grid[0:4, :] = 0x2000 | 127
+                grid[24:28, :] = 0x2000 | 127
+            if bar:
+                bottom_bar("PRESS START TO REPLAY")
+
         if mode == "title":
             if has_banner:
                 # Top rows 0..13 stay transparent for the Mode 1 illustrated banner.
-                grid[15:27, 2:30] = 0x2000 | 127
-                grid[15, 3:29] = 0x2400 | 42
-                grid[26, 3:29] = 0xA400 | 42
-                grid[16:26, 2] = 0x2400 | 43
-                grid[16:26, 29] = 0x6400 | 43
-                grid[15, 2], grid[15, 29], grid[26, 2], grid[26, 29] = [
-                    x | 41 for x in (0x2400, 0x6400, 0xA400, 0xE400)
-                ]
-                if hud_frame:
-                    # Riveted cyan corner jewels inside the brass plaque corners
-                    grid[16, 3] = grid[16, 28] = grid[25, 3] = grid[25, 28] = 0x2800 | 15
-                if is_kart:
-                    framed_line(17, "START  GRAND PRIX CUP", pal=1)
-                elif is_rpg:
-                    framed_line(17, "START  NEW JOURNEY", pal=1)
-                else:
-                    framed_line(17, "START  SOLO     P2  CO-OP", pal=1)
-                if game.get("scene", {}).get("saves"):
-                    framed_line(19, "X START  RESUME SAVED GAME", pal=2)
-                else:
-                    framed_line(19, game["scene"]["instruction"], pal=0)
-                # A kit game may replace the two descriptive lines (controls, tagline).
-                genre_cfg = next((game["scene"][g] for g in ("shmup", "rungun", "topdown", "kart", "fighter", "platformer", "rpg")
-                                  if isinstance(game.get("scene", {}).get(g), dict)), {})
-                title_lines = genre_cfg.get("title_lines", [])
-                if len(title_lines) > 0:
-                    framed_line(21, title_lines[0], pal=0)
-                else:
-                    if is_shmup:
-                        framed_line(21, "B FIRE  Y WAVE  L POD", pal=0)
-                    elif is_rungun:
-                        framed_line(21, "B JUMP Y FIRE X BOMB L AIM", pal=0)
-                    elif is_kart:
-                        framed_line(21, "B GAS   L DRIFT   X ITEM", pal=0)
-                    elif is_topdown:
-                        framed_line(21, "Y SWORD  X BOOM  L SHIELD", pal=0)
-                    elif is_fighter:
-                        framed_line(21, "Y PUNCH B KICK X WAVE A UP", pal=0)
-                    elif is_platformer:
-                        framed_line(21, "B JUMP  Y SHOT  L DASH", pal=0)
-                    elif is_rpg:
-                        framed_line(21, "D-PAD EXPLORE  B-Y ACT", pal=0)
-                    else:
-                        framed_line(21, "B JUMP  Y HARPOON  UP USE", pal=0)
-                if len(title_lines) > 1:
-                    framed_line(23, title_lines[1], pal=0)
-                else:
-                    if is_kart:
-                        framed_line(23, "3 CIRCUITS  MODE 7 RACING", pal=0)
-                    elif is_rungun:
-                        framed_line(23, "3 STAGES  3 BOSSES  CO-OP", pal=0)
-                    elif is_topdown:
-                        framed_line(23, "EXPLORE  CLAIM THE RELIC", pal=0)
-                    elif is_fighter:
-                        framed_line(23, "HOLD BACK BLOCK  2P VERSUS", pal=0)
-                    elif is_platformer:
-                        framed_line(23, "WALL-JUMP  SLOPES  3 ZONES", pal=0)
-                    elif is_rpg:
-                        framed_line(23, "TURN-BASED JRPG  ARTS CRIT", pal=0)
-                    else:
-                        framed_line(23, game["scene"]["instruction"], pal=0)
-                framed_line(25, "PRESS START TO BEGIN", pal=1)
+                draw_title_menu(menu_title or ui_art.TITLE_DEFAULTS, title_menu_lines())
                 return words(grid)
+            if menu_title is not None:
+                raise ValueError("scene.menu.title lays out the menu over art.title_banner; "
+                                 "this game has no title_banner")
             if hud_frame:
                 # The ornate HUD sheet has no double-size masthead glyphs
                 # (tiles 1.. are frame pieces), so spell the word plainly.
@@ -970,6 +1110,10 @@ def overlay(game, proceed=None, root=None):
                 line(26, "B JUMP   Y FIRE   SAVE ALL")
             return words(grid)
         if hud_frame:
+            if mode in ("clear", "perfect") and menu_clear and menu_clear["layout"] != "panel":
+                ui_art.check_clear(menu_clear, clear_texts("clear"), clear_texts("perfect"))
+                draw_clear_layout(menu_clear, mode)
+                return words(grid)
             if mode in ("clear", "perfect"):
                 # Clear / Victory header plaque (consistent celebratory frame across genres)
                 grid[0:4, :] = 0x2000 | 127
@@ -984,21 +1128,13 @@ def overlay(game, proceed=None, root=None):
                 grid[2, 1], grid[2, 2] = 0x2400 | 8, 0x2400 | 9
                 grid[0, 3], grid[3, 3] = 0x2400 | 4, 0xA400 | 4
                 grid[1, 3] = grid[2, 3] = 0x2400 | 3
-                arc_cfg = game.get("scene", {}).get(
-                    "shmup" if is_shmup else ("rungun" if is_rungun else ("topdown" if is_topdown else ("kart" if is_kart else ("fighter" if is_fighter else ("platformer" if is_platformer else "rpg"))))), {}
-                ) if (is_shmup or is_rungun or is_topdown or is_kart or is_fighter or is_platformer or is_rpg) else {}
-                # Twelve cells: a longer title is cut after its last whole word
-                # when that keeps at least six letters.
-                head = game["title"]
-                if len(head) > 12:
-                    cut = head[:13].rsplit(" ", 1)[0]
-                    head = cut if len(cut) >= 6 else head[:12]
-                framed_line(1, head[:12].ljust(12), 4, pal=1)
-                framed_line(2, arc_cfg.get("clear_label", "LOOM SAVED" if is_rpg else ("CHAMPION" if is_fighter else ("ALL ZONES" if is_platformer else ("GRAND PRIX" if is_kart else ("ALL ROOMS" if is_topdown else ("ALL STAGES" if is_rungun else "ALL DEPTHS"))))))[:12], 4, pal=0)
+                t = clear_texts(mode)
+                framed_line(1, t["head"].ljust(12), 4, pal=1)
+                framed_line(2, t["label"][:12], 4, pal=0)
                 grid[0, 16], grid[3, 16] = 0x2400 | 4, 0xA400 | 4
                 grid[1, 16] = grid[2, 16] = 0x2400 | 3
-                framed_line(1, arc_cfg.get("clear_title", "ASTRAL DAWN" if is_rpg else ("TOURNEY WON" if is_fighter else ("DASH CLEAR" if is_platformer else ("CUP CHAMPION" if is_kart else ("QUEST CLEAR" if is_topdown else ("MISSION WON" if is_rungun else "VOYAGE CLEAR"))))))[:12], 18, pal=1)
-                framed_line(2, arc_cfg.get("clear_subtitle", "ECLIPSE END" if is_rpg else ("GRAND MASTER" if is_fighter else ("ZONE HERO" if is_platformer else ("1ST PLACE" if is_kart else ("RELIC CLAIMED" if is_topdown else ("FRONT CLEAR" if is_rungun else "CROWN SECURE"))))))[:12], 18, pal=2)
+                framed_line(1, t["title"][:12], 18, pal=1)
+                framed_line(2, t["subtitle"][:12], 18, pal=2)
             elif is_fighter:
                 # 1. FIGHTING GAME (Street Fighter II / Super Turbo style):
                 #    100% transparent floating symmetrical twin HP bars + giant center KO/99 clock + bottom-left Super meter!
@@ -1229,41 +1365,17 @@ def overlay(game, proceed=None, root=None):
 
             if "scene" in game:
                 if hud_frame:
-                    arc_cfg = (
-                        game.get("scene", {}).get("shmup")
-                        or game.get("scene", {}).get("rungun")
-                        or game.get("scene", {}).get("topdown")
-                        or game.get("scene", {}).get("kart")
-                        or game.get("scene", {}).get("fighter")
-                        or game.get("scene", {}).get("platformer")
-                        or game.get("scene", {}).get("rpg")
-                        or {}
-                    )
+                    t = clear_texts(mode)
                     grid[5, 5] = grid[5, 26] = grid[12, 5] = grid[12, 26] = 0x2800 | 15
-                    panel(6, arc_cfg.get("clear_banner", "GRAND PRIX WON" if is_kart else ("QUEST COMPLETE" if is_topdown else ("MISSION COMPLETE" if is_rungun else "VOYAGE COMPLETE"))), gold=True)
-                    panel(
-                        8,
-                        arc_cfg.get("clear_perfect", "APEX LEGEND" if is_kart else ("LEGENDARY HERO" if is_topdown else ("ELITE COMMANDO" if is_rungun else "PERFECT DIVE")))
-                        if mode == "perfect"
-                        else arc_cfg.get("clear_good", "PODIUM FINISH" if is_kart else ("REALM RESTORED" if is_topdown else ("SECTOR LIBERATED" if is_rungun else "CROWN RECLAIMED"))),
-                    )
-                    panel(10, "GRADE S" if mode == "perfect" else "GRADE A", gold=True)
+                    panel(6, t["banner"], gold=True)
+                    panel(8, t["result"])
+                    panel(10, t["grade"], gold=True)
                     if is_topdown:
                         # The top-down room is 20 rows (4..23); its play HUD seals
                         # row 24, so the clear screen must too, or the rows past the
                         # room show through above the bottom bar.
                         grid[24, :] = 0x2000 | 127
-                    grid[25:28, :] = 0x2000 | 127
-                    grid[25, 1:31] = 0x2000 | 5
-                    grid[27, 1:31] = 0xA000 | 5
-                    grid[26, 0] = 0x2400 | 3
-                    grid[26, 31] = 0x6400 | 3
-                    grid[25, 0], grid[25, 31], grid[27, 0], grid[27, 31] = [
-                        x | 1 for x in (0x2400, 0x6400, 0xA400, 0xE400)
-                    ]
-                    grid[26, 1] = 0x2400 | 16
-                    grid[26, 30] = 0x2800 | 15
-                    framed_line(26, "PRESS START TO REPLAY", pal=1)
+                    bottom_bar("PRESS START TO REPLAY")
                     return words(grid)
                 panel(5, "MISSION CLEAR", gold=True)
                 panel(7, "PERFECT" if mode == "perfect" else "COMPLETE")
@@ -1294,6 +1406,8 @@ def overlay(game, proceed=None, root=None):
         return words(grid)
 
     maps = [screen(mode) for mode in ("play", "clear", "title", "perfect")]
+    if menu_clear is not None and menu_clear["layout"] != "panel":
+        ui_art.check_result_rows(maps[1], maps[3])
     return tiles(sheet, 2), *maps
 
 
@@ -1577,6 +1691,8 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False,
     if game.get("scene", {}).get("hud_frame"):
         import hud_themes
         colors[:16] = hud_themes.hud_palette16(game.get("scene", {}).get("hud_style", "classic"))
+        import ui_art
+        colors[:16] = ui_art.palette16(colors[:16], ui_art.load(root, game)[0])
     if "vehicle" in game:
         colors[9:11] = [0x2085, 0x3BEA]
 

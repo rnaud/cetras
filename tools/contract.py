@@ -373,6 +373,14 @@ SCENE = obj(
 )
 SCENE["properties"]["art"]["properties"]["title_banner"] = ART
 SCENE["properties"]["art"]["properties"]["hud_portrait"] = ART
+SCENE["properties"]["art"]["properties"]["ui_frame"] = dict(ART, description=(
+    "framed HUD and menu pieces: a 64x16 sheet of 8x8 tiles (corner, beam, pillar, joint, ribbon, "
+    "jewel, dash, bullet / plaque_corner, plaque_edge, plaque_side, fill, cell_empty, cell_lit, "
+    "socket, pip_socket), indices 0..3, palettes text, accent, highlight, recess and backdrop; "
+    "needs scene.hud_frame (docs/kit-art.md §2.6)"))
+SCENE["properties"]["art"]["properties"]["ui_font"] = dict(ART, description=(
+    "framed HUD and menu font: a 104x24 sheet of 8x8 glyphs, A-Z, 0-9, '-' and '.', 13 to a row, "
+    "indices 0..3 (1 shadow, 2 and 3 tones); needs scene.hud_frame (docs/kit-art.md §2.6)"))
 SCENE["properties"]["art"]["properties"]["horizon"] = ART
 SCENE["properties"]["art"]["properties"]["platform"] = ART
 SCENE["properties"]["art"]["properties"]["weapon"] = ART
@@ -393,6 +401,49 @@ SCENE["properties"]["scene"]["properties"]["components"] = COMPONENTS
 SCENE["properties"]["scene"]["properties"]["rules"] = SCENE_RULES
 SCENE["properties"]["scene"]["properties"]["camera"] = SCENE_CAMERA
 SCENE["properties"]["scene"]["properties"]["hud_frame"] = {"type": "boolean"}
+SCENE["properties"]["scene"]["properties"]["menu"] = dict(
+    type="object", required=[], additionalProperties=False,
+    description="layout of the framed title menu and clear screen; needs scene.hud_frame "
+                "(docs/kit-art.md §2.6). Left out, the kit's usual layout is kept.",
+    properties=dict(
+        title=dict(
+            type="object", required=[], additionalProperties=False,
+            description="the title menu over art.title_banner",
+            properties=dict(
+                layout=dict(enum=["panel", "frameless"],
+                            description="panel: a framed box (default); frameless: shadowed letters over the banner"),
+                position=dict(enum=["bottom", "top", "centre", "left", "right"],
+                              description="where the box sits (default bottom); left and right are centred vertically"),
+                x=dict(number(0, 31), description="box column, overriding position"),
+                y=dict(number(0, 27), description="box row, overriding position"),
+                width=dict(number(4, 32), description="box width in tiles, frame included (default 28)"),
+                height=dict(number(1, 28), description="box height in tiles, frame included (default 12)"),
+                align=dict(enum=["centre", "left"], description="text alignment in the box (default centre)"),
+                start_bar=dict(type="boolean",
+                               description="put PRESS START in its own bar on rows 25-27 (default false)"),
+                lines=dict(array(string("^[A-Z0-9][A-Z0-9 .-]{0,29}$"), 1, 8), description=(
+                    "the menu's lines above the prompt, replacing the kit's (start, saves, controls, "
+                    "tagline); the first is drawn in the accent palette, the rest in text. Say what "
+                    "the kit does: START begins, X START resumes a save, P2 START joins co-op")),
+                prompt=dict(string("^[A-Z0-9][A-Z0-9 .-]{0,27}$"),
+                            description="the prompt line (default PRESS START TO BEGIN)"),
+            ),
+        ),
+        clear=dict(
+            type="object", required=[], additionalProperties=False,
+            description="the clear (victory) screen",
+            properties=dict(
+                layout=dict(enum=["panel", "full", "minimal"],
+                            description="panel: header plaque and boxed results (default); full: full-width "
+                                        "header and letter-spaced result lines over the stage art; minimal: "
+                                        "one banner strip on rows 7-11"),
+                start_bar=dict(type="boolean",
+                               description="show the PRESS START TO REPLAY bar on rows 25-27 (default: "
+                                           "true for full, false for minimal; panel always has it)"),
+            ),
+        ),
+    ),
+)
 SCENE["properties"]["scene"]["properties"]["hud_style"] = {
     "enum": [
         "classic",
