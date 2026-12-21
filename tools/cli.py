@@ -151,6 +151,7 @@ def arguments():
     s.add_argument("--out", type=Path, required=True, help="destination <key>.pixels.json")
     s.add_argument("--frame", metavar="WxH", help="cut a sheet into frames of this size, row by row")
     s.add_argument("--names", nargs="+", help="frame names in sheet order (default frame0, frame1 ...)")
+    s.add_argument("--force", action="store_true", help="overwrite --out if it exists")
     s = cmds.add_parser("import-music",
                         help="convert a MIDI (type 0/1), MOD or XM file into a CETRAS score patch")
     s.add_argument("file", type=Path)
@@ -309,6 +310,9 @@ def arguments():
             s.add_argument(
                 "--expect", required=True, help="effective project revision from show"
             )
+        if command == "validate":
+            s.add_argument("--full", action="store_true",
+                           help="for kit projects, also print the generic scene-runtime report")
         if command == "simulate":
             s.add_argument("--out", type=Path, help="optional path to write the synthesized replay JSON")
         if command in ("build", "replay", "test", "preview", "diagnose"):
@@ -565,8 +569,8 @@ def main(a):
         import pixels
         if not a.out.name.endswith(".pixels.json"):
             raise ValueError("--out must end in .pixels.json")
-        if a.out.exists():
-            raise ValueError(f"{a.out}: already exists")
+        if a.out.exists() and not a.force:
+            raise ValueError(f"{a.out}: already exists (add --force to overwrite)")
         size = [int(v) for v in a.frame.lower().split("x")] if a.frame else [None, None]
         spec = pixels.from_png(a.png, *size, names=a.names)
         a.out.write_text(json.dumps(spec, indent=1) + "\n")
@@ -834,6 +838,12 @@ def main(a):
     if cmd == "validate":
         if not bundle and contract.kit_of(game):
             result["kit"] = agent_cli.kit_report(game, a.project / "art")
+            if not getattr(a, "full", False):
+                # The generic scene runtime's entity, world and animation
+                # reports describe code a kit ROM does not run.
+                hidden = [k for k in ("scene", "world", "animation") if result.pop(k, None) is not None]
+                if hidden:
+                    result["omitted"] = dict(keys=hidden, why="scene-runtime reports a kit does not use; add --full to print them")
         return result
     if cmd == "apply":
         import fcntl

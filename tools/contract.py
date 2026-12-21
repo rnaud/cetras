@@ -7,6 +7,7 @@ import re
 
 import circuit
 import entity_kinds
+import rpg_text
 import scene
 import scene_fx
 
@@ -831,9 +832,15 @@ SCENE_RPG_ENEMY = {
         "xp": number(5, 99),
         "weak_magic": {"type": "boolean"},
         "boss": {"type": "boolean"},
-        "ow_tile": number(0, 511),
-        "bt_tile": number(0, 511),
-        "pal": number(0, 7),
+        # Sprite cells of the rpg_overworld / rpg_battle_sprites sheets
+        # (tools/rpg_art.py SPRITE_SLOTS): a name, or the OAM tile number.
+        # A boss always draws boss_small / boss_idle in palette 7.
+        "ow_tile": {"oneOf": [number(0, 511), {"type": "string", "enum": sorted(rpg_text.OW_TILES)}],
+                    "description": "overworld sprite: wisp (10) or sentinel (12); ignored for a boss"},
+        "bt_tile": {"oneOf": [number(0, 511), {"type": "string", "enum": sorted(rpg_text.BT_TILES)}],
+                    "description": "battle sprite: moth (64), automaton (68) or stalker (72); ignored for a boss"},
+        "pal": {"oneOf": [number(0, 7), {"type": "string", "enum": sorted(rpg_text.SPRITE_PALS)}],
+                "description": "sprite palette: moth (4), automaton (5), stalker (6), or 0-7; ignored for a boss"},
     },
     "additionalProperties": False,
 }
@@ -859,13 +866,16 @@ SCENE_RPG_ROOM = {
         "npc": {
             "type": "object",
             "required": ["x", "y"],
-            "properties": {"x": number(16, 224), "y": number(40, 176), "msg": number(0, 7)},
+            "properties": {"x": number(16, 224), "y": number(40, 176), "msg": dict(number(0, 7), description=(
+                "index into scene.rpg.npc_lines; talking also restores the party's HP and MP"))},
             "additionalProperties": False,
         },
         "chest": {
             "type": "object",
             "required": ["tx", "ty"],
-            "properties": {"tx": number(1, 14), "ty": number(1, 8), "reward": number(0, 3)},
+            "properties": {"tx": number(1, 14), "ty": number(1, 8), "reward": dict(number(0, 1), description=(
+                "0: two items (scene.rpg.text.chest_items); 1: a charm, +3 attack "
+                "(scene.rpg.text.chest_charm)"))},
             "additionalProperties": False,
         },
         "encounters": array({
@@ -893,6 +903,32 @@ SCENE["properties"]["scene"]["properties"]["rpg"] = {
         "clear_banner": string("^[A-Z0-9][A-Z0-9 .-]{0,17}$"),
         "clear_perfect": string("^[A-Z0-9][A-Z0-9 .-]{0,17}$"),
         "clear_good": string("^[A-Z0-9][A-Z0-9 .-]{0,17}$"),
+        # Party, arts and messages; each defaults to Astral Loom's (tools/rpg_text.py).
+        "party": dict(array({
+            "type": "object",
+            "required": [],
+            "properties": {
+                "name": string("^[A-Z][A-Z0-9 .-]{0,4}$"),
+                "hp": number(10, 99),
+                "mp": number(0, 99),
+                "atk": number(1, 40),
+            },
+            "additionalProperties": False,
+        }, 2, 2), description="the two heroes; hero 1 casts the bolt and the heal, hero 2 the strike and the shred"),
+        "arts": dict(array(array(string("^[A-Z][A-Z0-9 .-]{0,8}$"), 2, 2), 2, 2), description=(
+            "battle menu names of each hero's two arts; the menu adds the MP cost (4, 5)")),
+        "item_label": dict(string("^[A-Z][A-Z0-9 .-]{0,4}$"), description="the item's name in the HUD"),
+        "level_xp": dict(array(number(1, 99), 3, 3), description="XP that reaches levels 2, 3 and 4"),
+        "npc_lines": dict(array(string(rpg_text.TEXT_PATTERN), 1, 8),
+                          description="what an NPC says; rooms[].npc.msg picks one"),
+        "text": {
+            "type": "object",
+            "required": [],
+            "properties": {key: (string("^(|" + rpg_text.TEXT_PATTERN[1:-1] + ")$") if key in rpg_text.TEXT_OPTIONAL
+                                 else string(rpg_text.TEXT_PATTERN)) for key in rpg_text.TEXT},
+            "additionalProperties": False,
+            "description": "battle log and overworld messages (28 columns); see tools/rpg_text.py for each default",
+        },
     },
     "additionalProperties": False,
 }
@@ -1157,6 +1193,81 @@ class SchemaError(ValueError):
             self.issue.update(field=field, fields=allowed, code=code)
 
 
+_CHARSET = re.compile(r"^\^(?:\[([^\]]+)\])?\[([^\]]+)\]\{(\d+),(\d+)\}\$$")
+
+
+def describe_pattern(pattern):
+    """A text pattern in words, for the common one-line form, else None:
+    ^[A-Z][A-Z0-9 .-]{0,10}$ -> '1 to 11 characters: A-Z first, then A-Z 0-9 space . -'."""
+    m = _CHARSET.match(pattern)
+    if not m:
+        return None
+    first, rest, lo, hi = m.group(1), m.group(2), int(m.group(3)), int(m.group(4))
+
+    def words(chars):
+        out, i = [], 0
+        while i < len(chars):
+            if i + 2 < len(chars) and chars[i + 1] == "-":
+                out.append(chars[i:i + 3])
+                i += 3
+            else:
+                out.append({" ": "space"}.get(chars[i], chars[i]))
+                i += 1
+        return " ".join(out)
+
+    lo, hi = (lo + 1, hi + 1) if first else (lo, hi)
+    size = f"at most {hi} characters" if lo <= 1 else f"{lo} to {hi} characters"
+    if first:
+        return f"{size}: {words(first)} first, then {words(rest)}"
+    return f"{size} of {words(rest)}"
+
+
+def validate_all(value, spec, path="$"):
+    """Every schema error in `value`, in document order, instead of the first."""
+    if isinstance(value, dict) and "oneOf" not in spec and "enum" not in spec and spec.get("type") == "object":
+        found = []
+        props = spec["properties"]
+        for k in value:
+            if "not" in props.get(k, {}):
+                found.append(SchemaError(f"{path}.{k}", props[k]["description"], spec, k))
+        for k in spec["required"]:
+            if k not in value:
+                found.append(SchemaError(path, f"missing {k}", spec, k))
+        for k, v in value.items():
+            if k not in props:
+                found.append(SchemaError(path, f"unknown field {k}", spec, k))
+            elif "not" not in props[k]:
+                found += validate_all(v, props[k], path + "." + k)
+        return found
+    if isinstance(value, list) and spec.get("type") == "array" and "oneOf" not in spec:
+        found = []
+        if not spec["minItems"] <= len(value) <= spec["maxItems"]:
+            found.append(SchemaError(path, f"expected {spec['minItems']} to {spec['maxItems']} items", spec))
+        for i, item in enumerate(value):
+            found += validate_all(item, spec["items"], f"{path}[{i}]")
+        return found
+    try:
+        validate(value, spec, path)
+    except SchemaError as error:
+        return [error]
+    return []
+
+
+def validate_report(value, spec):
+    """validate(), but the error names every problem: the first in full, then
+    the others (issue["others"] lists their issues)."""
+    found = validate_all(value, spec)
+    if not found:
+        validate(value, spec)  # a union validate_all does not descend
+        return
+    first = found[0]
+    if len(found) > 1:
+        first.args = (f"{first.args[0]} (and {len(found) - 1} more: "
+                      + "; ".join(str(e) for e in found[1:6]) + ("; ..." if len(found) > 6 else "") + ")",)
+        first.issue["others"] = [e.issue for e in found[1:]]
+    raise first
+
+
 def validate(value, spec, path="$"):
     def require(ok, message, field=None):
         if not ok:
@@ -1164,7 +1275,7 @@ def validate(value, spec, path="$"):
 
     if "oneOf" in spec:
         # The scene unions use distinct JSON types. Keep the exact nested error.
-        kind = {dict: "object", list: "array", str: "string"}.get(type(value))
+        kind = {dict: "object", list: "array", str: "string", int: "integer"}.get(type(value))
         choices = {s["type"]: s for s in spec["oneOf"]}
         require(kind in choices, "expected " + " or ".join(choices))
         validate(value, choices[kind], path)
@@ -1200,9 +1311,11 @@ def validate(value, spec, path="$"):
         for i, item in enumerate(value):
             validate(item, spec["items"], f"{path}[{i}]")
     else:
+        words = describe_pattern(spec["pattern"])
+        got = f" (got {len(value)}: {value!r})" if isinstance(value, str) else ""
         require(
             type(value) is str and re.fullmatch(spec["pattern"], value),
-            f"expected {spec['pattern']}",
+            f"expected {words}{got}" if words else f"expected {spec['pattern']}{got}",
         )
 
 
@@ -1315,7 +1428,7 @@ def check_game(g):
             raise ValueError(f"$.scene: has settings for the {' and '.join(blocks)} kits; "
                              "a game uses one kit, so keep one of these blocks")
     kit = kit_of(g) if custom else None
-    validate(g, kit_schema(kit) if kit else SCENE if custom else CIRCUIT if puzzle else SCHEMA)
+    validate_report(g, kit_schema(kit) if kit else SCENE if custom else CIRCUIT if puzzle else SCHEMA)
     if kit:
         check_room_links(g["scene"], kit)
     unread = kit_unread(g) if kit else []

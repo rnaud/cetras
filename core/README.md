@@ -182,7 +182,12 @@ names the label rows once at boot.
    Published ROMs are pinned to the commit they were built from
    (`docs/example-roms.json`), so they never block a change.
 4. Every module gets a check in `tests/core_test.c`. Hot paths get a timing
-   check in a kit replay (`max_wait_scanline`).
+   check in a kit replay (`max_wait_scanline`). That number is the scanline
+   where the frame's update finished in Luna. The hardware limit is the
+   end of the picture: NTSC draws lines 1-224 and VBlank starts at 225, so
+   work that runs past it misses VBlank and drops a frame. Replay budgets
+   sit below that on purpose, as a tripwire that fails a test when code
+   gets slower, long before it would drop frames.
 
 Project assets also use the `ct_` prefix (`ct_street`, `ct_banner`). Don't
 name an asset after a core module or global (`bands`, `sound`, `saved`,

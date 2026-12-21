@@ -152,6 +152,20 @@ class KitSchema(unittest.TestCase):
         check_game(liberation)
         self.assertEqual(contract.kit_unread(liberation), [])
 
+    def test_errors_name_the_limit_and_come_all_at_once(self):
+        game = load("astral-loom")
+        game["scene"]["rpg"]["party"] = [{"name": "LONGNAME"}, {"name": "CAEL"}]
+        game["scene"]["rpg"]["item_label"] = "POTIONS"
+        with self.assertRaises(SchemaError) as caught:
+            check_game(game)
+        message = str(caught.exception)
+        self.assertIn("at most 5 characters", message)
+        self.assertIn("LONGNAME", message)
+        self.assertIn("(and 1 more", message)
+        others = caught.exception.issue["others"]
+        self.assertEqual(len(others), 1)
+        self.assertEqual(others[0]["path"], "$.scene.rpg.item_label")
+
     def test_schema_command_emits_the_kit_schema(self):
         rc, out = cli("schema", "scene", "--kit", "platformer")
         self.assertEqual(rc, 0, out)
