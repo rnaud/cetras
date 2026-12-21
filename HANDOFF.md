@@ -72,8 +72,8 @@ Not verified:
    frame alignment live in core (`kits/README.md`, "Shared session glue").
    What is still repeated is listed there with the reason.
 3. **Republished showcase ROMs.** Done: the seven showcase games are
-   pinned at 0560636 (Iron Front and Astral Loom at af844e2, Apex
-   Circuit at f9d87c0) with new hashes (`docs/example-roms.json`). Coral
+   pinned at 022e6d6, with their redesigned menus and new hashes
+   (`docs/example-roms.json`). Coral
    Flight's banking fix (f9d87c0) is not republished yet: its recipe needs
    a macOS hash beside the Linux one, so a macOS build has to record it;
    `./tools/build-examples --check` reproduces them in CI on Linux and
