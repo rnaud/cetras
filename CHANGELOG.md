@@ -31,6 +31,18 @@ was built from (`ref` in `docs/example-roms.json`), and
   boss fight 79 more frames, and the run-and-gun starter now jumps the
   grenadier's lob at frame 476. Its old jump branch never ran: the frame
   counter stepped past every jump frame.
+- RPG arts, level gains, battle backdrops and the side walk frame come from
+  game data. Each `scene.rpg.arts` entry may be an object with `cost`,
+  `effect` (`damage`, `heal` or `shred`), `power`, `per_level` and `weak`.
+  Each `party` hero has `hp_per_level`, `mp_per_level` and `atk_per_level`
+  (by default +6, +3 and +2, the values the kit had built in). A room's or an encounter's `battle_bg` picks one of
+  up to 4 backdrops, and the `rpg_overworld` sheet has an optional
+  `hero_side_walk` frame. `validate` rejects a hero whose HP or MP would pass
+  99 by level 4. Two fixes: Continue now restores the saved level's
+  maximum HP and MP (it kept level 1's), and the damage popup is clamped
+  to two digits. Astral Loom builds to a new hash
+  (`bee98136c48f…`) with telemetry identical on every frame of its journey
+  replay; its published ROM stays pinned at its old `ref`.
 
 ### Art
 

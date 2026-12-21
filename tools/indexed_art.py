@@ -53,6 +53,7 @@ class Layout:
     optional: tuple = ()  # ... except these
     max_index: int = 15
     extra_palettes: tuple = ()  # optional palettes that are not role groups
+    short_rows: int = 0  # a whole-grid sheet may leave out this many last rows (roles added later)
     note: str = ""
 
     @property
@@ -99,10 +100,14 @@ def load(path, layout):
     whole = [name for name in sheet.frames if name not in roles]
     if whole:
         grid = sheet.frames[whole[0]]
+        short = height - layout.short_rows * layout.cell_h
+        if len(sheet.frames) == 1 and layout.short_rows and grid.shape == (short, width):
+            grid = np.vstack([grid, np.zeros((height - short, width), dtype=grid.dtype)])
         if len(sheet.frames) != 1 or grid.shape != (height, width):
+            sizes = f"{width}x{height}" + (f" or {width}x{short}" if layout.short_rows else "")
             raise ValueError(
                 f"{path.name}: frame {whole[0]!r} is neither a {layout.key} role "
-                f"({', '.join(roles)}) nor the only frame, sized {width}x{height} (the whole grid)")
+                f"({', '.join(roles)}) nor the only frame, sized {sizes} (the whole grid)")
         covered = np.zeros(grid.shape, dtype=bool)
         for r in layout.roles:
             x, y = layout.where(r)

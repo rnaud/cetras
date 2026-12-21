@@ -932,9 +932,15 @@ SCENE_RPG_ROOM = {
         "encounters": array({
             "type": "object",
             "required": ["enemy", "x", "y"],
-            "properties": {"enemy": number(0, 7), "x": number(16, 224), "y": number(40, 176)},
+            "properties": {"enemy": number(0, 7), "x": number(16, 224), "y": number(40, 176),
+                           "battle_bg": dict(ART, description=(
+                               "this fight's battle backdrop (an art name, 256x144, as art.rpg_battle_bg); "
+                               "default: the room's battle_bg, else art.rpg_battle_bg"))},
             "additionalProperties": False,
         }, 0, 2),
+        "battle_bg": dict(ART, description=(
+            "battle backdrop for this room's encounters (an art name, 256x144, as art.rpg_battle_bg); "
+            "a game has at most 4 backdrops, art.rpg_battle_bg included")),
     },
     "additionalProperties": False,
 }
@@ -963,11 +969,34 @@ SCENE["properties"]["scene"]["properties"]["rpg"] = {
                 "hp": number(10, 99),
                 "mp": number(0, 99),
                 "atk": number(1, 40),
+                "hp_per_level": dict(number(0, 20), description=(
+                    "max HP added at each level-up (default 6); hp plus three level-ups must stay at 99 or less")),
+                "mp_per_level": dict(number(0, 20), description=(
+                    "max MP added at each level-up (default 3); mp plus three level-ups must stay at 99 or less")),
+                "atk_per_level": dict(number(0, 9), description=(
+                    "attack is atk + atk_per_level x level (levels 1-4; default 2)")),
             },
             "additionalProperties": False,
-        }, 2, 2), description="the two heroes; hero 1 casts the bolt and the heal, hero 2 the strike and the shred"),
-        "arts": dict(array(array(string("^[A-Z][A-Z0-9 .-]{0,8}$"), 2, 2), 2, 2), description=(
-            "battle menu names of each hero's two arts; the menu adds the MP cost (4, 5)")),
+        }, 2, 2), description="the two heroes and their level-up gains"),
+        "arts": dict(array(array({"oneOf": [string("^[A-Z][A-Z0-9 .-]{0,8}$"), {
+            "type": "object",
+            "required": ["name"],
+            "properties": {
+                "name": string("^[A-Z][A-Z0-9 .-]{0,8}$"),
+                "cost": dict(number(0, 20), description="MP the art takes"),
+                "effect": {"type": "string", "enum": list(rpg_text.ART_EFFECTS), "description": (
+                    "damage: hits the foe; heal: restores power HP to both heroes; shred: hits the foe, "
+                    "halves its defence and weakens its attacks for the rest of the battle")},
+                "power": dict(number(1, 60), description="damage before level and charms, or HP healed"),
+                "per_level": dict(number(0, 9), description="damage added per hero level (damage and shred)"),
+                "weak": dict({"type": "boolean"}, description="1.5x damage against weak_magic foes"),
+            },
+            "additionalProperties": False,
+        }]}, 2, 2), 2, 2), description=(
+            "each hero's two arts: a menu name (up to 9 characters; the slot keeps its default rule) or "
+            "an object that also sets cost, effect, power, per_level and weak. Defaults: hero 1 a 4 MP "
+            "bolt (damage 14 + 3/level, weak) and a 5 MP heal (22 HP); hero 2 a 4 MP strike (damage "
+            "18 + 3/level) and a 5 MP shred (13 + 2/level). The menu adds the MP cost")),
         "item_label": dict(string("^[A-Z][A-Z0-9 .-]{0,4}$"), description="the item's name in the HUD"),
         "level_xp": dict(array(number(1, 99), 3, 3), description="XP that reaches levels 2, 3 and 4"),
         "npc_lines": dict(array(string(rpg_text.TEXT_PATTERN), 1, 8),
@@ -1463,6 +1492,8 @@ def check_room_links(scene_spec, kit):
             if enc["enemy"] >= len(spec.get("enemies", [])):
                 raise ValueError(f"{path}.rooms[{i}].encounters[{j}].enemy: enemy {enc['enemy']} "
                                  f"does not exist (there are {len(spec['enemies'])}, numbered from 0)")
+    if kit == "rpg":
+        rpg_text.check(spec, path)
 
 
 def check_game(g):
@@ -1482,6 +1513,8 @@ def check_game(g):
     validate_report(g, kit_schema(kit) if kit else SCENE if custom else CIRCUIT if puzzle else SCHEMA)
     if kit:
         check_room_links(g["scene"], kit)
+        if kit == "rpg":
+            rpg_text.backdrops(g)
     unread = kit_unread(g) if kit else []
     if unread:
         raise ValueError(f"$.{unread[0]}: unread by the {kit} kit in this game "

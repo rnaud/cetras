@@ -26,7 +26,7 @@ TILES = Layout("rpg_tiles", 16, 16, 5, 2, (
     Role("portal", 1, 3, 16, 16, "chest_portal"),
 ), required=True, note="Metatiles 0-8 are grass, wall, water, fountain, plaza, chest, bridge, portal, chest_open. "
                        "Index 0 shows the backdrop colour.")
-OVERWORLD = Layout("rpg_overworld", 16, 16, 4, 2, (
+OVERWORLD = Layout("rpg_overworld", 16, 16, 4, 3, (
     Role("hero_down", 0, 0, 16, 16, "hero"),
     Role("hero_walk", 0, 1, 16, 16, "hero"),
     Role("hero_up", 0, 2, 16, 16, "hero"),
@@ -35,7 +35,10 @@ OVERWORLD = Layout("rpg_overworld", 16, 16, 4, 2, (
     Role("wisp", 1, 1, 16, 16, "moth"),
     Role("sentinel", 1, 2, 16, 16, "automaton"),
     Role("rune", 1, 3, 16, 16, "rune"),
-), note="hero_walk serves the down and side walks; hero_side faces right and is mirrored for left.")
+    Role("hero_side_walk", 2, 0, 16, 16, "hero"),
+), short_rows=1, note="hero_walk is the down walk; hero_side and hero_side_walk face right and are mirrored "
+                      "for left (without hero_side_walk, the side walk uses hero_walk). A whole-grid sheet "
+                      "may stop after row 1 (64x32).")
 BATTLE = Layout("rpg_battle_sprites", 64, 64, 4, 2, (
     Role("moth", 0, 0, 32, 32, "moth"),
     Role("automaton", 0, 1, 32, 32, "automaton"),
@@ -49,7 +52,7 @@ BATTLE = Layout("rpg_battle_sprites", 64, 64, 4, 2, (
 ), note="32 px roles sit at their cell's top-left; boss_small (the overworld boss) sits right of hero2_battle. "
         "Groups are shared with rpg_overworld.")
 SPRITE_SLOTS = dict(
-    hero_down=(0, 0), hero_walk=(0, 16), hero_up=(0, 32), hero_side=(0, 48), elder=(0, 64), wisp=(0, 80),
+    hero_down=(0, 0), hero_walk=(0, 16), hero_side_walk=(96, 96), hero_up=(0, 32), hero_side=(0, 48), elder=(0, 64), wisp=(0, 80),
     sentinel=(0, 96), rune=(0, 112), moth=(32, 0), automaton=(32, 32), stalker=(32, 64), hero_battle=(32, 96),
     hero2_battle=(64, 0), slash=(64, 32), boss_small=(64, 96), boss_idle=(128, 0), boss_attack=(128, 64),
 )
@@ -492,9 +495,12 @@ def pack_rpg_sprites(ind):
     empty (the RPG kit has no built-in sprites); a group with no role given gets an all-black palette."""
     obj = np.zeros((256, 128), dtype=np.uint8)
     pals = [0] * 128
+    frames = dict(ind.frames)
+    if "hero_side_walk" not in frames and "hero_walk" in frames:
+        frames["hero_side_walk"] = frames["hero_walk"]  # the kit's side walk before the role existed
     for name, (y, x) in SPRITE_SLOTS.items():
-        if name in ind.frames:
-            data = ind.frames[name]
+        if name in frames:
+            data = frames[name]
             obj[y : y + data.shape[0], x : x + data.shape[1]] = data
     for group, slot in GROUP_PAL.items():
         if group in ind.palettes:

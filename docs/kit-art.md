@@ -238,7 +238,7 @@ Fighter faces right. One pose set serves the player and every rival; only the pa
 
 Metatiles 0-8 are grass, wall, water, fountain, plaza, chest, bridge, portal, chest_open. Index 0 shows the backdrop colour.
 
-**`rpg_overworld`** (RPG): grid 4×2 cells of 16×16 = **64×32**; every role optional; indices 0-15.
+**`rpg_overworld`** (RPG): grid 4×3 cells of 16×16 = **64×48** (a whole-grid sheet may stop after row 1, **64×32**); every role optional; indices 0-15.
 
 | Role | Cell (row, col) | Offset in cell | Size | Palette group |
 | --- | --- | --- | --- | --- |
@@ -250,8 +250,9 @@ Metatiles 0-8 are grass, wall, water, fountain, plaza, chest, bridge, portal, ch
 | `wisp` | 1, 1 | 0, 0 | 16×16 | `moth` |
 | `sentinel` | 1, 2 | 0, 0 | 16×16 | `automaton` |
 | `rune` | 1, 3 | 0, 0 | 16×16 | `rune` |
+| `hero_side_walk` | 2, 0 | 0, 0 | 16×16 | `hero` |
 
-hero_walk serves the down and side walks; hero_side faces right and is mirrored for left.
+hero_walk is the down walk. hero_side and hero_side_walk face right and are mirrored for left. Without hero_side_walk, the side walk uses hero_walk, as before 0.4.0.
 
 **`rpg_battle_sprites`** (RPG): grid 4×2 cells of 64×64 = **256×128**; every role optional; indices 0-15.
 
@@ -775,15 +776,16 @@ The tables below describe the **PNG route**. For `.pixels.json` sheets use the �
 - Resized to **256×144**. Three 48 px bands get 15 colours each, in palettes 5, 6 and 7.
 - At most 254 unique tiles (84, 85 and 85 per band; exact matches only, no flip sharing). Over budget, tiles are merged.
 - Both routes store the tiles in reading order (from 0.4.0; before, a band that needed merging stored its kept tiles in the order the merge picked them).
+- **More than one backdrop:** a room's `battle_bg`, or an encounter's own `battle_bg` (which wins), names another picture in the same format. Fights with neither use `art.rpg_battle_bg`. A game holds at most **4** backdrops (`art.rpg_battle_bg` and three more); a fifth name stops `validate`. Each extra backdrop costs its tiles (up to 254 × 32 bytes), a 2 KB map and 96 bytes of palettes in ROM. They share the one 12 KB VRAM area, so a battle whose backdrop differs from the one loaded spends 3 frames with the screen off loading it (two tile halves, then the map and palettes); a battle on the loaded backdrop loads only its palettes. `./cetras art quantize` converts every named backdrop.
 
 **Overworld sprites (PNG): 4 columns × 2 rows, 16×16, no padding:**
 
 | | col 0 | col 1 | col 2 | col 3 |
 | --- | --- | --- | --- | --- |
-| row 0 | hero down | hero walk (shared by down **and** side walks) | hero up | hero side (facing right; flipped for left) |
+| row 0 | hero down | hero walk (down walk; also the side walk on this route) | hero up | hero side (facing right; flipped for left) |
 | row 1 | elder NPC | wisp | sentinel | star rune |
 
-The frame use is from `kits/rpg/rpg.c:929-932`. The wisp and rune are centred; the others are bottom-aligned.
+The frame use is from `kits/rpg/rpg.c:957-960`. The wisp and rune are centred; the others are bottom-aligned. The PNG route has no side-walk cell: for a distinct side walk frame, use a `.pixels.json` sheet with the `hero_side_walk` role (row 2, col 0; drawn facing right, mirrored for left).
 
 **Battle sprites (PNG): 4 columns × 2 rows:**
 

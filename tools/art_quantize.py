@@ -82,9 +82,14 @@ def _backdrops(kit, game, project=None):
         names = [n for i, n in enumerate(names) if n and n not in names[:i]]
         if names:
             out.append(("bg", fighter_art.STAGE, fighter_art.stage_bg_indexed, names))
-    elif kit == "rpg" and "rpg_battle_bg" in art_map:
+    elif kit == "rpg":
         import rpg_art
-        out.append(("rpg_battle_bg", rpg_art.BATTLE_BG, rpg_art.battle_bg_indexed, [art_map["rpg_battle_bg"]]))
+        rooms = scene["rpg"]["rooms"]
+        names = [art_map.get("rpg_battle_bg")] + [r.get("battle_bg") for r in rooms] + [
+            e.get("battle_bg") for r in rooms for e in r.get("encounters", [])]
+        names = [n for i, n in enumerate(names) if n and n not in names[:i]]
+        if names:
+            out.append(("rpg_battle_bg", rpg_art.BATTLE_BG, rpg_art.battle_bg_indexed, names))
     elif kit in street_art.KITS:
         runs = {}
 

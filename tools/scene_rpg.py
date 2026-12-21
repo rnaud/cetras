@@ -78,6 +78,20 @@ def compile_rpg_assets(game, hud_colors16, root):
     else:
         ow_chr, ow_pals, _ = rpg_art.build_rpg_overworld_tiles(ts_p)
     bt_chr, bt_map, bt_pals = rpg_art.build_rpg_battle_bg(bg_p)
+    # Backdrops past the first (encounters' battle_bg): loaded when a fight needs one.
+    names, _ = rpg_text.backdrops(game)
+    extra = {}
+    if len(names) > 1:
+        extra["rbgpal0"] = np.asarray(bt_pals, dtype="<u2").tobytes()
+    for k, name in enumerate(names[1:], 1):
+        route, path = backdrop_input(root, name)
+        if route is None:
+            raise FileNotFoundError(f"battle_bg names {name!r}, but neither {name}.pixels.json nor "
+                                    f"{name}.png is in {root}")
+        chr_k, map_k, pals_k = rpg_art.build_rpg_battle_bg(path)
+        extra[f"rbg{k}"] = chr_k
+        extra[f"rbgmap{k}"] = map_k
+        extra[f"rbgpal{k}"] = np.asarray(pals_k, dtype="<u2").tobytes()
     if "exact" in (ow_route, bt_route):
         if "png" in (ow_route, bt_route):
             raise ValueError("$.art: rpg_overworld and rpg_battle_sprites share palettes; "
@@ -105,6 +119,7 @@ def compile_rpg_assets(game, hud_colors16, root):
         "sky": bt_chr,
         "skymap": bt_map + bt_map,
     }
+    blobs.update(extra)
     stage_lbl = rpg.get("stage_label", "ZONE")
     n_rm = len(rooms)
     lvlhud = []
@@ -153,8 +168,9 @@ def declarations(game):
         # Battle status rows: a cursor or space, then the name in 5 columns.
         yield f"#define RPG_HERO{i}_SEL {_c_str('>' + hero['name'].ljust(5))}"
         yield f"#define RPG_HERO{i}_ROW {_c_str(' ' + hero['name'].ljust(5))}"
-        for j, cost in enumerate((4, 5), 1):
-            yield f"#define RPG_ART{i}{j} {_c_str(cfg['arts'][i - 1][j - 1] + ' ' + str(cost))}"
+        for j in (1, 2):
+            art = cfg["arts"][i - 1][j - 1]
+            yield f"#define RPG_ART{i}{j} {_c_str(art['name'] + ' ' + str(art['cost']))}"
     yield f"#define RPG_ITEM_LABEL {_c_str(cfg['item_label'].ljust(5) + ' ')}"
     yield "static const u8 rpg_lv_xp[3] = {" + ", ".join(map(str, cfg["level_xp"])) + "};"
     lines = cfg["npc_lines"]
@@ -169,6 +185,32 @@ def declarations(game):
         yield f"#define RPG_T_{key.upper()} {_c_str(value)}"
     if cfg["text"]["opening"]:
         yield "#define RPG_OPENING 1"
+
+    # Level-up gains and each art's rule, indexed hero * 2 + slot (tools/rpg_text.py).
+    party = cfg["party"]
+    for field in ("atk", "hp_per_level", "mp_per_level", "atk_per_level"):
+        yield f"static const u8 rpg_party_{field}[2] = {{{party[0][field]}, {party[1][field]}}};"
+    arts = [a for row in cfg["arts"] for a in row]
+    for field, conv in (("cost", int), ("power", int), ("per_level", int), ("weak", int),
+                        ("effect", rpg_text.ART_EFFECTS.index)):
+        yield f"static const u8 rpg_art_{field}[4] = {{{', '.join(str(conv(a[field])) for a in arts)}}};"
+    logs = [f"RPG_T_{key.upper()}" for row in rpg_text.ART_TEXT for key in row]
+    yield f"static const char *const rpg_art_log[4] = {{{', '.join(logs)}}};"
+
+    # Battle backdrops: 0 is art.rpg_battle_bg (loaded at boot); the kit loads
+    # the others while a fight fades in (rpg_enc_bg: backdrop per encounter slot).
+    names, enc_bg = rpg_text.backdrops(game)
+    yield f"#define RPG_BACKDROPS {len(names)}"
+    if len(names) > 1:
+        chrs = ["ct_sky"] + [f"ct_rbg{k}" for k in range(1, len(names))]
+        sizes = ["SKY_SIZE"] + [f"RBG{k}_SIZE" for k in range(1, len(names))]
+        maps = ["ct_skymap"] + [f"ct_rbgmap{k}" for k in range(1, len(names))]
+        pals = [f"ct_rbgpal{k}" for k in range(len(names))]
+        yield f"static u8 *const rpg_bg_chr[RPG_BACKDROPS] = {{{', '.join(chrs)}}};"
+        yield f"static const u16 rpg_bg_size[RPG_BACKDROPS] = {{{', '.join(sizes)}}};"
+        yield f"static u8 *const rpg_bg_map[RPG_BACKDROPS] = {{{', '.join(maps)}}};"
+        yield f"static u8 *const rpg_bg_pal[RPG_BACKDROPS] = {{{', '.join(pals)}}};"
+        yield f"static const u8 rpg_enc_bg[{len(enc_bg)}] = {{{', '.join(map(str, enc_bg))}}};"
 
     # Room BG1 tilemaps (640 words per room) + 160-byte tile type grids + exits (N, S, W, E)
     room_maps = []
