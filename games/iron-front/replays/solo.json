@@ -1,6 +1,6 @@
 {
   "frames": 1439,
-  "max_wait_scanline": 204,
+  "max_wait_scanline": 180,
   "invariants": [
     {
       "state": "level",

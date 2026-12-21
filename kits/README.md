@@ -1,14 +1,15 @@
 # Genre kits
 
 A kit is one C file that runs a whole genre on top of `core/` (see
-`core/README.md`). The build stages the kit, the core modules it links and
+`core/README.md`), plus, where it pays, an assembly file for its hottest
+loops. The build stages the kit, the core modules it links and
 the generated `project.h` (assets plus the game's data tables), instead of
 the shared `engine/main.c` runtime.
 
 | Kit | Games | Lines |
 | --- | --- | --- |
 | `shmup/` | Sunken Crown, the `shmup` starter | 1786 |
-| `rungun/` | Iron Front, the `rungun` starter | 1309 |
+| `rungun/` | Iron Front, the `rungun` starter | 1303 (+ 403 assembly) |
 | `topdown/` | Sunstone Keep, the `topdown` starter | 1338 |
 | `kart/` | Apex Circuit, the `racing` starter | 1208 |
 | `fighter/` | Solar Strike, the `fighter` starter | 1013 |
@@ -25,7 +26,9 @@ The `rpg` and `fighter` starters build from their kits too.
 there, its music cues and its HUD text limits.
 
 `tools/native.py` picks the kit (`kit_for`) and `tools/corelib.py use_kit`
-swaps the build over.
+swaps the build over. `use_kit` also stages any `*.asm` file next to the
+kit's C file (`kits/rungun/rungun_fast.asm`); a kit without one builds as
+before.
 
 ## What a kit owns
 
@@ -70,11 +73,11 @@ restarts a finished race has different rows 2-3 and Mode 7 floor. On that
 frame the kart's VBlank work ran past VBlank, so the HUD map switch landed
 in the first visible lines, one line later after the move. Since then the
 kart switches the HUD map first and waits for VBlank to end only after its
-last register write, so that frame no longer tears. Worst wait scanlines stay
-within each budget (Iron Front's solo replay now sits exactly on its
-budget of 204):
+last register write, so that frame no longer tears. Worst wait scanlines
+stayed within each budget (the budgets at the time; Iron Front's have since
+been lowered, see "Run-and-gun headroom"):
 
-| Game | Replay | Before | After | Budget |
+| Game | Replay | Before | After | Budget then |
 | --- | --- | --- | --- | --- |
 | Sunken Crown | coop_voyage | 206 | 204 | 212 |
 | Sunken Crown | voyage | 170 | 169 | 178 |
@@ -102,6 +105,41 @@ Still repeated, on purpose:
 - The top-down kit's `park_sprites()` is a fast `ct_oam_park(108, 24)`.
   Making core's version fast would shorten the other kits' boot, which
   could move their first update to an earlier frame and shift every replay.
+
+## Run-and-gun headroom
+
+Iron Front's worst frames were not game logic. Changing stage reloads the
+sky tiles, sky map and street tiles (about 190 scanlines of VRAM copies)
+during three VBlanks with the screen off, and the first copy ran about 105
+lines, deep into the next update. The kit now splits the copy a quarter, a
+half and a quarter (`rg_bg_copy`): the updates after the first and last
+copies are the heavier ones in Iron Front, so the middle VBlank takes the
+most. The screen goes off and comes back on at the same VBlanks as before.
+
+The rest is per-frame work:
+
+- The player shot, enemy shot and enemy sprite loops of `rg_draw()` are in
+  `kits/rungun/rungun_fast.asm`. They write the same OAM bytes with
+  `ct_oam8`'s culling, without the compiler's per-slot stack spills and one
+  call per 8x8 sprite (about 18 lines a frame in coop).
+- `rg_step_pshots()` keeps each shot's kind and position in locals
+  (about 2.5 lines), and `render()` divides the players' heights once.
+
+Worst wait scanline (Luna), from 912bbe0 to now:
+
+| Replay | Worst before | Worst now | Worst outside stage reloads, before → now | Budget |
+| --- | --- | --- | --- | --- |
+| Iron Front coop | 217 | 181 | 176 → 149 | 185 |
+| Iron Front solo | 204 | 176 | 153 → 131 | 180 |
+| `rungun` starter | 143 | 117 | 143 → 117 (one background, no reloads) | 130 |
+
+Check: telemetry is the same on every frame of both Iron Front replays and
+the starter's, and every displayed frame is the same except the first
+visible frame after each stage reload. There the black band at the top is
+24 to 29 rows instead of 31, because the last copy is shorter and the
+screen comes on earlier in the frame. The starter's 960 frames are all the
+same. The six other showcase ROMs are byte-identical to their published
+builds.
 
 ## Entities as data
 

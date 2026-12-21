@@ -112,14 +112,22 @@ static u16 rg_fire_cd[2], rg_gren_cd[2], rg_crouch[2], rg_muzzle[2], rg_fbuf[2],
 static s16 rg_slash_x, rg_slash_y, rg_mz_x[2], rg_mz_y[2];
 static u16 rg_en_active;
 static s16 rg_feet[2]; /* players[j].y20 / 20, once per step */
+static s16 rg_py[2];   /* players[j].y20 / 20, once per render */
 
 /* 4-slot bullet impact spark pool (OAM 106..109) */
 static u16 rg_sp_t[4], rg_sp_wr;
 static s16 rg_sp_x[4], rg_sp_y[4];
 
 /* Player shots & grenades (12): kind 0=rifle, 1=heavy, 2=spread, 3=arcing grenade */
-static u16 rg_ps_live[RG_MAX_PSHOTS], rg_ps_kind[RG_MAX_PSHOTS], rg_ps_age[RG_MAX_PSHOTS];
-static s16 rg_ps_x[RG_MAX_PSHOTS], rg_ps_y[RG_MAX_PSHOTS], rg_ps_vx[RG_MAX_PSHOTS], rg_ps_vy[RG_MAX_PSHOTS];
+/* rg_ps_live, rg_ps_kind, rg_ps_x and rg_ps_y are read by rungun_fast.asm. */
+u16 rg_ps_live[RG_MAX_PSHOTS], rg_ps_kind[RG_MAX_PSHOTS];
+s16 rg_ps_x[RG_MAX_PSHOTS], rg_ps_y[RG_MAX_PSHOTS];
+static u16 rg_ps_age[RG_MAX_PSHOTS];
+static s16 rg_ps_vx[RG_MAX_PSHOTS], rg_ps_vy[RG_MAX_PSHOTS];
+/* kits/rungun/rungun_fast.asm: the shot sprite loops of rg_draw(). */
+void rg_draw_pshots(u16 hide, s16 cam, u16 sprd8, u16 twin_l, u16 shot_l, u16 count);
+void rg_draw_eshots(u16 hide, s16 cam, u16 count);
+void rg_draw_enemies(u16 hide, s16 cam, u16 ticks, s16 p1x, u16 count);
 
 /* Enemies, crates & pickups (10) and their shots (12) run on core's entity
  * runtime (cetras/entity.h): kinds and states are data (ct_kinds, ct_states,
@@ -144,6 +152,7 @@ static s16 rg_boss_x, rg_boss_y;
 /* HUD state (SFX queue: ct_sfx) */
 static u16 rg_hud_dirty, rg_warn_dirty, rg_bomb_bar_shown, rg_boss_bar_shown;
 static u16 rg_vram_stage, rg_bg_phase, rg_bg_target;
+static u16 rg_bg_seg, rg_bg_off, rg_bg_chunk; /* stage background copy cursor */
 static const s8 rg_sin[16] = {0, 6, 11, 14, 16, 14, 11, 6, 0, -6, -11, -14, -16, -14, -11, -6};
 
 static void rg_spawn_spark(s16 wx, s16 wy) {
@@ -567,50 +576,51 @@ static void rg_step_players(void) {
 }
 
 static void rg_step_pshots(void) {
-    u16 i, j;
-    s16 dx, dy;
+    /* Each shot's kind and new position live in locals: the compiler
+     * reloads an indexed array element on every use. */
+    u16 i, j, k;
+    s16 x, y, dx, dy;
+    s16 left = (s16)camera - 8, right = (s16)camera + 264;
     for (i = 0; i < RG_MAX_PSHOTS; i++) {
         if (!rg_ps_live[i]) continue;
+        k = rg_ps_kind[i];
         rg_ps_age[i]++;
-        if (rg_ps_kind[i] == 3) {
+        x = rg_ps_x[i] + rg_ps_vx[i];
+        y = rg_ps_y[i] + rg_ps_vy[i];
+        rg_ps_x[i] = x;
+        rg_ps_y[i] = y;
+        if (k == 3) {
             /* Parabolic gravity-arcing Grenade with ground bounce + splash blast! */
-            rg_ps_x[i] += rg_ps_vx[i];
-            rg_ps_y[i] += rg_ps_vy[i];
             if (rg_ps_age[i] & 1) rg_ps_vy[i]++;
-            if (rg_ps_y[i] >= RG_FLOOR - 4) {
+            if (y >= RG_FLOOR - 4) {
                 if (rg_ps_age[i] < 18) {
-                    rg_ps_y[i] = RG_FLOOR - 4;
+                    y = RG_FLOOR - 4;
+                    rg_ps_y[i] = y;
                     rg_ps_vy[i] = -3;
-                    ct_sfx(4, SFX_CLANG, 0x1100, 68, rg_ps_x[i] - camera);
+                    ct_sfx(4, SFX_CLANG, 0x1100, 68, x - camera);
                 } else {
                     rg_ps_live[i] = 0;
-                    rg_detonate_grenade(rg_ps_x[i], RG_FLOOR - 4);
+                    rg_detonate_grenade(x, RG_FLOOR - 4);
                     continue;
                 }
             }
             if (rg_ps_age[i] >= 36) {
                 rg_ps_live[i] = 0;
-                rg_detonate_grenade(rg_ps_x[i], rg_ps_y[i]);
+                rg_detonate_grenade(x, y);
                 continue;
             }
-        } else {
-            rg_ps_x[i] += rg_ps_vx[i];
-            rg_ps_y[i] += rg_ps_vy[i];
-            if (rg_ps_x[i] < (s16)camera - 8 || rg_ps_x[i] > (s16)camera + 264 ||
-                rg_ps_y[i] < 36 || rg_ps_y[i] > 200) {
-                rg_ps_live[i] = 0;
-                continue;
-            }
+        } else if (x < left || x > right || y < 36 || y > 200) {
+            rg_ps_live[i] = 0;
+            continue;
         }
         /* Hit enemies & destructible supply crates */
         if (rg_en_active) {
-            j = ct_entity_at(rg_ps_x[i], rg_ps_y[i], 0, 0, CT_KF_SHOOT);
+            j = ct_entity_at(x, y, 0, 0, CT_KF_SHOOT);
             if (j < RG_MAX_ENEMIES) {
-                u16 k = rg_ps_kind[i];
                 rg_ps_live[i] = 0;
-                rg_spawn_spark(rg_ps_x[i], rg_ps_y[i]);
+                rg_spawn_spark(x, y);
                 if (k == 3)
-                    rg_detonate_grenade(rg_ps_x[i], rg_ps_y[i]);
+                    rg_detonate_grenade(x, y);
                 else
                     rg_damage_enemy(j, k == 1 ? 2 : 1, rg_ps_vx[i] >= 0);
                 continue;
@@ -618,14 +628,13 @@ static void rg_step_pshots(void) {
         }
         /* Hit 64x64 Boss */
         if (rg_boss_state == 2) {
-            dx = rg_ps_x[i] - rg_boss_x;
-            dy = rg_ps_y[i] - (rg_boss_y - 28);
+            dx = x - rg_boss_x;
+            dy = y - (rg_boss_y - 28);
             if (dx >= -30 && dx <= 30 && dy >= -30 && dy <= 30) {
-                u16 k = rg_ps_kind[i];
                 rg_ps_live[i] = 0;
-                rg_spawn_spark(rg_ps_x[i], rg_ps_y[i]);
+                rg_spawn_spark(x, y);
                 if (k == 3)
-                    rg_detonate_grenade(rg_ps_x[i], rg_ps_y[i]);
+                    rg_detonate_grenade(x, y);
                 else
                     rg_damage_boss(k == 1 ? 2 : 1);
             }
@@ -882,7 +891,7 @@ static void rg_draw(void) {
     for (i = 0; i < 2; i++) {
         if (!hide && i < active && !(immunity && (ticks & 2))) {
             u16 slot = (!players[i].grounded || rg_crouch[i]) ? 2 : ((players[i].stride >> 3) & 1);
-            RG_BIG(i, players[i].x - camera - 16, (players[i].y20 / 20) - 31, slot, i, players[i].face ? 0x40 : 0);
+            RG_BIG(i, players[i].x - camera - 16, rg_py[i] - 31, slot, i, players[i].face ? 0x40 : 0);
         } else {
             oamMemory[(i << 2) + 1] = 224;
         }
@@ -912,19 +921,9 @@ static void rg_draw(void) {
             oamMemory[(i << 2) + 1] = 224;
     }
 
-    /* OAM 7..16: 10 Active Enemies (with 12f pre-fire telegraph flash!) */
-    for (i = 0; i < RG_MAX_ENEMIES; i++) {
-        u16 live = ct_ent_live[i];
-        if (!hide && live) {
-            u16 sp = ct_ent_sprite[i], f = ct_ent_flags[i];
-            u16 tele = (live == 1 && ct_ent_fire[i] && ct_ent_cd[i] <= 12 && (ticks & 2));
-            u16 epal = ct_ent_flash[i] ? 2 : (tele ? 7 : ((f & CT_KF_PICKUP) ? ((ticks & 4) ? 7 : 2) : CT_SPRITE_PAL(sp)));
-            u16 flip = (live == CT_ENT_HELD) ? 0xC0 : (players[0].x > ct_ent_x[i] && (f & CT_KF_FACE) ? 0x40 : 0);
-            ct_oam(7 + i, ct_ent_x[i] - camera - 16, ct_ent_y[i] - 31, CT_SPRITE_TILE(sp), CT_OBJ_ATTR(epal, 3, flip), 1);
-        } else {
-            oamMemory[((7 + i) << 2) + 1] = 224;
-        }
-    }
+    /* OAM 7..16: 10 enemies, with the 12-frame pre-fire telegraph flash
+     * (rungun_fast.asm) */
+    rg_draw_enemies(hide, camera, ticks, players[0].x, RG_MAX_ENEMIES);
 
     /* OAM 17..22: 6 Simultaneous 3-frame 32x32 Explosions */
     for (i = 0; i < RG_MAX_EXPS; i++) {
@@ -949,55 +948,10 @@ static void rg_draw(void) {
             oamMemory[((24 + i) << 2) + 1] = 224;
     }
 
-    /* OAM 28..51: 12 Player Shots & Arcing Grenades (fast 4-byte writes) */
-    for (i = 0; i < RG_MAX_PSHOTS; i++) {
-        u16 o = 28 + (i << 1);
-        if (!hide && rg_ps_live[i]) {
-            s16 sx = rg_ps_x[i] - camera;
-            s16 sy = rg_ps_y[i];
-            if (rg_ps_kind[i] >= 2) {
-                u8 attr = (rg_ps_kind[i] == 3) ? 0x3F : 0x35;
-                ct_oam8(o, sx - 4, sy - 4, (u8)(RG_SPRD8 & 255), attr);
-                oamMemory[((o + 1) << 2) + 1] = 224;
-            } else {
-                u8 tl = (rg_ps_kind[i] == 1) ? (u8)(RG_TWIN_L & 255) : (u8)(RG_SHOT_L & 255);
-                ct_oam8(o,     sx - 8, sy - 4, tl,     0x35);
-                ct_oam8(o + 1, sx,     sy - 4, tl + 1, 0x35);
-            }
-        } else {
-            oamMemory[(o << 2) + 1] = 224;
-            oamMemory[((o + 1) << 2) + 1] = 224;
-        }
-    }
-
-    /* OAM 52..99: 12 Enemy Bullets, 16x16 Tank Shells & Arcing Enemy Grenades */
-    for (i = 0; i < RG_MAX_ESHOTS; i++) {
-        u16 o = 52 + (i << 2);
-        if (!hide && ct_shot_live[i]) {
-            s16 sx = ct_shot_x[i] - camera;
-            s16 sy = ct_shot_y[i];
-            u16 sp = ct_shot_sprite[i];
-            u8 tile = (u8)(sp & 255);
-            u8 attr = (u8)(CT_OBJ_ATTR(CT_SPRITE_PAL(sp), 3, 0) | ((sp >> 8) & 1));
-            if (CT_SPRITE_LARGE(sp)) {
-                /* 16x16 from four 8x8 tiles: tile, tile + 1, tile + 16, tile + 17 */
-                ct_oam8(o,     sx - 8, sy - 8, tile, attr);
-                ct_oam8(o + 1, sx,     sy - 8, tile + 1, attr);
-                ct_oam8(o + 2, sx - 8, sy,     tile + 16, attr);
-                ct_oam8(o + 3, sx,     sy,     tile + 17, attr);
-            } else {
-                ct_oam8(o, sx - 4, sy - 4, tile, attr);
-                oamMemory[((o + 1) << 2) + 1] = 224;
-                oamMemory[((o + 2) << 2) + 1] = 224;
-                oamMemory[((o + 3) << 2) + 1] = 224;
-            }
-        } else {
-            oamMemory[(o << 2) + 1] = 224;
-            oamMemory[((o + 1) << 2) + 1] = 224;
-            oamMemory[((o + 2) << 2) + 1] = 224;
-            oamMemory[((o + 3) << 2) + 1] = 224;
-        }
-    }
+    /* OAM 28..51: player shots and grenades; OAM 52..99: enemy bullets,
+     * 16x16 shells and grenades (rungun_fast.asm) */
+    rg_draw_pshots(hide, camera, RG_SPRD8 & 255, RG_TWIN_L & 255, RG_SHOT_L & 255, RG_MAX_PSHOTS);
+    rg_draw_eshots(hide, camera, RG_MAX_ESHOTS);
 
     /* OAM 106..109: 4-Slot Bullet Impact Spark Pool (8x8) */
     for (i = 0; i < 4; i++) {
@@ -1023,6 +977,38 @@ static void rg_draw(void) {
     telemetry[105] = scene_shots_fired;
 }
 
+/* Copy up to `budget` bytes (even) of stage st's background, continuing
+ * where the last call stopped: sky tiles, sky map, then street tiles. */
+static void rg_bg_copy(u16 st, u16 budget) {
+    while (budget && rg_bg_seg < 3) {
+        u8 *src;
+        u16 dst, len, n;
+        if (rg_bg_seg == 0) {
+            src = rg_skys[st];
+            dst = SKY_ADDR;
+            len = rg_sky_sz[st];
+        } else if (rg_bg_seg == 1) {
+            src = rg_skymaps[st];
+            dst = SKYMAP_ADDR;
+            len = 4096;
+        } else {
+            src = rg_strs[st];
+            dst = STREET_ADDR;
+            len = STREET_SIZE;
+        }
+        n = len - rg_bg_off;
+        if (n > budget)
+            n = budget;
+        dmaCopyVram(src + rg_bg_off, dst + (rg_bg_off >> 1), n);
+        rg_bg_off += n;
+        budget -= n;
+        if (rg_bg_off == len) {
+            rg_bg_seg++;
+            rg_bg_off = 0;
+        }
+    }
+}
+
 static void rg_vblank(void) {
     u16 gseg, bseg, k;
     if (title || clear || blanked) {
@@ -1030,17 +1016,23 @@ static void rg_vblank(void) {
         return;
     }
     if (rg_bg_phase) {
+        /* The screen stays off for three VBlanks while a stage's sky, sky
+         * map and street load. The copies are split a quarter, a half and a
+         * quarter, so none runs far into the update after it: the updates
+         * after the first and last copies are the heavier ones (Iron Front,
+         * kits/README.md). */
         u16 st = rg_bg_target;
         if (rg_bg_phase == 3) {
             setScreenOff();
-            dmaCopyVram(rg_skys[st], SKY_ADDR, rg_sky_sz[st]);
-            dmaCopyVram(rg_skymaps[st], SKYMAP_ADDR, 4096);
+            rg_bg_seg = rg_bg_off = 0;
+            rg_bg_chunk = (rg_sky_sz[st] / 4 + 4096 / 4 + STREET_SIZE / 4 + 1) & 0xFFFE;
+            rg_bg_copy(st, rg_bg_chunk);
             rg_bg_phase = 2;
         } else if (rg_bg_phase == 2) {
-            dmaCopyVram(rg_strs[st], STREET_ADDR, STREET_SIZE / 2);
+            rg_bg_copy(st, rg_bg_chunk * 2);
             rg_bg_phase = 1;
         } else {
-            dmaCopyVram(rg_strs[st] + STREET_SIZE / 2, STREET_ADDR + STREET_SIZE / 4, STREET_SIZE / 2);
+            rg_bg_copy(st, 0xFFFE);
             dmaCopyCGram(ct_lvlpal + st * 256, 0, 256);
             rg_vram_stage = st;
             rg_bg_phase = 0;
@@ -1216,12 +1208,14 @@ static void music(void) {
 
 static void render(void) {
     telemetry[CT_T_SPRITE_DMA] = 0;
+    rg_py[0] = players[0].y20 / 20;
+    rg_py[1] = players[1].y20 / 20;
     rg_draw();
     particles_draw();
     telemetry[CT_T_X1] = players[0].x;
-    telemetry[CT_T_Y1] = players[0].y20 / 20;
+    telemetry[CT_T_Y1] = rg_py[0];
     telemetry[CT_T_X2] = players[1].x;
-    telemetry[CT_T_Y2] = players[1].y20 / 20;
+    telemetry[CT_T_Y2] = rg_py[1];
     telemetry[CT_T_CAMERA] = camera;
     telemetry[CT_T_CLEAR] = clear;
     telemetry[CT_T_TICKS] = ticks;

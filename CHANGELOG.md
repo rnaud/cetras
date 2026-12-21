@@ -121,6 +121,16 @@ was built from (`ref` in `docs/example-roms.json`), and
   kits use them (the kart keeps its own Mode 7 reload after the banner).
   Every shipped replay of the seven showcase games gives the same
   telemetry and screenshots in Luna as before.
+- The run-and-gun kit has more CPU headroom. A stage's background reload
+  is split a quarter, a half and a quarter over its three screen-off
+  VBlanks instead of front-loading the first one, and the player shot,
+  enemy shot and enemy sprite loops are in kit assembly
+  (`kits/rungun/rungun_fast.asm`; `use_kit` stages a kit's `*.asm`).
+  Iron Front's worst wait scanline drops from 217 to 181 (coop) and from
+  204 to 176 (solo); outside stage reloads from 176 to 149 and 153 to 131.
+  Telemetry is the same on every frame. The first visible frame after a
+  stage reload shows 2 to 7 more rows at the top, because the last copy
+  ends earlier. Budgets: Iron Front 185 and 180, the `rungun` starter 130.
 
 ### Reproducibility
 
