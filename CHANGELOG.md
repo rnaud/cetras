@@ -59,6 +59,9 @@ was built from (`ref` in `docs/example-roms.json`), and
 
 ### Engine layout
 
+- The kart kit switches the HUD map before its VBlank uploads and waits for
+  VBlank to end only after its last register write. The first frame of a
+  race restarted from the cup-clear screen no longer shows a torn HUD row.
 - **`core/`**: genre-neutral C library (frame, input, sprites, fx, sound
   effects, music sequencer, journaled saves, BCD, title banner, HDMA bands,
   pools, math, telemetry slots). See `core/README.md`. Sprite writers are

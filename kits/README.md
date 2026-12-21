@@ -66,11 +66,11 @@ Extra cases the shipped replays don't reach (pauses, a pad-2 join, X held
 on the title, START on the clear and game-over screens, an idle run with
 START taps) give the same telemetry on every frame and the same
 screenshots, with one exception: in Apex Circuit, the one frame after START
-restarts a finished race has different rows 2-3 and Mode 7 floor. The kart
-commits its scroll registers after VBlank on the clear screen, so on that
-frame the CPU is still writing registers into the first visible lines
-before and after the move. The calls into core cost about one scanline of
-VBlank, so those writes now land one line later. Worst wait scanlines stay
+restarts a finished race has different rows 2-3 and Mode 7 floor. On that
+frame the kart's VBlank work ran past VBlank, so the HUD map switch landed
+in the first visible lines, one line later after the move. Since then the
+kart switches the HUD map first and waits for VBlank to end only after its
+last register write, so that frame no longer tears. Worst wait scanlines stay
 within each budget (Iron Front's solo replay now sits exactly on its
 budget of 204):
 

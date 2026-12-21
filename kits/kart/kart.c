@@ -930,15 +930,18 @@ static void kt_draw(void) {
     telemetry[CT_T_SHOTS_FIRED] = scene_shots_fired;
 }
 
-static void kt_vblank(void) {
+/* Returns 1 when the main loop should wait for VBlank to end once the
+ * frame's remaining register writes are done (title, clear and blanked
+ * screens, and the cup-clear countdown). Waiting here instead would push
+ * those writes into the first visible lines. */
+static u8 kt_vblank(void) {
     s16 hofs, vofs;
     if (title || clear || blanked) {
         if (kt_hdma_on) kt_hdma_stop();
 #ifndef BANNER_SIZE
         if (title) REG_TM = 0x16;
 #endif
-        ct_frame_begin();
-        return;
+        return 1;
     }
     if (KART_SKY_PER_TRACK) {
         if (kt_stream_c < 12) {
@@ -1024,8 +1027,7 @@ static void kt_vblank(void) {
         }
         kt_hud_dirty = 0;
     }
-    if (kt_clear_wait)
-        ct_frame_begin();
+    return kt_clear_wait != 0;
 }
 
 /* ------------------------------------------------------------------------
@@ -1154,6 +1156,7 @@ static void commit_screen(void) {
 }
 
 int main(void) {
+    u8 wait_end;
     consoleInit();
     kt_read_saves();
     ct_audio_boot(ct_tone, TONE_SIZE);
@@ -1200,9 +1203,11 @@ int main(void) {
         render();
         ct_game_wait();
         commit_screen();
-        kt_vblank();
-        ct_hud_map(hud);
+        ct_hud_map(hud); /* before kt_vblank's DMA: the restart frame fills VBlank */
+        wait_end = kt_vblank();
         ct_scroll_commit(0, 0, !title && !paused);
+        if (wait_end)
+            ct_frame_begin();
     }
     return 0;
 }
