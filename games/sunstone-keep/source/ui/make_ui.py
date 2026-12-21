@@ -1,8 +1,14 @@
 #!/usr/bin/env python3
-"""Draw Sunstone Keep's menu sheets: ui_frame (carved sandstone tablets with a
-gold inlay border, terracotta grooves and sun-disc glyphs in the corners) and
-ui_font (heavy chiselled capitals cut into the stone, each with a lit lower
-edge). Every pixel is placed by this script; nothing is generated.
+"""Draw Sunstone Keep's menu sheets: ui_frame (a lapis-lazuli cartouche: double gold
+rules on a lapis-blue field, gold rosettes and bosses at the corners and a gold scarab
+jewel) and ui_font (heavy chiselled capitals, recoloured: ivory on lapis with a dark
+edge).
+
+The look is redrawn by hand, pixel by pixel, from a Nano Banana 3 exploration,
+`sunstone-keep_ui_menu_c.png` ("Lapis lazuli and gold cartouche border with scarab
+corners"; provenance in games/sunstone-keep/ART.md). The exploration is only a
+reference: it is not read here, and nothing is generated when this runs or when
+the game builds.
 
     python3 games/sunstone-keep/source/ui/make_ui.py
 
@@ -22,14 +28,28 @@ import ui_art  # noqa: E402
 
 OUT = Path(__file__).resolve().parents[2] / "art"
 
-SAND = (218, 176, 116)  # colour 1 of every palette: the tablet's face
+# Colours sampled from the exploration.
+LAPIS = (41, 65, 113)        # 294171, colour 1 of every palette: the cartouche's field
+LAPIS_DEEP = (29, 44, 85)    # 1d2c55
+LAPIS_FLECK = (107, 121, 149)  # 6b7995
+GOLD = (208, 166, 103)       # d0a667
+GOLD_HI = (240, 208, 128)    # f0d080
+BRONZE = (143, 97, 54)       # 8f6136
+UMBER = (59, 37, 34)         # 3b2522, the dark gap between the gold rules
+IVORY = (248, 236, 200)      # the "white" lines, warmed so the bar's rules read as pale gold
+
 PALETTES = {
-    "text": [SAND, (84, 42, 22), (255, 240, 200)],
-    "accent": [SAND, (156, 56, 30), (255, 210, 72)],
-    "highlight": [SAND, (24, 104, 116), (120, 226, 214)],
-    "recess": [SAND, (164, 116, 66), (255, 210, 72)],
-    # Dark umber under the banner, so the pale tablet stands out like a stele.
-    "backdrop": [(46, 26, 18)],
+    # Panel letters: ivory ink (2) with a dark umber lower-right edge (3). The edge must be
+    # dark: the font cuts the slash of its 0 and the counters of B, 8 and the like in 3.
+    "text": [LAPIS, IVORY, UMBER],
+    # Frames and the START line: gold (2) and the dark umber gap (3).
+    "accent": [LAPIS, GOLD, UMBER],
+    # Scarab jewels, lit gauge beads and highlighted words: pale gold over bronze.
+    "highlight": [LAPIS, GOLD_HI, BRONZE],
+    # Sockets, empty beads and unowned item icons: cut into the lapis.
+    "recess": [LAPIS, LAPIS_DEEP, LAPIS_FLECK],
+    # Dark brown under the banner, behind the cartouche.
+    "backdrop": [(42, 28, 24)],
 }
 
 
@@ -38,66 +58,80 @@ def rows(*lines):
 
 
 def frame():
-    # Tablet rim, outside in: terracotta edge, gold inlay, sand, carved groove, sand.
-    plaque_edge = rows("22222222",
+    # Menu box (accent): umber outline, gold rule, umber gap, gold rule, then lapis.
+    # Opaque, because the clear screen's box sits over the room.
+    plaque_edge = rows("33333333",
+                       "22222222",
                        "33333333",
-                       "11111111",
-                       "21221221",
+                       "22222222",
                        "11111111",
                        "11111111",
                        "11111111",
                        "11111111")
     plaque_side = plaque_edge.T.copy()
-    # Corner: a cut-off stone corner holding a small gold sun disc.
-    plaque_corner = rows("00222222",
-                         "02333333",
-                         "23311111",
-                         "23132321",
-                         "23133311",
-                         "23123211",
-                         "23111111",
-                         "23211111")
-    # HUD bars: the same stone, thinner rim.
+    # Box corner: the two rules mitre, and a small gold rosette sits inside them.
+    plaque_corner = rows("03333333",
+                         "32222222",
+                         "32333333",
+                         "32322222",
+                         "32321111",
+                         "32321121",
+                         "32321232",
+                         "32321121")
+    # HUD bars: gold rule, umber gap, gold rule, umber shadow, then lapis. Opaque,
+    # because the kit's other layers show through BG3 there.
     beam = rows("22222222",
                 "33333333",
-                "11111111",
                 "22222222",
+                "33333333",
                 "11111111",
                 "11111111",
                 "11111111",
                 "11111111")
     pillar = beam.T.copy()
-    corner = rows("00222222",
-                  "02333333",
-                  "23311111",
-                  "23122222",
-                  "23121111",
-                  "23121111",
-                  "23121111",
-                  "23121111")
-    joint = beam.copy()
-    joint[3:, 3] = 2
-    joint[2, 2:5] = (3, 3, 3)
+    # Bar corner (the screen's corners): a square gold boss, umber-ringed with a gold eye.
+    # The rules run into its umber rim, so the gold HUD rules and the bar's ivory ones
+    # both end cleanly on it.
+    corner = rows("22222223",
+                  "23333323",
+                  "23222323",
+                  "23232323",
+                  "23222323",
+                  "23333323",
+                  "22222223",
+                  "33333333")
+    # A divider (pillar) meeting the top rule: its umber gap opens into the rule's gap.
+    joint = rows("22222222",
+                 "33333333",
+                 "23222222",
+                 "23233333",
+                 "23231111",
+                 "23231111",
+                 "23231111",
+                 "23231111")
     frames = dict(
         corner=corner, beam=beam, pillar=pillar, joint=joint,
-        # Frieze for the PRESS START bar: carved step pyramids in a band of stone.
+        # PRESS START and dialogue bar edge (text palette): the same double rule, its
+        # lines in ivory (the text palette holds no gold), over a lapis band studded with
+        # small ivory stars.
         ribbon=rows("22222222",
                     "33333333",
-                    "11112111",
-                    "11123211",
-                    "11233321",
-                    "12333332",
                     "22222222",
+                    "33333333",
+                    "11111111",
+                    "11121111",
+                    "11111111",
                     "11111111"),
-        # Sun glyph: a gold disc with four rays.
-        jewel=rows("11131111",
-                   "11111111",
-                   "31232131",
-                   "11333111",
-                   "11232111",
-                   "11111111",
-                   "11131111",
-                   "11111111"),
+        # Gold scarab: head, pronotum, wing cases split down the middle, six legs.
+        jewel=rows("11122111",
+                   "31233213",
+                   "13222231",
+                   "11333311",
+                   "32233223",
+                   "12233221",
+                   "31233213",
+                   "11222211"),
+        # A small gold diamond.
         bullet=rows("11111111",
                     "11111111",
                     "11121111",
@@ -108,31 +142,33 @@ def frame():
                     "11111111"),
         plaque_corner=plaque_corner, plaque_edge=plaque_edge, plaque_side=plaque_side,
         fill=np.ones((8, 8), dtype=np.uint8),
-        # Gauge cells: carved slots, filled with turquoise when lit.
+        # Gauge beads: an empty lapis bead cut into the field, a lit gold one.
         cell_empty=rows("00000000",
-                        "02222220",
-                        "02111130",
-                        "02111130",
-                        "02111130",
-                        "02111130",
-                        "03333330",
+                        "00222200",
+                        "02311120",
+                        "02311120",
+                        "02111120",
+                        "02111120",
+                        "00222200",
                         "00000000"),
         cell_lit=rows("00000000",
-                      "02222220",
-                      "02333320",
-                      "02332320",
-                      "02323320",
-                      "02333320",
-                      "02222220",
+                      "00333300",
+                      "03222230",
+                      "03222330",
+                      "03223330",
+                      "03233330",
+                      "00333300",
                       "00000000"),
-        socket=rows("00000000",
-                    "02200220",
-                    "21122112",
-                    "21111112",
-                    "02111120",
-                    "00211200",
-                    "00022000",
-                    "00000000"),
+        # Heart socket behind the sprite hearts: a heart cut into the lapis, opaque so the
+        # HUD bar shows no holes around the hearts.
+        socket=rows("11111111",
+                    "12211221",
+                    "22222223",
+                    "22222223",
+                    "12222231",
+                    "11222311",
+                    "11123111",
+                    "11111111"),
         pip_socket=rows("00000000",
                         "00222000",
                         "02111200",
@@ -184,10 +220,10 @@ def font():
                 if lone(6) and ink[5, x] and ink[5, x + 1]:
                     ink[6, x + 1] = False
         g = np.zeros((8, 8), dtype=np.uint8)
-        g[ink] = 2  # the cut, in shadow
+        g[ink] = 2  # the letter
         lit = np.zeros_like(ink)
         lit[1:, 1:] = ink[:-1, :-1]
-        g[lit & ~ink] = 3  # sunlight on the cut's lower-right wall
+        g[lit & ~ink] = 3  # its dark lower-right edge
         frames[ui_art._font_role(ch)] = g
     pal = PALETTES["text"] + [(0, 0, 0)] * 12
     return indexed_art.Indexed(frames, {"text": pal}, {"text"})
