@@ -242,9 +242,9 @@
       "--project",
       "games/apex-circuit"
     ],
-    "sha256": "33f1fefb7e989b3ae89e8099655fb013b91918e6401b4c6a06d8d3953b3960be",
+    "sha256": "75ad57f8d4f40f4c44d3fe2c947bc49ed3b295c3205e91bc93b70f04fedf4531",
     "bytes": 524288,
-    "ref": "022e6d6e59d5123fd5cedcd50d16455841342354"
+    "ref": "58ac8f8a2b7e307aad48f8ef6cbf40844c0ee995"
   },
   "solar-strike": {
     "args": [
