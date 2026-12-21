@@ -623,7 +623,7 @@ def _preset(root, genre, title):
                     f += 6
         replay = {
             "frames": 960,
-            **_guards(160),
+            **_guards(130),
             "p1": p1,
             "p2": [],
             "checks": [

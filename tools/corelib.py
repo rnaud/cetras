@@ -44,9 +44,13 @@ def use_kit(d, kit):
     for name in ["main.c"] + [p.name for p in d.glob("*.h") if p.name != "project.h"]:
         (d / name).unlink()
     shutil.copyfile(KITS / kit / f"{kit}.c", d / f"{kit}.c")
+    # A kit may keep its hottest loops in assembly next to its C file.
+    kit_asm = sorted(p.name for p in (KITS / kit).glob("*.asm"))
+    for name in kit_asm:
+        shutil.copyfile(KITS / kit / name, d / name)
     staged = stage(d)
     csrc = [f"{kit}.c"] + [s for s in staged if s.endswith(".c")]
-    asmsrc = [s for s in staged if s.endswith(".asm")]
+    asmsrc = [s for s in staged if s.endswith(".asm")] + kit_asm
     make = (d / "Makefile").read_text().splitlines()
     for i, line in enumerate(make):
         if line.startswith("CSRC :="):
