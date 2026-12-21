@@ -17,6 +17,11 @@ was built from (`ref` in `docs/example-roms.json`), and
 
 ### Gameplay changes
 
+- Karts and planes bank into the turn. A drawn kart sheet's `bank left`
+  pose was shown when steering right (and mirrored when steering left), and
+  rival karts did the same; the build now stores it mirrored so both
+  directions match (Apex Circuit). Coral Flight showed its bank-left plane
+  pose when steering right and the bank-right pose when steering left.
 - The shmup, run-and-gun and top-down kits advance `ticks` during play.
   Effects keyed on it now run: damage blinks, boss tells, run-and-gun
   enemy-shot gravity and top-down pickup scatter. Builds of Sunken Crown,

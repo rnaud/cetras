@@ -160,7 +160,9 @@ static void scenery(void) {
     }
 #elif SCENE == 7
 #ifdef REEF
-    a = lean < -1 ? 136 : (lean > 1 ? 192 : 128);
+    /* lean < 0 steers right: 192 is the bank-right pose, 136 the bank-left
+     * one (reef.py fleet rows 2 and 1). */
+    a = lean < -1 ? 192 : (lean > 1 ? 136 : 128);
     oamSet(0,x1-16,152+alt,a,pier_hit && (phase&2) ? 7 : 2,3,0);
     oamSet(1,x1+16,152+alt,a+4,pier_hit && (phase&2) ? 7 : 2,3,0);
 #else

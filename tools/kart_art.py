@@ -1393,6 +1393,12 @@ def kart_pylons_indexed(pylons_path):
 
 KART_SLOTS = dict(kart=(0, 0), kart_left=(0, 32), kart_right=(0, 64), kart_spin=(0, 96),
                   kart_mid=(64, 0), kart_turn=(64, 16), kart_far=(64, 32))
+# The kit's turn slots all lean right and are mirrored in OAM for a left turn
+# (kits/kart/kart.c): (0, 32) is the steering lean, (0, 64) the drift lean and
+# (64, 16) the 16 px turning kart. A drawn sheet gives a bank-left and a
+# bank-right pose, so the bank-left drawings are stored mirrored: steering
+# left then shows the drawing as painted, steering right its mirror.
+KART_MIRRORED = ("kart_left", "kart_turn")
 
 
 def pack_kart_actors(sprites=None, pylons=None, tracks=None):
@@ -1405,6 +1411,8 @@ def pack_kart_actors(sprites=None, pylons=None, tracks=None):
         for name in sprites.present(SPRITES, "team"):
             y, x = KART_SLOTS[name]
             data = sprites.frames[name]
+            if name in KART_MIRRORED:
+                data = data[:, ::-1]
             obj[y : y + data.shape[0], x : x + data.shape[1]] = data
         for p_i, name in enumerate(("team", "team1", "team2", "team3")):
             pals[p_i * 16 : p_i * 16 + 16] = words(sprites.palettes.get(name, builtin[p_i]))

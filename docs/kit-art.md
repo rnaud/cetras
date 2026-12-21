@@ -558,6 +558,7 @@ The Mode 7 track surface, its palettes and the minimaps are **always procedural*
 | row 1 | mid-distance kart 16 | far kart 12 (16, pad 2) | item cube 16 | EMP orb 16 (replaces the shell icons) |
 
 - Pose names come from the code comment at `kart_art.py:1291`. The karts are bottom-aligned; the cube and orb are centred.
+- Draw `bank left` leaning into a left turn (left wing down, nose left) and `bank right` into a right turn. The kit mirrors its lean sprites in OAM for left turns, so the build stores `bank left` (and the 16 px turning kart taken from it) mirrored: steering left shows the drawing as painted, steering right its mirror, and drifting right shows `bank right`.
 - **Kart colours are thrown away.** Each pixel is classified into a fixed team-palette index (`kart_art.py:1216`):
 
   | Pixel | Index |
