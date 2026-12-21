@@ -96,7 +96,7 @@ def kit_report(game, art_root):
         levels = {key: [item.get("name") for item in spec[key]]}
     art = game.get("art", {})
     routes = {}
-    for key in KIT_ART_KEYS[kit] + ("title_banner", "hud_portrait"):
+    for key in KIT_ART_KEYS[kit] + ("title_banner", "hud_portrait", "ui_frame", "ui_font"):
         if key not in art:
             routes[key] = "built-in" if key != "title_banner" else "none"
         elif key in ("shmup_pack", "rungun_pack"):

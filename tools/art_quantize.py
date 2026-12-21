@@ -32,6 +32,10 @@ def _entries(kit, game):
     out = []
     if game.get("scene", {}).get("hud_frame"):
         out.append(("hud_portrait", art.PORTRAIT, art.portrait_indexed))
+        import ui_art
+        style = game["scene"].get("hud_style", "classic")
+        out += [("ui_frame", ui_art.FRAME, lambda p: ui_art.indexed_from_png(p, ui_art.FRAME, style)),
+                ("ui_font", ui_art.FONT, lambda p: ui_art.indexed_from_png(p, ui_art.FONT, style))]
     if kit == "platformer":
         import platformer_art as m
         out += [("sky", m.SKY, m.platformer_sky_indexed),

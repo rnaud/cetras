@@ -372,7 +372,7 @@ project. The generic scene runtime keeps the full scene schema.
 
 - There is no `hud_theme` key. The theme is set by **`scene.hud_style`**, whose allowed values are listed at `tools/contract.py:393`: `classic` (the default), `clockwork_duel`, `crystal_cavern`, `diesel_cockpit`, `desert_tablet`, `steel_tactical`, `brass_sonar` and `celestial_grimoire`.
 - `hud_frame: true` builds the framed 2bpp BG3 HUD sheet (`_ornate_hud_sheet`, `tools/art.py:320`). The style sets two things. First, BG colours 0-15: 4 palettes of 4 colours (`tools/hud_themes.py:20`, applied at `tools/art.py:1463`). Second, the bezel, divider, gauge and font tiles (`tools/hud_themes.py:95`).
-- None of this comes from an image. Changing the frame art means editing `tools/hud_themes.py`. The theme does not touch the portrait tiles (6-9 and 16).
+- The style's tiles and colours are built in (`tools/hud_themes.py`). A game draws its own frame pieces, font and HUD colours with `art.ui_frame` and `art.ui_font`, and lays out its title and clear screens with `scene.menu` (§2.6). The theme does not touch the portrait tiles (6-9 and 16).
 - **Unconfirmed:** how a kit looks with `hud_frame: false`. No kit tests the flag, and every showcase game sets it. `AGENTS.md` requires it for showcase games.
 
 ### 2.3 `art.hud_portrait` (optional)
@@ -439,6 +439,89 @@ So you cannot use magentas, purples, violets or many pinks in sprites on the PNG
 
 I checked this with a synthetic platformer sheet. With 40×40 cells and art boxes of 30, 28, 14 and 32 px, `build_platformer_sprites` reproduced every pixel at 5-bit precision. The same art drawn in 32×32 cells matched only 9% of pixels: the 2 px margin shrinks the box, and the art is then scaled back up.
 
+### 2.6 Menus: `art.ui_frame`, `art.ui_font` and `scene.menu`
+
+With `scene.hud_frame: true`, the HUD, the title menu and the clear screen are drawn on **BG3** in Mode 1: one **2bpp** sheet of **128 tiles** (8×8) and four **4-colour palettes**, BG3 palettes 0-3 = CGRAM 0-15 (`tools/ui_art.py`). Colour 0 of each palette is transparent; colour 0 of palette 0 is also the screen's backdrop. CGRAM 16-31 belongs to BG1/BG2 palette 1, so a menu has these four palettes and no more. The title banner never uses palette 0 (§2.1), so changing these colours does not change the banner.
+
+By default the tiles and colours come from `scene.hud_style` (§2.2). Two exact sheets replace them, piece by piece; any piece a sheet leaves out keeps the style's tile. Without either key, the build is byte-for-byte what it was.
+
+**`art.ui_frame`** (`ui_frame` layout, **64×16**: 8×2 cells of 8×8, indices **0-3**; index 0 is transparent and 1-3 are the three colours of the palette the map cell uses):
+
+| Row | Cells, left to right |
+| --- | --- |
+| 0 | `corner` · `beam` · `pillar` · `joint` · `ribbon` · `jewel` · `dash` · `bullet` |
+| 1 | `plaque_corner` · `plaque_edge` · `plaque_side` · `fill` · `cell_empty` · `cell_lit` · `socket` · `pip_socket` |
+
+| Piece | Tile | Palette it is drawn in | Where |
+| --- | --- | --- | --- |
+| `corner` | 1 | accent | corners of the HUD bars, header plaque and PRESS START bar; draw it as the top-left corner, the map flips it for the others |
+| `beam` | 2 | accent | top edge of a HUD bar or header (V-flipped for the bottom edge) |
+| `pillar` | 3 | accent | left side of a bar (H-flipped on the right) and the dividers between HUD cells |
+| `joint` | 4 | accent | where a divider meets the top edge (V-flipped at the bottom) |
+| `ribbon` | 5 | text | top edge of the PRESS START bar and of the minimal clear strip (V-flipped for the bottom) |
+| `socket` | 10 | recess | empty heart socket behind the sprite hearts |
+| `pip_socket` | 14 | recess | goal pip socket |
+| `jewel` | 15 | highlight | corner jewels in menu boxes; right end of the PRESS START bar |
+| `dash` | 17 | text | `-` on a panel line (left out: built from the font's `-` on `fill`) |
+| `cell_empty`, `cell_lit` | 18, 19 | recess, highlight | gauge cells |
+| `plaque_corner` | 41 | accent | menu box corner (top-left; flipped for the others) |
+| `plaque_edge` | 42 | accent | menu box top edge (V-flipped for the bottom) |
+| `plaque_side` | 43 | accent | menu box left side (H-flipped for the right) |
+| `bullet` | 44 | accent | `.` on a panel line |
+| `fill` | 127 | text | the background of every panel line and box |
+
+Palettes: `text` (BG3 palette 0), `accent` (1), `highlight` (2), `recess` (3) and the optional `backdrop`. In `.pixels.json` each palette lists 15 colours; **only the first three are used** (indices 1-3). A palette the sheet names replaces that BG3 palette for the whole HUD; one it leaves out (the sheet's default `palette` included) keeps the style's. `backdrop` sets the screen's backdrop colour from its first colour. Panel letters are the font's tones 2 and 3 drawn over `fill`, so keep colour 1 the same in every palette, or a gold (accent) line shows a different background from a text line.
+
+Tiles 6-9 and 16 stay the portrait (§2.3). Tiles 11-13 (gear icons), 20-30 (each style's genre pieces: item slots, fighter and kart gauges, platformer towers) and 47 (`/`) stay the style's; pick the `hud_style` whose genre pieces you want.
+
+**`art.ui_font`** (`ui_font` layout, **104×24**: 13×3 cells of 8×8, indices **0-3**): `a` … `z`, `d0` … `d9`, `dash`, `dot`, 13 to a row in that order. Index 1 is the shadow or outline, 2 and 3 the letter's tones; the map's palette picks the colours, so the sheet's own palette only colours previews. Glyphs land at their ASCII codes (tile 65 is `A`, 48 is `0`, 45 `-`, 46 `.`), because kits and the art tool write ASCII codes into BG3; the opaque panel letters (tiles 91-126, `A-Z 0-9 space`) are rebuilt from them on `fill`. Characters the font does not hold (`/`, punctuation) keep the style's glyph.
+
+Both sheets may be one whole-grid frame (empty cells are left out) or one frame per piece, named as above (§0). A transparent cell in a whole-grid frame counts as left out; to blank a piece, give it as its own frame. On the **PNG route** the image is the layout's size or a whole multiple of it (scaled down by sampling); transparent or magenta pixels become 0, dark 1, mid 2, bright 3; the colours stay the style's. `./cetras art quantize --key ui_frame` (or `ui_font`) writes the sheet to edit. Errors name the sheet: index above 3, a wrong frame size, an unknown palette name, a pixel outside every cell, or either key without `scene.hud_frame`.
+
+**`scene.menu`** (needs `scene.hud_frame`; left out, every kit keeps its layout). Screen positions are in tiles: 32 columns × 28 rows.
+
+`scene.menu.title` lays out the menu over `art.title_banner` (it needs a banner; the banner fills rows 0-13):
+
+| Field | Values | Default |
+| --- | --- | --- |
+| `layout` | `panel` (a framed box) or `frameless` (shadowed letters straight over the picture) | `panel` |
+| `position` | `bottom`, `top`, `centre`, `left`, `right` (left and right are centred vertically) | `bottom` |
+| `x`, `y` | box column and row, overriding `position` | |
+| `width`, `height` | box size, frame included | 28 × 12 |
+| `align` | `centre` or `left` | `centre` |
+| `start_bar` | `true` moves the prompt into a bar on rows 25-27; the box then ends by row 24 | `false` |
+| `lines` | up to 8 lines replacing the kit's (start, saves, controls, tagline); the first is drawn in `accent`, the rest in `text` | the kit's |
+| `prompt` | the prompt line | `PRESS START TO BEGIN` |
+
+Lines are spread with a blank row between them when the box is tall enough, otherwise packed. A panel holds `width - 2` characters per line and `height - 2` lines (frameless: `width` and `height`). The kit's own lines are long: `START  SOLO     P2  CO-OP` is 25 characters and `X START  RESUME SAVED GAME` 26, so a narrow box needs `lines`. Write lines that say what the kit does: START begins, X START resumes a save (`scene.saves`), P2 START joins co-op. The default layout is `bottom`, 28×12, at column 2, row 15.
+
+`scene.menu.clear` lays out the clear (victory) screen:
+
+| `layout` | What it draws |
+| --- | --- |
+| `panel` (default) | header plaque with the portrait (rows 0-3), the boxed results (rows 4-13) and the PRESS START TO REPLAY bar (rows 25-27) |
+| `full` | full-width header: `clear_title` on row 1 and `clear_label - clear_subtitle` on row 2 (30 characters each); then, over the stage art, `clear_banner` letter-spaced on row 7 (plain if it would pass 30 cells), the result on row 9 and the grade on row 11; the bar (`start_bar`, default `true`) |
+| `minimal` | one strip on rows 7-11 (ribbons on 7 and 11, `clear_banner` on 8, `result - GRADE` on 10, 32 characters); no bar unless `start_bar: true` |
+
+Kits show the perfect (grade S) screen by copying rows **7-11** of it over the clear map, so everything that differs between grade A and S must stay on rows 7-11; the build checks this. The top-down room and the RPG map cover rows 4-23 only, so their non-panel clear screens seal rows 24-27 (and rows 0-3 in `minimal`) with `fill`.
+
+There is no room for double-size letters: about fourteen BG3 tiles are free (31, 33-40, 59-64), not enough for a 2×2 alphabet. `full` letter-spaces its banner instead. HUD layouts are each kit's own (§4) and take the frame and font from these sheets.
+
+**Worked example** (`tests/fixtures/ui-menu`, drawn by `make_sheets.py` there; `tests/test_ui_menu.py` builds it into the top-down starter):
+
+```json
+"art": {"title_banner": "title", "ui_frame": "ui_frame", "ui_font": "ui_font"},
+"scene": {
+  "hud_frame": true,
+  "menu": {
+    "title": {"width": 30, "height": 9, "align": "left", "start_bar": true},
+    "clear": {"layout": "full"}
+  }
+}
+```
+
+`ui_frame.pixels.json` names all four palettes with colour 1 a shared plum (`281040`), so text, gold and highlight lines sit on one background; its `dash` is left out and built from the font. `ui_font.pixels.json` is bold, two-tone letters with an outline in index 1, which also reads over the banner in a `frameless` title.
+
 ## 3. Missing-file behaviour at a glance
 
 | Key | Missing key | Key set but file missing |
@@ -446,6 +529,7 @@ I checked this with a synthetic platformer sheet. With 40×40 cells and art boxe
 | `sky`, `street`, `ground` | Schema error | Build error |
 | `title_banner` | Plain title | Build error |
 | `hud_portrait` | Emblem: submarine (shmup) or crest (other kits) | Same emblem (silent) |
+| `ui_frame`, `ui_font` | The `hud_style`'s tiles and colours | Build error |
 | `shmup_pack`, `rungun_pack` | `KeyError` | Build error. A pack palette that is not 15 `rrggbb` colours is a build error naming it. |
 | Every other kit key in §4, and per-stage `bg`/`horizon` | Procedural art (silent) | Procedural art (silent). Looked for as `<name>.pixels.json`, then `<name>.png`. |
 

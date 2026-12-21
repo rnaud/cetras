@@ -1,0 +1,279 @@
+"""A kit game's own menu chrome: frame tiles, font and title/clear layouts.
+
+Every kit game with `scene.hud_frame` draws its HUD, title menu and clear
+screen on BG3 from one 2bpp sheet of 128 tiles (art._ornate_hud_sheet). The
+sheet's built-in tiles come from `scene.hud_style`. Two optional inputs
+replace them:
+
+* `art.ui_frame`: the frame pieces (FRAME below), 8x8 tiles at fixed tile
+  numbers, plus the four BG3 palettes the whole HUD uses.
+* `art.ui_font`: the letters, digits, '-' and '.' (FONT below), stored at
+  their ASCII codes, because kits and the art tool write ASCII codes into BG3.
+  The opaque panel letters (tiles 91..126) are rebuilt from this font on the
+  `fill` tile.
+
+Both are exact `.pixels.json` sheets (index 0 transparent, 1..3 the three
+colours of the palette the map cell picks), or PNGs: a PNG's brightness picks
+the tone (dark 1, mid 2, bright 3; transparent or magenta 0) and the colours
+stay the hud_style's. `./cetras art quantize` writes the sheet a PNG gives.
+
+`scene.menu` lays out the title menu and the clear screen (see `title_layout`
+and `clear_layout`). Leaving it out keeps the layout every kit had.
+"""
+import numpy as np
+from PIL import Image
+
+import indexed_art
+from indexed_art import Indexed, Layout, Role
+
+# BG3 2bpp palettes 0..3 (CGRAM 0..15). Colour 0 of each is transparent; colour
+# 0 of palette 0 is also the screen's backdrop (`backdrop` palette, optional).
+PALETTES = ("text", "accent", "highlight", "recess")
+
+# Frame role -> (tile number in the BG3 sheet, palette it is usually drawn in).
+FRAME_TILES = {
+    "corner": (1, "accent"),         # HUD bar corner, drawn as top-left; flipped for the others
+    "beam": (2, "accent"),           # HUD bar top edge; V-flipped for the bottom edge
+    "pillar": (3, "accent"),         # HUD bar side and cell divider; H-flipped on the right
+    "joint": (4, "accent"),          # where a divider meets the top edge; V-flipped at the bottom
+    "ribbon": (5, "text"),           # top and bottom edge of the prompt bar; V-flipped at the bottom
+    "socket": (10, "recess"),        # empty heart socket behind the sprite hearts
+    "pip_socket": (14, "recess"),    # goal pip socket
+    "jewel": (15, "highlight"),      # corner jewel inside menu boxes and bars
+    "dash": (17, "text"),            # '-' on a panel line
+    "cell_empty": (18, "recess"),    # gauge cell, empty
+    "cell_lit": (19, "highlight"),   # gauge cell, lit
+    "plaque_corner": (41, "accent"), # menu box corner, drawn as top-left
+    "plaque_edge": (42, "accent"),   # menu box top edge; V-flipped for the bottom
+    "plaque_side": (43, "accent"),   # menu box left side; H-flipped for the right
+    "bullet": (44, "accent"),        # '.' on a panel line, and ornaments
+    "fill": (127, "text"),           # the panel background (a space on a panel line)
+}
+_FRAME_GRID = (
+    ("corner", "beam", "pillar", "joint", "ribbon", "jewel", "dash", "bullet"),
+    ("plaque_corner", "plaque_edge", "plaque_side", "fill", "cell_empty", "cell_lit", "socket", "pip_socket"),
+)
+FRAME = Layout("ui_frame", 8, 8, 8, 2, tuple(
+    Role(name, r, c, 8, 8, FRAME_TILES[name][1]) for r, row in enumerate(_FRAME_GRID)
+    for c, name in enumerate(row)), max_index=3, extra_palettes=("backdrop",),
+    note="2bpp: index 0 is transparent, 1..3 are the three colours of the palette the map "
+         "cell uses. The palettes text, accent, highlight and recess are BG3 palettes 0..3 for "
+         "the whole HUD; only their first three colours are used. `backdrop` (optional) sets "
+         "the screen's backdrop colour from its first colour.")
+
+FONT_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-."
+
+
+def _font_role(ch):
+    return ch.lower() if ch.isalpha() else ("d" + ch if ch.isdigit() else {"-": "dash", ".": "dot"}[ch])
+
+
+FONT_ROLE_CHAR = {_font_role(ch): ch for ch in FONT_CHARS}
+FONT = Layout("ui_font", 8, 8, 13, 3, tuple(
+    Role(_font_role(ch), i // 13, i % 13, 8, 8, "text") for i, ch in enumerate(FONT_CHARS)),
+    max_index=3,
+    note="One 8x8 glyph per character, A-Z, 0-9, '-' and '.', in that order, 13 to a row. "
+         "Index 1 is the shadow or outline, 2 and 3 the letter's tones. The map picks the "
+         "palette, so the sheet's own palette is used only for previews.")
+
+
+def _png_tones(path, layout):
+    """A PNG drawn on `layout`'s grid (or an integer multiple of it) as tones 0..3."""
+    with Image.open(path) as im:
+        rgba = np.asarray(im.convert("RGBA")).astype(int)
+    w, h = layout.size
+    ph, pw = rgba.shape[:2]
+    if pw % w or ph % h or pw // w != ph // h:
+        raise ValueError(f"{path.name}: {layout.key} is {w}x{h} (or a whole multiple of it); "
+                         f"this image is {pw}x{ph}")
+    scale = pw // w
+    rgba = rgba[::scale, ::scale]
+    r, g, b, a = rgba[..., 0], rgba[..., 1], rgba[..., 2], rgba[..., 3]
+    clear = (a < 128) | ((r > 200) & (g < 60) & (b > 200))
+    lum = (r * 3 + g * 6 + b) // 10
+    tones = np.where(lum < 85, 1, np.where(lum < 170, 2, 3)).astype(np.uint8)
+    tones[clear] = 0
+    return tones
+
+
+def _style_palettes(style):
+    """The hud_style's four BG3 palettes as 15-colour RGB lists (colours 1..3, then black)."""
+    import hud_themes
+    words = hud_themes.hud_palette16(style)
+    rgb = lambda wd: tuple(((wd >> sh) & 31) * 255 // 31 for sh in (0, 5, 10))
+    return {name: [rgb(w) for w in words[i * 4 + 1 : i * 4 + 4]] + [(0, 0, 0)] * 12
+            for i, name in enumerate(PALETTES)}
+
+
+def indexed_from_png(path, layout, style="classic"):
+    """The PNG route: cut the grid into roles; colours stay the hud_style's."""
+    from pathlib import Path
+    grid = _png_tones(Path(path), layout)
+    frames = {}
+    for role in layout.roles:
+        x, y = layout.where(role)
+        cell = grid[y : y + role.h, x : x + role.w]
+        if cell.any():
+            frames[role.name] = cell.copy()
+    pals = _style_palettes(style)
+    return Indexed(frames, {g: pals[g] for g in layout.groups()})
+
+
+def load(root, game):
+    """(frame, font) Indexed sheets for `art.ui_frame` / `art.ui_font`, each None when absent."""
+    art = game.get("art", {})
+    scene = game.get("scene", {})
+    style = scene.get("hud_style", "classic")
+    out = []
+    for key, layout in (("ui_frame", FRAME), ("ui_font", FONT)):
+        route, path = indexed_art.kit_input(root, art, key)
+        if route is not None and not scene.get("hud_frame"):
+            raise ValueError(f"art.{key} styles the framed HUD; it needs scene.hud_frame: true")
+        if route == "exact":
+            out.append(indexed_art.load(path, layout))
+        elif route == "png":
+            out.append(indexed_from_png(path, layout, style))
+        else:
+            out.append(None)
+    return tuple(out)
+
+
+def apply(glyph, frame=None, font=None):
+    """Draw the sheets into the BG3 tile sheet (`glyph(n)` is tile n's 8x8 view)."""
+    if font is not None:
+        for role, data in font.frames.items():
+            glyph(ord(FONT_ROLE_CHAR[role]))[:] = data
+    if frame is not None:
+        for role, data in frame.frames.items():
+            glyph(FRAME_TILES[role][0])[:] = data
+    if font is not None or (frame is not None and "fill" in frame.frames):
+        # Opaque panel letters: the font's tones 2 and 3 over the fill tile.
+        fill = glyph(127).copy()
+        for n, ch in enumerate("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", 91):
+            src = glyph(ord(ch))
+            dst = glyph(n)
+            dst[:] = fill
+            dst[src >= 2] = src[src >= 2]
+        if frame is None or "dash" not in frame.frames:
+            src = glyph(ord("-"))
+            dst = glyph(17)
+            dst[:] = fill
+            dst[src >= 2] = src[src >= 2]
+
+
+def palette16(base, frame):
+    """BG3 palettes 0..3 (16 BGR555 words): `base` (the hud_style's) with the frame sheet's
+    named palettes put in. Only palettes the sheet names change."""
+    if frame is None:
+        return list(base)
+    word = lambda c: ((c[2] >> 3) << 10) | ((c[1] >> 3) << 5) | (c[0] >> 3)
+    out = list(base)
+    for i, name in enumerate(PALETTES):
+        if name in frame.named:
+            out[i * 4 + 1 : i * 4 + 4] = [word(c) for c in frame.palettes[name][:3]]
+    if "backdrop" in frame.named:
+        out[0] = word(frame.palettes["backdrop"][0])
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Layouts (scene.menu)
+# ---------------------------------------------------------------------------
+
+TITLE_DEFAULTS = dict(layout="panel", position="bottom", width=28, height=12, align="centre",
+                      start_bar=False)
+CLEAR_LAYOUTS = ("panel", "full", "minimal")
+SCREEN_ROWS = 28
+RESULT_ROWS = range(7, 12)  # kits swap these clear-screen rows between grade A and S
+
+
+def menu(game):
+    """scene.menu with defaults filled in; None for a part left out."""
+    scene = game.get("scene", {})
+    m = scene.get("menu") or {}
+    if m and not scene.get("hud_frame"):
+        raise ValueError("scene.menu lays out the framed menus; it needs scene.hud_frame: true")
+    title = dict(TITLE_DEFAULTS, **m["title"]) if "title" in m else None
+    clear = dict(dict(layout="panel"), **m["clear"]) if "clear" in m else None
+    return title, clear
+
+
+def title_box(cfg):
+    """(x0, y0, w, h) of the title menu box."""
+    w, h = cfg["width"], cfg["height"]
+    bottom = 25 if cfg["start_bar"] else SCREEN_ROWS - 1
+    pos = cfg["position"]
+    x0 = (32 - w) // 2
+    if pos == "bottom":
+        y0 = bottom - h
+    elif pos == "top":
+        y0 = 1
+    else:
+        y0 = (SCREEN_ROWS - h) // 2
+        if pos == "left":
+            x0 = 1
+        elif pos == "right":
+            x0 = 31 - w
+    x0 = cfg.get("x", x0)
+    y0 = cfg.get("y", y0)
+    return x0, y0, w, h
+
+
+def check_title(cfg, lines):
+    """Raise ValueError when the title layout can't hold `lines` [(text, pal)]."""
+    x0, y0, w, h = title_box(cfg)
+    where = "scene.menu.title"
+    if x0 < 0 or y0 < 0 or x0 + w > 32 or y0 + h > SCREEN_ROWS:
+        raise ValueError(f"{where}: the {w}x{h} box at x={x0}, y={y0} leaves the 32x28 screen")
+    if cfg["start_bar"] and y0 + h > 25:
+        raise ValueError(f"{where}: with start_bar the box must end above row 25 (the bar); "
+                         f"it ends at row {y0 + h - 1}")
+    body = lines[:-1] if cfg["start_bar"] else lines
+    inner = h - 2 if cfg["layout"] == "panel" else h
+    if len(body) > inner:
+        raise ValueError(f"{where}: {len(body)} lines need a box at least "
+                         f"{len(body) + (2 if cfg['layout'] == 'panel' else 0)} rows high; height is {h}")
+    room = w - 2 if cfg["layout"] == "panel" else w
+    for text, _ in body:
+        if len(text) > room:
+            raise ValueError(f"{where}: {text!r} is {len(text)} characters; a {w}-wide box "
+                             f"holds {room} per line")
+    if cfg["start_bar"] and len(lines[-1][0]) > 28:
+        raise ValueError(f"{where}: {lines[-1][0]!r} is too long for the start bar (28)")
+
+
+def line_rows(top, inner, n):
+    """Rows for n lines in `inner` rows from `top`: a blank row between lines when they fit."""
+    if 2 * n - 1 <= inner:
+        start = top + (inner - (2 * n - 1) + 1) // 2
+        return [start + 2 * i for i in range(n)]
+    start = top + (inner - n + 1) // 2
+    return [start + i for i in range(n)]
+
+
+def check_clear(cfg, clear, perfect):
+    """Raise ValueError when scene.menu.clear's lines don't fit their rows."""
+    where = f"scene.menu.clear ({cfg['layout']})"
+    rows = []
+    for t in (clear, perfect):
+        if cfg["layout"] == "full":
+            rows += [("clear_title", t["title"], 30), ("clear_label - clear_subtitle",
+                     f"{t['label']} - {t['subtitle']}", 30), ("clear_banner", t["banner"], 32),
+                     ("clear_good/clear_perfect", t["result"], 32)]
+        else:
+            rows += [("clear_banner", t["banner"], 32),
+                     ("clear_good/clear_perfect - grade", f"{t['result']} - {t['grade']}", 32)]
+    for name, text, room in rows:
+        if len(text) > room:
+            raise ValueError(f"{where}: {name} {text!r} is {len(text)} characters; the line holds {room}")
+
+
+def check_result_rows(clear_map, perfect_map):
+    """Kits show the perfect screen by copying rows 7..11 of it over the clear map
+    (blobs["resultrows"]), so the two maps may differ only there."""
+    a = np.frombuffer(bytes(clear_map), dtype="<u2").reshape(-1, 32)
+    b = np.frombuffer(bytes(perfect_map), dtype="<u2").reshape(-1, 32)
+    outside = [y for y in range(len(a)) if y not in RESULT_ROWS and (a[y] != b[y]).any()]
+    if outside:
+        raise ValueError(f"scene.menu.clear: the clear and perfect screens differ on row {outside[0]}; "
+                         "kits swap only rows 7..11 between them")
