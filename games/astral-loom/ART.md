@@ -1,18 +1,52 @@
 # Astral Loom art provenance
 
-## Menu frame and font (hand-drawn in code)
+## Menu frame and font (hand-drawn in code from a Nano Banana 3 exploration)
 
 `art/ui_frame.pixels.json` and `art/ui_font.pixels.json` are drawn pixel by pixel by
-`source/ui/make_ui.py`. No AI generation was used for them. To regenerate them byte for byte, run:
+`source/ui/make_ui.py`, by hand, following a Nano Banana 3 title-menu exploration. The exploration
+is a reference to redraw from, not an art input: the script does not read it, and no image is
+generated when the script or the build runs. To regenerate the sheets byte for byte, run:
 
     python3 games/astral-loom/source/ui/make_ui.py
 
-- **Frame:** a midnight-blue storybook window. A bright gold outer rule curls into a small scroll at each corner, with a fine dotted dark-gold inner rule. The HUD bars use the same curled corners. Jewels are four-point stars, and gauge cells are small glass beads.
-- **Font:** serif capitals, white on the upper half and pale blue below, with a navy drop shadow. The serifs are added to the 5×7 base letters where a stem or an arm ends on the cap line or the baseline. A, C, G, J, M, O, Q, S and W are redrawn by hand.
-- **Palettes:** every palette shares navy `0e1446` as colour 1. Text is pale blue and white; accent is two golds; highlight is cyan; recess is slate with star yellow. The backdrop is `0a0a28`.
+**Exploration provenance:**
+
+- File: `astral-loom_ui_menu_b.png` (1024×1024; kept outside the repository)
+- Model: `gemini-nano-banana-3`
+- Generated: 2026-12-21T16:16:40Z
+- Reference image: `art/title_banner_nb3.png`
+- SHA-256: `dafc910f120470d2863646fc2ff2690ff309e261cf95e9be089142882a8ca0b6`
+- Direction: "Classic 16-bit JRPG navy window with silver filigree corners"
+- Full prompt: "Original Super Nintendo menu art for ASTRAL LOOM, a turn-based role-playing game. Classic
+  16-bit JRPG navy window with silver filigree corners. A full-screen SNES title menu mock-up at 256x224: the title banner art fills the top half, and below it a menu box listing START, P2 START, X START RESUME and the controls, then a PRESS START bar along the bottom. Hardware limits: Super Nintendo BG3, 2 bits per pixel, so every 8x8 tile uses one of four palettes of three colours plus transparent; all menu text is an 8x8 capital font; no gradients, anti-aliasing or soft shadows inside the menu, only hard pixel steps. Crisp pixel art at 1:1 pixel scale, a limited palette taken from the reference banner, no logos of real companies, no photo realism."
+
+**What was redrawn from it:**
+
+- **Frame:** a classic JRPG window with a navy fill and a thin silver double rule: a navy outline, a
+  bright silver line, a navy gap and a mid-silver line. At each window corner the bright rule ties a
+  small loop and the inner rule curls in as a silver filigree scroll. The HUD bars, the RPG battle
+  and overworld windows and the PRESS START bar use the same rules, with rounded corners and a
+  smaller scroll. The ribbon (the PRESS START bar edge and the battle window's divider) is a bright
+  line over a dotted silver line. The jewel is a small gold five-point star (the right end of the
+  PRESS START bar and the overworld message; silver where the RPG kit draws it in the accent palette,
+  as the battle cursor and the message's left end). The bullet is a small silver dot. The gauge cells
+  are small beads, a slate ring when empty and bright silver when lit.
+- **Font:** unchanged: serif capitals, the 5×7 base letters with serifs added where a stem or an arm
+  ends on the cap line or the baseline, and A, C, G, J, M, O, Q, S and W redrawn by hand. Only the
+  colours changed: the upper half is in tone 3 and the lower half in tone 2, with a navy shadow.
+- **Palettes:** every palette shares navy `192440` as colour 1. Text is silver `c4cad8` and white
+  `f4f6ff`; accent is mid silver `9ca3b4` and bright silver `d8dce8`; highlight is dark gold
+  `b08030` and gold `e8c060`; recess is slate `6d727d` and bright silver `d8dce8`. The backdrop is
+  `0c1022`.
 - **Layout (`scene.menu`):**
-  - Title: a centred 24×13 window under the banner, holding the start, resume and control lines and the prompt.
-  - Clear: the `full` layout, with a header plaque and the result written straight over the sanctum art.
+  - Title: a full-width 30×9 panel at column 1 (rows 16-24), under the banner, with the start,
+    resume and control lines aligned left, and PRESS START TO BEGIN in its own bar on rows 25-27.
+  - Clear: the `full` layout, with a header plaque and the result written straight over the
+    sanctum art.
+- **Not matched:** the exploration's thin rule between the menu lines and the controls, the
+  triangle cursor on the START line and the rounded boxes around the button hints have no
+  `scene.menu` equivalent, so they are left out. The PRESS START bar's left end is the HUD portrait's
+  badge tile, not a second star.
 
 ## Other art
 

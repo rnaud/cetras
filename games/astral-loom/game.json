@@ -866,8 +866,12 @@
     },
     "menu": {
       "title": {
-        "width": 24,
-        "height": 13,
+        "layout": "panel",
+        "x": 1,
+        "width": 30,
+        "height": 9,
+        "align": "left",
+        "start_bar": true,
         "lines": [
           "START  NEW JOURNEY",
           "X START  CONTINUE",

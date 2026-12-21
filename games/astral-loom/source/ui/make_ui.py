@@ -1,7 +1,13 @@
 #!/usr/bin/env python3
-"""Draw Astral Loom's menu sheets: ui_frame (a midnight-blue storybook window
-edged with thin gold filigree) and ui_font (a serif face, white over pale blue,
-with a drop shadow). Every pixel is placed by this script; nothing is generated.
+"""Draw Astral Loom's menu sheets: ui_frame (a classic 16-bit JRPG navy window
+with a thin silver double rule and silver filigree scroll corners) and ui_font
+(the game's serif capitals, recoloured white and silver over the navy).
+
+The pieces are drawn by hand, pixel by pixel, in this script FROM a Nano Banana 3
+exploration, astral-loom_ui_menu_b.png (direction "Classic 16-bit JRPG navy window
+with silver filigree corners"; provenance in games/astral-loom/ART.md). The
+exploration is a reference only: it is not read here, and no image is generated
+when this script or the build runs.
 
     python3 games/astral-loom/source/ui/make_ui.py
 
@@ -21,13 +27,14 @@ import ui_art  # noqa: E402
 
 OUT = Path(__file__).resolve().parents[2] / "art"
 
-NAVY = (14, 20, 70)  # colour 1 of every palette: window fill and letter shadow
+NAVY = (25, 36, 64)  # colour 1 of every palette: window fill, outline and letter shadow
+SILVER = (216, 220, 232)
 PALETTES = {
-    "text": [NAVY, (156, 184, 240), (252, 250, 255)],
-    "accent": [NAVY, (190, 132, 44), (255, 222, 120)],
-    "highlight": [NAVY, (96, 196, 236), (226, 248, 255)],
-    "recess": [NAVY, (52, 66, 134), (255, 232, 128)],
-    "backdrop": [(10, 10, 40)],
+    "text": [NAVY, (196, 202, 216), (244, 246, 255)],
+    "accent": [NAVY, (156, 163, 180), SILVER],
+    "highlight": [NAVY, (176, 128, 48), (232, 192, 96)],
+    "recess": [NAVY, (109, 114, 125), SILVER],
+    "backdrop": [(12, 16, 34)],
 }
 
 
@@ -36,95 +43,89 @@ def rows(*lines):
 
 
 def frame():
-    # Window edge, outside in: clear, bright gold rule, navy, fine dark-gold rule, navy.
-    plaque_edge = rows("00000000",
+    # Window edge, outside in: navy outline, bright silver rule, navy, mid-silver rule, fill.
+    plaque_edge = rows("11111111",
                        "33333333",
                        "11111111",
-                       "21212121",
+                       "22222222",
                        "11111111",
                        "11111111",
                        "11111111",
                        "11111111")
     plaque_side = plaque_edge.T.copy()
-    # Corner: the gold rule curls into a small scroll with a star bead in the bend.
-    plaque_corner = rows("03300000",
-                         "31130333",
-                         "31313111",
-                         "03113121",
-                         "03311111",
-                         "03211111",
-                         "03111111",
-                         "03211111")
-    # HUD bars: a slimmer double rule.
-    beam = rows("00000000",
-                "33333333",
-                "11111111",
-                "22222222",
-                "11111111",
-                "11111111",
-                "11111111",
-                "11111111")
+    # Corner: the bright rule ties a small loop at the corner and the inner rule
+    # curls in as a filigree scroll.
+    plaque_corner = rows("03331111",
+                         "31113333",
+                         "31311111",
+                         "31313322",
+                         "13131131",
+                         "13131313",
+                         "13113313",
+                         "13121111")
+    # HUD bars, the RPG windows and the PRESS START bar: the same double rule.
+    beam = plaque_edge.copy()
     pillar = beam.T.copy()
-    # Bar corner: the outer rule curls back on itself.
-    corner = rows("03300000",
-                  "31133333",
-                  "31311111",
-                  "03112222",
-                  "03121111",
-                  "03121111",
-                  "03121111",
-                  "03121111")
+    # Bar corner: the two rules rounded, the inner one curling in as a smaller scroll.
+    corner = rows("00011111",
+                  "00133333",
+                  "01311111",
+                  "13113322",
+                  "13131131",
+                  "13131313",
+                  "13113313",
+                  "13121111")
     joint = beam.copy()
     joint[3:, 3] = 2
-    joint[2, 2:5] = (2, 3, 2)
+    joint[3, 2:5] = (2, 2, 2)
     frames = dict(
         corner=corner, beam=beam, pillar=pillar, joint=joint,
-        # PRESS START bar and minimal strip edge: a thread with woven knots.
-        ribbon=rows("00000000",
+        # PRESS START bar edge and battle divider: a thin silver rule.
+        ribbon=rows("11111111",
                     "33333333",
                     "11111111",
-                    "21112111",
+                    "21212121",
                     "11111111",
                     "11111111",
                     "11111111",
                     "11111111"),
-        # Four-point star jewel.
-        jewel=rows("11111111",
+        # Small five-point gold star.
+        jewel=rows("11131111",
                    "11131111",
-                   "11131111",
-                   "13323311",
-                   "11131111",
-                   "11131111",
+                   "33333331",
+                   "12333211",
+                   "11323111",
+                   "13212311",
                    "11111111",
                    "11111111"),
-        # Small gold lozenge for '.' on panels.
+        # Small silver dot for '.' on panels.
         bullet=rows("11111111",
+                    "11111111",
                     "11111111",
                     "11121111",
                     "11232111",
                     "11121111",
                     "11111111",
-                    "11111111",
                     "11111111"),
         plaque_corner=plaque_corner, plaque_edge=plaque_edge, plaque_side=plaque_side,
         fill=np.ones((8, 8), dtype=np.uint8),
-        # Gauge cells: little star-glass beads.
-        cell_empty=rows("00000000",
-                        "00222200",
-                        "02111120",
-                        "02111120",
-                        "02111120",
-                        "02111120",
-                        "00222200",
-                        "00000000"),
-        cell_lit=rows("00000000",
-                      "00222200",
-                      "02333320",
-                      "02332320",
-                      "02323320",
-                      "02333320",
-                      "00222200",
-                      "00000000"),
+        # Gauge cells: small beads, a slate ring when empty and bright silver when lit.
+        cell_empty=rows("11111111",
+                        "11222111",
+                        "12111211",
+                        "12111211",
+                        "12111211",
+                        "11222111",
+                        "11111111",
+                        "11111111"),
+        cell_lit=rows("11111111",
+                      "11333111",
+                      "13333311",
+                      "13333211",
+                      "13332211",
+                      "11222111",
+                      "11111111",
+                      "11111111"),
         socket=rows("00000000",
                     "02200220",
                     "21122112",
@@ -195,7 +196,7 @@ def font():
             ink |= add
         g = np.zeros((8, 8), dtype=np.uint8)
         g[ink] = 2
-        g[0:4][ink[0:4]] = 3  # white cap half over a pale-blue foot
+        g[0:4][ink[0:4]] = 3  # bright cap half over a silver foot
         shadow = np.zeros_like(ink)
         shadow[1:, 1:] = ink[:-1, :-1]
         g[shadow & ~ink] = 1
