@@ -272,8 +272,8 @@
       "--project",
       "games/astral-loom"
     ],
-    "sha256": "e877afa73055bd9ed72189c493c8eb2855a8851291f9b735ac0ee42eb381e175",
+    "sha256": "bee98136c48fabae0d11a1d05589154f0aad88532e050afd61eb691c35e99f28",
     "bytes": 262144,
-    "ref": "022e6d6e59d5123fd5cedcd50d16455841342354"
+    "ref": "0935334001a1fba2a6d142aa5da66bd0ae3eb65a"
   }
 }
