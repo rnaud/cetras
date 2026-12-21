@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
-"""Draw SUNKEN CROWN's menu sheets: art/ui_frame.pixels.json (brass pipes and porthole
-frames with rounded elbows, foam-crested wave ribbons with bubbles, coral pearls and
-verdigris sockets) and art/ui_font.pixels.json (a rounded nautical serif face, foam
-over sea-glass, with a navy outline).
+"""Draw SUNKEN CROWN's menu sheets: art/ui_frame.pixels.json (a riveted brass pipe with
+rounded, collared elbows for every bar and box edge, round brass portholes with teal
+glass for the jewel and gauge cells, unlit portholes for the sockets) and
+art/ui_font.pixels.json (a rounded nautical serif face, solid cream or gold with a brass
+drop shadow and a navy outline).
 
-Every pixel is placed by the code below; nothing is generated or traced. The
-output is deterministic, so rerunning the script rewrites the same bytes:
+The sheets are drawn by hand in code from a Nano Banana 3 exploration,
+sunken-crown_ui_menu_a.png (model gemini-nano-banana-3, 2026-12-21; provenance and
+prompt in ../../ART.md). The exploration is a reference to redraw from, not an input:
+it is not read here, nothing is generated or traced, and every pixel is placed by the
+code below. The output is deterministic, so rerunning the script rewrites the same bytes:
 
     python3 games/sunken-crown/source/ui/make_ui.py
 """
@@ -21,15 +25,21 @@ sys.path.insert(0, str(GAME.parents[1] / "tools"))
 import indexed_art  # noqa: E402
 import ui_art  # noqa: E402
 
-# Colour 1 is shared by every palette: the deep-water panel fill and the letters' outline.
-ABYSS = (10, 30, 50)
+# Colour 1 is shared by every palette: the navy-teal panel fill (and the letters' outline).
+# The colours are sampled from the exploration (see ART.md).
+FILL = (27, 50, 68)  # #1b3244
+BRASS_MID = (155, 117, 57)  # #9b7539
 PALETTES = {
-    "text": [ABYSS, (112, 200, 184), (232, 252, 240)],  # sea-glass and foam
-    "accent": [ABYSS, (200, 136, 48), (255, 222, 128)],  # brass and its shine
-    "highlight": [ABYSS, (224, 88, 80), (255, 184, 152)],  # coral
-    "recess": [ABYSS, (40, 104, 96), (96, 168, 140)],  # verdigris
-    "backdrop": [(4, 26, 40)],  # below the title banner: the deep water
+    "text": [FILL, BRASS_MID, (240, 234, 216)],  # brass, cream lettering and pipe shine
+    "accent": [FILL, BRASS_MID, (240, 192, 80)],  # brass pipe and gold (START line, prompt)
+    "highlight": [FILL, (202, 164, 90), (88, 200, 192)],  # porthole: bright brass ring, teal glass
+    "recess": [FILL, (110, 84, 46), (40, 92, 108)],  # dark brass ring, unlit glass
+    "backdrop": [(15, 32, 48)],  # #0f2030 below the title banner
 }
+
+# A brass pipe seen across its width, from the outside in: two transparent rows, the
+# bright top highlight line, three rows of brass body, then the dark fill below it.
+PIPE = [0, 0, 3, 2, 2, 2, 1, 1]
 
 
 def grid(*lines):
@@ -42,8 +52,8 @@ def band(profile):
 
 
 def elbow(profile):
-    """A rounded top-left corner: `profile` bent around a quarter circle, so pipes and
-    rings turn the corner smoothly instead of meeting at a mitre."""
+    """A rounded top-left corner: `profile` bent around a quarter circle, so the pipe
+    turns the corner as a smooth 90-degree elbow instead of meeting at a mitre."""
     t = np.zeros((8, 8), dtype=np.uint8)
     for y in range(8):
         for x in range(8):
@@ -53,63 +63,67 @@ def elbow(profile):
     return t
 
 
-def bolt(t, y, x):
-    """A brass bolt head: shine above, shadow below."""
-    t[y, x] = 3
-    t[y + 1, x] = 1
+def flange(t):
+    """A collar ring across the elbow's bend: a bright band on the diagonal, standing
+    one pixel proud of the pipe on the outside, with its shaded edge beside it."""
+    t = t.copy()
+    for k in (3, 4, 5, 6):
+        t[k, k] = 3
+    for k in (3, 4, 5):
+        t[k + 1, k] = 2
+    return t
+
+
+def rivet(t, y, x):
+    """A small bright rivet head in the middle of the pipe's brass body."""
+    t[y, x : x + 2] = 3
 
 
 def frame():
-    # HUD bars: a brass pipe (rows 1-3) with a coupling ring in every tile.
-    pipe = [1, 3, 2, 2, 1, 1, 1, 1]
-    beam = band(pipe)
-    beam[0:5, 6] = [1, 3, 3, 3, 1]
-    beam[1:4, 7] = 1
+    # Every bar and box edge is the same brass pipe, so the HUD bars, the menu box and
+    # the PRESS START bar join one another; corners are rounded elbows with a collar.
+    pipe = band(PIPE)
+    corner = flange(elbow(PIPE))
+
+    # HUD bars: the pipe with a rivet in every tile.
+    beam = pipe.copy()
+    rivet(beam, 4, 5)
     pillar = beam.T.copy()
-    joint = beam.copy()
-    joint[4:, 1:5] = np.array(pipe[0:4], dtype=np.uint8)  # a pipe tee down into the divider
-    joint[4, 1:5] = 2
-    corner = elbow(pipe)
+    pillar[:, 0:2] = 1  # a divider inside a bar sits on the fill, not on a see-through slit
+    joint = beam.copy()  # a pipe tee down into the divider below
+    joint[6:8, 2:6] = np.array(PIPE[2:6], dtype=np.uint8)
+    joint[5, 2] = 3  # the tee's highlight runs up into the pipe
 
-    # Title and results frames: a porthole ring, a brass band with bolts and a thin
-    # inner brass line, rounded at the corners.
-    ring = [1, 3, 2, 2, 1, 2, 1, 1]
-    plaque_edge = band(ring)
-    bolt(plaque_edge, 2, 3)
+    # The menu box: the same pipe with a rivet, elbows with a collar at the corners.
+    plaque_edge = pipe.copy()
+    rivet(plaque_edge, 4, 3)
     plaque_side = plaque_edge.T.copy()
-    plaque_corner = elbow(ring)
-    bolt(plaque_corner, 4, 4)
+    plaque_corner = corner.copy()
 
-    # PRESS START bar and the results strip: a foam-crested wave with a rising bubble
-    # (text palette: 2 sea-glass, 3 foam).
-    crest = [4, 3, 3, 3, 4, 5, 5, 5]  # the wave's top row at each column
-    ribbon = np.ones((8, 8), dtype=np.uint8)
-    for x, top in enumerate(crest):
-        ribbon[: top - 1, x] = 0
-        ribbon[top - 1, x] = 1
-        ribbon[top, x] = 3
-        ribbon[top + 1 : top + 3, x] = 2
-    ribbon[0:3, 5:8] = grid("030", "303", "030")  # a rising bubble
+    # PRESS START bar and the results strip (text palette: 2 brass, 3 cream shine): the
+    # plain pipe.
+    ribbon = pipe.copy()
 
     frames = dict(
         corner=corner, beam=beam, pillar=pillar, joint=joint, ribbon=ribbon,
-        # A coral pearl.
-        jewel=grid("11111111", "11122111", "11233211", "12233221",
-                   "12222221", "11222211", "11122111", "11111111"),
+        # A round brass porthole with teal glass.
+        jewel=grid("11222211", "12211221", "22133122", "21333312",
+                   "21333312", "22133122", "12211221", "11222211"),
+        # '.' on a panel line: a round brass rivet sitting on the baseline.
         bullet=grid("11111111", "11111111", "11111111", "11111111",
-                    "11111111", "11121111", "11232111", "11121111"),
+                    "11133111", "11132111", "11122111", "11111111"),
         plaque_corner=plaque_corner, plaque_edge=plaque_edge, plaque_side=plaque_side,
         fill=np.ones((8, 8), dtype=np.uint8),
-        # Gauge cells: an empty verdigris bubble, a coral pearl.
-        cell_empty=grid("00000000", "00222200", "02311120", "02111120",
-                        "02111120", "02111120", "00222200", "00000000"),
-        cell_lit=grid("00000000", "00222200", "02332220", "02322220",
-                      "02222220", "02222220", "00222200", "00000000"),
-        # The empty heart socket: a verdigris porthole with four bolts.
-        socket=grid("00000000", "00232200", "02111120", "03111130",
-                    "02111120", "02111120", "00232200", "00000000"),
-        pip_socket=grid("00000000", "00000000", "00222000", "02111200",
-                        "02111200", "00222000", "00000000", "00000000"),
+        # Gauge cells: small portholes, unlit and lit, on the bar's fill.
+        cell_empty=grid("11111111", "11222211", "12333321", "12333321",
+                        "12333321", "12333321", "11222211", "11111111"),
+        cell_lit=grid("11111111", "11222211", "12333321", "12333321",
+                      "12333321", "12333321", "11222211", "11111111"),
+        # The empty heart socket: an unlit porthole.
+        socket=grid("00000000", "00222200", "02333320", "02333320",
+                    "02333320", "02333320", "00222200", "00000000"),
+        pip_socket=grid("00000000", "00000000", "00222000", "02333200",
+                        "02333200", "00222000", "00000000", "00000000"),
     )
     pal = {k: v + [(0, 0, 0)] * (15 - len(v)) for k, v in PALETTES.items()}
     return indexed_art.Indexed(frames, pal, set(pal))
@@ -169,9 +183,12 @@ def font():
             for dx in (0, 1, 2):
                 near[dy : dy + 8, dx : dx + 8] |= ink
         g[near[1:9, 1:9]] = 1  # a navy outline all round
-        # Foam on the upper three rows, sea-glass below: light falling from the surface.
-        g[ink] = 2
-        g[0:3][ink[0:3]] = 3
+        # Solid letters in tone 3 (cream, or gold on the START line) with a brass drop
+        # shadow one pixel down and right.
+        shadow = np.zeros((8, 8), dtype=bool)
+        shadow[1:, 1:] = ink[:-1, :-1]
+        g[shadow & ~ink] = 2
+        g[ink] = 3
         frames[ui_art._font_role(ch)] = g
     return indexed_art.Indexed(frames, {"text": PALETTES["text"] + [(0, 0, 0)] * 12}, {"text"})
 

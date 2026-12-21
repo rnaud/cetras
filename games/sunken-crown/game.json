@@ -1512,17 +1512,16 @@
     "hud_style": "brass_sonar",
     "menu": {
       "title": {
-        "layout": "frameless",
+        "layout": "panel",
         "position": "bottom",
-        "width": 30,
+        "width": 28,
         "height": 11,
         "start_bar": true,
         "lines": [
-          "DIVE FOR THE SUNKEN CROWN",
           "START  SOLO DIVE",
           "P2 START  JOIN CO-OP",
           "X START  RESUME VOYAGE",
-          "B FIRE  Y WAVE  A BOMB  L POD"
+          "B FIRE Y WAVE A BOMB L POD"
         ],
         "prompt": "PRESS START TO DIVE"
       },
