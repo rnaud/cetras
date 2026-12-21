@@ -335,7 +335,7 @@
         "layout": "panel",
         "position": "bottom",
         "width": 22,
-        "height": 10,
+        "height": 11,
         "align": "left",
         "start_bar": true,
         "lines": [
@@ -343,10 +343,10 @@
           "P2 START VERSUS",
           "X START  RESUME",
           "Y PUNCH . B KICK",
-          "X WAVE . A UPPERCUT",
-          "L PARRY . BACK BLOCK"
+          "X WAVE . A UPPERCUT"
         ],
-        "prompt": "PRESS START TO FIGHT"
+        "prompt": "PRESS START TO FIGHT",
+        "y": 14
       },
       "clear": {
         "layout": "minimal",

@@ -46,10 +46,10 @@ end. The sheets take their colours from that image.
   (`highlight`).
 
 The menus are laid out in `scene.menu`:
-- **Title:** a 22×10 lead-came `panel` centred under the banner (columns 5-26, rows 15-24),
-  left-aligned: the gold START line, then P2 START and X START with their labels in a column, then
-  three control lines. The PRESS START bar runs along rows 25-27, and sun roses sit in the box's
-  four inner corners.
+- **Title:** a 22×11 lead-came `panel` right under the banner (columns 5-26, rows 14-24) with
+  five left-aligned lines spaced by blank rows: the gold START line, P2 START and X START with
+  their labels in a column, then two control lines. Parry and block are left to the stage
+  dialogue. The PRESS START bar runs along rows 25-27, with a sun rose at its right end.
 - **Clear screen:** a minimal strip on rows 7-11, so the stage and the fighters stay in view,
   with the PRESS START TO REPLAY bar.
 
