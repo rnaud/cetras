@@ -110,6 +110,10 @@ class KitSchema(unittest.TestCase):
         self.assertEqual(migrate.migrate_document(bare)[0]["district"], "SPORE GROTTO")
         game["scene"]["hud_frame"] = False
         game["scene"].pop("hud_style", None)
+        # The menu sheets and layout need the frame, so they go with it.
+        for key in ("ui_frame", "ui_font"):
+            game["art"].pop(key, None)
+        game["scene"].pop("menu", None)
         check_game(game)
         game["sections"] = old_style(load("cobalt-dash"))["sections"]
         check_game(game)
