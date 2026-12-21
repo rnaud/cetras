@@ -64,14 +64,32 @@ elder (`N`) tile, which gives bombs.
 
 Everything the RPG kit writes on screen comes from `scene.rpg`, with Astral
 Loom's words as defaults: `party` (two heroes: `name` up to 5 characters,
-`hp`, `mp`, `atk`), `arts` (each hero's two menu entries, up to 9
-characters; the first hero's are a 4 MP bolt and a 5 MP heal, the second's a
-4 MP strike and a 5 MP armour shred), `item_label`, `level_xp` (XP needed
+`hp`, `mp`, `atk`, and the gains per level `hp_per_level`, `mp_per_level`
+and `atk_per_level`, by default +6, +3 and +2), `arts` (each hero's two menu
+entries), `item_label`, `level_xp` (XP needed
 for levels 2, 3 and 4), `npc_lines` (a room's `npc.msg` picks one; talking
 also restores the party) and `text` (battle-log and overworld lines, up to
 28 characters; `./cetras schema scene --kit rpg` lists every key). An empty
-`text.opening` shows no message when play starts. What each art does, and
-the gains per level (+6 HP, +3 MP), are fixed in the kit.
+`text.opening` shows no message when play starts.
+
+An `arts` entry is a name (up to 9 characters) or an object
+`{name, cost, effect, power, per_level, weak}`; the keys it leaves out keep
+that slot's default. The defaults are Astral Loom's: the first hero's are a
+4 MP bolt (damage 14, +3 per level, ×1.5 on a `weak_magic` foe) and a 5 MP
+heal (22 HP to both heroes), the second's a 4 MP strike (damage 18, +3 per
+level) and a 5 MP armour shred (damage 13, +2 per level, then the foe's
+defence no longer applies). `effect` is `damage`, `heal` or `shred`;
+limits: `cost` 0-20 MP, `power` 1-60, `per_level` 0-9. A heal ignores
+`per_level` and `weak`, so setting either is an error. Damage adds the
+charm bonus. A hero's battle window shows two digits, so `hp` or `mp` plus
+three level gains (level 4 is the cap) must stay at most 99; `validate`
+says which hero goes over. The damage number that pops up is clamped to 99.
+Continue rebuilds the saved level's maximum HP and MP from these gains and
+starts with them full (before 0.4.0 it kept level 1's maximums).
+
+Each fight can have its own backdrop: an encounter's `battle_bg`, else its
+room's `battle_bg`, else `art.rpg_battle_bg`; at most 4 in a game
+(`docs/kit-art.md` §4.7).
 
 A room has up to two `encounters`. Each one beaten stays beaten for the rest
 of the run and in the save (rooms 0-7). `chest.reward` 0 gives two items, 1

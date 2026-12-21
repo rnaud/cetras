@@ -118,6 +118,13 @@ static const s8 rpg_lunge_y[16] = { 0, -2, -5, -7, -9, -10, -10, -9, -8, -7, -6,
 static const u16 rpg_dig_tile[10] = { 32, 34, 36, 38, 40, 42, 44, 46, 192, 194 };
 static const s8 rpg_pop_arc[16] = { 0, -4, -8, -11, -13, -14, -14, -13, -12, -12, -13, -14, -15, -16, -17, -18 };
 
+#if RPG_BACKDROPS > 1
+/* Battle backdrops (scene.rpg encounters' battle_bg): the one in VRAM, the
+ * one this fight wants, and the load step (0 idle, 1 palette only, 2-4 tiles
+ * and map with the screen off). */
+static u8 rpg_bg_loaded, rpg_bg_want, rpg_bg_step;
+#endif
+
 /* VBlank DMA staging buffers */
 static u8 rpg_room_dirty, rpg_top_dirty, rpg_win_dirty, rpg_log_dirty, rpg_dlg_dirty;
 static u16 rpg_top_r1[28], rpg_top_r2[28];
@@ -194,7 +201,7 @@ static void rpg_set_log(const char *s) {
 static void rpg_spawn_pop(s16 x, s16 y, u8 val, u8 kind) {
     rpg_pop_x = x;
     rpg_pop_y = y;
-    rpg_pop_val = val;
+    rpg_pop_val = val > 99 ? 99 : val; /* two digits */
     rpg_pop_kind = kind;
     rpg_pop_t = 30;
 }
@@ -278,11 +285,11 @@ static void rpg_build_battle_win(void) {
     /* Left Pane (cols 2..14): Command Menu or Arts Sub-Menu */
     if (rpg_b_phase == RPGB_ARTS) {
         if (rpg_b_actor == 0) {
-            rpg_put(rpg_win_buf, 3 * 32 + 3, RPG_ART11, rpg_mp[0] >= 4 ? 2 : 0);
-            rpg_put(rpg_win_buf, 4 * 32 + 3, RPG_ART12, rpg_mp[0] >= 5 ? 3 : 0);
+            rpg_put(rpg_win_buf, 3 * 32 + 3, RPG_ART11, rpg_mp[0] >= rpg_art_cost[0] ? 2 : 0);
+            rpg_put(rpg_win_buf, 4 * 32 + 3, RPG_ART12, rpg_mp[0] >= rpg_art_cost[1] ? 3 : 0);
         } else {
-            rpg_put(rpg_win_buf, 3 * 32 + 3, RPG_ART21, rpg_mp[1] >= 4 ? 1 : 0);
-            rpg_put(rpg_win_buf, 4 * 32 + 3, RPG_ART22, rpg_mp[1] >= 5 ? 2 : 0);
+            rpg_put(rpg_win_buf, 3 * 32 + 3, RPG_ART21, rpg_mp[1] >= rpg_art_cost[2] ? 1 : 0);
+            rpg_put(rpg_win_buf, 4 * 32 + 3, RPG_ART22, rpg_mp[1] >= rpg_art_cost[3] ? 2 : 0);
         }
         rpg_put(rpg_win_buf, 5 * 32 + 3, "BACK", 0);
         rpg_win_buf[(3 + rpg_b_sub) * 32 + 2] = 0x240F;
@@ -389,6 +396,12 @@ static void rpg_start_battle(u8 enemy_id, u8 slot) {
     rpg_b_boss_turn = 0;
     rpg_b_boss_charge = 0;
     rpg_b_broken = 0;
+#if RPG_BACKDROPS > 1
+    /* A title screen restores the boot palettes, so the palette is always
+     * sent; tiles and map only when the backdrop changes. */
+    rpg_bg_want = rpg_enc_bg[(u16)rpg_room * 2 + slot];
+    rpg_bg_step = rpg_bg_want == rpg_bg_loaded ? 1 : 4;
+#endif
     if (rpg_e_boss[enemy_id]) {
         rpg_set_log(RPG_T_BOSS_ARRIVES);
         rpg_sfx(5, SFX_ROAR, 0x0C80, 124);
@@ -441,13 +454,22 @@ static void rpg_reset(void) {
 #endif
 }
 
+/* One level's gains (scene.rpg.party[].hp_per_level, mp_per_level). */
+static void rpg_level_up(void) {
+    u8 i;
+    for (i = 0; i < 2; i++) {
+        rpg_mhp[i] = (u8)(rpg_mhp[i] + rpg_party_hp_per_level[i]);
+        rpg_mmp[i] = (u8)(rpg_mmp[i] + rpg_party_mp_per_level[i]);
+    }
+}
+
 static void rpg_apply_hero_action(void) {
     u8 a = rpg_b_actor;
     u8 dmg = 0;
     u8 weak = 0;
     if (rpg_b_act_kind == 0) {
         /* Physical Attack (with 1.5x Timed-Hit Critical!) */
-        u8 base = (u8)((a == 0 ? RPG_HERO1_ATK : RPG_HERO2_ATK) + rpg_lv * 2 + rpg_atk_bonus);
+        u8 base = (u8)(rpg_party_atk[a] + rpg_lv * rpg_party_atk_per_level[a] + rpg_atk_bonus);
         u8 def = rpg_b_broken ? (rpg_b_edef >> 1) : rpg_b_edef;
         dmg = base > def ? (u8)(base - def) : 3;
         if (rpg_b_timed_ok) dmg = (u8)(dmg + (dmg >> 1));
@@ -465,45 +487,41 @@ static void rpg_apply_hero_action(void) {
         } else {
             rpg_set_log(a == 0 ? RPG_T_ATTACK_1 : RPG_T_ATTACK_2);
         }
-    } else if (rpg_b_act_kind == 1) {
-        /* Art 0: Lyra STARBOLT (4MP, 1.5x vs weak_magic) / Cael GEAR CLEAVE (4MP heavy) */
-        if (rpg_mp[a] >= 4) rpg_mp[a] -= 4;
-        if (a == 0) {
-            dmg = (u8)(14 + rpg_lv * 3 + rpg_atk_bonus);
-            if (rpg_e_weak[rpg_b_enemy]) { dmg = (u8)(dmg + (dmg >> 1)); weak = 1; }
-            rpg_set_log(weak ? RPG_T_BOLT_WEAK : RPG_T_BOLT);
-        } else {
-            dmg = (u8)(18 + rpg_lv * 3 + rpg_atk_bonus);
-            rpg_set_log(RPG_T_STRIKE);
-        }
-        if (rpg_b_ehp > dmg) rpg_b_ehp -= dmg; else rpg_b_ehp = 0;
-        rpg_spawn_pop(rpg_e_boss[rpg_b_enemy] ? 70 : 62, rpg_e_boss[rpg_b_enemy] ? 82 : 92, dmg, weak ? 1 : 0);
-        rpg_b_eflash = 16;
-        rpg_b_fx_t = 18;
-        scene_shots_fired++;
-        rpg_sfx(5, SFX_BOOM, 0x1580, 124);
-        ct_shake(10, 2);
-    } else if (rpg_b_act_kind == 2) {
-        /* Art 1: Lyra LOOM MEND (5MP party heal) / Cael CHRONO BREAK (5MP armor shred + dmg) */
-        if (rpg_mp[a] >= 5) rpg_mp[a] -= 5;
-        if (a == 0) {
+    } else if (rpg_b_act_kind <= 2) {
+        /* Arts (scene.rpg.arts, tools/rpg_text.py): damage, heal or shred, with
+         * the MP cost, power, level scaling and weakness bonus from data. */
+        u8 k = (u8)(a * 2 + rpg_b_act_kind - 1);
+        u8 fx = rpg_art_effect[k];
+        if (rpg_mp[a] >= rpg_art_cost[k]) rpg_mp[a] -= rpg_art_cost[k];
+        if (fx == 1) {
             u8 i;
             for (i = 0; i < 2; i++) {
-                rpg_hp[i] = (u8)(rpg_hp[i] + 22);
+                rpg_hp[i] = (u8)(rpg_hp[i] + rpg_art_power[k]);
                 if (rpg_hp[i] > rpg_mhp[i]) rpg_hp[i] = rpg_mhp[i];
             }
-            rpg_spawn_pop(176, 86, 22, 2);
-            rpg_set_log(RPG_T_HEAL);
+            rpg_spawn_pop(176, 86, rpg_art_power[k], 2);
+            rpg_set_log(rpg_art_log[k]);
             rpg_sfx(4, SFX_ZAP, 0x1A00, 112);
         } else {
-            dmg = (u8)(13 + rpg_lv * 2 + rpg_atk_bonus);
-            rpg_b_broken = 1;
+            dmg = (u8)(rpg_art_power[k] + rpg_lv * rpg_art_per_level[k] + rpg_atk_bonus);
+            if (rpg_art_weak[k] && rpg_e_weak[rpg_b_enemy]) { dmg = (u8)(dmg + (dmg >> 1)); weak = 1; }
+            rpg_set_log(weak ? RPG_T_BOLT_WEAK : rpg_art_log[k]);
             if (rpg_b_ehp > dmg) rpg_b_ehp -= dmg; else rpg_b_ehp = 0;
-            rpg_spawn_pop(rpg_e_boss[rpg_b_enemy] ? 70 : 62, rpg_e_boss[rpg_b_enemy] ? 82 : 92, dmg, 1);
-            rpg_b_eflash = 14;
-            rpg_b_fx_t = 16;
-            rpg_set_log(RPG_T_SHRED);
-            rpg_sfx(5, SFX_CLANG, 0x1100, 120);
+            if (fx == 2) {
+                /* Shred: halves the foe's defence and weakens its attacks for the battle. */
+                rpg_b_broken = 1;
+                rpg_spawn_pop(rpg_e_boss[rpg_b_enemy] ? 70 : 62, rpg_e_boss[rpg_b_enemy] ? 82 : 92, dmg, 1);
+                rpg_b_eflash = 14;
+                rpg_b_fx_t = 16;
+                rpg_sfx(5, SFX_CLANG, 0x1100, 120);
+            } else {
+                rpg_spawn_pop(rpg_e_boss[rpg_b_enemy] ? 70 : 62, rpg_e_boss[rpg_b_enemy] ? 82 : 92, dmg, weak ? 1 : 0);
+                rpg_b_eflash = 16;
+                rpg_b_fx_t = 18;
+                scene_shots_fired++;
+                rpg_sfx(5, SFX_BOOM, 0x1580, 124);
+                ct_shake(10, 2);
+            }
         }
     } else if (rpg_b_act_kind == 3) {
         /* Item: Sun Tonic (+24 HP, +8 MP to both) */
@@ -676,7 +694,7 @@ static void rpg_step_battle(u16 trig) {
                 rpg_b_phase = RPGB_CMD;
                 rpg_build_battle_win();
             } else {
-                u8 cost = rpg_b_sub == 0 ? 4 : 5;
+                u8 cost = rpg_art_cost[rpg_b_actor * 2 + rpg_b_sub];
                 if (rpg_mp[rpg_b_actor] < cost) {
                     rpg_set_log(RPG_T_LOW_MP);
                     rpg_sfx(4, SFX_CLANG, 0x0C00, 84);
@@ -706,8 +724,7 @@ static void rpg_step_battle(u16 trig) {
             if (rpg_xp > 99) rpg_xp = 99;
             if (rpg_lv <= 3 && rpg_xp >= rpg_lv_xp[rpg_lv - 1]) {
                 rpg_lv++;
-                rpg_mhp[0] += 6; rpg_mhp[1] += 6;
-                rpg_mmp[0] += 3; rpg_mmp[1] += 3;
+                rpg_level_up();
                 rpg_hp[0] = rpg_mhp[0]; rpg_hp[1] = rpg_mhp[1];
                 rpg_mp[0] = rpg_mmp[0]; rpg_mp[1] = rpg_mmp[1];
                 rpg_set_log(RPG_T_LEVEL_UP);
@@ -939,8 +956,8 @@ static void rpg_draw(void) {
             u16 ltile = 0;
             u8 lflip = 0;
             if (rpg_dir == 2) ltile = 4;
-            else if (rpg_dir == 1) ltile = (rpg_walk_f & 8) ? 2 : 6;
-            else if (rpg_dir == 3) { ltile = (rpg_walk_f & 8) ? 2 : 6; lflip = 1; }
+            else if (rpg_dir == 1) ltile = (rpg_walk_f & 8) ? 204 : 6; /* hero_side_walk */
+            else if (rpg_dir == 3) { ltile = (rpg_walk_f & 8) ? 204 : 6; lflip = 1; }
             else ltile = (rpg_walk_f & 8) ? 2 : 0;
             rpg_oam(oam++, rpg_px, rpg_py, ltile, 0, 0, lflip);
 
@@ -1092,6 +1109,31 @@ static void rpg_vblank(void) {
         ct_frame_begin();
         return;
     }
+#if RPG_BACKDROPS > 1
+    if (rpg_bg_step > 1) {
+        /* Three VBlanks with the screen off while the fight's backdrop loads:
+         * each half of the tiles (up to 8,160 bytes), then the map and palette. */
+        u8 k = rpg_bg_want;
+        u16 half = (rpg_bg_size[k] >> 1) & 0xFFFE;
+        REG_INIDISP = 0x80;
+        if (rpg_bg_step == 4) {
+            dmaCopyVram(rpg_bg_chr[k], SKY_ADDR, half);
+        } else if (rpg_bg_step == 3) {
+            dmaCopyVram(rpg_bg_chr[k] + half, SKY_ADDR + (half >> 1), rpg_bg_size[k] - half);
+        } else {
+            dmaCopyVram(rpg_bg_map[k], SKYMAP_ADDR, 2048);
+            dmaCopyCGram(rpg_bg_pal[k], 80, 96);
+            rpg_bg_loaded = k;
+        }
+        rpg_bg_step = rpg_bg_step == 2 ? 0 : rpg_bg_step - 1;
+        ct_frame_begin();
+        return;
+    }
+    if (rpg_bg_step) {
+        dmaCopyCGram(rpg_bg_pal[rpg_bg_want], 80, 96);
+        rpg_bg_step = 0;
+    }
+#endif
     /* Instant hardware PPU layer flip + smooth REG_INIDISP brightness fade (1..15, never 0!) */
     REG_TM = rpg_mode ? 0x16 : 0x15;
     {
@@ -1201,6 +1243,13 @@ static void step(void) {
 #ifdef HAS_SCENE_SAVES
         if (go == CT_SESSION_CONTINUE && rpg_saved) {
             rpg_lv = (u8)(rpg_sv_lv ? rpg_sv_lv : 1);
+            {   /* the saved level's maximum HP and MP, full */
+                u8 l;
+                for (l = 1; l < rpg_lv; l++)
+                    rpg_level_up();
+                rpg_hp[0] = rpg_mhp[0]; rpg_hp[1] = rpg_mhp[1];
+                rpg_mp[0] = rpg_mmp[0]; rpg_mp[1] = rpg_mmp[1];
+            }
             rpg_xp = (u8)rpg_sv_xp;
             rpg_chest_mask = (u8)rpg_sv_chest;
             rpg_defeat_mask = rpg_sv_defeat;
