@@ -31,15 +31,17 @@ means Sunken Crown doesn't link that function.
 
 | Module | Header | What it does | ROM |
 | --- | --- | --- | --- |
-| frame | `frame.h` | `ct_frame_begin()` waits out VBlank; `ct_game_wait()` waits for the next one. The test harness reads state at `ct_game_wait`. | 23 + wait |
+| frame | `frame.h` | `ct_frame_begin()` waits out VBlank; `ct_game_wait()` waits for the next one; `ct_frame_align()` waits for a whole VBlank so the first update starts on a full frame. The test harness reads state at `ct_game_wait`. | 23 + 43 + wait |
 | input | `input.h` | `ct_input_frame()` fills `ct_pad_now[2]` and new presses in `ct_pad_down[2]`. | 45 |
-| sprite | `sprite.h` | `ct_oam()` (large/small, culls off-screen, sets X-high and size bits) and `ct_oam8()` in assembly; `ct_oam_hide()`, `ct_oam_park()`. | 184 + 32 tables + 80 |
+| sprite | `sprite.h` | `ct_oam()` (large/small, culls off-screen, sets X-high and size bits), `ct_oam8()` and `ct_oam_hide_range()` in assembly; `ct_oam_hide()`, `ct_oam_park()`. | 184 + 32 tables + 80 (`ct_oam_hide_range` 34) |
 | fx | `fx.h` | Screen shake and hitstop timers; `ct_scroll_commit()` writes BG1/BG2 scroll with shake applied. | 278 |
 | sfx | `sfx.h` | APU boot, BRR sample loading with fault counting, one prioritised effect per update with screen-X pan (`ct_sfx`, `ct_sfx_flush`, `ct_sfx_cancel`). | 376 |
 | music | `music.h` | Three-lane phrase sequencer for the CETRAS score format, cue changes, pause, ducking, `ct_note()` one-shot effects, and `ct_music_publish()` to fill the replay telemetry slots. | 1068 |
 | save | `save.h` | Two-slot journaled SRAM saves: magic, sequence number, up to 9 payload bytes, checksum and its complement, with range checks on load. | 953 |
 | bcd | `bcd.h` | Decimal score digits that saturate at all nines. | 130 |
-| banner | `banner.h` | Illustrated Mode 1 title screen streamed over BG1 in three VBlanks, then restored. Optional: does nothing until `ct_banner_setup()`. | 409 |
+| banner | `banner.h` | Illustrated Mode 1 title screen streamed over BG1 in three VBlanks, then restored. `ct_banner_return()` also reloads BG1's own tiles and map (`ct_banner_game()`) over the next three. Optional: does nothing until `ct_banner_setup()`. | 742 |
+| session | `session.h` | `ct_session_step()` reads the pads and applies START: leave the title (X held asks for the save), pause, restart on game over or clear. Returns what the update does. | 219 |
+| hud | `hud.h` | The HUD's BG3 map page (`ct_hud_map()`) and status label (`ct_hud_status()`: game over, paused, goal reached, or the area page), each written only when it changes. | 195 |
 | bands | `bands.h` | HDMA colour-math bands (water, fog, tinted floors) and a fade-in. Band writes are macros, so they compile to plain stores. | 196 |
 | pool | `pool.h` | First-free slot allocation for fixed entity arrays. | — |
 | entity | `entity.h` | Data-driven enemies, pickups and projectiles: kinds and state machines read from ROM tables the game supplies (`ct_kinds`, `ct_states`), movement modes, volleys, damage with on-hit and low-hp states, inline hit tests. Spawn, think and projectile update are assembly (`src/ct_entity_fast.asm`). | — |
@@ -85,6 +87,36 @@ behaviour).
 
 A game that doesn't call the module needn't define the tables: the
 linker drops the module with its references.
+
+## Session glue (`session.h`, `hud.h`)
+
+Every kit runs the same session around its genre: a title that START (pad
+1 pressed, or pad 2 held) leaves, X held on the title to continue a save,
+START to pause, START to restart on the game-over and clear screens, and
+a HUD whose BG3 map page and status label change with that state. Core
+owns that flow; the kit owns the flags (`title`, `paused`, `clear`,
+`hearts`) and what the codes mean for its stage:
+
+```c
+static void step(void) {
+    u16 go = ct_session_step(&title, &paused, clear, hearts);
+    if (go == CT_SESSION_RESET)
+        reset_stage();
+    if (go >= CT_SESSION_HOLD)
+        return;
+    if (go != CT_SESSION_PLAY) { /* the title ended */
+        hud = HUDMAP_ADDR;
+        if (go == CT_SESSION_CONTINUE && ct_saved)
+            load_saved_stage();
+    }
+    /* ... co-op join, then the genre update ... */
+}
+```
+
+In VBlank, `ct_banner_return()` takes over from the title banner,
+`ct_hud_status(!hearts, paused, goal_reached, page)` keeps the label and
+`ct_hud_map(hud)` the map page. `ct_hud_setup(labels, vram, pages)`
+names the label rows once at boot.
 
 ## Calling conventions and costs
 

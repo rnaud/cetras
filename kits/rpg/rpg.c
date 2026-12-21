@@ -29,8 +29,8 @@ typedef struct {
     u16 held, grounded;
 } Hero;
 static Hero players[2];
-static u16 title, clear, paused, hearts, active, ticks, grade, bonus, win_clock;
-static u16 hud, shown, label, result_dirty, reload, blanked;
+static u16 title, clear, paused, hearts, active, ticks, grade, bonus;
+static u16 hud, result_dirty, blanked;
 
 #ifdef HAS_SCENE_SAVES
 /* Journal payload: room, level, xp, chest mask, defeat mask, cleared. */
@@ -1057,10 +1057,7 @@ static void rpg_draw(void) {
         }
     }
 
-    while (oam < 28) {
-        oamMemory[(oam << 2) + 1] = 224;
-        oam++;
-    }
+    ct_oam_hide_range(oam, 28);
     oam_update_flag = 1;
     telemetry[CT_T_EVENTS] = scene_events;
     telemetry[CT_T_LIVE] = rpg_mode;
@@ -1168,7 +1165,6 @@ static void reset_stage(void) {
     spawn(&players[0], 40);
     spawn(&players[1], 72);
     active = 1;
-    win_clock = 0;
     ticks = clear = paused = grade = bonus = result_dirty = 0;
     hud = HUDMAP_ADDR;
     hearts = 3;
@@ -1182,14 +1178,15 @@ static void show_title(void) {
 }
 
 static void step(void) {
-    ct_input_frame();
-    if (title) {
-        if (!(ct_pad_down[0] & KEY_START) && !(pad_keys[1] & KEY_START))
-            return;
-        title = 0;
+    u16 go = ct_session_step(&title, &paused, clear, hearts);
+    if (go == CT_SESSION_RESET)
+        reset_stage();
+    if (go >= CT_SESSION_HOLD)
+        return;
+    if (go != CT_SESSION_PLAY) { /* the title ended */
         hud = HUDMAP_ADDR;
 #ifdef HAS_SCENE_SAVES
-        if (rpg_saved && ((pad_keys[0] & KEY_X) || (pad_keys[1] & KEY_X))) {
+        if (go == CT_SESSION_CONTINUE && rpg_saved) {
             rpg_lv = (u8)(rpg_sv_lv ? rpg_sv_lv : 1);
             rpg_xp = (u8)rpg_sv_xp;
             rpg_chest_mask = (u8)rpg_sv_chest;
@@ -1197,24 +1194,7 @@ static void step(void) {
             rpg_load_room((u8)rpg_sv_room, 64, 112);
         }
 #endif
-    } else if (ct_pad_down[0] & KEY_START) {
-        if (!hearts) {
-            reset_stage();
-            return;
-        }
-        if (clear)
-            reset_stage();
-        else
-            paused = !paused;
-        return;
     }
-    if (clear) {
-        if (++win_clock >= 2 * WIN_TICKS)
-            win_clock = 0;
-        return;
-    }
-    if (paused || !hearts)
-        return;
     if (active == 1 && (pad_keys[1] & KEY_START)) {
         active = 2;
         spawn(&players[1], (players[0].x & 255) > 223 ? players[0].x - 20 : players[0].x + 20);
@@ -1227,7 +1207,7 @@ static void step(void) {
 
 static void music(void) {
 #ifdef HAS_SCORE
-    ct_music_frame(title ? 0 : (clear ? CT_CUE_JINGLE : 1), paused, blanked || reload || title);
+    ct_music_frame(title ? 0 : (clear ? CT_CUE_JINGLE : 1), paused, blanked || title);
 #endif
     ct_music_publish(telemetry);
 }
@@ -1256,39 +1236,19 @@ static void render(void) {
 /* VBlank work that follows the session: title banner, BG1 reload after it,
  * results panel and the HUD status label. */
 static void commit_screen(void) {
-    u16 next_label;
     if (title) {
-        reload = blanked = 0;
+        blanked = 0;
         ct_banner_commit();
         return;
     }
-    if (ct_banner_leave(ct_colors, 0x17))
-        reload = 1;
-    if (blanked == 1) {
-        dmaCopyVram(ct_street + STREET_SIZE / 2, STREET_ADDR + STREET_SIZE / 4, STREET_SIZE / 2);
-        dmaCopyVram(ct_streetmap, STREETMAP_ADDR, 4096);
-        blanked = 2;
-    } else if (blanked == 2) {
-        setScreenOn();
-        blanked = 0;
-    }
-    if (reload) {
-        setScreenOff();
-        dmaCopyVram(ct_street, STREET_ADDR, STREET_SIZE / 2);
-        reload = 0;
-        blanked = 1;
-    }
+    blanked = ct_banner_return(ct_colors, 0x17);
     if (result_dirty) {
         dmaCopyVram(ct_resultrows + (grade == 3 ? RESULTROWS_SIZE / 2 : 0), CLEARMAP_ADDR + 224,
                     RESULTROWS_SIZE / 2);
         result_dirty = 0;
     }
-    next_label = !hearts ? PAGE_COUNT + 1 : (paused ? PAGE_COUNT + 2 :
-        (scene_taken >= SCENE_GOAL && (scene_events & SCENE_REQUIRE) == SCENE_REQUIRE ? PAGE_COUNT : 0));
-    if (label != next_label) {
-        label = next_label;
-        dmaCopyVram(ct_labels + label * 24, HUDMAP_ADDR + 130, 24);
-    }
+    ct_hud_status(!hearts, paused,
+                  scene_taken >= SCENE_GOAL && (scene_events & SCENE_REQUIRE) == SCENE_REQUIRE, 0);
 }
 
 int main(void) {
@@ -1324,16 +1284,13 @@ int main(void) {
     show_title();
 #ifdef BANNER_SIZE /* the game has an illustrated title (art.title_banner) */
     ct_banner_setup(ct_banner, BANNER_SIZE, ct_bannermap, ct_bannerpal, STREET_ADDR, STREETMAP_ADDR);
+    ct_banner_game(ct_street, STREET_SIZE, ct_streetmap, 4096);
 #endif
-    label = 0xffff;
-    shown = hud;
-    bgSetMapPtr(2, hud, SC_32x32);
+    ct_hud_setup(ct_labels, HUDMAP_ADDR + 130, PAGE_COUNT);
+    ct_hud_map(hud);
     REG_TM = 0x17;
     setScreenOn();
-    /* Start the first update on a full visible frame. */
-    while (!(REG_HVBJOY & 0x80)) {
-    }
-    ct_frame_begin();
+    ct_frame_align(); /* the first update starts on a full visible frame */
     while (1) {
         step();
         music();
@@ -1341,10 +1298,7 @@ int main(void) {
         ct_game_wait();
         commit_screen();
         rpg_vblank(); /* returns once VBlank has ended */
-        if (hud != shown) {
-            shown = hud;
-            bgSetMapPtr(2, shown, SC_32x32);
-        }
+        ct_hud_map(hud);
         ct_scroll_commit(0, 0, !title && !paused);
     }
     return 0;

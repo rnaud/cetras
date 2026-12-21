@@ -139,6 +139,22 @@ EXPECTED_PHASE3 = dict(
     reg11=16 + 2,               # CT_SHOT_TOUCH; out-of-bounds projectile removed
 )
 
+EXPECTED_PHASE4 = dict(
+    section=4,
+    reg0=3 + 16 * 2 + 256 * 0 + 4096 * 3,  # session: title holds, START+X continues, play, pause
+    reg1=3 + 16 * 3 + 256 * 3 + 4096 * 4,  # paused holds, unpause, clear holds, START on clear resets
+    reg2=0 + 16 * 1 + 256 * 3 + 4096 * 4,  # pad 2 START leaves the title; no hearts holds, then resets
+    reg3=63,                   # HUD: label picks (lost > paused > goal > page), uploads, map base
+    reg4=1 + 4 + 8 + 16 + 32 * 2 + 128 + 256,  # banner return: leave, reload in two steps, screen on
+    reg5=0x38,                 # ct_oam_hide_range hides [3, 6) only
+    reg6=1,                    # ct_frame_align returns on the first visible scanlines
+    reg7=0, reg8=0, reg9=0, reg10=0, reg11=0,
+)
+
+PHASES = [dict(frame=15, state=EXPECTED), dict(frame=40, state=EXPECTED_PHASE2),
+          dict(frame=85, state=EXPECTED_PHASE3), dict(frame=120, state=EXPECTED_PHASE4)]
+PHASE_FRAMES = 125
+
 
 def build_test(out_dir):
     from native import run, inspect_rom
@@ -156,9 +172,7 @@ def test():
     import play
     with tempfile.TemporaryDirectory() as t:
         rom, report = build_test(t)
-        case = dict(frames=90, p1=[], p2=[], checks=[dict(frame=15, state=EXPECTED),
-                                                       dict(frame=40, state=EXPECTED_PHASE2),
-                                                       dict(frame=85, state=EXPECTED_PHASE3)])
+        case = dict(frames=PHASE_FRAMES, p1=[], p2=[], checks=PHASES)
         result = play.replay(rom, case)
         return dict(ok=not result["failures"], rom_bytes=report["bytes"],
                     failures=result["failures"], observed=result["last"])

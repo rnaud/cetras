@@ -29,8 +29,8 @@ typedef struct {
     u16 held, grounded;
 } Racer;
 static Racer players[2];
-static u16 title, clear, paused, hearts, active, grade, bonus, win_clock;
-static u16 hud, shown, label, result_dirty, reload, blanked;
+static u16 title, clear, paused, hearts, active, grade, bonus;
+static u16 hud, result_dirty, reload, blanked;
 static u8 kt_track;
 
 /* Saves: journaled through core (magic "CT", 2, track count). Payload:
@@ -898,10 +898,7 @@ static void kt_draw(void) {
         }
     }
 
-    while (oam < 27) {
-        oamMemory[(oam << 2) + 1] = 224;
-        oam++;
-    }
+    ct_oam_hide_range(oam, 27);
 
     /* Live 32x32 Track Minimap + Racer Blips (OAM 27..31, Super Mario Kart / F-Zero bottom-right corner!) */
     if (!hide) {
@@ -917,7 +914,7 @@ static void kt_draw(void) {
         }
         kt_oam(31, mmx, mmy, (u16)(192 + ((kt_track & 3) << 2)), 7, 1, 0);
     } else {
-        for (i = 27; i < 32; i++) oamMemory[(i << 2) + 1] = 224;
+        ct_oam_hide_range(27, 32);
     }
 
     oam_update_flag = 1;
@@ -940,8 +937,7 @@ static void kt_vblank(void) {
 #ifndef BANNER_SIZE
         if (title) REG_TM = 0x16;
 #endif
-        while (REG_HVBJOY & 0x80) {
-        }
+        ct_frame_begin();
         return;
     }
     if (KART_SKY_PER_TRACK) {
@@ -1028,10 +1024,8 @@ static void kt_vblank(void) {
         }
         kt_hud_dirty = 0;
     }
-    if (kt_clear_wait) {
-        while (REG_HVBJOY & 0x80) {
-        }
-    }
+    if (kt_clear_wait)
+        ct_frame_begin();
 }
 
 /* ------------------------------------------------------------------------
@@ -1049,7 +1043,6 @@ static void reset_stage(void) {
     spawn(&players[0], 40);
     spawn(&players[1], 72);
     active = 1;
-    win_clock = 0;
     clear = paused = 0;
     bonus = grade = result_dirty = 0;
     hud = HUDMAP_ADDR;
@@ -1064,34 +1057,18 @@ static void show_title(void) {
 }
 
 static void step(void) {
-    ct_input_frame();
-    if (title) {
-        if (!(ct_pad_down[0] & KEY_START) && !(pad_keys[1] & KEY_START))
-            return;
-        title = 0;
+    u16 go = ct_session_step(&title, &paused, clear, hearts);
+    if (go == CT_SESSION_RESET)
+        reset_stage();
+    if (go >= CT_SESSION_HOLD)
+        return;
+    if (go != CT_SESSION_PLAY) { /* the title ended */
         hud = HUDMAP_ADDR;
-        if (ct_saved && ((pad_keys[0] & KEY_X) || (pad_keys[1] & KEY_X))) {
+        if (go == CT_SESSION_CONTINUE && ct_saved) {
             kt_total_laps = kt_saved_laps;
             kt_load_track((u8)kt_saved_track);
         }
-    } else if (ct_pad_down[0] & KEY_START) {
-        if (!hearts) {
-            reset_stage();
-            return;
-        }
-        if (clear)
-            reset_stage();
-        else
-            paused = !paused;
-        return;
     }
-    if (clear) {
-        if (++win_clock >= 2 * 16)
-            win_clock = 0;
-        return;
-    }
-    if (paused || !hearts)
-        return;
     if (active == 1 && (pad_keys[1] & KEY_START)) {
         active = 2;
         spawn(&players[1], (players[0].x & 255) > 223 ? players[0].x - 20 : players[0].x + 20);
@@ -1146,7 +1123,6 @@ static void render(void) {
 /* VBlank work that follows the session: title banner, Mode 7 reload after
  * it, results panel and the HUD status label. */
 static void commit_screen(void) {
-    u16 next_label;
     if (title) {
         reload = blanked = 0;
         ct_banner_commit();
@@ -1173,12 +1149,8 @@ static void commit_screen(void) {
                     RESULTROWS_SIZE / 2);
         result_dirty = 0;
     }
-    next_label = !hearts ? PAGE_COUNT + 1 : (paused ? PAGE_COUNT + 2 :
-        (scene_taken >= SCENE_GOAL && (scene_events & SCENE_REQUIRE) == SCENE_REQUIRE ? PAGE_COUNT : 0));
-    if (label != next_label) {
-        label = next_label;
-        dmaCopyVram(ct_labels + label * 24, HUDMAP_ADDR + 130, 24);
-    }
+    ct_hud_status(!hearts, paused,
+                  scene_taken >= SCENE_GOAL && (scene_events & SCENE_REQUIRE) == SCENE_REQUIRE, 0);
 }
 
 int main(void) {
@@ -1217,16 +1189,11 @@ int main(void) {
     ct_banner_setup(ct_banner, BANNER_SIZE, ct_bannermap, ct_bannerpal, STREET_ADDR, STREETMAP_ADDR);
 #endif
     show_title();
-    label = 0xffff;
-    shown = hud;
-    bgSetMapPtr(2, hud, SC_32x32);
+    ct_hud_setup(ct_labels, HUDMAP_ADDR + 130, PAGE_COUNT);
+    ct_hud_map(hud);
     setMainScreen(0x17);
     setScreenOn();
-    /* Start the first update on a full visible frame. */
-    while (!(REG_HVBJOY & 0x80)) {
-    }
-    while (REG_HVBJOY & 0x80) {
-    }
+    ct_frame_align(); /* the first update starts on a full visible frame */
     while (1) {
         step();
         music();
@@ -1234,10 +1201,7 @@ int main(void) {
         ct_game_wait();
         commit_screen();
         kt_vblank();
-        if (hud != shown) {
-            shown = hud;
-            bgSetMapPtr(2, shown, SC_32x32);
-        }
+        ct_hud_map(hud);
         ct_scroll_commit(0, 0, !title && !paused);
     }
     return 0;

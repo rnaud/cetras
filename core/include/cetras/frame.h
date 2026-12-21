@@ -19,4 +19,8 @@ void ct_game_wait(void);
  * VBlank time it could otherwise have used. */
 void ct_frame_begin(void);
 
+/* Wait for the next VBlank to start, then end: call it once before the
+ * first update so that update starts on a full visible frame. */
+void ct_frame_align(void);
+
 #endif

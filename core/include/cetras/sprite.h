@@ -24,6 +24,9 @@ void ct_oam(u16 id, s16 x, s16 y, u16 tile, u16 attr, u16 large);
  * keeps the entry's size bit. Hidden off [0, 248] x [0, 224). */
 void ct_oam8(u16 id, s16 x, s16 y, u8 tile, u8 attr);
 void ct_oam_hide(u16 id);
+/* Hide entries [first, end); nothing when first >= end. Assembly: cheaper
+ * than a C loop from two entries up. */
+void ct_oam_hide_range(u16 first, u16 end);
 /* Park every entry below the screen and set entries [0, large) large. */
 void ct_oam_park(u16 count, u16 large);
 

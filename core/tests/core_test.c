@@ -2,7 +2,8 @@
  * harness reads after every frame wait (tools/corelib.py test). reg0..reg11
  * hold values; `clear` becomes 1 once the first phase has run. After 20
  * updates a second phase overwrites reg0..reg11 and sets `section` to 2;
- * after 50 a third (entities) sets it to 3. */
+ * after 50 a third (entities) sets it to 3; after 90 a fourth (session flow,
+ * HUD, banner return, OAM ranges, frame align) sets it to 4. */
 #include "cetras/core.h"
 
 u16 ct_user[16]; /* ticks clear paused section reg0..reg11 */
@@ -36,6 +37,108 @@ static void think0(u16 from, u16 to) {
         ct_ent_ticks = from;
         ct_entity_think(0);
     }
+}
+
+/* Phase 4 data: HUD labels (two pages, goal, game over, paused, one prompt;
+ * label k starts with the words k + 1 and k + 20), BG1 tiles and map. */
+static u8 labels4[6 * CT_HUD_LABEL_BYTES];
+static const u8 bg_tiles[8] = {0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88};
+static const u8 bg_map[4] = {0x99, 0xaa, 0xbb, 0xcc};
+static const u8 bg_pal[2];
+static u16 title, paused, aligned;
+
+/* One session update with these pads held; returns its code. */
+static u16 session(u16 pad1, u16 pad2, u16 clear, u16 hearts) {
+    pad_keys[0] = pad1;
+    pad_keys[1] = pad2;
+    return ct_session_step(&title, &paused, clear, hearts);
+}
+
+static u16 vram_word(u16 addr) {
+    u16 lo;
+    REG_VMAIN = 0x80;
+    REG_VMADDL = (u8)addr;
+    REG_VMADDH = (u8)(addr >> 8);
+    lo = REG_RDVRAML;
+    return lo | ((u16)REG_RDVRAMH << 8);
+}
+
+/* Phase 4: session flow, HUD label and map, BG1 reload after the banner,
+ * OAM ranges and the first-frame wait. */
+static void phase4(void) {
+    u8 *m = oamMemory;
+    u16 a, b, c, i;
+    /* Session: each code is a nibble, oldest in the low bits. */
+    title = 1;
+    paused = 0;
+    a = session(0, 0, 0, 3);                       /* title, no START: HOLD */
+    a |= session(KEY_START | KEY_X, 0, 0, 3) << 4; /* CONTINUE, title cleared */
+    a |= session(0, 0, 0, 3) << 8;                 /* PLAY */
+    a |= session(KEY_START, 0, 0, 3) << 12;        /* pause: HOLD */
+    b = session(0, 0, 0, 3);                       /* paused: HOLD */
+    b |= session(KEY_START, 0, 0, 3) << 4;         /* unpause: HOLD */
+    b |= session(0, 0, 1, 3) << 8;                 /* clear: HOLD */
+    b |= session(KEY_START, 0, 1, 3) << 12;        /* START on clear: RESET */
+    c = paused;
+    title = 1;
+    c |= session(0, KEY_START, 0, 3) << 4;         /* pad 2 holding START: BEGIN */
+    c |= session(0, KEY_START, 0, 0) << 8;         /* out of hearts: HOLD */
+    c |= session(KEY_START, 0, 0, 0) << 12;        /* START on game over: RESET */
+    ct_user[4] = a;
+    ct_user[5] = b;
+    ct_user[6] = c + 2 * title;
+    pad_keys[0] = pad_keys[1] = 0;
+    ct_input_frame();
+
+    /* HUD: label picks and uploads (screen off), map base. */
+    for (i = 0; i < 6; i++) {
+        labels4[i * CT_HUD_LABEL_BYTES] = (u8)(i + 1);
+        labels4[i * CT_HUD_LABEL_BYTES + 2] = (u8)(i + 20);
+    }
+    setScreenOff();
+    ct_hud_setup(labels4, 0x7000, 2);
+    a = ct_hud_label == 0xffff;
+    ct_hud_status(0, 0, 0, 1);
+    a += 2 * (ct_hud_label == 1 && vram_word(0x7000) == 2);
+    ct_hud_status(1, 1, 1, 0);
+    a += 4 * (ct_hud_label == 3 && vram_word(0x7001) == 23);
+    ct_hud_status(0, 1, 1, 0);
+    a += 8 * (ct_hud_label == 4);
+    ct_hud_status(0, 0, 1, 0);
+    a += 16 * (ct_hud_label == 2 && vram_word(0x7000) == 3);
+    ct_hud_map(0x5800);
+    a += 32 * (ct_hud_shown == 0x5800);
+    ct_user[7] = a;
+
+    /* Banner return: leave, reload BG1 over two calls, then screen on. */
+    ct_banner_setup(bg_tiles, 8, bg_map, bg_pal, 0x6000, 0x6800);
+    ct_banner_game(bg_tiles, 8, bg_map, 4);
+    ct_banner_phase = 3; /* as if the banner were showing */
+    a = ct_banner_return(bg_pal, 0x17);
+    a += 4 * (ct_banner_phase == 0) + 8 * (vram_word(0x6000) == 0x2211) + 16 * (vram_word(0x6002) != 0x6655);
+    b = ct_banner_return(bg_pal, 0x17);
+    a += 32 * b + 128 * (vram_word(0x6002) == 0x6655) + 256 * (vram_word(0x6801) == 0xccbb);
+    a += 512 * ct_banner_return(bg_pal, 0x17);
+    ct_user[8] = a;
+
+    /* OAM ranges: hide [3, 6); empty and reversed ranges do nothing. */
+    for (i = 0; i < 10; i++)
+        m[(i << 2) + 1] = 7;
+    ct_oam_hide_range(3, 6);
+    ct_oam_hide_range(8, 8);
+    ct_oam_hide_range(9, 7);
+    a = 0;
+    for (i = 0; i < 10; i++)
+        a |= (u16)(m[(i << 2) + 1] == 224) << i;
+    ct_user[9] = a;
+
+    ct_user[10] = aligned; /* measured at boot, before the first update */
+    ct_user[11] = 0;
+    ct_user[12] = 0;
+    ct_user[13] = 0;
+    ct_user[14] = 0;
+    ct_user[15] = 0;
+    ct_user[3] = 4;
 }
 
 /* Phase 3: entity runtime (spawn, states, movement, volleys, damage, hits). */
@@ -173,6 +276,14 @@ int main(void) {
     ct_user[15] = (u16)CT_CLAMP(-5, 0, 9) + 16 * (u16)CT_ABS(-3);
 
     setScreenOn();
+    /* ct_frame_align returns at the top of a visible frame: outside VBlank,
+     * on one of the first scanlines. */
+    ct_frame_align();
+    (void)REG_STAT78;
+    (void)REG_SLHV;
+    a = REG_OPVCT;
+    a |= (u16)(REG_OPVCT & 1) << 8;
+    aligned = !(REG_HVBJOY & 0x80) && a < 4;
     ct_user[1] = 1;
     for (i = 0;; i++) {
         ct_frame_begin();
@@ -181,6 +292,8 @@ int main(void) {
             phase2();
         if (i == 50)
             phase3();
+        if (i == 90)
+            phase4();
         ct_game_wait();
     }
     return 0;
