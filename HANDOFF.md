@@ -73,11 +73,10 @@ Not verified:
    What is still repeated is listed there with the reason.
 3. **Republished showcase ROMs.** Done: the seven showcase games are
    pinned at 022e6d6, with their redesigned menus and new hashes
-   (`docs/example-roms.json`). Coral
-   Flight's banking fix (f9d87c0) is not republished yet: its recipe needs
-   a macOS hash beside the Linux one, so a macOS build has to record it;
-   `./tools/build-examples --check` reproduces them in CI on Linux and
-   macOS.
+   (`docs/example-roms.json`). Coral Flight is pinned at a26ae1d with
+   its banking fix and one hash per platform (the macOS hash comes from
+   that commit's CI build). `./tools/build-examples --check` reproduces
+   them in CI on Linux and macOS.
 4. **Reuse trial.** A second fresh-agent trial (MOSS WARDEN, a top-down
    game) shipped a clearing ROM with no engine edits; every finding is fixed
    (CHANGELOG, "Fixes from a second reuse trial"). A third trial (EMBERFALL,

@@ -179,9 +179,9 @@ was built from (`ref` in `docs/example-roms.json`), and
   RPG kit fixes. Title, gameplay and victory screens were inspected in
   Luna.
 - Apex Circuit is republished from f9d87c0 with the kart banking fix.
-  Coral Flight's banking fix is in the source and the web arcade, but its
-  published ROM stays pinned at 55c70ae until a macOS hash is recorded
-  next to the Linux one (that recipe compiles differently on the two).
+  Coral Flight is republished from a26ae1d with its banking fix. That
+  recipe compiles differently on Linux and macOS, so it records one hash
+  for each; the macOS hash is the one CI's macOS job built at a26ae1d.
 
 ### Tools
 

@@ -87,10 +87,10 @@
       "tools/lab/art/coral-flight"
     ],
     "sha256": {
-      "linux_x86_64": "8f0d6dc16f604189e6e7e50be7f5b1215448506b48f748be1fb2d70b6da89d05",
-      "darwin_arm64": "6d24a8206d59c3b5eccd1c53f47d2751f417c881418c1c462a042d433862231c"
+      "linux_x86_64": "a6078e9a1229b258e98d034f3cdef4b494e2f9de24f9dcb0765921316829807c",
+      "darwin_arm64": "d1d64651264046b297cac7b3730e1202f24264b5323be37efa54d70009e95799"
     },
-    "ref": "55c70aecb370e1ca27c50d1fd363e6e1fe6bd984"
+    "ref": "a26ae1d940144db98aef8ef1a6673642f3819d6b"
   },
   "eclipse": {
     "args": [
