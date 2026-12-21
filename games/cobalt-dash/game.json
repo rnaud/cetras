@@ -443,10 +443,11 @@
     "hud_style": "crystal_cavern",
     "menu": {
       "title": {
-        "layout": "frameless",
+        "layout": "panel",
         "align": "left",
-        "x": 4,
-        "width": 26,
+        "x": 2,
+        "y": 14,
+        "width": 28,
         "height": 11,
         "start_bar": true,
         "lines": [
@@ -454,10 +455,9 @@
           "P2 START   CO-OP DASH",
           "X START    RESUME SAVE",
           "B JUMP  Y LANCE  L PHASE",
-          "WALL-JUMP  3 CAVES  BOSSES"
+          "WALL-JUMP 3 CAVES BOSSES"
         ],
-        "prompt": "PRESS START",
-        "y": 14
+        "prompt": "PRESS START"
       },
       "clear": {
         "layout": "minimal",
