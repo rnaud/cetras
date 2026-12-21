@@ -210,6 +210,8 @@ was built from (`ref` in `docs/example-roms.json`), and
   clear screen. Astral Loom is republished from 0935334 with the RPG kit's
   arts, level growth and battle backdrops. Title, gameplay and victory
   screens (and Astral Loom's battle) were inspected in Luna.
+- All seven showcase games are republished from 35af0f0 with the redrawn
+  menus. Title, gameplay and victory screens were inspected in Luna.
 
 ### Tools
 
