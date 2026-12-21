@@ -53,10 +53,13 @@ was built from (`ref` in `docs/example-roms.json`), and
   box with italic letters. The clear screens are `full` (Iron Front,
   Astral Loom), `minimal` (Sunken Crown, Cobalt Dash, Solar Strike) or
   `panel` (Sunstone Keep, Apex Circuit). Gameplay is unchanged: every
-  replay gives the same telemetry on every frame as before. Apex
-  Circuit's clear screen leaves rows 14-24 empty because the kart kit
-  draws nothing there. Issue #1 covers redoing these menus and HUDs
-  from generated explorations.
+  replay gives the same telemetry on every frame as before. Issue #1
+  covers redoing these menus and HUDs from generated explorations.
+- Kart clear screens with the `minimal` or `full` layout keep the last
+  view of the track under the text, instead of an empty backdrop: Mode 7
+  stays on from line 96 down to the PRESS START bar. Apex Circuit uses
+  `minimal`. The NMI copies BG1's scroll shadow into the Mode 7 offsets
+  every VBlank, so the kit writes them again on each clear frame.
 - OBJ palettes 4 and 5 now belong to the kit. The engine's 8x8 icon set
   (HUD hearts, sparks) and its colours 1-4 in those two palettes are only
   written for games that draw them: the scene runtime and the shmup and

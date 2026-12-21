@@ -69,6 +69,17 @@ static void kt_write_save(u16 trk, u16 total_laps, u16 cleared) {
 /* HDMA split tables (Channels 1 & 2, ROM) */
 static const u8 kt_hdma_bgmode[5] = { 80, 0x09, 1, 0x07, 0 };
 static const u8 kt_hdma_tm[5]     = { 80, 0x16, 1, 0x11, 0 };
+#ifdef KART_CLEAR_TRACK
+/* Clear screen: Mode 1 down to the end of the text strip (rows 0..11), the
+ * frozen track below it, and Mode 1 again for the PRESS START bar (rows 25..27). */
+#if KART_CLEAR_TRACK_BAR
+static const u8 kt_hdma_bgmode_clear[7] = { 96, 0x09, 104, 0x07, 1, 0x09, 0 };
+static const u8 kt_hdma_tm_clear[7]     = { 96, 0x16, 104, 0x11, 1, 0x16, 0 };
+#else
+static const u8 kt_hdma_bgmode_clear[5] = { 96, 0x09, 1, 0x07, 0 };
+static const u8 kt_hdma_tm_clear[5]     = { 96, 0x16, 1, 0x11, 0 };
+#endif
+#endif
 
 /* Runtime state */
 static u8 kt_hdma_on, kt_hud_dirty, kt_pal_dirty, kt_chr_ready, kt_vram_trk, kt_stream_c, kt_stream_trk;
@@ -390,7 +401,13 @@ static void kt_step(void) {
             if (kt_track + 1 < KART_TRACKS) {
                 kt_load_track((u8)(kt_track + 1));
             } else {
+#ifdef KART_CLEAR_TRACK
+                /* Keep the last view of the track under the clear text. */
+                hdmaSetTable(HDMA_CHANNEL_1, kt_hdma_bgmode_clear);
+                hdmaSetTable(HDMA_CHANNEL_2, kt_hdma_tm_clear);
+#else
                 kt_hdma_stop();
+#endif
                 grade = kt_rank == 0 ? 3 : 2;
                 bonus = kt_total_laps * 100;
                 result_dirty = clear = 1;
@@ -930,13 +947,34 @@ static void kt_draw(void) {
     telemetry[CT_T_SHOTS_FIRED] = scene_shots_fired;
 }
 
+/* Mode 7 camera pivot (M7X, M7Y) and scroll (BG1HOFS, BG1VOFS). The NMI
+ * copies BG1's scroll shadow over these every VBlank, so they are written
+ * again each frame the track shows. */
+static void kt_m7_scroll(void) {
+    s16 hofs = kt_cam_x - 128;
+    s16 vofs = kt_cam_y - 64;
+    REG_M7X = (u8)(kt_cam_x & 0xFF);
+    REG_M7X = (u8)((u16)kt_cam_x >> 8);
+    REG_M7Y = (u8)(kt_cam_y & 0xFF);
+    REG_M7Y = (u8)((u16)kt_cam_y >> 8);
+    REG_BG1HOFS = (u8)(hofs & 0xFF);
+    REG_BG1HOFS = (u8)((u16)hofs >> 8);
+    REG_BG1VOFS = (u8)(vofs & 0xFF);
+    REG_BG1VOFS = (u8)((u16)vofs >> 8);
+}
+
 /* Returns 1 when the main loop should wait for VBlank to end once the
  * frame's remaining register writes are done (title, clear and blanked
  * screens, and the cup-clear countdown). Waiting here instead would push
  * those writes into the first visible lines. */
 static u8 kt_vblank(void) {
-    s16 hofs, vofs;
     if (title || clear || blanked) {
+#ifdef KART_CLEAR_TRACK
+        if (clear && !blanked && kt_hdma_on) {
+            kt_m7_scroll();
+            return 1;
+        }
+#endif
         if (kt_hdma_on) kt_hdma_stop();
 #ifndef BANNER_SIZE
         if (title) REG_TM = 0x16;
@@ -978,17 +1016,7 @@ static u8 kt_vblank(void) {
     REG_TM = 0x16;
     REG_M7SEL = 0x00;
 
-    /* Set Mode 7 camera pivot (M7X, M7Y) and scroll (BG1HOFS, BG1VOFS) */
-    hofs = kt_cam_x - 128;
-    vofs = kt_cam_y - 64;
-    REG_M7X = (u8)(kt_cam_x & 0xFF);
-    REG_M7X = (u8)((u16)kt_cam_x >> 8);
-    REG_M7Y = (u8)(kt_cam_y & 0xFF);
-    REG_M7Y = (u8)((u16)kt_cam_y >> 8);
-    REG_BG1HOFS = (u8)(hofs & 0xFF);
-    REG_BG1HOFS = (u8)((u16)hofs >> 8);
-    REG_BG1VOFS = (u8)(vofs & 0xFF);
-    REG_BG1VOFS = (u8)((u16)vofs >> 8);
+    kt_m7_scroll();
 
     /* 360-degree seamless parallax horizon on Mode 1 BG2 (tracks lagged chase camera!) */
     {

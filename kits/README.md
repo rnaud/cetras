@@ -11,7 +11,7 @@ the shared `engine/main.c` runtime.
 | `shmup/` | Sunken Crown, the `shmup` starter | 1786 |
 | `rungun/` | Iron Front, the `rungun` starter | 1303 (+ 403 assembly) |
 | `topdown/` | Sunstone Keep, the `topdown` starter | 1338 |
-| `kart/` | Apex Circuit, the `racing` starter | 1213 |
+| `kart/` | Apex Circuit, the `racing` starter | 1241 |
 | `fighter/` | Solar Strike, the `fighter` starter | 1013 |
 | `platformer/` | Cobalt Dash, the `platformer` starter | 1044 |
 | `rpg/` | Astral Loom, the `rpg` starter | 1318 |

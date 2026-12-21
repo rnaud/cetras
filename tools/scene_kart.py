@@ -109,6 +109,13 @@ def declarations(game):
     yield f'#define KART_CLEAR_BANNER {_c_str(k.get("clear_banner", "GRAND PRIX WON"))}'
     yield f'#define KART_CLEAR_PERFECT {_c_str(k.get("clear_perfect", "APEX LEGEND"))}'
     yield f'#define KART_CLEAR_GOOD {_c_str(k.get("clear_good", "PODIUM FINISH"))}'
+    # A clear layout that keeps rows 12..24 free (scene.menu.clear "minimal" or
+    # "full") shows the last frame of the track there instead of the backdrop.
+    clear = game["scene"].get("menu", {}).get("clear", {})
+    if clear.get("layout") in ("minimal", "full"):
+        yield "#define KART_CLEAR_TRACK 1"
+        bar = clear.get("start_bar", clear["layout"] == "full")
+        yield f"#define KART_CLEAR_TRACK_BAR {int(bool(bar))}"
 
     # Mode 7 ROM assets are already declared as extern u8 ct_*[] by native.py
     map_ptrs = ", ".join(f"ct_m7map{i}" for i in range(len(tracks)))

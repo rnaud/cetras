@@ -480,7 +480,8 @@
         "prompt": "PRESS START TO RACE"
       },
       "clear": {
-        "layout": "panel"
+        "layout": "minimal",
+        "start_bar": true
       }
     }
   },

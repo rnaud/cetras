@@ -503,7 +503,7 @@ Lines are spread with a blank row between them when the box is tall enough, othe
 | `full` | full-width header: `clear_title` on row 1 and `clear_label - clear_subtitle` on row 2 (30 characters each); then, over the stage art, `clear_banner` letter-spaced on row 7 (plain if it would pass 30 cells), the result on row 9 and the grade on row 11; the bar (`start_bar`, default `true`) |
 | `minimal` | one strip on rows 7-11 (ribbons on 7 and 11, `clear_banner` on 8, `result - GRADE` on 10, 32 characters); no bar unless `start_bar: true` |
 
-Kits show the perfect (grade S) screen by copying rows **7-11** of it over the clear map, so everything that differs between grade A and S must stay on rows 7-11; the build checks this. The top-down room and the RPG map cover rows 4-23 only, so their non-panel clear screens seal rows 24-27 (and rows 0-3 in `minimal`) with `fill`.
+Kits show the perfect (grade S) screen by copying rows **7-11** of it over the clear map, so everything that differs between grade A and S must stay on rows 7-11; the build checks this. The top-down room and the RPG map cover rows 4-23 only, so their non-panel clear screens seal rows 24-27 (and rows 0-3 in `minimal`) with `fill`. The kart kit shows the last view of the track below rows 7-11 when the layout is `minimal` or `full` (Mode 7 from line 96, down to the PRESS START bar when there is one); `panel` keeps the plain backdrop there, because Mode 7 has no BG3 to draw the box on.
 
 There is no room for double-size letters: about fourteen BG3 tiles are free (31, 33-40, 59-64), not enough for a 2×2 alphabet. `full` letter-spaces its banner instead. HUD layouts are each kit's own (§4) and take the frame and font from these sheets.
 
