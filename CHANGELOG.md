@@ -42,7 +42,7 @@ was built from (`ref` in `docs/example-roms.json`), and
   maximum HP and MP (it kept level 1's), and the damage popup is clamped
   to two digits. Astral Loom builds to a new hash
   (`bee98136c48f…`) with telemetry identical on every frame of its journey
-  replay; its published ROM stays pinned at its old `ref`.
+  replay; it is republished from 0935334.
 
 ### Art
 
@@ -197,6 +197,10 @@ was built from (`ref` in `docs/example-roms.json`), and
   Coral Flight is republished from a26ae1d with its banking fix. That
   recipe compiles differently on Linux and macOS, so it records one hash
   for each; the macOS hash is the one CI's macOS job built at a26ae1d.
+- Apex Circuit is republished from 58ac8f8 with the track under its
+  clear screen. Astral Loom is republished from 0935334 with the RPG kit's
+  arts, level growth and battle backdrops. Title, gameplay and victory
+  screens (and Astral Loom's battle) were inspected in Luna.
 
 ### Tools
 
