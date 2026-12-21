@@ -332,19 +332,21 @@
     "hud_style": "clockwork_duel",
     "menu": {
       "title": {
-        "layout": "frameless",
+        "layout": "panel",
         "position": "bottom",
-        "align": "centre",
+        "width": 22,
+        "height": 10,
+        "align": "left",
         "start_bar": true,
         "lines": [
-          "START ARCADE . P2 START VS",
-          "X START  RESUME TOURNAMENT",
-          "Y PUNCH . B KICK . X WAVE",
-          "A UPPERCUT . L OR R PARRY",
-          "HOLD BACK TO BLOCK"
+          "START    ARCADE",
+          "P2 START VERSUS",
+          "X START  RESUME",
+          "Y PUNCH . B KICK",
+          "X WAVE . A UPPERCUT",
+          "L PARRY . BACK BLOCK"
         ],
-        "prompt": "PRESS START TO FIGHT",
-        "height": 10
+        "prompt": "PRESS START TO FIGHT"
       },
       "clear": {
         "layout": "minimal",

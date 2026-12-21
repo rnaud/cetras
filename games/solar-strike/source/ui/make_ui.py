@@ -1,8 +1,15 @@
 #!/usr/bin/env python3
-"""Draw Solar Strike's menu sheets: art/ui_frame.pixels.json (riveted brass
-pipes, cog corners, a gear-rack ribbon, copper power cells) and
-art/ui_font.pixels.json (a heavy two-pixel arcade face with a full dark outline
-and brass banding). Hand-drawn in code; rerun to regenerate the sheets byte for
+"""Draw Solar Strike's menu sheets: art/ui_frame.pixels.json (a cathedral
+stained-glass window: bronze lead came with a gold inner line, gold square
+bosses at the corners, a rayed gold sun rose, gold rivets and small glass-pane
+gauge cells) and art/ui_font.pixels.json (a heavy two-pixel arcade face with a
+full dark outline, banded light over mid).
+
+The sheets are hand-drawn pixel by pixel in this script, redrawn from a Nano
+Banana 3 menu exploration (`solar-strike_ui_menu_c.png`, "Celestial
+stained-glass window with lead lines and a sun rose"; ART.md records its
+provenance). The exploration is a reference only: nothing here reads it, and no
+image generation runs during builds. Rerun to regenerate the sheets byte for
 byte:
 
     python3 games/solar-strike/source/ui/make_ui.py
@@ -19,14 +26,16 @@ import indexed_art  # noqa: E402
 import ui_art  # noqa: E402
 
 OUT = Path(__file__).resolve().parents[2] / "art"
-SOOT = (24, 12, 8)  # colour 1 everywhere: panel fill, outline and shadow
+# Colours sampled from the exploration. Colour 1 is the same in every palette:
+# the near-black navy panel fill, which is also the dark lead and the outline.
+NAVY = (23, 26, 38)                                         # #171a26
 PALETTES = {
-    "text": [SOOT, (214, 170, 104), (255, 244, 220)],       # brass, ivory
-    "accent": [SOOT, (196, 96, 36), (252, 204, 80)],        # copper, brass gold
-    "highlight": [SOOT, (232, 64, 24), (255, 224, 96)],     # furnace red, spark yellow
-    "recess": [SOOT, (88, 52, 32), (255, 172, 40)],         # dark copper, amber charge
+    "text": [NAVY, (164, 156, 200), (220, 212, 240)],       # dusk lavender, lavender white
+    "accent": [NAVY, (168, 132, 78), (232, 200, 120)],      # bronze came, gold
+    "highlight": [NAVY, (192, 72, 112), (240, 184, 72)],    # rose glass, amber sun
+    "recess": [NAVY, (92, 70, 50), (42, 58, 138)],          # dark bronze lead, deep blue glass
 }
-BACKDROP = (20, 10, 8)  # the screen behind the menus: forge soot
+BACKDROP = (14, 15, 24)  # #0e0f18: the night behind the window
 
 
 def rows(*lines):
@@ -34,44 +43,45 @@ def rows(*lines):
 
 
 def frame():
-    # HUD bars and headers: a riveted brass pipe (shine, body, shade, rivets).
-    beam = rows("22222222", "33333333", "22222222", "12121212",
-                "11111111", "11111111", "11111111", "11111111")
-    pillar = beam.T.copy()
-    # Corner: a quarter cog where the pipes meet.
-    corner = rows("00022200", "02233320", "02322232", "23211123",
-                  "23211122", "23211111", "02321111", "22211111")
-    joint = rows("22222222", "33333333", "22322322", "12333321",
-                 "11232111", "11232111", "11232111", "11232111")
-    # Menu box: a brass rail with rivets, the side a copper pipe with collars.
-    plaque_edge = rows("22222222", "33333333", "22222222", "11111111",
-                       "13111131", "11111111", "11111111", "11111111")
-    plaque_side = rows("23211111", "23211111", "33321111", "23211111",
-                       "23211111", "23211111", "33321111", "23211111")
-    plaque_corner = rows("00222222", "02333333", "23322222", "23211111",
-                         "23213111", "23211111", "33321111", "23211111")
+    # The came profile, outside in: dark lead, two rows of bronze, a dark seam,
+    # the gold inner line, then the dark navy fill.
+    edge = rows("11111111", "22222222", "22222222", "11111111",
+                "33333333", "11111111", "11111111", "11111111")
+    side = edge.T.copy()
+    # Corner: a gold square boss (bronze centre) riveted where the cames meet;
+    # the gold inner line turns the corner beneath it.
+    boss = rows("11111111", "13331222", "13231222", "13331111",
+                "12213333", "12213111", "12213111", "12213111")
+    # A divider meeting the top edge: the gold line drops into a side came.
+    joint = rows("11111111", "22222222", "22222222", "11111111",
+                 "33333333", "12213111", "12213111", "12213111")
     frames = dict(
-        corner=corner, beam=beam, pillar=pillar, joint=joint,
-        # Prompt bar and clear strip edge: a gear rack, teeth up, on a brass band.
-        ribbon=rows("00000000", "02200220", "23322332", "33333333",
-                    "22222222", "11111111", "12111211", "11111111"),
-        # Jewel: a small furnace-lit cog.
-        jewel=rows("11211211", "12222221", "22333322", "12311321",
-                   "12311321", "22333322", "12222221", "11211211"),
-        # '.' on a panel line: a domed rivet.
+        corner=boss, beam=edge, pillar=side, joint=joint,
+        # PRESS START bar and clear strip edge, in the text palette: a lead came
+        # with a pewter sheen and small glints, over a dark band.
+        ribbon=rows("11111111", "22222222", "23222322", "11111111",
+                    "22222222", "11111111", "11111111", "11111111"),
+        # Jewel: the sun rose, a gold heart ringed with rose glass and eight
+        # gold rays, 7x7 so that it never touches a letter below it.
+        jewel=rows("11131111", "13121311", "11232111", "32333231",
+                   "11232111", "13121311", "11131111", "11111111"),
+        # '.' on a panel line: a gold rivet.
         bullet=rows("11111111", "11111111", "11122111", "11233211",
-                    "11232211", "11122111", "11111111", "11111111"),
-        plaque_corner=plaque_corner, plaque_edge=plaque_edge, plaque_side=plaque_side,
+                    "11233211", "11122111", "11111111", "11111111"),
+        plaque_corner=boss, plaque_edge=edge, plaque_side=side,
         fill=np.ones((8, 8), dtype=np.uint8),
-        # Gauge cells: upright copper capsules.
-        cell_empty=rows("00000000", "00122100", "01211210", "01211210",
-                        "01211210", "01211210", "00122100", "00000000"),
-        cell_lit=rows("00000000", "00122100", "01233210", "01233210",
-                      "01233210", "01222210", "00122100", "00000000"),
-        socket=rows("00200200", "02222220", "22111122", "02122120",
-                    "02122120", "22111122", "02222220", "00200200"),
-        pip_socket=rows("00000000", "00020000", "00222200", "02211220",
-                        "00211200", "00222200", "00020000", "00000000"),
+        # Gauge cells: small leaded glass panes, dark when empty (recess: bronze
+        # lead, a blue glint), lit amber over rose (highlight).
+        cell_empty=rows("00000000", "02222220", "02131120", "02311120",
+                        "02111120", "02111120", "02222220", "00000000"),
+        cell_lit=rows("00000000", "01111110", "01333310", "01333310",
+                      "01322310", "01222210", "01111110", "00000000"),
+        # Heart socket: a leaded quatrefoil of blue glass.
+        socket=rows("00022000", "02233220", "02311320", "23111132",
+                    "23111132", "02311320", "02233220", "00022000"),
+        # Goal pip socket: a small leaded diamond.
+        pip_socket=rows("00000000", "00022000", "00233200", "02311320",
+                        "02311320", "00233200", "00022000", "00000000"),
     )
     pal = {k: v + [(0, 0, 0)] * 12 for k, v in PALETTES.items()}
     pal["backdrop"] = [BACKDROP] + [(0, 0, 0)] * 14
@@ -105,7 +115,8 @@ HEAVY = {
 
 def glyph(ch):
     """A heavy letter: the 5x7 base with every stroke two pixels wide (or a
-    hand-cut form), banded ivory over brass, inside a full dark outline."""
+    hand-cut form), banded light (tone 3) over mid (tone 2), inside a full dark
+    outline. The palette the map picks gives the colours."""
     if ch in HEAVY:
         ink = np.array([[c == "1" for c in r] for r in HEAVY[ch]])
     else:
