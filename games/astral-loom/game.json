@@ -21,7 +21,9 @@
     "rpg_tiles": "tileset_nb3",
     "rpg_battle_bg": "battle_bg_nb3",
     "rpg_overworld": "overworld_nb3",
-    "rpg_battle_sprites": "battle_sprites_nb3"
+    "rpg_battle_sprites": "battle_sprites_nb3",
+    "ui_frame": "ui_frame",
+    "ui_font": "ui_font"
   },
   "animation": {
     "version": 1,
@@ -861,6 +863,21 @@
           ]
         }
       ]
+    },
+    "menu": {
+      "title": {
+        "width": 24,
+        "height": 13,
+        "lines": [
+          "START  NEW JOURNEY",
+          "X START  CONTINUE",
+          "D-PAD MOVE  B-Y ACT",
+          "TURN-BASED  ARTS CRIT"
+        ]
+      },
+      "clear": {
+        "layout": "full"
+      }
     }
   }
 }
