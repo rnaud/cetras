@@ -18,7 +18,9 @@
     "ground": "ground_nb3",
     "title_banner": "title_banner_nb3",
     "hud_portrait": "hud_portrait_nb3",
-    "rungun_pack": "rungun_nb3"
+    "rungun_pack": "rungun_nb3",
+    "ui_frame": "ui_frame",
+    "ui_font": "ui_font"
   },
   "animation": {
     "version": 1,
@@ -303,7 +305,7 @@
     "rungun": {
       "stage_label": "STAGE",
       "clear_label": "ALL SECTORS",
-      "clear_title": "MISSION WON",
+      "clear_title": "DEBRIEFING",
       "clear_subtitle": "FRONT CLEAR",
       "clear_banner": "MISSION COMPLETE",
       "clear_perfect": "ELITE COMMANDO",
@@ -550,7 +552,28 @@
         }
       ]
     },
-    "hud_style": "steel_tactical"
+    "hud_style": "steel_tactical",
+    "menu": {
+      "title": {
+        "x": 1,
+        "y": 12,
+        "width": 20,
+        "height": 13,
+        "align": "left",
+        "start_bar": true,
+        "lines": [
+          "START     DEPLOY",
+          "P2 START  CO-OP",
+          "X START   RESUME",
+          "B JUMP    Y FIRE",
+          "X BOMB    L AIM"
+        ],
+        "prompt": "PRESS START TO DEPLOY"
+      },
+      "clear": {
+        "layout": "full"
+      }
+    }
   },
   "score": {
     "version": 1,

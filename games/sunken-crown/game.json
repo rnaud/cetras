@@ -17,7 +17,9 @@
     "street": "street_2e78f801bcce4c1e",
     "ground": "ground_71a1726ba90f46ae",
     "title_banner": "title_banner_nb3",
-    "shmup_pack": "shmup_sprites"
+    "shmup_pack": "shmup_sprites",
+    "ui_frame": "ui_frame",
+    "ui_font": "ui_font"
   },
   "animation": {
     "version": 1,
@@ -1507,6 +1509,27 @@
         }
       ]
     },
-    "hud_style": "brass_sonar"
+    "hud_style": "brass_sonar",
+    "menu": {
+      "title": {
+        "layout": "frameless",
+        "position": "bottom",
+        "width": 30,
+        "height": 11,
+        "start_bar": true,
+        "lines": [
+          "DIVE FOR THE SUNKEN CROWN",
+          "START  SOLO DIVE",
+          "P2 START  JOIN CO-OP",
+          "X START  RESUME VOYAGE",
+          "B FIRE  Y WAVE  A BOMB  L POD"
+        ],
+        "prompt": "PRESS START TO DIVE"
+      },
+      "clear": {
+        "layout": "minimal",
+        "start_bar": true
+      }
+    }
   }
 }
