@@ -221,6 +221,9 @@ was built from (`ref` in `docs/example-roms.json`), and
   screens (and Astral Loom's battle) were inspected in Luna.
 - All seven showcase games are republished from 35af0f0 with the redrawn
   menus. Title, gameplay and victory screens were inspected in Luna.
+- All seven showcase games are republished from 216009c with the cursor title
+  menus. Titles with and without a save, gameplay and victory screens were
+  inspected in Luna.
 
 ### Tools
 
