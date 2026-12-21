@@ -67,6 +67,15 @@ was built from (`ref` in `docs/example-roms.json`), and
   `panel` (Sunstone Keep, Apex Circuit). Gameplay is unchanged: every
   replay gives the same telemetry on every frame as before. Issue #1
   covers redoing these menus and HUDs from generated explorations.
+- The seven showcase menus are redrawn from Nano Banana 3 title-menu
+  explorations (issue #1), one chosen direction per game: brass diving pipes
+  (Sunken Crown), riveted olive plate and hazard tape (Iron Front), a lapis
+  and gold cartouche (Sunstone Keep), a pit-lane LED board with a dot-matrix
+  font (Apex Circuit), stained-glass lead and gold (Solar Strike), frosted ice
+  glass (Cobalt Dash) and a silver filigree JRPG window (Astral Loom). The
+  sheets are still drawn by hand in each game's `source/ui/make_ui.py`; each
+  ART.md records the exploration's prompt, model, date, reference and hash.
+  Gameplay is unchanged: every replay gives the same telemetry on every frame.
 - Kart clear screens with the `minimal` or `full` layout keep the last
   view of the track under the text, instead of an empty backdrop: Mode 7
   stays on from line 96 down to the PRESS START bar. Apex Circuit uses
