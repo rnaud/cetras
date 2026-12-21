@@ -7,13 +7,13 @@ the shared `engine/main.c` runtime.
 
 | Kit | Games | Lines |
 | --- | --- | --- |
-| `shmup/` | Sunken Crown, the `shmup` starter | 1822 |
-| `rungun/` | Iron Front, the `rungun` starter | 1354 |
-| `topdown/` | Sunstone Keep, the `topdown` starter | 1370 |
-| `kart/` | Apex Circuit, the `racing` starter | 1238 |
-| `fighter/` | Solar Strike, the `fighter` starter | 1045 |
-| `platformer/` | Cobalt Dash, the `platformer` starter | 1088 |
-| `rpg/` | Astral Loom, the `rpg` starter | 1344 |
+| `shmup/` | Sunken Crown, the `shmup` starter | 1786 |
+| `rungun/` | Iron Front, the `rungun` starter | 1309 |
+| `topdown/` | Sunstone Keep, the `topdown` starter | 1338 |
+| `kart/` | Apex Circuit, the `racing` starter | 1208 |
+| `fighter/` | Solar Strike, the `fighter` starter | 1013 |
+| `platformer/` | Cobalt Dash, the `platformer` starter | 1044 |
+| `rpg/` | Astral Loom, the `rpg` starter | 1305 |
 
 All seven genres are ported. `engine/main.c` no longer contains any of them;
 what remains there is the Libération street runtime and the generic
@@ -30,6 +30,9 @@ swaps the build over.
 ## What a kit owns
 
 - The frame loop: update, `ct_game_wait()`, then the VBlank commits.
+- The session flags (`title`, `paused`, `clear`, `hearts`) and what a
+  restart or a continued save means for its stage. The flow around them
+  is core's (see below).
 - Genre rules, written against the data tables in `project.h`.
 - Its telemetry slots (`cetras/telemetry.h`), so replays can check state.
 
@@ -37,6 +40,66 @@ A kit adapts to which data the project ships (no score, no title banner, no
 water). Use `#ifndef` defaults or a presence check like `#ifdef HAS_SCORE`.
 Do not add switches that keep an old ROM byte-identical. Published ROMs are
 pinned to the commit they were built from (`docs/example-roms.json`).
+
+## Shared session glue
+
+The title, pause, restart and HUD handling used to be repeated in every
+kit. It now lives in core, and all seven kits call it:
+
+| Core function | Replaces in each kit | Kits |
+| --- | --- | --- |
+| `ct_session_step()` (`session.h`) | the title START and X-continue test, pause, restart on game over and clear, the hold while paused, cleared or out of hearts | all seven |
+| `ct_hud_setup()`, `ct_hud_status()`, `ct_hud_map()` (`hud.h`) | the status label pick and upload, and the BG3 map page switch | all seven |
+| `ct_banner_game()`, `ct_banner_return()` (`banner.h`) | the three-VBlank BG1 reload after the title banner | all but kart (Mode 7 reload) |
+| `ct_oam_hide_range()` (`sprite.h`, assembly) | loops that hide a run of unused sprites | fighter, kart, platformer, RPG, top-down |
+| `ct_frame_align()` (`frame.h`) | the two busy-waits before the first update | all but top-down (turns the screen on mid-wait) |
+| `ct_frame_begin()` (`frame.h`, existing) | inline end-of-VBlank spins | kart, run-and-gun |
+
+The kits also lost `win_clock`, which counted clear-screen frames that
+nothing read. The kits are 291 lines shorter (442 removed, 151 added).
+
+Check (Luna): each showcase game built from the kits before the move
+(e5ffd64) and after it gives the same telemetry on every frame of every
+replay, and the same screenshots at 8 frames spread over each replay.
+Extra cases the shipped replays don't reach (pauses, a pad-2 join, X held
+on the title, START on the clear and game-over screens, an idle run with
+START taps) give the same telemetry on every frame and the same
+screenshots, with one exception: in Apex Circuit, the one frame after START
+restarts a finished race has different rows 2-3 and Mode 7 floor. The kart
+commits its scroll registers after VBlank on the clear screen, so on that
+frame the CPU is still writing registers into the first visible lines
+before and after the move. The calls into core cost about one scanline of
+VBlank, so those writes now land one line later. Worst wait scanlines stay
+within each budget:
+
+| Game | Replay | Before | After | Budget |
+| --- | --- | --- | --- | --- |
+| Sunken Crown | coop_voyage | 206 | 207 | 212 |
+| Sunken Crown | voyage | 171 | 173 | 178 |
+| Iron Front | coop | 214 | 212 | 220 |
+| Iron Front | solo | 202 | 200 | 204 |
+| Sunstone Keep | quest | 154 | 154 | 166 |
+| Sunstone Keep | elder_bombs | 133 | 134 | 146 |
+| Apex Circuit | grand_prix | 205 | 202 | 213 |
+| Solar Strike | arcade | 83 | 82 | 90 |
+| Cobalt Dash | dash | 105 | 105 | 108 |
+| Astral Loom | journey | 192 | 188 | 198 |
+
+Still repeated, on purpose:
+
+- `show_title()` and `reset_stage()` set the kit's own flags, and the co-op
+  join spawns the kit's own player type.
+- The results-panel upload and the cue passed to `ct_music_frame()` are a
+  line or two each.
+- The telemetry block in `render()` writes a different set of slots in each
+  kit, and passing a dozen values to a core function would cost about as
+  much per update as storing them.
+- The audio boot in `main()` is the same in all seven but names the
+  project's own sample assets; it would fit generated code (`project.h`)
+  better than core.
+- The top-down kit's `park_sprites()` is a fast `ct_oam_park(108, 24)`.
+  Making core's version fast would shorten the other kits' boot, which
+  could move their first update to an earlier frame and shift every replay.
 
 ## Entities as data
 

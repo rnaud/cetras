@@ -26,3 +26,10 @@ void ct_frame_begin(void) {
     while (REG_HVBJOY & 0x80) {
     }
 }
+
+void ct_frame_align(void) {
+    while (!(REG_HVBJOY & 0x80)) {
+    }
+    while (REG_HVBJOY & 0x80) {
+    }
+}

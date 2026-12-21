@@ -21,10 +21,7 @@ class CoreROM(unittest.TestCase):
         cls.tmp.cleanup()
 
     def test_every_module_check_passes(self):
-        case = dict(frames=110, p1=[], p2=[], checks=[dict(frame=15, state=corelib.EXPECTED),
-                                                        dict(frame=40, state=corelib.EXPECTED_PHASE2),
-                                                        dict(frame=65, state=corelib.EXPECTED_PHASE3),
-                                                        dict(frame=105, state=corelib.EXPECTED_PHASE4)])
+        case = dict(frames=corelib.PHASE_FRAMES, p1=[], p2=[], checks=corelib.PHASES)
         result = play.replay(self.rom, case)
         self.assertEqual(result["failures"], [])
         self.assertEqual(result["skipped"], 0)

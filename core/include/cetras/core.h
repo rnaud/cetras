@@ -25,6 +25,8 @@
 #include "save.h"
 #include "bcd.h"
 #include "banner.h"
+#include "hud.h"
+#include "session.h"
 #include "pool.h"
 #include "bands.h"
 #include "telemetry.h"

@@ -95,6 +95,17 @@ was built from (`ref` in `docs/example-roms.json`), and
   assembly (`ct_entity_at`), a second aim point (`ct_ent_aim2_x/y`), a held
   slot for death animations and four flags left to the kit
   (`CT_KF_GAME0..3`).
+- The kits' shared session glue moved into core. `ct_session_step()`
+  (`cetras/session.h`) reads the pads and applies START: leave the title,
+  continue a save with X, pause, restart on game over or clear.
+  `cetras/hud.h` keeps the HUD's BG3 map page and status label
+  (`ct_hud_setup`, `ct_hud_map`, `ct_hud_status`). `ct_banner_game()` and
+  `ct_banner_return()` reload BG1 after the title banner.
+  `ct_oam_hide_range()` (assembly) hides a run of sprites, and
+  `ct_frame_align()` starts the first update on a full frame. All seven
+  kits use them (the kart keeps its own Mode 7 reload after the banner).
+  Every shipped replay of the seven showcase games gives the same
+  telemetry and screenshots in Luna as before.
 
 ### Reproducibility
 

@@ -6,7 +6,8 @@
 ; 16-bit words, last argument nearest the return address:
 ;   ct_oam(id, x, y, tile, attr, large)   14,s 12,s 10,s 8,s 6,s 4,s
 ;   ct_oam8(id, x, y, tile, attr)         12,s 10,s 8,s 6,s 4,s
-; Both are leaves: they clobber A, X, Y and tcc__lf+0, like compiled code.
+;   ct_oam_hide_range(first, end)         6,s 4,s
+; All are leaves: they clobber A, X, Y and tcc__lf+0, like compiled code.
 
 .SECTION ".text.ct_oam" SUPERFREE
 .ACCU 16
@@ -114,6 +115,36 @@ ct_oam8:
 	lda.b #224
 	sta.w oamMemory+1,x
 	rep #$20
+	rtl
+.ENDS
+
+.SECTION ".text.ct_oam_hide_range" SUPERFREE
+.ACCU 16
+.INDEX 16
+ct_oam_hide_range:
+	rep #$20
+	lda 4,s			; Y = end - first; nothing when first >= end
+	sec
+	sbc 6,s
+	beq @done
+	bcc @done
+	tay
+	lda 6,s			; X = first * 4
+	asl a
+	asl a
+	tax
+	sep #$20
+	lda.b #224
+@hide:
+	sta.w oamMemory+1,x
+	inx
+	inx
+	inx
+	inx
+	dey
+	bne @hide
+	rep #$20
+@done:
 	rtl
 .ENDS
 
