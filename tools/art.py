@@ -934,14 +934,19 @@ def overlay(game, proceed=None, root=None):
                         framed_line(23, game["scene"]["instruction"], pal=0)
                 framed_line(25, "PRESS START TO BEGIN", pal=1)
                 return words(grid)
-            for row in range(2):
-                for x in range(2 * len(title)):
-                    grid[3 + row, 16 - len(title) + x] = (
-                        row * 2 * len(title) + x + 1
-                    ) | 0x2000
+            if hud_frame:
+                # The ornate HUD sheet has no double-size masthead glyphs
+                # (tiles 1.. are frame pieces), so spell the word plainly.
+                line(4, title, pal=1)
+            else:
+                for row in range(2):
+                    for x in range(2 * len(title)):
+                        grid[3 + row, 16 - len(title) + x] = (
+                            row * 2 * len(title) + x + 1
+                        ) | 0x2000
             # Kit games may leave out district (contract.KIT_OPTIONAL).
             line(6, game["title"].partition(" ")[2] or game.get("district", ""), pal=1)
-            line(25, "START   SOLO    P2   CO-OP", pal=1)
+            line(25, "PRESS START" if is_rpg else "START   SOLO    P2   CO-OP", pal=1)
             if "vehicle" in game:
                 line(9, "DOWN BOARD  L EXIT  R DRIFT")
             if proceed and "convoy" in game.get("patrol", {}):
@@ -954,7 +959,8 @@ def overlay(game, proceed=None, root=None):
                 kit_lines = next((game["scene"][g].get("title_lines", []) for g in
                                   ("shmup", "rungun", "topdown", "kart", "fighter", "platformer", "rpg")
                                   if isinstance(game["scene"].get(g), dict)), [])
-                line(11, kit_lines[0] if kit_lines else "B JUMP   Y ACTIVATE", pal=1)
+                if kit_lines or not is_rpg:
+                    line(11, kit_lines[0] if kit_lines else "B JUMP   Y ACTIVATE", pal=1)
                 line(26, "START TO PAUSE")
             elif "circuit" in game:
                 line(9, "LIGHT ALL FOUR LAMPS")

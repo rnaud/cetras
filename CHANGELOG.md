@@ -211,6 +211,50 @@ was built from (`ref` in `docs/example-roms.json`), and
   - The top-down HUD shows the X (boomerang) and A (bombs) slots only in
     games that can give that item: a chest, `start_boomerang`, or an elder
     (`N`) tile for bombs.
+- Fixes from a third reuse trial (a fresh agent building an RPG,
+  EMBERFALL, from the docs alone):
+  - RPG soft-lock fixed: defeated encounters were kept in an 8-bit mask
+    indexed by `room * 2 + slot`, so an encounter in rooms 4-7 never stayed
+    beaten and the hero re-entered its battle forever. The mask is 16 bits
+    (eight rooms, two encounters each) in play and in the save.
+  - The RPG overworld HUD clears columns 11-13 on every refresh; the end of
+    a long room name no longer leaves stale glyphs there.
+  - RPG party, menus and text come from game data instead of `rpg.c`:
+    `scene.rpg.party` (two heroes: name, hp, mp, atk), `arts` (the two
+    spells or skills of each hero), `item_label`, `level_xp` (XP for
+    levels 2-4), `npc_lines` (picked by each room's `npc.msg`) and `text`
+    (34 battle-log and overworld messages, including `opening`, which an
+    empty string turns off). Every field defaults to Astral Loom's words,
+    so its ROM plays the same. `scene_rpg.py` emits them as `project.h`
+    macros and tables. `chest.reward` is documented (0 two items, 1 charm).
+  - A lost battle reloads `start_room` (it reloaded room 0), and Continue
+    restores the saved position instead of a fixed spot.
+  - RPG enemies take sprite names: `ow_tile` `wisp`/`sentinel`, `bt_tile`
+    `moth`/`automaton`/`stalker`, `pal` `moth`/`automaton`/`stalker`; the
+    numbers still work and are documented (`docs/kit-art.md` §0.1).
+  - `docs/kit-art.md` §4.7 now separates the PNG route (4×2 tiles, open
+    chest made from the plaza tile) from the exact route (§0.1: 5×2 tiles
+    with `chest_open`), and says how palette groups work across the two
+    sprite sheets.
+  - Schema errors on strings say the limit in words ("at most 11
+    characters: A-Z first, then A-Z 0-9 space . -") and the length given.
+    `validate` reports every schema error at once: the first in the issue,
+    the rest in `issue.others`.
+  - `import-pixels --force` overwrites an existing sheet, and an empty cell
+    before the last named frame is an error instead of shifting every
+    later `--names` entry by one.
+  - Kit starters without a title banner spell the title plainly (the
+    ornate HUD sheet has no double-size masthead, so it showed frame
+    pieces). The RPG starter title drops "SOLO / P2 CO-OP" and
+    "B JUMP Y ACTIVATE".
+  - `validate` on a kit project leaves out the scene runtime's `scene`,
+    `world` and `animation` reports (`--full` prints them) and says so in
+    `omitted`.
+  - The scene `objective.collect` error explains what counts as
+    collectible.
+  - `max_wait_scanline` is explained for newcomers (`core/README.md`,
+    skill): NTSC VBlank starts at line 225, and the replay budgets sit
+    below that on purpose as a regression tripwire.
 
 ### Testing
 
@@ -239,6 +283,11 @@ was built from (`ref` in `docs/example-roms.json`), and
   shorten them (Sunstone Keep's rooms were renamed).
 - The starter-kit package now includes `core/`, `kits/`, `VERSION` and
   this file.
+- RPG saves use format 6 (a 9-byte payload with a 16-bit defeat mask and
+  the hero's position); saves from earlier builds are ignored.
+- RPG `chest.reward` accepts only 0 or 1, the two rewards the kit gives.
+- `validate` failures carry every schema problem: the first in `issue`,
+  the others in `issue.others`, and the message ends "(and N more: ...)".
 
 ## 0.3.1
 

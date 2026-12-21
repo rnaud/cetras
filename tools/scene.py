@@ -144,8 +144,11 @@ def describe(game):
     require_mask = event_mask(obj.get("require", []), "$.scene.objective.require")
     if obj["collect"] == 0 and not require_mask:
         raise ValueError("$.scene.objective: require at least one collectible or required event")
-    if obj["collect"] > sum(r["collectible"] for r in rows):
-        raise ValueError("$.scene.objective.collect: more events required than available")
+    available = sum(r["collectible"] for r in rows)
+    if obj["collect"] > available:
+        raise ValueError(f"$.scene.objective.collect: {obj['collect']} needed but only {available} of "
+                         f"scene.entities are collectible (an entity is collectible when a phase has "
+                         f"effect take or use); lower collect or add entities")
 
     cam = spec.get("camera")
     if cam is not None:

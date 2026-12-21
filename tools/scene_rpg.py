@@ -1,6 +1,7 @@
 """Compile scene.rpg world rooms, NPCs, chests, encounters, enemy bestiary, and C declarations."""
 
 from art import PANEL_CHARS
+import rpg_text
 
 
 def _c_str(text):
@@ -142,6 +143,33 @@ def declarations(game):
     yield f'#define RPG_CLEAR_PERFECT {_c_str(rpg.get("clear_perfect", "MASTER WEAVER"))}'
     yield f'#define RPG_CLEAR_GOOD {_c_str(rpg.get("clear_good", "STARLIGHT SAVED"))}'
 
+    # Party, arts, item label, level thresholds and messages (tools/rpg_text.py).
+    cfg = rpg_text.settings(rpg)
+    for i, hero in enumerate(cfg["party"], 1):
+        yield f"#define RPG_HERO{i}_NAME {_c_str(hero['name'])}"
+        yield f"#define RPG_HERO{i}_HP {hero['hp']}"
+        yield f"#define RPG_HERO{i}_MP {hero['mp']}"
+        yield f"#define RPG_HERO{i}_ATK {hero['atk']}"
+        # Battle status rows: a cursor or space, then the name in 5 columns.
+        yield f"#define RPG_HERO{i}_SEL {_c_str('>' + hero['name'].ljust(5))}"
+        yield f"#define RPG_HERO{i}_ROW {_c_str(' ' + hero['name'].ljust(5))}"
+        for j, cost in enumerate((4, 5), 1):
+            yield f"#define RPG_ART{i}{j} {_c_str(cfg['arts'][i - 1][j - 1] + ' ' + str(cost))}"
+    yield f"#define RPG_ITEM_LABEL {_c_str(cfg['item_label'].ljust(5) + ' ')}"
+    yield "static const u8 rpg_lv_xp[3] = {" + ", ".join(map(str, cfg["level_xp"])) + "};"
+    lines = cfg["npc_lines"]
+    for i, rm in enumerate(rooms):
+        msg = rm.get("npc", {}).get("msg", 0)
+        if msg >= len(lines):
+            raise ValueError(f"$.scene.rpg.rooms[{i}].npc.msg: {msg} names no line; "
+                             f"scene.rpg.npc_lines has {len(lines)}")
+    yield (f"static const char *const rpg_npc_lines[{len(lines)}] = "
+           "{" + ", ".join(_c_str(t) for t in lines) + "};")
+    for key, value in cfg["text"].items():
+        yield f"#define RPG_T_{key.upper()} {_c_str(value)}"
+    if cfg["text"]["opening"]:
+        yield "#define RPG_OPENING 1"
+
     # Room BG1 tilemaps (640 words per room) + 160-byte tile type grids + exits (N, S, W, E)
     room_maps = []
     room_grids = []
@@ -191,9 +219,9 @@ def declarations(game):
         e_xp.append(e["xp"])
         e_weak.append(1 if e.get("weak_magic") else 0)
         e_boss.append(1 if e.get("boss") else 0)
-        e_owt.append(e.get("ow_tile", 10))
-        e_btt.append(e.get("bt_tile", 64))
-        e_pal.append(e.get("pal", 4))
+        e_owt.append(rpg_text.OW_TILES.get(e.get("ow_tile"), e.get("ow_tile", 10)))
+        e_btt.append(rpg_text.BT_TILES.get(e.get("bt_tile"), e.get("bt_tile", 64)))
+        e_pal.append(rpg_text.SPRITE_PALS.get(e.get("pal"), e.get("pal", 4)))
         e_names.append(_c_str(e["name"][:14]))
 
     yield f"static const u8 rpg_e_hp[{len(enemies)}] = {{{', '.join(map(str, e_hp))}}};"

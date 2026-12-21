@@ -32,9 +32,13 @@ static Hero players[2];
 static u16 title, clear, paused, hearts, active, ticks, grade, bonus;
 static u16 hud, result_dirty, blanked;
 
+static s16 rpg_px, rpg_py;
+
 #ifdef HAS_SCENE_SAVES
-/* Journal payload: room, level, xp, chest mask, defeat mask, cleared. */
+/* Journal payload: room, level, xp, chest mask, defeat mask (2 bytes: bit
+ * room * 2 + slot), cleared, and the player's position. */
 static u16 rpg_saved, rpg_sv_room, rpg_sv_lv, rpg_sv_xp, rpg_sv_chest, rpg_sv_defeat;
+static u16 rpg_sv_x, rpg_sv_y;
 
 static void rpg_read_saves(void) {
     rpg_saved = rpg_sv_room = rpg_sv_lv = rpg_sv_xp = rpg_sv_chest = rpg_sv_defeat = 0;
@@ -45,24 +49,31 @@ static void rpg_read_saves(void) {
     rpg_sv_lv = ct_save_byte(1);
     rpg_sv_xp = ct_save_byte(2);
     rpg_sv_chest = ct_save_byte(3);
-    rpg_sv_defeat = ct_save_byte(4);
+    rpg_sv_defeat = ct_save_byte(4) | ((u16)ct_save_byte(5) << 8);
+    rpg_sv_x = ct_save_byte(7);
+    rpg_sv_y = ct_save_byte(8);
 }
 
-static void rpg_write_save(u8 rm, u8 lv, u8 xp, u8 chests, u8 defeats, u8 cleared) {
-    u8 payload[6];
+static void rpg_write_save(u8 rm, u8 lv, u8 xp, u8 chests, u16 defeats, u8 cleared) {
+    u8 payload[9];
     payload[0] = rm;
     payload[1] = lv;
     payload[2] = xp;
     payload[3] = chests;
-    payload[4] = defeats;
-    payload[5] = cleared;
-    if (ct_save_store(payload, 6)) {
+    payload[4] = (u8)defeats;
+    payload[5] = (u8)(defeats >> 8);
+    payload[6] = cleared;
+    payload[7] = (u8)rpg_px;
+    payload[8] = (u8)rpg_py;
+    if (ct_save_store(payload, 9)) {
         rpg_saved = 1;
         rpg_sv_room = rm;
         rpg_sv_lv = lv;
         rpg_sv_xp = xp;
         rpg_sv_chest = chests;
         rpg_sv_defeat = defeats;
+        rpg_sv_x = payload[7];
+        rpg_sv_y = payload[8];
     }
 }
 #endif
@@ -79,10 +90,9 @@ static void rpg_write_save(u8 rm, u8 lv, u8 xp, u8 chests, u8 defeats, u8 cleare
 /* State */
 static u8 rpg_mode;          /* 0=Overworld, 1=Battle */
 static u8 rpg_room, rpg_dir, rpg_walk_f, rpg_trans_cd;
-static s16 rpg_px, rpg_py;
 static u16 rpg_tick;
 static u8 rpg_chest_mask;    /* Bitmask of opened chests per room */
-static u8 rpg_defeat_mask;   /* Bitmask of defeated roaming encounters (room*2 + slot) */
+static u16 rpg_defeat_mask;  /* Bitmask of defeated roaming encounters (room*2 + slot) */
 static u8 rpg_lv, rpg_xp, rpg_tonics, rpg_atk_bonus;
 static u8 rpg_hp[2], rpg_mhp[2], rpg_mp[2], rpg_mmp[2]; /* 0=Lyra, 1=Cael */
 
@@ -207,7 +217,7 @@ static void rpg_refresh_top(void) {
         /* Overworld JRPG Header right pane (cols 14..27 -> screen cols 16..29): "LV 1  TONIC 3" / "HP36 MP10 XP 0" */
         rpg_put(rpg_top_r1, 14, "LV ", 1);
         rpg_top_r1[17] = 0x2000 | (u16)(117 + rpg_lv);
-        rpg_put(rpg_top_r1, 19, "TONIC ", 2);
+        rpg_put(rpg_top_r1, 19, RPG_ITEM_LABEL, 2);
         rpg_top_r1[25] = 0x2400 | (u16)(117 + (rpg_tonics > 9 ? 9 : rpg_tonics));
         rpg_put(rpg_top_r2, 14, "HP", 3);
         rpg_put_num2(rpg_top_r2, 16, rpg_hp[0], 0);
@@ -268,11 +278,11 @@ static void rpg_build_battle_win(void) {
     /* Left Pane (cols 2..14): Command Menu or Arts Sub-Menu */
     if (rpg_b_phase == RPGB_ARTS) {
         if (rpg_b_actor == 0) {
-            rpg_put(rpg_win_buf, 3 * 32 + 3, "STARBOLT 4", rpg_mp[0] >= 4 ? 2 : 0);
-            rpg_put(rpg_win_buf, 4 * 32 + 3, "LOOM MEND 5", rpg_mp[0] >= 5 ? 3 : 0);
+            rpg_put(rpg_win_buf, 3 * 32 + 3, RPG_ART11, rpg_mp[0] >= 4 ? 2 : 0);
+            rpg_put(rpg_win_buf, 4 * 32 + 3, RPG_ART12, rpg_mp[0] >= 5 ? 3 : 0);
         } else {
-            rpg_put(rpg_win_buf, 3 * 32 + 3, "GEAR CLV 4", rpg_mp[1] >= 4 ? 1 : 0);
-            rpg_put(rpg_win_buf, 4 * 32 + 3, "CHRONO 5", rpg_mp[1] >= 5 ? 2 : 0);
+            rpg_put(rpg_win_buf, 3 * 32 + 3, RPG_ART21, rpg_mp[1] >= 4 ? 1 : 0);
+            rpg_put(rpg_win_buf, 4 * 32 + 3, RPG_ART22, rpg_mp[1] >= 5 ? 2 : 0);
         }
         rpg_put(rpg_win_buf, 5 * 32 + 3, "BACK", 0);
         rpg_win_buf[(3 + rpg_b_sub) * 32 + 2] = 0x240F;
@@ -287,21 +297,21 @@ static void rpg_build_battle_win(void) {
     }
 
     /* Right Pane (cols 16..30): 2-Hero Party HP / MP Status */
-    rpg_put(rpg_win_buf, 3 * 32 + 16, rpg_b_actor == 0 && rpg_b_phase <= RPGB_ARTS ? ">LYRA" : " LYRA",
+    rpg_put(rpg_win_buf, 3 * 32 + 16, rpg_b_actor == 0 && rpg_b_phase <= RPGB_ARTS ? RPG_HERO1_SEL : RPG_HERO1_ROW,
             rpg_b_actor == 0 ? 1 : 0);
     rpg_put(rpg_win_buf, 3 * 32 + 22, "H", 3);
     rpg_put_num2(rpg_win_buf, 3 * 32 + 23, rpg_hp[0], rpg_hp[0] < 12 ? 1 : 0);
     rpg_put(rpg_win_buf, 3 * 32 + 26, "M", 2);
     rpg_put_num2(rpg_win_buf, 3 * 32 + 27, rpg_mp[0], 2);
 
-    rpg_put(rpg_win_buf, 4 * 32 + 16, rpg_b_actor == 1 && rpg_b_phase <= RPGB_ARTS ? ">CAEL" : " CAEL",
+    rpg_put(rpg_win_buf, 4 * 32 + 16, rpg_b_actor == 1 && rpg_b_phase <= RPGB_ARTS ? RPG_HERO2_SEL : RPG_HERO2_ROW,
             rpg_b_actor == 1 ? 1 : 0);
     rpg_put(rpg_win_buf, 4 * 32 + 22, "H", 3);
     rpg_put_num2(rpg_win_buf, 4 * 32 + 23, rpg_hp[1], rpg_hp[1] < 12 ? 1 : 0);
     rpg_put(rpg_win_buf, 4 * 32 + 26, "M", 2);
     rpg_put_num2(rpg_win_buf, 4 * 32 + 27, rpg_mp[1], 2);
 
-    rpg_put(rpg_win_buf, 6 * 32 + 17, "TONIC ", 3);
+    rpg_put(rpg_win_buf, 6 * 32 + 17, RPG_ITEM_LABEL, 3);
     rpg_win_buf[6 * 32 + 23] = 0x2400 | (u16)(117 + (rpg_tonics > 9 ? 9 : rpg_tonics));
     rpg_put(rpg_win_buf, 6 * 32 + 25, "LV ", 1);
     rpg_win_buf[6 * 32 + 28] = 0x2000 | (u16)(117 + rpg_lv);
@@ -380,10 +390,10 @@ static void rpg_start_battle(u8 enemy_id, u8 slot) {
     rpg_b_boss_charge = 0;
     rpg_b_broken = 0;
     if (rpg_e_boss[enemy_id]) {
-        rpg_set_log("ECLIPSE WEAVER DESCENDS");
+        rpg_set_log(RPG_T_BOSS_ARRIVES);
         rpg_sfx(5, SFX_ROAR, 0x0C80, 124);
     } else {
-        rpg_set_log("ASTRAL ENCOUNTER - READY");
+        rpg_set_log(RPG_T_ENCOUNTER);
         rpg_sfx(4, SFX_ZAP, 0x1400, 110);
     }
     rpg_refresh_top();
@@ -414,10 +424,10 @@ static void rpg_reset(void) {
     rpg_xp = 0;
     rpg_tonics = 3;
     rpg_atk_bonus = 0;
-    rpg_mhp[0] = rpg_hp[0] = 36;
-    rpg_mmp[0] = rpg_mp[0] = 14;
-    rpg_mhp[1] = rpg_hp[1] = 44;
-    rpg_mmp[1] = rpg_mp[1] = 10;
+    rpg_mhp[0] = rpg_hp[0] = RPG_HERO1_HP;
+    rpg_mmp[0] = rpg_mp[0] = RPG_HERO1_MP;
+    rpg_mhp[1] = rpg_hp[1] = RPG_HERO2_HP;
+    rpg_mmp[1] = rpg_mp[1] = RPG_HERO2_MP;
     rpg_sfx_pri = 0;
     scene_events = 0;
     scene_taken = 0;
@@ -426,7 +436,9 @@ static void rpg_reset(void) {
     scene_shots_fired = 0;
     hearts = 4;
     rpg_load_room(RPG_START_ROOM, RPG_START_X, RPG_START_Y);
-    rpg_set_ow_msg("SPEAK WITH ELDER OR GO EAST");
+#ifdef RPG_OPENING /* scene.rpg.text.opening; empty shows the start room's dialogue */
+    rpg_set_ow_msg(RPG_T_OPENING);
+#endif
 }
 
 static void rpg_apply_hero_action(void) {
@@ -435,7 +447,7 @@ static void rpg_apply_hero_action(void) {
     u8 weak = 0;
     if (rpg_b_act_kind == 0) {
         /* Physical Attack (with 1.5x Timed-Hit Critical!) */
-        u8 base = (u8)((a == 0 ? 9 : 13) + rpg_lv * 2 + rpg_atk_bonus);
+        u8 base = (u8)((a == 0 ? RPG_HERO1_ATK : RPG_HERO2_ATK) + rpg_lv * 2 + rpg_atk_bonus);
         u8 def = rpg_b_broken ? (rpg_b_edef >> 1) : rpg_b_edef;
         dmg = base > def ? (u8)(base - def) : 3;
         if (rpg_b_timed_ok) dmg = (u8)(dmg + (dmg >> 1));
@@ -447,11 +459,11 @@ static void rpg_apply_hero_action(void) {
         rpg_b_fx_t = 14;
         rpg_sfx(5, SFX_CLANG, rpg_b_timed_ok ? 0x1B00 : 0x1380, 120);
         if (rpg_b_timed_ok) {
-            rpg_set_log(a == 0 ? "LYRA TIMED CRIT - 1.5X" : "CAEL TIMED CRIT - 1.5X");
+            rpg_set_log(a == 0 ? RPG_T_CRIT_1 : RPG_T_CRIT_2);
             ct_shake(8, 2);
             ct_hitstop(2);
         } else {
-            rpg_set_log(a == 0 ? "LYRA STRIKES WITH STAFF" : "CAEL SLASHES PENDULUM");
+            rpg_set_log(a == 0 ? RPG_T_ATTACK_1 : RPG_T_ATTACK_2);
         }
     } else if (rpg_b_act_kind == 1) {
         /* Art 0: Lyra STARBOLT (4MP, 1.5x vs weak_magic) / Cael GEAR CLEAVE (4MP heavy) */
@@ -459,10 +471,10 @@ static void rpg_apply_hero_action(void) {
         if (a == 0) {
             dmg = (u8)(14 + rpg_lv * 3 + rpg_atk_bonus);
             if (rpg_e_weak[rpg_b_enemy]) { dmg = (u8)(dmg + (dmg >> 1)); weak = 1; }
-            rpg_set_log(weak ? "STARBOLT - WEAKNESS HIT" : "LYRA WEAVES STARBOLT");
+            rpg_set_log(weak ? RPG_T_BOLT_WEAK : RPG_T_BOLT);
         } else {
             dmg = (u8)(18 + rpg_lv * 3 + rpg_atk_bonus);
-            rpg_set_log("CAEL UNLEASHES GEAR CLEAVE");
+            rpg_set_log(RPG_T_STRIKE);
         }
         if (rpg_b_ehp > dmg) rpg_b_ehp -= dmg; else rpg_b_ehp = 0;
         rpg_spawn_pop(rpg_e_boss[rpg_b_enemy] ? 70 : 62, rpg_e_boss[rpg_b_enemy] ? 82 : 92, dmg, weak ? 1 : 0);
@@ -481,7 +493,7 @@ static void rpg_apply_hero_action(void) {
                 if (rpg_hp[i] > rpg_mhp[i]) rpg_hp[i] = rpg_mhp[i];
             }
             rpg_spawn_pop(176, 86, 22, 2);
-            rpg_set_log("LOOM MEND RESTORES PARTY");
+            rpg_set_log(RPG_T_HEAL);
             rpg_sfx(4, SFX_ZAP, 0x1A00, 112);
         } else {
             dmg = (u8)(13 + rpg_lv * 2 + rpg_atk_bonus);
@@ -490,7 +502,7 @@ static void rpg_apply_hero_action(void) {
             rpg_spawn_pop(rpg_e_boss[rpg_b_enemy] ? 70 : 62, rpg_e_boss[rpg_b_enemy] ? 82 : 92, dmg, 1);
             rpg_b_eflash = 14;
             rpg_b_fx_t = 16;
-            rpg_set_log("CHRONO BREAK - ARMOR SHRED");
+            rpg_set_log(RPG_T_SHRED);
             rpg_sfx(5, SFX_CLANG, 0x1100, 120);
         }
     } else if (rpg_b_act_kind == 3) {
@@ -505,7 +517,7 @@ static void rpg_apply_hero_action(void) {
                 if (rpg_mp[i] > rpg_mmp[i]) rpg_mp[i] = rpg_mmp[i];
             }
             rpg_spawn_pop(176, 86, 24, 2);
-            rpg_set_log("SUN TONIC RESTORED HP MP");
+            rpg_set_log(RPG_T_ITEM);
             rpg_sfx(4, SFX_ZAP, 0x1900, 112);
         }
     } else {
@@ -513,7 +525,7 @@ static void rpg_apply_hero_action(void) {
         rpg_b_guard[a] = 1;
         rpg_mp[a] = (u8)(rpg_mp[a] + 4);
         if (rpg_mp[a] > rpg_mmp[a]) rpg_mp[a] = rpg_mmp[a];
-        rpg_set_log(a == 0 ? "LYRA GUARDS - 4 MP GAINED" : "CAEL GUARDS - 4 MP GAINED");
+        rpg_set_log(a == 0 ? RPG_T_GUARD_1 : RPG_T_GUARD_2);
         rpg_sfx(4, SFX_CLANG, 0x1680, 96);
     }
     rpg_refresh_top();
@@ -537,12 +549,12 @@ static void rpg_step_enemy_turn(void) {
                 rpg_spawn_pop(180, 92, d, 1);
             }
             rpg_b_hflash = 16;
-            rpg_set_log("ECLIPSE FLARE RIPS THE SKY");
+            rpg_set_log(RPG_T_BOSS_FLARE);
             rpg_sfx(5, SFX_BOOM, 0x0E00, 126);
             ct_shake(14, 3);
         } else if ((rpg_b_boss_turn % 3) == 2) {
             rpg_b_boss_charge = 1;
-            rpg_set_log("CHARGING ECLIPSE - GUARD");
+            rpg_set_log(RPG_T_BOSS_CHARGE);
             rpg_sfx(5, SFX_ROAR, 0x0D80, 120);
         } else {
             u8 tgt = rpg_b_etgt;
@@ -553,7 +565,7 @@ static void rpg_step_enemy_turn(void) {
             if (rpg_hp[tgt] > d) rpg_hp[tgt] -= d; else rpg_hp[tgt] = 0;
             rpg_spawn_pop(tgt == 0 ? 176 : 196, tgt == 0 ? 86 : 110, d, 0);
             rpg_b_hflash = 14;
-            rpg_set_log(tgt == 0 ? "ECLIPSE STRIKES LYRA" : "ECLIPSE STRIKES CAEL");
+            rpg_set_log(tgt == 0 ? RPG_T_BOSS_HITS_1 : RPG_T_BOSS_HITS_2);
             rpg_sfx(5, SFX_BOOM, 0x1180, 118);
         }
     } else {
@@ -564,7 +576,7 @@ static void rpg_step_enemy_turn(void) {
         if (rpg_hp[tgt] > d) rpg_hp[tgt] -= d; else rpg_hp[tgt] = 0;
         rpg_spawn_pop(tgt == 0 ? 176 : 196, tgt == 0 ? 86 : 110, d, 0);
         rpg_b_hflash = 12;
-        rpg_set_log(tgt == 0 ? "FOE STRIKES LYRA" : "FOE STRIKES CAEL");
+        rpg_set_log(tgt == 0 ? RPG_T_FOE_HITS_1 : RPG_T_FOE_HITS_2);
         rpg_sfx(5, SFX_BOOM, 0x1200, 112);
     }
     rpg_b_etgt ^= 1;
@@ -607,7 +619,7 @@ static void rpg_step_battle(u16 trig) {
     if (rpg_b_phase == RPGB_INTRO) {
         if (rpg_b_timer) { rpg_b_timer--; return; }
         rpg_b_phase = RPGB_CMD;
-        rpg_set_log("LYRA TURN - CHOOSE ACTION");
+        rpg_set_log(RPG_T_TURN_1);
         rpg_build_battle_win();
         return;
     }
@@ -628,7 +640,7 @@ static void rpg_step_battle(u16 trig) {
                 rpg_sfx(4, SFX_ZAP, 0x1D00, 88);
                 rpg_build_battle_win();
             } else if (rpg_b_cursor == 2 && !rpg_tonics) {
-                rpg_set_log("NO SUN TONICS LEFT");
+                rpg_set_log(RPG_T_NO_ITEM);
                 rpg_sfx(4, SFX_CLANG, 0x0C00, 84);
                 rpg_build_battle_win();
             } else {
@@ -637,7 +649,7 @@ static void rpg_step_battle(u16 trig) {
                 rpg_b_timer = 22;
                 rpg_b_timed_ok = 0;
                 if (rpg_b_act_kind == 0) {
-                    rpg_set_log("PRESS Y NOW FOR CRIT");
+                    rpg_set_log(RPG_T_AIM);
                     rpg_build_battle_win();
                 } else {
                     rpg_apply_hero_action();
@@ -666,7 +678,7 @@ static void rpg_step_battle(u16 trig) {
             } else {
                 u8 cost = rpg_b_sub == 0 ? 4 : 5;
                 if (rpg_mp[rpg_b_actor] < cost) {
-                    rpg_set_log("LOW MP - GUARD FOR 4 MP");
+                    rpg_set_log(RPG_T_LOW_MP);
                     rpg_sfx(4, SFX_CLANG, 0x0C00, 84);
                     rpg_build_battle_win();
                 } else {
@@ -692,16 +704,16 @@ static void rpg_step_battle(u16 trig) {
             u8 xp_gain = rpg_e_xp[rpg_b_enemy];
             rpg_xp = (u8)(rpg_xp + xp_gain);
             if (rpg_xp > 99) rpg_xp = 99;
-            if ((rpg_lv == 1 && rpg_xp >= 20) || (rpg_lv == 2 && rpg_xp >= 45) || (rpg_lv == 3 && rpg_xp >= 75)) {
+            if (rpg_lv <= 3 && rpg_xp >= rpg_lv_xp[rpg_lv - 1]) {
                 rpg_lv++;
                 rpg_mhp[0] += 6; rpg_mhp[1] += 6;
                 rpg_mmp[0] += 3; rpg_mmp[1] += 3;
                 rpg_hp[0] = rpg_mhp[0]; rpg_hp[1] = rpg_mhp[1];
                 rpg_mp[0] = rpg_mmp[0]; rpg_mp[1] = rpg_mmp[1];
-                rpg_set_log("VICTORY - LEVEL UP");
+                rpg_set_log(RPG_T_LEVEL_UP);
                 rpg_sfx(5, SFX_ZAP, 0x1E00, 124);
             } else {
-                rpg_set_log("VICTORY - STARLIGHT WON");
+                rpg_set_log(RPG_T_VICTORY);
                 rpg_sfx(5, SFX_CLANG, 0x1A00, 120);
             }
             rpg_b_phase = RPGB_WIN;
@@ -715,7 +727,7 @@ static void rpg_step_battle(u16 trig) {
             rpg_b_actor = 1;
             rpg_b_phase = RPGB_CMD;
             rpg_b_cursor = 0;
-            rpg_set_log("CAEL TURN - CHOOSE ACTION");
+            rpg_set_log(RPG_T_TURN_2);
             rpg_build_battle_win();
         } else {
             rpg_b_phase = RPGB_E_TURN;
@@ -734,21 +746,21 @@ static void rpg_step_battle(u16 trig) {
         if (!rpg_hp[0] && !rpg_hp[1]) {
             rpg_b_phase = RPGB_LOSE;
             rpg_b_timer = 45;
-            rpg_set_log("FALLEN - RETURN TO HAVEN");
+            rpg_set_log(RPG_T_FALLEN);
             rpg_build_battle_win();
             return;
         }
         rpg_b_actor = rpg_hp[0] ? 0 : 1;
         rpg_b_phase = RPGB_CMD;
         rpg_b_cursor = 0;
-        rpg_set_log(rpg_b_actor == 0 ? "LYRA TURN - CHOOSE ACTION" : "CAEL TURN - CHOOSE ACTION");
+        rpg_set_log(rpg_b_actor == 0 ? RPG_T_TURN_1 : RPG_T_TURN_2);
         rpg_build_battle_win();
         return;
     }
 
     if (rpg_b_phase == RPGB_WIN) {
         if (rpg_b_timer) { rpg_b_timer--; return; }
-        rpg_defeat_mask |= (u8)(1 << (rpg_room * 2 + rpg_b_slot));
+        rpg_defeat_mask |= (u16)1 << (rpg_room * 2 + rpg_b_slot);
         scene_taken++;
         scene_events++;
 #ifdef HAS_SCENE_SAVES
@@ -768,7 +780,7 @@ static void rpg_step_battle(u16 trig) {
         rpg_room_dirty = 1;
         rpg_refresh_top();
         rpg_build_overworld_win();
-        rpg_set_ow_msg("VICTORY - PATH CLEAR");
+        rpg_set_ow_msg(RPG_T_PATH_CLEAR);
         return;
     }
 
@@ -778,8 +790,8 @@ static void rpg_step_battle(u16 trig) {
         rpg_hp[0] = rpg_mhp[0]; rpg_hp[1] = rpg_mhp[1];
         rpg_mp[0] = rpg_mmp[0]; rpg_mp[1] = rpg_mmp[1];
         rpg_mode = 0;
-        rpg_load_room(0, RPG_START_X, RPG_START_Y);
-        rpg_set_ow_msg("RESTORED AT STAR HAVEN");
+        rpg_load_room(RPG_START_ROOM, RPG_START_X, RPG_START_Y);
+        rpg_set_ow_msg(RPG_T_RESTORED);
     }
 }
 
@@ -834,7 +846,7 @@ static void rpg_step_overworld(u16 pad, u16 trig) {
             if (adx + ady < 32) {
                 rpg_hp[0] = rpg_mhp[0]; rpg_hp[1] = rpg_mhp[1];
                 rpg_mp[0] = rpg_mmp[0]; rpg_mp[1] = rpg_mmp[1];
-                rpg_set_ow_msg("ELDER - USE STARBOLT GUARD");
+                rpg_set_ow_msg(rpg_npc_lines[rpg_npcs[(u16)rpg_room * 4 + 3]]);
                 rpg_sfx(4, SFX_ZAP, 0x1A80, 108);
                 rpg_refresh_top();
                 scene_events++;
@@ -846,7 +858,7 @@ static void rpg_step_overworld(u16 pad, u16 trig) {
             rpg_tile_at(rpg_room, rpg_px + 8, rpg_py + 20) == 3) {
             rpg_hp[0] = rpg_mhp[0]; rpg_hp[1] = rpg_mhp[1];
             rpg_mp[0] = rpg_mmp[0]; rpg_mp[1] = rpg_mmp[1];
-            rpg_set_ow_msg("FOUNTAIN RESTORED HP MP");
+            rpg_set_ow_msg(RPG_T_FOUNTAIN);
             rpg_sfx(4, SFX_ZAP, 0x1C00, 114);
             rpg_refresh_top();
             scene_events++;
@@ -864,10 +876,10 @@ static void rpg_step_overworld(u16 pad, u16 trig) {
                 scene_upgrades |= (u16)(1 << rpg_room);
                 if (rew == 1) {
                     rpg_atk_bonus += 3;
-                    rpg_set_ow_msg("FOUND ASTRAL CHARM - ATK UP");
+                    rpg_set_ow_msg(RPG_T_CHEST_CHARM);
                 } else {
                     rpg_tonics += 2;
-                    rpg_set_ow_msg("FOUND 2 SUN TONICS IN CHEST");
+                    rpg_set_ow_msg(RPG_T_CHEST_ITEMS);
                 }
                 rpg_sfx(5, SFX_CLANG, 0x1A80, 116);
                 rpg_room_dirty = 1;
@@ -884,7 +896,7 @@ static void rpg_step_overworld(u16 pad, u16 trig) {
     /* Check Roaming Enemy Encounters (2 slots per room) */
     for (i = 0; i < 2; i++) {
         u8 eid = rpg_encs[(u16)rpg_room * 6 + i * 3];
-        if (eid == 255 || (rpg_defeat_mask & (1 << (rpg_room * 2 + i)))) continue;
+        if (eid == 255 || (rpg_defeat_mask & ((u16)1 << (rpg_room * 2 + i)))) continue;
         {
             s16 ex = (s16)rpg_encs[(u16)rpg_room * 6 + i * 3 + 1];
             s16 ey = (s16)rpg_encs[(u16)rpg_room * 6 + i * 3 + 2];
@@ -938,7 +950,7 @@ static void rpg_draw(void) {
             }
             for (i = 0; i < 2; i++) {
                 u8 eid = rpg_encs[(u16)rpg_room * 6 + i * 3];
-                if (eid == 255 || (rpg_defeat_mask & (1 << (rpg_room * 2 + i)))) continue;
+                if (eid == 255 || (rpg_defeat_mask & ((u16)1 << (rpg_room * 2 + i)))) continue;
                 {
                     s16 ex = (s16)rpg_encs[(u16)rpg_room * 6 + i * 3 + 1];
                     s16 ey = (s16)rpg_encs[(u16)rpg_room * 6 + i * 3 + 2];
@@ -1134,8 +1146,9 @@ static void rpg_vblank(void) {
             dmaCopyVram((u8 *)rpg_top_r1, HUDMAP_ADDR + 32 + 2, 56);
             dmaCopyVram((u8 *)rpg_top_r2, HUDMAP_ADDR + 64 + 2, 56);
         } else {
-            dmaCopyVram((u8 *)(rpg_top_r1 + 14), HUDMAP_ADDR + 32 + 16, 28);
-            dmaCopyVram((u8 *)(rpg_top_r2 + 14), HUDMAP_ADDR + 64 + 16, 28);
+            /* From column 11: the battle nameplate and gauge reach columns 11..13. */
+            dmaCopyVram((u8 *)(rpg_top_r1 + 11), HUDMAP_ADDR + 32 + 13, 34);
+            dmaCopyVram((u8 *)(rpg_top_r2 + 11), HUDMAP_ADDR + 64 + 13, 34);
 #ifdef LVLHUD_SIZE
             dmaCopyVram(ct_lvlhud + (u16)rpg_room * 44, HUDMAP_ADDR + 32 + 2, 22);
             dmaCopyVram(ct_lvlhud + (u16)rpg_room * 44 + 22, HUDMAP_ADDR + 64 + 2, 22);
@@ -1190,8 +1203,8 @@ static void step(void) {
             rpg_lv = (u8)(rpg_sv_lv ? rpg_sv_lv : 1);
             rpg_xp = (u8)rpg_sv_xp;
             rpg_chest_mask = (u8)rpg_sv_chest;
-            rpg_defeat_mask = (u8)rpg_sv_defeat;
-            rpg_load_room((u8)rpg_sv_room, 64, 112);
+            rpg_defeat_mask = rpg_sv_defeat;
+            rpg_load_room((u8)rpg_sv_room, (s16)rpg_sv_x, (s16)rpg_sv_y);
         }
 #endif
     }
@@ -1254,7 +1267,7 @@ static void commit_screen(void) {
 int main(void) {
     consoleInit();
 #ifdef HAS_SCENE_SAVES
-    ct_save_setup('C', 'T', 5, RPG_ROOMS, RPG_ROOMS, 0);
+    ct_save_setup('C', 'T', 6, RPG_ROOMS, RPG_ROOMS, 0); /* 6: two-byte defeat mask, position */
     rpg_read_saves();
 #endif
     ct_audio_boot(ct_tone, TONE_SIZE);

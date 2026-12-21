@@ -77,8 +77,13 @@ Not verified:
    macOS.
 4. **Reuse trial.** A second fresh-agent trial (MOSS WARDEN, a top-down
    game) shipped a clearing ROM with no engine edits; every finding is fixed
-   (CHANGELOG, "Fixes from a second reuse trial"). A third trial in another
-   genre would show what is still missing.
+   (CHANGELOG, "Fixes from a second reuse trial"). A third trial (EMBERFALL,
+   an RPG) cleared too, after finding an RPG soft-lock (encounters in rooms
+   4-7 never stayed beaten) and party names, menus and text hard-coded in
+   `kits/rpg/rpg.c`; those and the doc and tool findings are fixed
+   (CHANGELOG, "Fixes from a third reuse trial"). Still fixed in the RPG
+   kit: what each art does and costs, level-up gains, one battle backdrop
+   for every fight, and the hero walk frame reused for side walks.
 5. **Art limits.** Done in 0.4.0: kits keep all of OBJ palettes 4 and 5
    (only scene-runtime, shmup and rungun games get the icon colours), and
    title banners, horizons, fighter stages and RPG battle backdrops take

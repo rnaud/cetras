@@ -72,6 +72,32 @@ class ImportPixels(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "more than 15"):
                 pixels.from_png(png)
 
+    def test_names_never_shift_past_an_empty_cell(self):
+        with tempfile.TemporaryDirectory() as t:
+            png = Path(t) / "gap.png"
+            idx, colours = sheet_png(png, "P")
+            pixels.from_png(png, 16, 16, names=["idle", "jump"])  # the empty cell comes last
+            flipped = Path(t) / "flipped.png"
+            Image.open(png).transpose(Image.Transpose.FLIP_LEFT_RIGHT).save(flipped, transparency=0)
+            with self.assertRaisesRegex(ValueError, "column 0, row 0 is empty, so --names would shift from 'idle'"):
+                pixels.from_png(flipped, 16, 16, names=["idle", "jump"])
+            with self.assertRaisesRegex(ValueError, "3 names for 2 drawn frames; fall name nothing"):
+                pixels.from_png(png, 16, 16, names=["idle", "jump", "fall"])
+
+    def test_force_overwrites(self):
+        with tempfile.TemporaryDirectory() as t:
+            png = Path(t) / "hero.png"
+            sheet_png(png, "P")
+            out = Path(t) / "hero.pixels.json"
+            out.write_text("{}")
+            args = [str(ROOT / "cetras"), "import-pixels", str(png), "--out", str(out), "--frame", "16x16"]
+            proc = subprocess.run(args, capture_output=True, text=True)
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertIn("--force", proc.stdout + proc.stderr)
+            proc = subprocess.run(args + ["--force"], capture_output=True, text=True)
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            self.assertEqual(len(json.loads(out.read_text())["frames"]), 2)
+
 
 if __name__ == "__main__":
     unittest.main()

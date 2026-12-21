@@ -14,7 +14,7 @@ the shared `engine/main.c` runtime.
 | `kart/` | Apex Circuit, the `racing` starter | 1208 |
 | `fighter/` | Solar Strike, the `fighter` starter | 1013 |
 | `platformer/` | Cobalt Dash, the `platformer` starter | 1044 |
-| `rpg/` | Astral Loom, the `rpg` starter | 1305 |
+| `rpg/` | Astral Loom, the `rpg` starter | 1318 |
 
 All seven genres are ported. `engine/main.c` no longer contains any of them;
 what remains there is the Libération street runtime and the generic

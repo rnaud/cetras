@@ -267,7 +267,9 @@ hero_walk serves the down and side walks; hero_side faces right and is mirrored 
 | `boss_small` | 1, 2 | 32, 0 | 32×32 | `boss` |
 | `slash` | 1, 3 | 0, 0 | 32×32 | `rune` |
 
-32 px roles sit at their cell's top-left; boss_small (the overworld boss) sits right of hero2_battle. Groups are shared with rpg_overworld.
+32 px roles sit at their cell's top-left; boss_small (the overworld boss) sits right of hero2_battle. Grids here are written columns × rows (4×2 is four cells across, two down). Each sheet carries its own `palette`/`palettes`, but a group names one OBJ palette slot (hero 0, ally 1, rune 2, moth 4, automaton 5, stalker 6, boss 7) used by both sprite sheets: when both sheets draw roles of a group, its colours must be the same in both, or the build stops and asks you to name that palette once.
+
+Enemy sprites are picked per enemy in `scene.rpg.rooms[].enemies[]` by `ow_tile`, `bt_tile` and `pal`, which take a sprite name or the raw number: `ow_tile` `"wisp"` (10) or `"sentinel"` (12); `bt_tile` `"moth"` (64), `"automaton"` (68) or `"stalker"` (72); `pal` `"moth"` (4), `"automaton"` (5) or `"stalker"` (6). The numbers are OBJ tile and palette indices. The boss always uses boss_small, boss_idle/boss_attack and palette 7.
 
 #### Full-screen pictures
 
@@ -669,7 +671,9 @@ Checking the reported claims:
 
 The fallbacks are **flat placeholder boxes**, not drawn art (`rpg_art.py:155`, `:185`, `:315`, `:331`).
 
-**Tiles: 4×2 grid, opaque, no key** (`rpg_art.py:119`):
+The tables below describe the **PNG route**. For `.pixels.json` sheets use the §0.1 formats instead: tiles are a 5×2 grid (80×32) with `chest_open` drawn in its own cell; sprite sheets are as in §0.1.
+
+**Tiles (PNG): 4 columns × 2 rows, opaque, no key** (`rpg_art.py:119`):
 
 | | col 0 | col 1 | col 2 | col 3 |
 | --- | --- | --- | --- | --- |
@@ -677,9 +681,9 @@ The fallbacks are **flat placeholder boxes**, not drawn art (`rpg_art.py:155`, `
 | row 1 | 4 plaza | 5 chest closed | 6 bridge | 7 portal |
 
 - Each cell is centre-cropped to a square, trimmed by `max(1, s//36)` px and resized to 16×16.
-- Tile 8, the open chest, is derived from the **plaza** cell (§5).
+- Tile 8, the open chest, is derived from the **plaza** cell on this route (§5); the exact route draws it.
 - **Palettes:** tiles share palettes in groups, 15 colours each: {0, 2}, {1, 4}, {3, 6}, {5, 7, 8}.
-- **Exact pixels:** use 18×18 cells (a 72×36 sheet) with the art in the inner 16×16, and ≤ 15 colours per group.
+- **Pixel-faithful PNG:** use 18×18 cells (a 72×36 sheet) with the art in the inner 16×16, and ≤ 15 colours per group. For truly exact tiles, use a `.pixels.json` sheet (§0.1).
 
 **Battle background (`battle_bg_indexed` and `pack_rpg_battle_bg` in `rpg_art.py`):** `.pixels.json` is packed exactly (§0.1). The PNG route:
 
@@ -687,7 +691,7 @@ The fallbacks are **flat placeholder boxes**, not drawn art (`rpg_art.py:155`, `
 - At most 254 unique tiles (84, 85 and 85 per band; exact matches only, no flip sharing). Over budget, tiles are merged.
 - Both routes store the tiles in reading order (from 0.4.0; before, a band that needed merging stored its kept tiles in the order the merge picked them).
 
-**Overworld sprites: 2×4 grid, 16×16, no padding:**
+**Overworld sprites (PNG): 4 columns × 2 rows, 16×16, no padding:**
 
 | | col 0 | col 1 | col 2 | col 3 |
 | --- | --- | --- | --- | --- |
@@ -696,7 +700,7 @@ The fallbacks are **flat placeholder boxes**, not drawn art (`rpg_art.py:155`, `
 
 The frame use is from `kits/rpg/rpg.c:929-932`. The wisp and rune are centred; the others are bottom-aligned.
 
-**Battle sprites: 2×4 grid:**
+**Battle sprites (PNG): 4 columns × 2 rows:**
 
 | | col 0 | col 1 | col 2 | col 3 |
 | --- | --- | --- | --- | --- |
@@ -705,7 +709,7 @@ The frame use is from `kits/rpg/rpg.c:929-932`. The wisp and rune are centred; t
 
 **Palettes** (`rpg_art.py:338-390`): each group shares 14 median-cut colours plus near-black. The groups are 0 hero (overworld + battle), 1 elder + second hero, 2 rune + slash, 4 wisp + moth, 5 sentinel + automaton, 6 stalker, and 7 the boss (idle, attack, overworld).
 
-**Exact pixels:** for the 64 px boss to come through 1:1, every cell must be ≥ 68 px.
+**Pixel-faithful PNG:** for the 64 px boss to come through 1:1, every cell must be ≥ 68 px. A `.pixels.json` sheet (§0.1) needs no margin.
 
 **Always procedural:** the floating damage digits, `+ ! * o` (`rpg_art.py:392-433`), and hit-flash palette 3.
 

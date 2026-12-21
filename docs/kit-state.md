@@ -59,3 +59,24 @@ other kits' games (`./cetras migrate --apply` removes it).
 The top-down HUD shows the X (boomerang) and A (bombs) slots only when the
 game can give that item: a room's `chest_item`, `start_boomerang`, or an
 elder (`N`) tile, which gives bombs.
+
+## RPG data and saves
+
+Everything the RPG kit writes on screen comes from `scene.rpg`, with Astral
+Loom's words as defaults: `party` (two heroes: `name` up to 5 characters,
+`hp`, `mp`, `atk`), `arts` (each hero's two menu entries, up to 9
+characters; the first hero's are a 4 MP bolt and a 5 MP heal, the second's a
+4 MP strike and a 5 MP armour shred), `item_label`, `level_xp` (XP needed
+for levels 2, 3 and 4), `npc_lines` (a room's `npc.msg` picks one; talking
+also restores the party) and `text` (battle-log and overworld lines, up to
+28 characters; `./cetras schema scene --kit rpg` lists every key). An empty
+`text.opening` shows no message when play starts. What each art does, and
+the gains per level (+6 HP, +3 MP), are fixed in the kit.
+
+A room has up to two `encounters`. Each one beaten stays beaten for the rest
+of the run and in the save (rooms 0-7). `chest.reward` 0 gives two items, 1
+a charm (+3 attack). Losing a battle restores the party in `start_room`.
+
+With `scene.saves` on, the save holds the room, level, XP, opened chests,
+beaten encounters, the clear flag and the hero's position; Continue resumes
+there. The format is version 6; saves written by older builds are ignored.

@@ -109,12 +109,22 @@ def from_png(path, frame_width=None, frame_height=None, names=None):
     if fw > 256 or fh > 224 or width % fw or height % fh:
         raise ValueError(f"{path.name}: {width}x{height} does not divide into {fw}x{fh} frames (max 256x224)")
     parts, frames = [], []
-    names = list(names or [])
+    given = list(names or [])
+    names = list(given)
+    empty = []
     for cy in range(height // fh):
         for cx in range(width // fw):
             cell = idx[cy * fh : (cy + 1) * fh, cx * fw : (cx + 1) * fw]
             if not cell.any():
+                if names:
+                    empty.append(f"column {cx}, row {cy}")
                 continue
+            if given and empty:
+                # Each drawn cell takes the next name, so an empty cell before
+                # it would give it (and every later cell) the wrong name.
+                raise ValueError(f"{path.name}: the {fw}x{fh} cell at {empty[0]} is empty, so --names "
+                                 f"would shift from {names[0]!r} on; draw something in it or move the "
+                                 "frames so the drawn cells come first")
             name = names.pop(0) if names else f"frame{len(frames)}"
             stamps = []
             for by in range(0, fh, 64):
@@ -129,6 +139,9 @@ def from_png(path, frame_width=None, frame_height=None, names=None):
             frames.append(dict(name=name, width=fw, height=fh, stamps=stamps))
     if not frames:
         raise ValueError(f"{path.name}: no visible pixels")
+    if names:
+        raise ValueError(f"{path.name}: {len(given)} names for {len(frames)} drawn frames; "
+                         f"{', '.join(names)} name nothing")
     spec = dict(version=1, palette=ramp, parts=parts, frames=frames)
     validate(spec, PIXELS, path.name)
     return spec
