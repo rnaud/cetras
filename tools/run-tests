@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""Run the test suite in parallel.
+
+    ./tools/run-tests                    every test, one process per core
+    ./tools/run-tests test_kart rpg      only the test files whose name contains a word
+    ./tools/run-tests --shard 2/3        the second of three parts, for three machines
+    ./tools/run-tests --record           also save slow tests' times to tests/timings.json
+
+Tests are found as `unittest discover` finds them. Each test file runs in a
+process of its own; a file with a test listed in tests/timings.json (seconds)
+is split into single tests, so the slow ones can overlap. The longest start
+first. The shards of a run never overlap and together hold every test. The
+exit status is 0 only when every test ran and none failed.
+"""
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import time
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+TIMINGS = ROOT / "tests/timings.json"
+SLOW = 5  # seconds; --record keeps tests at least this slow
+SDK = Path(os.environ.get("DEV_BUILD", ROOT / ".cache")) / "managed/active"
+
+
+def tests_in(suite):
+    for item in suite:
+        if isinstance(item, unittest.TestSuite):
+            yield from tests_in(item)
+        else:
+            yield item
+
+
+def discover(words=()):
+    """{unit: number of tests}. A unit is a name unittest can load: a file, a class whose
+    setUpClass is shared, or one test."""
+    sys.path[:0] = [str(ROOT), str(ROOT / "tests"), str(ROOT / "tools")]
+    timings = json.loads(TIMINGS.read_text()) if TIMINGS.is_file() else {}
+    units = {}
+    for path in sorted((ROOT / "tests").glob("test*.py")):
+        module = "tests." + path.stem
+        if words and not any(w in path.stem for w in words):
+            continue
+        tests = list(tests_in(unittest.defaultTestLoader.loadTestsFromName(module)))
+        split = any(name.startswith(module + ".") for name in timings)
+        if not tests or any(isinstance(t, unittest.loader._FailedTest) for t in tests):
+            split = False  # the file's own run reports it
+        for test in tests if split else ():
+            cls = type(test)
+            shared = cls.setUpClass.__func__ is not unittest.TestCase.setUpClass.__func__
+            unit = f"{module}.{cls.__qualname__}" if shared else test.id()
+            units[unit] = units.get(unit, 0) + 1
+        if not split:
+            units[module] = len(tests)
+    weight = {u: sum(s for name, s in timings.items() if name == u or name.startswith(u + ".")) or 1 for u in units}
+    return units, weight
+
+
+def shard(units, weight, part, parts):
+    """The units of one part: longest first, each to the part with the least so far."""
+    loads, mine = [0] * parts, []
+    for unit in sorted(units, key=lambda u: (-weight[u], u)):
+        i = loads.index(min(loads))
+        loads[i] += weight[unit]
+        if i == part - 1:
+            mine.append(unit)
+    return mine
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("words", nargs="*", metavar="NAME", help="run only test files whose name contains it")
+    parser.add_argument("--jobs", type=int, default=os.cpu_count() or 1, help="processes at a time (default: one per core)")
+    parser.add_argument("--shard", default="1/1", metavar="I/N", help="run part I of N")
+    parser.add_argument("--record", action="store_true", help="update tests/timings.json from this run")
+    parser.add_argument("--list", action="store_true", help="show what would run")
+    args = parser.parse_args()
+    m = re.fullmatch(r"(\d+)/(\d+)", args.shard)
+    if not m or not 1 <= int(m[1]) <= int(m[2]):
+        parser.error("--shard is I/N, with I from 1 to N")
+    if args.record and (args.words or args.shard != "1/1"):
+        parser.error("--record needs a full run")
+    if (SDK / "python").is_dir() and "OPENSNES" not in os.environ:
+        os.environ["OPENSNES"] = str(SDK / "opensnes")
+        os.environ["PYTHONPATH"] = os.pathsep.join(filter(None, [str(SDK / "python"), os.environ.get("PYTHONPATH")]))
+        os.execv(sys.executable, [sys.executable, "-B", *sys.argv])  # with the pinned numpy and Pillow
+    units, weight = discover(args.words)
+    if not units:
+        parser.error("no test file matches " + " ".join(args.words))
+    mine = shard(units, weight, int(m[1]), int(m[2]))
+    if args.list:
+        print("\n".join(f"{units[u]:4} {u}" for u in mine))
+        return 0
+
+    def run(unit):
+        start = time.monotonic()
+        proc = subprocess.run([sys.executable, "-B", "-m", "unittest", "-v", unit], cwd=ROOT,
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
+        ran = re.findall(r"^Ran (\d+) tests?", proc.stdout, re.M)
+        skipped = re.findall(r"^(.* \.\.\. skipped .*)$", proc.stdout, re.M)
+        ok = proc.returncode == 0 and ran and int(ran[-1]) == units[unit]
+        seconds = time.monotonic() - start
+        print(f"{'ok  ' if ok else 'FAIL'} {seconds:6.1f}s {units[unit]:4} {unit}", flush=True)
+        for line in skipped:
+            print("      " + line, flush=True)
+        return unit, ok, seconds, proc.stdout
+
+    start = time.monotonic()
+    with ThreadPoolExecutor(max(1, args.jobs)) as pool:
+        done = list(pool.map(run, mine))
+    failed = [(unit, out) for unit, ok, _, out in done if not ok]
+    for unit, out in failed:
+        print(f"\n===== {unit}\n{out}")
+    if args.record and not failed:
+        slow = {unit: round(s) for unit, _, s, _ in done if s >= SLOW}
+        TIMINGS.write_text(json.dumps(dict(sorted(slow.items())), indent=1) + "\n")
+    print(f"\n{sum(units[u] for u in mine)} tests in {time.monotonic() - start:.0f}s"
+          + (f", part {args.shard} of {sum(units.values())}" if args.shard != "1/1" else "")
+          + (f": {len(failed)} FAILED: " + ", ".join(u for u, _ in failed) if failed else ": all passed"))
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

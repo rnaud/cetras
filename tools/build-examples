@@ -10,8 +10,13 @@ Two modes:
   the source revision pinned in ``docs/example-roms.json`` (``ref``) and
   requires the recorded hash. ROMs land in ``roms/released/``. This is how old
   releases stay bit-for-bit reproducible without freezing the shared engine.
+
+``--jobs N`` builds N at a time (default: one per core). With ``--check``,
+``--reuse DIR`` keeps each ROM that matched and skips its rebuild while the
+recipe, toolchain and platform stay the same; the kept file is hashed again.
 """
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import os
@@ -81,6 +86,14 @@ def source_tree(ref):
     return tree
 
 
+def reuse_key(spec, host):
+    """Names everything a published ROM's bytes follow from. The commit fixes the source; the
+    lock file fixes the compiler and libraries; the Python version selects the wheels."""
+    lock = (ROOT / "tools/dependencies.json").read_bytes()
+    parts = [json.dumps(spec, sort_keys=True), host, platform.python_version(), hashlib.sha256(lock).hexdigest()]
+    return hashlib.sha256("\n".join(parts).encode()).hexdigest()
+
+
 def build_one(spec, tree):
     env = dict(os.environ, DEV_BUILD=str(CACHE))
     proc = subprocess.run([tree / "cetras", *spec["args"]], cwd=tree, env=env,
@@ -105,29 +118,59 @@ def main():
     parser.add_argument("example", choices=["all", *examples], nargs="?", default="all")
     parser.add_argument("--check", action="store_true",
                         help="rebuild published ROMs from their pinned ref and require the hash")
+    parser.add_argument("--jobs", type=int, default=os.cpu_count() or 1, help="builds at a time (default: one per core)")
+    parser.add_argument("--reuse", type=Path, metavar="DIR",
+                        help="with --check: keep ROMs that matched here, and rebuild only changed recipes")
     parser.add_argument("--list", action="store_true", help="show recipes without compiling")
     args = parser.parse_args()
+    if args.reuse and not args.check:
+        parser.error("--reuse needs --check: working-tree builds are always rebuilt")
     items = examples if args.example == "all" else {args.example: examples[args.example]}
     if args.list:
         return dict(ok=True, examples=items)
     host = host_platform()
     out_dir = ROOT / "roms" / ("released" if args.check else "")
     out_dir.mkdir(parents=True, exist_ok=True)
-    results = {}
-    for key, spec in items.items():
+    if args.reuse:
+        args.reuse.mkdir(parents=True, exist_ok=True)
+
+    def one(key):
+        spec = items[key]
         ref = spec.get("ref") if args.check else None
-        tree = source_tree(ref) if ref else ROOT
-        print(f"Building {key}" + (f" at {ref[:10]}" if ref else ""), file=sys.stderr, flush=True)
-        path, reply = build_one(spec, tree)
-        if path is None:
-            return dict(ok=False, example=key, result=reply, completed=results)
-        actual = hashlib.sha256(path.read_bytes()).hexdigest()
-        exported = out_dir / NICE_NAMES.get(key, "-".join(w.capitalize() for w in key.split("-")) + ".sfc")
-        exported.write_bytes(path.read_bytes())
         expected = expected_hash(spec, host)
-        results[key] = dict(rom=str(path), exported=str(exported), sha256=actual,
-                            ref=ref or "working-tree", expected=expected,
-                            matches_release=actual == expected)
+        kept = args.reuse / (reuse_key(spec, host) + ".sfc") if args.reuse else None
+        reused = bool(kept and kept.is_file() and hashlib.sha256(kept.read_bytes()).hexdigest() == expected)
+        if reused:
+            path = kept
+        else:
+            print(f"Building {key}" + (f" at {ref[:10]}" if ref else ""), file=sys.stderr, flush=True)
+            path, reply = build_one(spec, trees[ref])
+            if path is None:
+                return None, reply
+        data = path.read_bytes()
+        actual = hashlib.sha256(data).hexdigest()
+        exported = out_dir / NICE_NAMES.get(key, "-".join(w.capitalize() for w in key.split("-")) + ".sfc")
+        exported.write_bytes(data)
+        if kept and not reused and actual == expected:
+            kept.write_bytes(data)
+        return dict(rom=str(path), exported=str(exported), sha256=actual,
+                    ref=ref or "working-tree", expected=expected, reused=reused,
+                    matches_release=actual == expected), None
+
+    # Unpack each pinned commit once, before builds that share it start.
+    trees = {ref: source_tree(ref) if ref else ROOT
+             for ref in {spec.get("ref") if args.check else None for spec in items.values()}}
+    with ThreadPoolExecutor(max(1, args.jobs)) as pool:
+        built = dict(zip(items, pool.map(one, items)))
+    results = {key: result for key, (result, _) in built.items() if result}
+    for key, (result, reply) in built.items():
+        if result is None:
+            return dict(ok=False, example=key, result=reply, completed=results)
+    if args.reuse:  # drop what no recipe names any more
+        current = {reuse_key(spec, host) + ".sfc" for spec in examples.values()}
+        for old in args.reuse.glob("*.sfc"):
+            if old.name not in current:
+                old.unlink()
     return dict(ok=not args.check or all(x["matches_release"] for x in results.values()),
                 mode="check" if args.check else "working-tree",
                 platform=host, examples=results, physical_console_tested=False)

@@ -42,7 +42,7 @@ from contract import (
     merge,
     check_game,
 )
-from native import ROOT, OPEN, PV, LUNA, CACHE, build, inspect_rom, run
+from native import ROOT, OPEN, PV, LUNA, CACHE, build, copy_whole, inspect_rom, run
 from play import replay, strict, inputs
 from review import review, compare, encoder
 
@@ -91,7 +91,7 @@ def export_rom(rom, project, patch=None, campaign=False, pv=False):
     name += ("-campaign" if campaign else "") + ("-pv" if pv else "")
     dest = root / "roms" / (name + ".sfc")
     dest.parent.mkdir(exist_ok=True)
-    shutil.copyfile(rom, dest)
+    copy_whole(rom, dest)
     return dest
 
 

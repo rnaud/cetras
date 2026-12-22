@@ -26,6 +26,7 @@ Engine version `0.4.0-dev` (`VERSION`). See [CHANGELOG.md](CHANGELOG.md).
 | Check | Result |
 | --- | --- |
 | `./tools/build-examples --check` | Rebuilds all 24 recipes from their pinned commits and matches every recorded hash |
+| `./tools/run-tests` | Runs every test, in parallel; `--shard I/N` splits the suite across machines, as CI does |
 | Working-tree builds | The 17 recipes that don't use a kit build byte-identical to their published ROMs. The 7 kit games build new ROMs (expected: they now come from `kits/`) |
 | Kit ports | For each kit game, every replay frame's telemetry and screenshots at title, gameplay, boss and clear frames match the ROM the old runtime built from the same commit (details in `kits/README.md`) |
 | Timing | Every kit game's worst wait scanline is at or below the old runtime's; each replay carries a `max_wait_scanline` budget and state invariants |

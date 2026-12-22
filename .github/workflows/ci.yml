@@ -5,9 +5,48 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  schedule:
+    # Weekly, with nothing reused: catches drift in the runner images.
+    - cron: "23 4 * * 1"
+  workflow_dispatch:
 
 jobs:
-  verify-unix:
+  tests:
+    # The suite in parts, one machine each; every part also runs in parallel.
+    # tools/run-tests decides the split, and tests/test_run_tests.py checks
+    # that the parts together hold every test.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, ubuntu-latest]
+        part: [1, 2, 3]
+        include:
+          - os: macos-15
+            name: macOS Apple Silicon
+          - os: ubuntu-latest
+            name: Linux x86-64
+    name: ${{ matrix.name }} tests ${{ matrix.part }}/3
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - uses: actions/cache@v4
+        with:
+          path: .cache/downloads
+          key: toolchain-${{ runner.os }}-${{ hashFiles('tools/dependencies.json') }}
+      - name: Install and verify pinned toolchain
+        run: |
+          ./tools/setup
+          ./tools/setup --verify
+          ./cetras doctor
+      - name: Run this part of the unit and emulator tests
+        run: ./tools/run-tests --shard ${{ matrix.part }}/3
+
+  roms:
     strategy:
       fail-fast: false
       matrix:
@@ -16,7 +55,7 @@ jobs:
             name: macOS Apple Silicon
           - os: ubuntu-latest
             name: Linux x86-64
-    name: ${{ matrix.name }}
+    name: ${{ matrix.name }} ROMs
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5
@@ -24,23 +63,31 @@ jobs:
           # build-examples --check rebuilds published ROMs from pinned commits
           fetch-depth: 0
       - uses: actions/setup-python@v6
+        id: python
         with:
           python-version: "3.11"
+      - uses: actions/cache@v4
+        with:
+          path: .cache/downloads
+          key: toolchain-${{ runner.os }}-${{ hashFiles('tools/dependencies.json') }}
+      - uses: actions/cache@v4
+        if: github.event_name != 'schedule'
+        with:
+          path: .cache/checked
+          key: checked-${{ runner.os }}-${{ steps.python.outputs.python-version }}-${{ hashFiles('docs/example-roms.json', 'tools/dependencies.json') }}
+          restore-keys: checked-${{ runner.os }}-${{ steps.python.outputs.python-version }}-
       - name: Install and verify pinned toolchain
         run: |
           ./tools/setup
           ./tools/setup --verify
-          ./cetras doctor
-      - name: Run full unit and emulator test suite
-        run: |
-          sdk="$PWD/.cache/managed/active"
-          PYTHONPATH="$sdk/python" OPENSNES="$sdk/opensnes" python3 -B -m unittest discover -s tests -v
       - name: Build every example from the working tree
         run: ./tools/build-examples
       - name: Reproduce every published ROM from its pinned commit
         # Every recipe, not a hand-picked subset: a hash that only matches on
-        # one platform must say so in docs/example-roms.json.
-        run: ./tools/build-examples --check
+        # one platform must say so in docs/example-roms.json. A recipe that
+        # matched before, with the same commit, toolchain and platform, is not
+        # compiled again; the weekly run starts from nothing.
+        run: ./tools/build-examples --check --reuse .cache/checked
       - name: Verify reproducible offline starter kit package
         run: |
           python3 -B -c "

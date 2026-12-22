@@ -84,6 +84,13 @@ def run(args, cwd=None, timeout=120, allowed=(0,)):
     return result.stdout
 
 
+def copy_whole(src, dest):
+    """Copy a file so that another process sees the old one or the new one, never a part."""
+    part = dest.with_name(f".{dest.name}.{os.getpid()}")
+    shutil.copyfile(src, part)
+    part.replace(dest)
+
+
 def rom_banks(blobs):
     if "resident_rows" in blobs or "m7hs0" in blobs or "rgstr0" in blobs or "fbg0" in blobs or "pmap0" in blobs:
         free, _ = streampack.bank_plan(streampack.asset_items(blobs))

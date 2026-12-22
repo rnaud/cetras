@@ -336,7 +336,7 @@ def build(number, verify, idle=False, compare=False, shot=None, art_pack=None):
         dest = out / info["sha256"][:16]
         dest.mkdir(exist_ok=True)
         for ext in (".sfc", ".sym"):
-            shutil.copyfile(rom.with_suffix(ext), dest / (spec["id"] + ext))
+            native.copy_whole(rom.with_suffix(ext), dest / (spec["id"] + ext))
         report = dict(**spec, cartridge=info, rom=str(dest / (spec["id"] + ".sfc")),
                       vram_bytes=vram, physical_console_tested=False, ok=True)
         if verify:
