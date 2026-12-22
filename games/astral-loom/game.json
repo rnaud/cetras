@@ -16,7 +16,7 @@
     "sky": "grid",
     "street": "hall",
     "ground": "deck",
-    "title_banner": "title_banner_nb3",
+    "title_banner": "title_screen",
     "hud_portrait": "hud_portrait_nb3",
     "rpg_tiles": "tileset_nb3",
     "rpg_battle_bg": "battle_bg_nb3",
@@ -875,8 +875,34 @@
             "action": "continue"
           }
         ],
-        "layout": "panel",
-        "selected": "text"
+        "letters": "round",
+        "x": 12,
+        "y": 22,
+        "cursor": {
+          "tiles": [
+            6,
+            204
+          ],
+          "size": 16,
+          "palette": 0
+        },
+        "colors": {
+          "idle": [
+            "080820",
+            "5868b0",
+            "a0b0e8"
+          ],
+          "lit": [
+            "100818",
+            "d8a848",
+            "fff0c0"
+          ],
+          "glow": [
+            "100818",
+            "f8d880",
+            "ffffff"
+          ]
+        }
       },
       "clear": {
         "layout": "full"

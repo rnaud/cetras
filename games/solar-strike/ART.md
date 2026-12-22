@@ -56,3 +56,8 @@ The menus are laid out in `scene.menu`:
 
 The title banner, HUD portrait, fighters and stages (`*_nb3.png`) are earlier Nano Banana 3
 art. The project history records them.
+
+## Title screen (`art/title_screen.png`)
+
+- **Picture:** `art/title_banner_nb3.png` (1344×756, `gemini-nano-banana-3`) cropped to 4:3 and reduced to 256×224 by `tools/title_screens.py`, with its lower edge faded dark behind the choices. Nothing was generated for it, and builds read only the result. It replaces the half-screen banner over black.
+- **Menu (`scene.menu.title`):** ARCADE, VERSUS and CONTINUE (once there is a save), in block letters in gold and night blue, with the solar burst from the game's own sprites as the cursor. This replaces the title layout described above; the clear screen and HUD are as described there.

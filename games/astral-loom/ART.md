@@ -49,3 +49,8 @@ generated when the script or the build runs. To regenerate the sheets byte for b
 ## Other art
 
 The `*_nb3` pictures (title banner, HUD portrait, overworld, battle backdrop and sprites, tileset) came from the earlier Nano Banana 3 pass and are not changed by the menu sheets.
+
+## Title screen (`art/title_screen.png`)
+
+- **Picture:** `art/title_banner_nb3.png` (1344×756, `gemini-nano-banana-3`) cropped to 4:3 and reduced to 256×224 by `tools/title_screens.py`, with its lower edge faded dark behind the choices. Nothing was generated for it, and builds read only the result. It replaces the half-screen banner over black.
+- **Menu (`scene.menu.title`):** NEW GAME and CONTINUE (once there is a save), in round letters in moonlit gold, with the young mage from the game's own sprites as the cursor. This replaces the title layout described above; the clear screen and HUD are as described there.

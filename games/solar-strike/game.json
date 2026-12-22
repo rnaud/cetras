@@ -16,7 +16,7 @@
     "sky": "grid",
     "street": "hall",
     "ground": "deck",
-    "title_banner": "title_banner_nb3",
+    "title_banner": "title_screen",
     "hud_portrait": "hud_portrait_nb3",
     "fighter_sprites": "fighter_nb3",
     "ui_frame": "ui_frame",
@@ -344,7 +344,34 @@
           {
             "action": "continue"
           }
-        ]
+        ],
+        "letters": "block",
+        "x": 13,
+        "y": 21,
+        "cursor": {
+          "tiles": [
+            388
+          ],
+          "size": 32,
+          "palette": 6
+        },
+        "colors": {
+          "idle": [
+            "080818",
+            "4858a0",
+            "8898d0"
+          ],
+          "lit": [
+            "180800",
+            "e89820",
+            "fff0a0"
+          ],
+          "glow": [
+            "180800",
+            "ffd050",
+            "ffffff"
+          ]
+        }
       },
       "clear": {
         "layout": "minimal",

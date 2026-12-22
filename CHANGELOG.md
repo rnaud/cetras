@@ -20,6 +20,8 @@ was built from (`ref` in `docs/example-roms.json`), and
 - `art.title_banner` may be 256×224, a painting that fills the title screen.
 - `scene.menu.title` has `letters` (bold 16-pixel letters in five styles),
   `colors` (the title's own, with a glow) and a sprite `cursor`.
+- The seven showcase games use all three: a full-screen painting, their own
+  lettering and a hero of the game as the cursor (`tools/title_screens.py`).
 - A kit of your own: replace `ct_title_setup()` with `title_boot()` and call
   `ct_title_draw()` while the title shows (`core/README.md`, "Title menu").
 

@@ -16,7 +16,7 @@
     "sky": "sky_nb3",
     "street": "street_nb3",
     "ground": "ground_nb3",
-    "title_banner": "title_banner_nb3",
+    "title_banner": "title_screen",
     "hud_portrait": "hud_portrait_nb3",
     "rungun_pack": "rungun_nb3",
     "ui_frame": "ui_frame",
@@ -566,7 +566,34 @@
             "action": "continue"
           }
         ],
-        "cursor": "bullet"
+        "letters": "stencil",
+        "x": 12,
+        "y": 21,
+        "cursor": {
+          "tiles": [
+            0,
+            4
+          ],
+          "size": 32,
+          "palette": 0
+        },
+        "colors": {
+          "idle": [
+            "0c0c10",
+            "6c6c70",
+            "a8a8a0"
+          ],
+          "lit": [
+            "1c0400",
+            "e05010",
+            "ffd860"
+          ],
+          "glow": [
+            "1c0400",
+            "ff9020",
+            "fff8d0"
+          ]
+        }
       },
       "clear": {
         "layout": "panel"

@@ -329,10 +329,15 @@ class ExactBackdrops(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             proj, game = copy_game("sunstone-keep", tmp)  # hud_frame: palette 0 stays the HUD's
             write_sheet(proj / "art" / (game["art"]["title_banner"] + ".pixels.json"), layers, pals)
+            own = compile_art(game, proj / "art")
+            colors = game["scene"]["menu"]["title"].pop("colors")  # unless the title has its own
             blobs = compile_art(game, proj / "art")
         pal = np.frombuffer(blobs["bannerpal"], dtype="<u2")
         cgram = np.frombuffer(blobs["colors"], dtype="<u2")
         self.assertEqual(list(pal[:16]), list(cgram[:16]))
+        titled = list(np.frombuffer(own["bannerpal"], dtype="<u2"))
+        self.assertEqual(titled[5:8], [word([int(c[i : i + 2], 16) for i in (0, 2, 4)]) for c in colors["lit"]])
+        self.assertEqual(titled[8:], list(pal[8:]))
         for i in range(1, 8):
             self.assertEqual(list(pal[i * 16 + 1 : i * 16 + 16]), [word(c) for c in pals[f"banner{i}"]])
         shown = bg_render(blobs["banner"], blobs["bannermap"], pal, rows=14)

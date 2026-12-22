@@ -16,7 +16,7 @@
     "sky": "sky_76b61516d141058f",
     "street": "street_2e78f801bcce4c1e",
     "ground": "ground_71a1726ba90f46ae",
-    "title_banner": "title_banner_nb3",
+    "title_banner": "title_screen",
     "shmup_pack": "shmup_sprites",
     "ui_frame": "ui_frame",
     "ui_font": "ui_font"
@@ -1522,7 +1522,35 @@
           {
             "action": "continue"
           }
-        ]
+        ],
+        "letters": "serif",
+        "x": 12,
+        "y": 21,
+        "cursor": {
+          "tiles": [
+            0,
+            4
+          ],
+          "size": 32,
+          "palette": 0
+        },
+        "colors": {
+          "idle": [
+            "04101c",
+            "3a6a80",
+            "86b4b4"
+          ],
+          "lit": [
+            "180c04",
+            "d08a28",
+            "ffe9a0"
+          ],
+          "glow": [
+            "180c04",
+            "f0b848",
+            "ffffff"
+          ]
+        }
       },
       "clear": {
         "layout": "minimal",

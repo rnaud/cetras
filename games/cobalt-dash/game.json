@@ -16,7 +16,7 @@
     "sky": "sky_nb3",
     "street": "hall",
     "ground": "deck",
-    "title_banner": "title_banner_nb3",
+    "title_banner": "title_screen",
     "hud_portrait": "hud_portrait_nb3",
     "platformer_tiles": "tileset_nb3",
     "platformer_sprites": "sprites_nb3",
@@ -454,7 +454,34 @@
             "action": "continue"
           }
         ],
-        "selected": "text"
+        "letters": "italic",
+        "x": 12,
+        "y": 21,
+        "cursor": {
+          "tiles": [
+            0,
+            4
+          ],
+          "size": 32,
+          "palette": 0
+        },
+        "colors": {
+          "idle": [
+            "06101c",
+            "2f6f8c",
+            "7fc4d4"
+          ],
+          "lit": [
+            "06101c",
+            "59c8e8",
+            "ffffff"
+          ],
+          "glow": [
+            "06101c",
+            "b060ff",
+            "f0d0ff"
+          ]
+        }
       },
       "clear": {
         "layout": "minimal",

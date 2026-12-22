@@ -501,7 +501,7 @@ Both sheets may be one whole-grid frame (empty cells are left out) or one frame 
 
 Up, Down and Select move the cursor; Start, A or B chooses. Without a save CONTINUE is hidden (greyed in a `panel`); with one the cursor starts on it. The menu works without a title banner too: the build then writes the game's `title` on row 5. Games that use it: all seven showcase games and the starters. To drive it from your own C, see `core/README.md`, "Title menu".
 
-**Give it the game's personality.** Few words should not mean an empty screen. Paint the title over the whole screen (a 256×224 `title_banner`, §2.1), leave a calm spot in the painting for the choices (`x`, `y`), and pick letters, colours and a sprite cursor that belong to that game.
+**Give it the game's personality.** Few words should not mean an empty screen. Paint the title over the whole screen (a 256×224 `title_banner`, §2.1), leave a calm spot in the painting for the choices (`x`, `y`), and pick letters, colours and a sprite cursor that belong to that game. The seven showcase games do this; `tools/title_screens.py` makes their pictures from larger paintings.
 
 Without `items` the title is a list of text lines and a PRESS START prompt over `art.title_banner` (it needs a banner; the banner fills rows 0-13):
 

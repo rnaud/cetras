@@ -11,7 +11,7 @@ All gameplay, title, HUD, submarine, weapon, enemy, boss, and explosion artwork 
 
 ## Derived SNES Production Assets (`art/`)
 - **Resident Shmup Sprite Pack (`art/shmup_sprites.json`):** 23× 32×32 OBJ VRAM slots (`0..22`) across 6 dedicated 15-color palettes (`p1` brass/navy sub, `p2` rose/brass sub, `weapon` cyan/gold energy + Wave Cannon + Force Pod + Crown, `bio` crimson/coral Jellyfish + Coral Leviathan + Kraken King, `mech` teal/brass Nautilus + Abyssal Manta, `fx` fiery explosions + 16×16/8×8 blazing enemy plasma orbs).
-- **Mode 1 Title Screen Banner (`art/title_banner_nb3.png`):** 256×112, 7×15-color Mode 1 tile subpalettes via `marquee.banner`.
+- **Mode 1 title screen (`art/title_screen.png`):** 256×224, 7×15-color Mode 1 tile subpalettes via `marquee.banner`; see "Title screen" below. `art/title_banner_nb3.png` is the earlier 256×112 banner.
 - **1993–1994 Riveted Brass HUD (`scene.hud_frame: true`):** 2bpp BG3 3-tone metallic-shaded 7×7 font, 16×16 brass mini-submarine emblem, recessed heart sockets, live cyan `WAVE` charge bar, live `BOSS` HP bar, and chiseled stone bottom warning ribbon.
 - **Ocean Ruins Backdrops:** `art/sky_76b61516d141058f.png`, `art/street_2e78f801bcce4c1e.png`, `art/ground_71a1726ba90f46ae.png` with per-stage depth CGRAM tints and HDMA shimmering water.
 
@@ -35,3 +35,8 @@ What was taken from it: the menu box framed by a polished, riveted brass pipe wi
 - **Font:** a rounded 6×7 nautical serif, with bracketed feet on B, D, E, F, L, P, R and T. The letters are solid tone 3 (cream on text lines, gold on accent lines) with a one-pixel brass drop shadow and a navy outline all round.
 - **Palettes:** navy-teal fill `#1b3244` is colour 1 in all four. `text`: brass `#9b7539`, cream `#f0ead8`. `accent`: brass `#9b7539`, gold `#f0c050`. `highlight`: bright brass `#caa45a`, teal glass `#58c8c0`. `recess`: dark brass `#6e542e`, unlit glass `#285c6c`. `backdrop`: `#0f2030` below the banner. The fill, the brass and bright brass, cream, gold and the backdrop were sampled from the exploration; the teal glass, the unlit glass and the recess brass (lighter than the sampled `#433625`, which vanished against the fill) were chosen to sit with them.
 - **Layout (`scene.menu`):** 1 PLAYER, 2 PLAYERS and CONTINUE (once there is a save) float in the dark water under the banner, with a porthole as the cursor. The exploration's pipe box, control lines and start bar are left out of the title to keep it simple. The clear screen stays the `minimal` results strip, now between two brass pipes, with the bar.
+
+## Title screen (`art/title_screen.png`)
+
+- **Picture:** `reference/title_banner.png` (1344×756, `gemini-nano-banana-3`) cropped to 4:3 and reduced to 256×224 by `tools/title_screens.py`, with its lower edge faded dark behind the choices. Nothing was generated for it, and builds read only the result. It replaces the half-screen banner over black.
+- **Menu (`scene.menu.title`):** 1 PLAYER, 2 PLAYERS and CONTINUE (once there is a save), in serif letters in brass and gold, with the brass submarine from the game's own sprites as the cursor. This replaces the title layout described above; the clear screen and HUD are as described there.
