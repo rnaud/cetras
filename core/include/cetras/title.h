@@ -29,6 +29,25 @@ void ct_title_open(u16 saved);
 u16 ct_title_step(void);
 void ct_title_commit(void);
 
+/* Optional, at boot after ct_title_setup(). */
+
+/* Two-row choices in their own letters: `tiles` (2bpp) replaces the `size`
+ * bytes at `vram` while the title shows, and the map rows are two high.
+ * ct_title_leave() puts `lent` (the same size) back. */
+void ct_title_letters(const u8 *tiles, u16 size, u16 vram, const u8 *lent);
+/* Glow: `ramps` holds four steps of three colours for BG palette 1, the lit
+ * choice, eight updates each. */
+void ct_title_glow(const u8 *ramps);
+/* A sprite for the cursor: OAM entry 0 at (x, y) beside the first choice, 16
+ * pixels lower for each one after it. It bobs, and shows each of the
+ * `frames` tiles in turn for eight updates. `attr` is a CT_OBJ_ATTR. */
+void ct_title_sprite(const u16 *tiles, u16 frames, u16 attr, u16 large, s16 x, s16 y);
+/* Every update the title shows, after the kit has drawn its own sprites. */
+void ct_title_draw(void);
+/* In VBlank or with the screen off once the title ends; ct_banner_return()
+ * and ct_banner_leave() call it, on the call after the one that leaves. */
+void ct_title_leave(void);
+
 /* 1 when player 2 joins this update: START on pad 2, or once after
  * CT_TITLE_COOP was chosen. */
 u16 ct_title_join(void);

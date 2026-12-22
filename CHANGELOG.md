@@ -15,6 +15,14 @@ was built from (`ref` in `docs/example-roms.json`), and
 
 ## 0.4.0 (unreleased)
 
+### Title screens
+
+- `art.title_banner` may be 256×224, a painting that fills the title screen.
+- `scene.menu.title` has `letters` (bold 16-pixel letters in five styles),
+  `colors` (the title's own, with a glow) and a sprite `cursor`.
+- A kit of your own: replace `ct_title_setup()` with `title_boot()` and call
+  `ct_title_draw()` while the title shows (`core/README.md`, "Title menu").
+
 ### Gameplay changes
 
 - Karts and planes bank into the turn. A drawn kart sheet's `bank left`

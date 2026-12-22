@@ -208,6 +208,53 @@ class Layouts(unittest.TestCase):
         self.assertIn(f"#define TITLE_ACTIONS {0x321}", lines)
         self.assertEqual(list(ui_art.title_declarations(game_with())), [])
 
+    TALL = dict(items=[dict(action="start"), dict(action="coop"), dict(action="continue")],
+                letters="serif", x=6, y=20, cursor=dict(tiles=[2, 4], size=16, palette=3),
+                colors=dict(idle=["000000", "202020", "404040"], lit=["000000", "808080", "ffffff"],
+                            glow=["000000", "f80000", "ffffff"]))
+
+    def test_tall_letters_and_a_sprite_cursor(self):
+        game = game_with(menu=dict(title=self.TALL))
+        info = ui_art.title_items(game)
+        self.assertEqual((info["x"], info["y"], info["width"]), (6, 20, 9))
+        title = maps(game)[3]
+        self.assertFalse(title[14:28].any(), "the kit writes the rows with their letters")
+        blank = lambda n: np.zeros((8, 8), np.uint8)
+        styles = {}
+        for style in ("block", "stencil", "serif", "italic", "round"):
+            info = ui_art.title_items(game_with(menu=dict(title=dict(self.TALL, letters=style))))
+            tiles, rows = ui_art.tall_letters(info, blank, None)
+            self.assertLessEqual(len(tiles), ui_art.TALL_TILES)
+            self.assertEqual(rows.shape, (7, 2, info["width"]))
+            self.assertFalse(rows[0].any(), "CONTINUE leaves no trace without a save")
+            idle, lit = rows[1], rows[2]
+            np.testing.assert_array_equal(idle & 0x3FF, lit & 0x3FF)
+            self.assertEqual({int(w) >> 10 & 7 for w in lit.flat if w}, {1})
+            styles[style] = b"".join(t.tobytes() for t in tiles)
+        self.assertEqual(len(set(styles.values())), 5)
+        lines = list(ui_art.title_declarations(game))
+        self.assertIn("#define TITLE_LETTERS 1", lines)
+        self.assertIn("#define TITLE_SPRITE_TILES 2, 4", lines)
+        self.assertIn(f"#define TITLE_SPRITE_X ({6 * 8 - 18})", lines)
+        glow = ui_art.title_glow(ui_art.title_items(game))
+        self.assertEqual(glow.shape, (4, 3))
+        self.assertEqual(glow[0].tolist(), [0, 0x10 * 0x421, 0x7FFF])
+        self.assertEqual(int(glow[2, 1]), 0x1F)
+        base = list(range(16))
+        self.assertEqual(ui_art.title_palette(ui_art.title_items(game), base)[5:8], glow[0].tolist())
+
+    def test_tall_letters_errors(self):
+        for change, message in (
+            (dict(layout="panel"), "need the frameless layout"),
+            (dict(cursor=dict(tiles=[0], size=32)), "sprites are 8 or 16 pixels"),
+            (dict(colors=dict(glow=["000000"] * 3)), "glow needs lit"),
+        ):
+            with self.assertRaisesRegex(ValueError, message):
+                game = game_with(menu=dict(title=dict(self.TALL, **change)))
+                list(ui_art.title_declarations(game))
+        with self.assertRaisesRegex(ValueError, "colors needs art.title_banner"):
+            ui_art.title_items(game_with(menu=dict(title=self.TALL), banner=False))
+
     def test_item_errors(self):
         start = dict(action="start")
         for title, message in (

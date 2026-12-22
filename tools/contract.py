@@ -436,8 +436,27 @@ SCENE["properties"]["scene"]["properties"]["menu"] = dict(
                     )), 1, 3), description=(
                     "a menu of choices with a cursor, in place of lines, prompt and start_bar; the "
                     "default layout is then frameless, sized to the words")),
-                cursor=dict(enum=["jewel", "bullet"],
-                            description="the ui_frame piece that marks the choice (default jewel)"),
+                cursor=dict(oneOf=[
+                    dict(type="string", enum=["jewel", "bullet"]),
+                    dict(type="object", required=["tiles", "size"], additionalProperties=False,
+                         properties=dict(
+                             tiles=dict(array(number(0, 511), 1, 4),
+                                        description="first tile of each animation frame, in the kit's sprite sheet"),
+                             size=dict(enum=[8, 16, 32], description="one of the kit's two sprite sizes"),
+                             palette=number(0, 7), flip=dict(type="boolean", description="mirror it"),
+                             dx=dict(number(-32, 32), description="pixels right of its place beside the choice"),
+                             dy=number(-16, 16)))],
+                    description=("what marks the choice: a ui_frame piece (default jewel), or one of "
+                                 "the game's own sprites")),
+                letters=dict(enum=["small", "block", "stencil", "serif", "italic", "round"], description=(
+                    "small: the 8x8 ui_font (default); the others are bold letters 16 pixels high, "
+                    "shaded and outlined; frameless only")),
+                colors=dict(type="object", required=[], additionalProperties=False, properties={
+                    k: dict(array(string("^[0-9a-fA-F]{6}$"), 3, 3), description=d) for k, d in (
+                        ("idle", "outline, lower and upper tone of the other choices"),
+                        ("lit", "the same for the choice under the cursor"),
+                        ("glow", "lit pulses toward this"))},
+                    description="the title's own menu colours; needs art.title_banner"),
                 selected=dict(enum=["accent", "text"], description=(
                     "the palette of the choice under the cursor (default accent); the others use "
                     "the other one. Pick the brighter")),

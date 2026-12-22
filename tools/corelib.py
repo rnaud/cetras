@@ -172,7 +172,8 @@ EXPECTED_PHASE5 = dict(
     reg7=0x932,                # title menu: START lit, COOP idle, CONTINUE's no-save row
     reg8=3 + 16 * 1 + 256 * 0 + 4096 * 1,  # down to COOP, then past CONTINUE; up wraps once
     reg9=1 + 16 * 1 + 64 + 256 * 2,  # COOP begins, joins once; a save starts on CONTINUE
-    reg10=0, reg11=0,
+    reg10=0xfff,               # tall letters up, down and up again; the sprite moves; the glow steps
+    reg11=0,
 )
 
 PHASES = [dict(frame=15, state=EXPECTED), dict(frame=40, state=EXPECTED_PHASE2),

@@ -130,21 +130,31 @@ def palette(pixels):
 
 
 BANNER = indexed_art.Backdrop(
-    "title_banner", ((256, 112),), layers=tuple(f"banner{i}" for i in range(1, 8)),
+    "title_banner", ((256, 112), (256, 224)), layers=tuple(f"banner{i}" for i in range(1, 8)),
     note="Each 8x8 tile is drawn in exactly one layer frame `banner1`..`banner7`, and takes that "
          "layer's palette (BG palettes 1-7). A sheet with one frame of any other name is all "
-         "`banner1`. Index 0 is transparent; every tile is stored, with no deduplication.")
+         "`banner1`. Index 0 is transparent. 256x112 fills the top half and every tile is stored; "
+         "256x224 fills the screen and may use 639 different tiles (mirrored tiles count once).")
+FULL_TILES = 640  # BG1 tile numbers in the video memory the title borrows; tile 0 is blank
 
 
 def banner_indexed(path):
     """The high-colour step: resize to 256x112 and give each 8x8 tile one of seven 15-colour
-    palettes, refining them with just the pixels that use them. Returns the picture as layers."""
+    palettes, refining them with just the pixels that use them. A PNG of exactly 256x224 is a
+    full-screen title and keeps its size. Returns the picture as layers."""
     with Image.open(path) as original:
-        image = original.convert("RGB").resize((256,112),Image.Resampling.LANCZOS)
-    rgb = np.asarray(image).reshape(14,8,32,8,3).transpose(0,2,1,3,4).reshape(448,64,3)
-    groups = np.repeat(np.arange(7),64)
+        full = original.size == (256, 224)
+        image = original.convert("RGB")
+        if not full:
+            image = image.resize((256,112),Image.Resampling.LANCZOS)
+    th = image.height // 8
+    count = th * 32
+    rgb = np.asarray(image).reshape(th,8,32,8,3).transpose(0,2,1,3,4).reshape(count,64,3)
+    if full:
+        rgb = share_tiles(rgb, FULL_TILES - 1)
+    groups = np.repeat(np.arange(7),count // 7)
     best = None
-    for _ in range(4):
+    for _ in range(12 if full else 4):
         ramps = np.array([palette(rgb[groups == i]) if np.any(groups == i) else palette(rgb)
                           for i in range(7)]) >> 3
         costs, ids = [], []
@@ -156,26 +166,52 @@ def banner_indexed(path):
         groups = np.argmin(costs,axis=0)
         cost = np.min(costs,axis=0).sum()
         if best is None or cost < best[0]:
-            best = cost, groups, np.asarray(ids)[groups,np.arange(448)], ramps
+            best = cost, groups, np.asarray(ids)[groups,np.arange(count)], ramps
     _, groups, ids, ramps = best
-    cells = (ids + 1).astype(np.uint8).reshape(14,32,8,8)
+    cells = (ids + 1).astype(np.uint8).reshape(th,32,8,8)
     frames = {}
     for g in range(7):
-        layer = np.where((groups.reshape(14,32) == g)[:,:,None,None], cells, 0)
+        layer = np.where((groups.reshape(th,32) == g)[:,:,None,None], cells, 0)
         if layer.any():
-            frames[f"banner{g+1}"] = layer.transpose(0,2,1,3).reshape(112,256)
+            frames[f"banner{g+1}"] = layer.transpose(0,2,1,3).reshape(th * 8,256)
     pals = {f"banner{g+1}": [tuple(int(v) * 8 for v in c) for c in ramps[g]] for g in range(7)}
     return indexed_art.Picture(frames, pals)
+
+
+def share_tiles(rgb, limit):
+    """Tiles (n, 64, 3) with the most alike merged, mirrored or not, until `limit` are different.
+    Flat areas go first, and a tile shared by many cells weighs more, so detail stays."""
+    n = len(rgb)
+    cells = rgb.reshape(n, 8, 8, 3).astype(np.float32)
+    views = np.stack([cells, cells[:, :, ::-1], cells[:, ::-1], cells[:, ::-1, ::-1]]).reshape(4, n, -1)
+    norm = (views[0] ** 2).sum(axis=1)
+    dist = np.stack([norm[:, None] + norm[None] - 2 * views[0] @ v.T for v in views])  # a against b mirrored
+    way = dist.argmin(axis=0)
+    dist = dist.min(axis=0)
+    owner, weight, alive = np.arange(n), np.ones(n), np.ones(n, bool)
+    np.fill_diagonal(dist, np.inf)
+    for _ in range(max(0, n - limit)):
+        # The cell that loses its tile (row) costs its weight times the difference.
+        cost = np.where(alive[:, None] & alive[None], dist * weight[:, None], np.inf)
+        a, b = np.unravel_index(cost.argmin(), cost.shape)
+        alive[a] = False
+        weight[b] += weight[a]
+        owner[owner == a] = b
+    out = rgb.copy()
+    for i in np.nonzero(owner != np.arange(n))[0]:
+        out[i] = views[way[i, owner[i]], owner[i]].reshape(64, 3).astype(rgb.dtype)
+    return out
 
 
 def pack_banner(pic, path=None):
     """Banner tiles, map and BG palettes 0-7 from a picture given as layers (exact)."""
     layers = {int(name[6:]) - 1: data for name, data in pic.frames.items()}
-    cells = np.zeros((14,32,8,8), dtype=np.uint8)
-    groups = np.zeros((14,32), dtype=np.int64)
-    owner = np.full((14,32), -1)
+    th = next(iter(layers.values())).shape[0] // 8
+    cells = np.zeros((th,32,8,8), dtype=np.uint8)
+    groups = np.zeros((th,32), dtype=np.int64)
+    owner = np.full((th,32), -1)
     for g in sorted(layers):
-        tile_cells = layers[g].reshape(14,8,32,8).transpose(0,2,1,3)
+        tile_cells = layers[g].reshape(th,8,32,8).transpose(0,2,1,3)
         used = tile_cells.any(axis=(2,3))
         clash = used & (owner >= 0)
         if clash.any():
@@ -191,6 +227,26 @@ def pack_banner(pic, path=None):
     pal[1:,1:] = ramps @ np.array([1,32,1024])
     pal[0] = [0x1841,0x1841,0x7fff,0,0,0x1841,0x275f,0,0,0x1841,0x7f6d,0,0,0x1841,0x2dbf,0]
     grid = np.zeros((32,32),dtype="<u2")
+    if th > 14:
+        used, number = [np.zeros((8,8),np.uint8)], {bytes(64): 0}
+        for y, x in np.ndindex(th, 32):
+            tile = cells[y,x]
+            for flip, view in ((0, tile), (0x4000, tile[:,::-1]), (0x8000, tile[::-1]), (0xc000, tile[::-1,::-1])):
+                if view.tobytes() in number:
+                    break
+            else:
+                flip = 0
+                number[tile.tobytes()] = len(used)
+                used.append(tile)
+                view = tile
+            grid[y,x] = number[view.tobytes()] | flip | (groups[y,x]+1) << 10
+        if len(used) > FULL_TILES:
+            raise indexed_art.tile_overflow(path, "title_banner", len(used) - 1, FULL_TILES - 1,
+                                            "mirrored tiles count once")
+        if len(used) % 2:
+            used.append(used[0])  # the upload is in two halves
+        return dict(banner=tiles(np.array(used).reshape(-1,8)),
+                    bannermap=words(grid), bannerpal=words(pal))
     grid[:14] = ((np.arange(448)+1) | ((groups.reshape(-1)+1)<<10)).reshape(14,32)
     return dict(banner=bytes(32)+tiles(cells.reshape(-1,8)),
                 bannermap=words(grid), bannerpal=words(pal))

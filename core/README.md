@@ -152,13 +152,13 @@ names the label rows once at boot.
 
 `scene.menu.title.items` in game.json gives the title a cursor over a few
 choices instead of "press START". The art tool draws them and defines
-`TITLE_ITEMS`; the kit then needs four calls:
+`TITLE_ITEMS`; the kit then needs these calls:
 
 ```c
-#ifdef TITLE_ITEMS /* at boot, before the first show_title() */
-    ct_title_setup(ct_titlerows, TITLE_ROW_BYTES, INTRO_ADDR + TITLE_OFFSET, TITLE_ACTIONS, TITLE_ITEMS);
-#endif
+#include "cetras/title_boot.h"            /* after project.h */
+    title_boot();                         /* at boot, before the first show_title() */
     ct_title_open(ct_saved);              /* each time the title shows */
+    ct_title_draw();                      /* every update while it shows, after your own sprites */
     ct_title_commit();                    /* in VBlank while it shows */
     if (active == 1 && ct_title_join())   /* player 2: START, or the co-op choice */
 ```
@@ -168,6 +168,13 @@ choose, and it returns `CT_SESSION_BEGIN` or `CT_SESSION_CONTINUE`. The
 cursor skips CONTINUE without a save and starts on it with one. START on
 pad 2 and X + START still work. Without `ct_title_setup()` the title stays
 the plain one that START leaves.
+
+`title_boot()` calls `ct_title_setup()` and, for the options a game uses,
+`ct_title_letters()` (two-row letters, whose tiles borrow the clear screen's
+map), `ct_title_glow()` (the lit choice pulses) and `ct_title_sprite()` (OAM
+entry 0 is the cursor). `ct_banner_return()` and `ct_banner_leave()` call
+`ct_title_leave()`, which puts the clear screen's map back; without them,
+call it yourself in VBlank when the title ends.
 
 ## Calling conventions and costs
 

@@ -342,6 +342,38 @@ class ExactBackdrops(unittest.TestCase):
             want[data > 0] = words[data][data > 0]
         self.assertTrue(np.array_equal(shown, want))
 
+    def test_full_screen_title_shares_tiles(self):
+        cells = picture(31, 224, 128, 300)
+        data = np.hstack((cells, cells[:, ::-1])).astype(np.uint8)  # the right half is the left, mirrored
+        pal = colours(41)
+        with tempfile.TemporaryDirectory() as tmp:
+            proj, game = copy_game("cobalt-dash", tmp)
+            path = proj / "art" / (game["art"]["title_banner"] + ".pixels.json")
+            write_sheet(path, dict(banner2=data), dict(banner2=pal))
+            blobs = compile_art(game, proj / "art")
+            self.assertLessEqual(len(blobs["banner"]), 32 * 450)
+            shown = bg_render(blobs["banner"], blobs["bannermap"], np.frombuffer(blobs["bannerpal"], dtype="<u2"), rows=28)
+            words = np.array([0] + [word(c) for c in pal])
+            self.assertTrue(np.array_equal(shown, np.where(data > 0, words[data], -1)))
+            noise = np.random.default_rng(5).integers(1, 16, (224, 256)).astype(np.uint8)
+            write_sheet(path, dict(banner2=noise), dict(banner2=pal))
+            with self.assertRaisesRegex(ValueError, "896"):
+                compile_art(game, proj / "art")
+
+    def test_a_full_screen_png_is_reduced_to_the_tiles_that_fit(self):
+        rng = np.random.default_rng(6)
+        art_in = np.zeros((224, 256, 3), dtype=np.uint8)
+        art_in[:112] = rng.integers(0, 256, (112, 256, 3))      # detail, which must survive
+        art_in[112:] = 40 + rng.integers(0, 3, (112, 256, 3))   # nearly flat, which can be shared
+        import marquee
+        tiles = lambda a: a.reshape(28, 8, 32, 8, 3).transpose(0, 2, 1, 3, 4).reshape(896, 64, 3)
+        out = marquee.share_tiles(tiles(art_in), marquee.FULL_TILES - 1)
+        self.assertTrue(np.array_equal(out[:448], tiles(art_in)[:448]))
+        with tempfile.TemporaryDirectory() as tmp:
+            Image.fromarray(art_in).save(Path(tmp) / "t.png")
+            packed = marquee.pack_banner(marquee.banner_indexed(Path(tmp) / "t.png"))
+        self.assertLessEqual(len(packed["banner"]), 32 * marquee.FULL_TILES)
+
     def test_title_banner_from_one_imported_frame(self):
         with tempfile.TemporaryDirectory() as tmp:
             idx = picture(5, 112, 256, 448).astype(np.uint8)

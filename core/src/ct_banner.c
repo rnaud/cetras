@@ -31,7 +31,7 @@ void ct_banner_commit(void) {
         return; /* no banner: the title is drawn by the game's own layers */
     if (!ct_banner_phase) {
         setScreenOff();
-        REG_TM = 0x05;
+        REG_TM = 0x15; /* BG1, BG3 and sprites (a menu's cursor) */
         dmaCopyVram(banner_tiles, banner_tile_vram, banner_size / 2);
         ct_banner_phase = 1;
     } else if (ct_banner_phase == 1) {
@@ -46,8 +46,10 @@ void ct_banner_commit(void) {
 }
 
 u16 ct_banner_leave(const u8 *game_palette, u8 main_screen) {
-    if (!ct_banner_phase)
+    if (!ct_banner_phase) {
+        ct_title_leave(); /* one call after the banner's own reload, to share out the work */
         return 0;
+    }
     setScreenOff();
     REG_TM = main_screen;
     dmaCopyCGram(game_palette, 0, 256);
@@ -60,6 +62,8 @@ u16 ct_banner_return(const u8 *game_palette, u8 main_screen) {
     if (ct_banner_phase) {
         ct_banner_leave(game_palette, main_screen);
         reload = 1;
+    } else {
+        ct_title_leave();
     }
     if (game_step == 1) {
         dmaCopyVram(game_tiles + game_size / 2, banner_tile_vram + game_size / 4, game_size / 2);

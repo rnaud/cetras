@@ -12,6 +12,7 @@
 #include "cetras/core.h"
 #include <snes/hdma.h>
 #include "project.h"
+#include "cetras/title_boot.h"
 
 /* Sample ids loaded at boot (0 is the tone, 1..3 the score instruments). */
 #define SFX_BOOM 4
@@ -1221,9 +1222,7 @@ int main(void) {
 #ifdef BANNER_SIZE
     ct_banner_setup(ct_banner, BANNER_SIZE, ct_bannermap, ct_bannerpal, STREET_ADDR, STREETMAP_ADDR);
 #endif
-#ifdef TITLE_ITEMS /* scene.menu.title.items */
-    ct_title_setup(ct_titlerows, TITLE_ROW_BYTES, INTRO_ADDR + TITLE_OFFSET, TITLE_ACTIONS, TITLE_ITEMS);
-#endif
+    title_boot();
     show_title();
     ct_hud_setup(ct_labels, HUDMAP_ADDR + 130, PAGE_COUNT);
     ct_hud_map(hud);
@@ -1234,6 +1233,8 @@ int main(void) {
         step();
         music();
         render();
+        if (title)
+            ct_title_draw();
         ct_game_wait();
         commit_screen();
         ct_hud_map(hud); /* before kt_vblank's DMA: the restart frame fills VBlank */

@@ -90,6 +90,12 @@ static u16 vram_word(u16 addr) {
 /* Three choices of one word: the row without a save, then idle and lit. */
 static const u8 title_words[14] = {9, 0, 1, 0, 2, 0, 3, 0, 4, 0, 5, 0, 6, 0};
 
+/* The same with tall letters: none, START idle and lit, COOP idle and lit. */
+static const u8 tall_words[20] = {9, 0, 9, 0, 1, 0, 2, 0, 3, 0, 4, 0, 5, 0, 6, 0, 7, 0, 8, 0};
+static const u8 tall_tiles[4] = {0x11, 0x22, 0x33, 0x44};
+static const u8 tall_glow[24] = {1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2};
+static const u16 tall_sprite[2] = {8, 10};
+
 /* The menu's three words in VRAM, one nibble each. */
 static u16 title_shown(void) {
     ct_title_commit();
@@ -124,6 +130,41 @@ static void title_menu(void) {
     b |= session(KEY_START, 0, 0, 3) << 8;   /* CONTINUE */
     b |= title << 12;
     ct_user[13] = b;
+    /* Tall letters: two-high rows, tiles lent and given back; the sprite and glow. */
+    ct_title_letters(tall_tiles, 4, 0x7600, bg_map);
+    ct_title_glow(tall_glow);
+    ct_title_sprite(tall_sprite, 2, 0x30, 1, 40, 60);
+    ct_title_setup(tall_words, 2, 0x7400, CT_TITLE_START | (CT_TITLE_COOP << 4), 2);
+    title = 1;
+    ct_title_open(0);
+    title_shown();
+    a = (vram_word(0x7400) == 3) | ((vram_word(0x7420) == 4) << 1);     /* START lit */
+    a |= ((vram_word(0x7440) == 5) << 2) | ((vram_word(0x7460) == 6) << 3); /* COOP idle */
+    a |= (vram_word(0x7600) == 0x2211) << 4;
+    ct_title_leave();
+    a |= (vram_word(0x7600) == 0xaa99) << 5;
+    ct_title_open(0);                        /* back on the title: up again */
+    ct_title_commit();
+    a |= (vram_word(0x7600) == 0x2211) << 6;
+    session(KEY_DOWN, 0, 0, 3);
+    oam_update_flag = 0;
+    for (b = 0; b < 8; b++)
+        ct_title_draw();                     /* clock 8: second frame, 1 px down */
+    a |= (oamMemory[0] == 40) << 7;
+    a |= (oamMemory[1] == 60 + 16 + 1) << 8;
+    a |= (oamMemory[2] == 10) << 9;
+    a |= (oam_update_flag != 0) << 10;
+    ct_title_commit();                       /* second glow step, colours 5..7 */
+    REG_CGADD = 5;
+    b = REG_RDCGRAM;
+    b |= (u16)REG_RDCGRAM << 8;
+    a |= (b == 0x0202) << 11;
+    ct_user[14] = a;
+    ct_title_leave();
+    ct_title_letters(tall_tiles, 0, 0, bg_map);
+    ct_title_glow(0);
+    ct_title_sprite(tall_sprite, 0, 0, 0, 0, 0);
+    ct_oam_hide(0);
     ct_title_items = 0;
     pad_keys[0] = 0;
     ct_input_frame();
@@ -201,7 +242,6 @@ static void phase5(void) {
 
     ct_user[10] = aligned; /* measured at boot, before the first update */
     title_menu();
-    ct_user[14] = 0;
     ct_user[15] = 0;
     ct_user[3] = 5;
 }

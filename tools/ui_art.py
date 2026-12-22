@@ -227,8 +227,12 @@ def _item_box(cfg, given, scene):
         raise ValueError(f"{where}.items: continue needs scene.saves: true")
     cfg = dict(cfg, items=items, layout=given.get("layout", "frameless"))
     framed = cfg["layout"] == "panel"
-    w = max(len(i["label"]) for i in items) + 2  # the cursor and a space
-    h = 2 * len(items) - 1
+    tall = cfg.get("letters", "small") != "small"
+    if tall and framed:
+        raise ValueError(f"{where}: tall letters need the frameless layout")
+    # The cursor and a space; a sprite cursor stands outside the words.
+    w = max(len(i["label"]) for i in items) + cursor_columns(cfg) + (cfg.get("letters") == "italic")
+    h = 2 * len(items) - (0 if tall else 1)
     cfg["width"] = given.get("width", w + (4 if framed else 0))
     cfg["height"] = given.get("height", h + (4 if framed else 0))
     room, rows = (cfg["width"] - 2, cfg["height"] - 2) if framed else (cfg["width"], cfg["height"])
@@ -238,6 +242,17 @@ def _item_box(cfg, given, scene):
     if "y" not in given and cfg["position"] == "bottom":
         cfg["y"] = BANNER_ROWS + max(0, SCREEN_ROWS - BANNER_ROWS - cfg["height"]) // 2
     return cfg
+
+
+def cursor_columns(cfg):
+    """Map columns kept left of the words for the cursor."""
+    if isinstance(cfg.get("cursor"), dict):
+        return 0
+    return 3 if cfg.get("letters", "small") != "small" else 2
+
+
+SPRITE_SIZES = {"fighter": (16, 32), "kart": (16, 32), "platformer": (16, 32), "rpg": (16, 32),
+                "rungun": (8, 32), "shmup": (8, 32), "topdown": (8, 16)}  # oamInit() in each kit
 
 
 def title_items(game):
@@ -251,9 +266,31 @@ def title_items(game):
         raise ValueError(f"scene.menu.title: the {w}x{h} box at x={x0}, y={y0} leaves the 32x28 screen")
     framed = cfg["layout"] == "panel"
     items = cfg["items"]
-    width = max(len(i["label"]) for i in items) + 2
+    lead = cursor_columns(cfg)
+    width = max(len(i["label"]) for i in items) + lead + (cfg.get("letters") == "italic")
+    out = dict(x=x0 + (w - width) // 2, width=width, items=items, framed=framed, box=(x0, y0, w, h),
+               letters=cfg.get("letters", "small"), tall=cfg.get("letters", "small") != "small", colors=cfg.get("colors"), lit=PALETTES.index(
+                   cfg.get("selected", "accent")), sprite=None)
+    out["y"] = y0 + (h - (2 * len(items) - (0 if out["tall"] else 1))) // 2
+    if out["colors"] and "title_banner" not in game.get("art", {}):
+        raise ValueError("scene.menu.title.colors needs art.title_banner: without one the title keeps "
+                         "the HUD's palettes")
+    piece = cfg.get("cursor", "jewel")
+    if isinstance(piece, dict):
+        kit = next(k for k in SPRITE_SIZES if k in game["scene"])
+        if piece["size"] not in SPRITE_SIZES[kit]:
+            raise ValueError(f"scene.menu.title.cursor.size: the {kit} kit's sprites are "
+                             f"{' or '.join(map(str, SPRITE_SIZES[kit]))} pixels")
+        size = piece["size"]
+        mid = 8 if out["tall"] else 4  # the middle of a choice
+        out["sprite"] = dict(tiles=piece["tiles"], large=int(size == SPRITE_SIZES[kit][1]),
+                             attr=0x30 | piece.get("palette", 0) << 1 | (0x40 if piece.get("flip") else 0),
+                             x=8 * out["x"] - size - 2 + piece.get("dx", 0),
+                             y=8 * out["y"] + mid - size // 2 - 1 + piece.get("dy", 0))
+    if out["tall"]:
+        return out  # its rows come with the letters (tall_letters)
     blank = 0x2000 | 127 if framed else 0
-    tile, pal = CURSORS[cfg.get("cursor", "jewel")]
+    tile, pal = CURSORS[piece] if out["sprite"] is None else (0, 0)
     cursor = 0x2000 | (pal << 10) | (tile if framed else CURSOR_TILE)
     panel = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
 
@@ -268,14 +305,136 @@ def title_items(game):
 
     # Without a save, CONTINUE is left out; in a box, which keeps its size, it is greyed.
     saved = next((i["label"] for i in items if i["action"] == "continue"), "")
-    rows = [[blank, blank] + [cell(c, 3) if framed else blank for c in saved.ljust(width - 2)]]
-    lit = PALETTES.index(cfg.get("selected", "accent"))
+    rows = [[blank] * lead + [cell(c, 3) if framed else blank for c in saved.ljust(width - lead)]]
+    lit = out["lit"]
     for item in items:
-        text = item["label"].ljust(width - 2)
-        rows.append([blank, blank] + [cell(c, 1 - lit) for c in text])
-        rows.append([cursor, blank] + [cell(c, lit) for c in text])
-    return dict(x=x0 + (w - width) // 2, y=y0 + (h - (2 * len(items) - 1)) // 2, width=width,
-                items=items, framed=framed, box=(x0, y0, w, h), rows=np.array(rows, dtype="<u2"))
+        text = item["label"].ljust(width - lead)
+        rows.append([blank] * lead + [cell(c, 1 - lit) for c in text])
+        rows.append([cursor, blank][:lead] + [cell(c, lit) for c in text])
+    return dict(out, rows=np.array(rows, dtype="<u2"))
+
+
+def sheet_glyph(hud):
+    """glyph(n): tile n of a compiled 2bpp sheet as an 8x8 index grid."""
+    raw = np.frombuffer(hud, dtype=np.uint8).reshape(-1, 8, 2)
+    return lambda n: np.unpackbits(raw[n, :, :1], axis=1) | np.unpackbits(raw[n, :, 1:], axis=1) << 1
+
+
+def tall_glyph(ch, style):
+    """A 14x8 mask of `ch`: the bold 7x7 face doubled in height, one blank column to its right."""
+    import marquee
+    out = np.zeros((14, 8), bool)
+    if ch == " ":
+        return out
+    face = np.frombuffer(bytes.fromhex(marquee.FACE[ch]), dtype=np.uint8)
+    out[:, :7] = ((face[:, None] & (64 >> np.arange(7))) != 0).repeat(2, axis=0)
+    if style == "stencil":  # bridges through the bars at the top and bottom
+        for y in (0, 1, 12, 13):
+            if out[y, 1:6].all():
+                out[y, 3] = False
+    elif style == "serif":  # feet on every stroke that ends at the top or bottom, and thin bars
+        for y, inner in ((0, 1), (13, 12)):
+            row = out[y].copy()
+            if not row[1:6].all():
+                out[y, :7] |= np.pad(row, 1)[2:9] | np.pad(row, 1)[:7]
+            else:
+                out[inner, 2:5] = False
+    elif style == "round":  # the corners of each stroke, taken off
+        solid = out.copy()
+        for y, dy in ((0, 1), (13, -1)):
+            for x in range(7):
+                if solid[y, x] and (x == 0 or not solid[y, x - 1] or x == 6 or not solid[y, x + 1]):
+                    if solid[y, max(0, x - 1) : x + 2].sum() > 1:
+                        out[y, x] = False
+    return out
+
+
+TALL_FIRST, TALL_TILES = 128, 128  # BG3 tiles lent by the clear screen's map
+
+
+def tall_letters(info, glyph, cursor):
+    """(tiles, rows) of a menu in tall letters: 14 high, upper tone 3, lower tone 2, outline 1.
+    `glyph(n)` is a tile of the finished BG3 sheet, for a ui_frame cursor (drawn double size).
+    `rows` is as in title_items, each item two map rows high."""
+    lead = 0 if info["sprite"] else 3
+
+    def draw(mask):
+        """A 16-high strip from a 14-high mask: shaded, then outlined."""
+        solid = np.zeros((16, mask.shape[1]), bool)
+        solid[1:15] = mask
+        out = np.where(solid, np.where(np.arange(16)[:, None] < 8, 3, 2), 0).astype(np.uint8)
+        near = np.zeros_like(solid)
+        padded = np.pad(solid, 1)
+        for dy in range(3):
+            for dx in range(3):
+                near |= padded[dy : dy + 16, dx : dx + mask.shape[1]]
+        out[near & ~solid] = 1
+        return out
+
+    tiles, index = [np.zeros((8, 8), np.uint8)], {bytes(64): 0}
+
+    def cells(strip, pal):
+        """The strip's tiles as two rows of map words."""
+        words = np.zeros((2, strip.shape[1] // 8), dtype="<u2")
+        for r in range(2):
+            for c in range(words.shape[1]):
+                tile = strip[8 * r : 8 * r + 8, 8 * c : 8 * c + 8]
+                n = index.setdefault(tile.tobytes(), len(tiles))
+                if n == len(tiles):
+                    tiles.append(tile)
+                words[r, c] = 0x2000 | pal << 10 | TALL_FIRST + n if n else 0
+        return words
+
+    lit = info["lit"]
+    empty = np.zeros((2, info["width"]), dtype="<u2")
+    rows = [empty]
+    for item in info["items"]:
+        text = item["label"].ljust(info["width"] - lead)
+        mask = np.concatenate([tall_glyph(c, info["letters"]) for c in text], axis=1)
+        if info["letters"] == "italic":  # slant the whole line, so no letter is cut at its cell
+            mask = np.stack([np.pad(row, (3, 0))[3 - (13 - y) // 4 :][: len(row)]
+                             for y, row in enumerate(mask)])
+        strip = draw(mask)
+        idle, on = empty.copy(), empty.copy()
+        idle[:, lead:] = cells(strip, 1 - lit)
+        on[:, lead:] = cells(strip, lit)
+        if lead:
+            big = glyph(CURSORS[cursor][0]).repeat(2, axis=0).repeat(2, axis=1)
+            on[:, :2] = cells(np.where(big >= 2, big, 0), CURSORS[cursor][1])
+        rows += [idle, on]
+    if len(tiles) > TALL_TILES:
+        raise ValueError(f"scene.menu.title: tall letters need {len(tiles)} tiles; {TALL_TILES} are free. "
+                         "Use shorter labels")
+    return tiles, np.array(rows, dtype="<u2")
+
+
+def bgr(color):
+    r, g, b = (int(color[i : i + 2], 16) >> 3 for i in (0, 2, 4))
+    return r | g << 5 | b << 10
+
+
+def title_palette(info, base):
+    """BG3 colours 0..15 on the title: `base` with scene.menu.title.colors over the text and
+    accent palettes."""
+    out = list(base)
+    colors = info["colors"] or {}
+    for name, pal in (("idle", 1 - info["lit"]), ("lit", info["lit"])):
+        if name in colors:
+            out[4 * pal + 1 : 4 * pal + 4] = [bgr(c) for c in colors[name]]
+    return out
+
+
+def title_glow(info):
+    """Four steps of the lit palette, lit to glow and back, or None."""
+    colors = info["colors"] or {}
+    if "glow" not in colors:
+        return None
+    if "lit" not in colors or info["lit"] != 1:
+        raise ValueError("scene.menu.title.colors.glow needs lit, and selected left at accent")
+    mix = lambda a, b, t: "".join(f"{(int(a[i:i+2], 16) * (2 - t) + int(b[i:i+2], 16) * t) // 2:02x}"
+                                  for i in (0, 2, 4))
+    return np.array([[bgr(mix(a, b, t)) for a, b in zip(colors["lit"], colors["glow"])]
+                     for t in (0, 1, 2, 1)], dtype="<u2")
 
 
 def title_declarations(game):
@@ -288,6 +447,18 @@ def title_declarations(game):
     yield f"#define TITLE_ACTIONS {actions}"
     yield f"#define TITLE_ROW_BYTES {2 * info['width']}"
     yield f"#define TITLE_OFFSET {32 * info['y'] + info['x']}"
+    if info["tall"]:
+        yield "#define TITLE_LETTERS 1"
+    if title_glow(info) is not None:
+        yield "#define TITLE_GLOW 1"
+    s = info["sprite"]
+    if s:
+        yield f"#define TITLE_SPRITE_FRAMES {len(s['tiles'])}"
+        yield f"#define TITLE_SPRITE_TILES {', '.join(map(str, s['tiles']))}"
+        yield f"#define TITLE_SPRITE_ATTR {s['attr']}"
+        yield f"#define TITLE_SPRITE_LARGE {s['large']}"
+        yield f"#define TITLE_SPRITE_X ({s['x']})"
+        yield f"#define TITLE_SPRITE_Y ({s['y']})"
 
 
 def cut_cursor(glyph, piece):

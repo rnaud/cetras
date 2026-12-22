@@ -11,6 +11,7 @@
  * file needs comes from core. */
 #include "cetras/core.h"
 #include "project.h"
+#include "cetras/title_boot.h"
 
 /* Kit settings (scene.topdown in game.json); defaults are the values used before they became data. */
 #ifndef TD_HEARTS
@@ -1315,9 +1316,7 @@ int main(void) {
     ct_banner_setup(ct_banner, BANNER_SIZE, ct_bannermap, ct_bannerpal, STREET_ADDR, STREETMAP_ADDR);
     ct_banner_game(ct_street, STREET_SIZE, ct_streetmap, STREETMAP_SIZE);
 #endif
-#ifdef TITLE_ITEMS /* scene.menu.title.items */
-    ct_title_setup(ct_titlerows, TITLE_ROW_BYTES, INTRO_ADDR + TITLE_OFFSET, TITLE_ACTIONS, TITLE_ITEMS);
-#endif
+    title_boot();
     show_title();
     ct_hud_setup(ct_labels, HUDMAP_ADDR + 130, PAGE_COUNT);
     ct_hud_map(hud);
@@ -1333,6 +1332,8 @@ int main(void) {
         step();
         music();
         render();
+        if (title)
+            ct_title_draw();
         ct_game_wait();
         commit_screen();
         td_vblank();

@@ -283,7 +283,7 @@ a build error that gives the count; the PNG route merges tiles instead.
 
 | Key | Size | Palette bands (BG palette) | Tile budget |
 | --- | --- | --- | --- |
-| `art.title_banner` | 256×112 | per tile: the layer frame `banner1`..`banner7` it is drawn in (BG palettes 1-7); a one-frame sheet is all `banner1` | 448 tiles, all stored (no deduplication) |
+| `art.title_banner` | 256×112 or 256×224 | per tile: the layer frame `banner1`..`banner7` it is drawn in (BG palettes 1-7); a one-frame sheet is all `banner1` | 256×112: 448 tiles, all stored. 256×224: 639 different tiles, mirrored ones counted once |
 | `art.horizon`, `scene.kart.tracks[i].horizon` | 256×48, 128×48 (mirrored to 256) or 256×80 | `horizon` (4), all rows | 125 unique, H-flips shared |
 | fighter `scene.fighter.stages[i].bg` | 256×224 | `top` rows 0-63 (2), `middle` 64-143 (3), `bottom` 144-223 (4) | 510 unique in all; each band stores its own, H-flips shared |
 | `art.rpg_battle_bg` | 256×144 | `top` rows 0-47 (5), `middle` 48-95 (6), `bottom` 96-143 (7) | 254 unique; a tile repeated in the same band is stored once, no flips |
@@ -364,8 +364,8 @@ project. The generic scene runtime keeps the full scene schema.
 ### 2.1 `art.title_banner` (optional)
 
 - Converter: `marquee.banner` (`tools/marquee.py`), called from `compile_art`. `<name>.pixels.json` is packed exactly (§0.1, full-screen pictures); otherwise the PNG route below.
-- **PNG route.** Any input size is resized to **256×112** with LANCZOS, ignoring the aspect ratio (`tools/marquee.py:133`). There is no transparency.
-- The banner is 448 tiles of 8×8, with no tile deduplication. Each tile is assigned to one of **7 palettes of 15 colours**. Assignment uses four rounds of median-cut refinement (`tools/marquee.py:136-150`), so the banner has at most 105 colours. Palette 0 is replaced by the HUD palette when `scene.hud_frame` is on (`tools/art.py:2964`).
+- **PNG route.** A PNG of exactly **256×224** fills the title screen and keeps its size. Any other size is resized to **256×112**, the top half, with LANCZOS, ignoring the aspect ratio (`banner_indexed` in `tools/marquee.py`). There is no transparency.
+- 256×112 is 448 tiles of 8×8, all stored. 256×224 is 896 cells, but video memory holds 639 different tiles: `share_tiles` merges the most alike ones first, mirrored or not, so leave flat, calm areas in the painting. Each tile is assigned to one of **7 palettes of 15 colours** by rounds of median-cut refinement, so the banner has at most 105 colours. Palette 0 is replaced by the HUD palette when `scene.hud_frame` is on (`tools/art.py:2964`).
 - **Missing key:** the kit builds a plain title (every kit checks `#ifdef BANNER_SIZE`, e.g. `kits/platformer/platformer.c:1060`). **Key present but neither file there:** the build stops and names both files.
 - **Exact pixels:** use `<name>.pixels.json` (§0.1). `./cetras art quantize --key title_banner` writes the PNG route's result as layers to start from.
 
@@ -493,11 +493,15 @@ Both sheets may be one whole-grid frame (empty cells are left out) or one frame 
 | --- | --- | --- |
 | `items` | 1 to 3 choices, top to bottom, each `{"action", "label"}`. `start`: a new game. `coop`: a new game with player 2 in (the rival in a fighter). `continue`: the save; it needs `scene.saves` | labels `1 PLAYER`, `2 PLAYERS`, `CONTINUE` |
 | `layout` | `frameless` (letters straight over the picture) or `panel` (a framed box, for a busy background) | `frameless` |
-| `cursor` | the `ui_frame` piece beside the choice: `jewel` or `bullet`. Frameless menus cut away the `fill` colour around it | `jewel` |
+| `cursor` | the `ui_frame` piece beside the choice, `jewel` or `bullet` (frameless menus cut away the `fill` colour around it), or one of the game's own sprites: `{"tiles", "size", "palette", "flip", "dx", "dy"}`. `tiles` are the first tiles of 1 to 4 animation frames in the sprite sheet, `size` one of the kit's two sprite sizes. It bobs and moves with the choice | `jewel` |
+| `letters` | `small` (the 8×8 `ui_font`) or bold letters 16 pixels high, shaded and outlined: `block`, `stencil`, `serif`, `italic`, `round`. Frameless only | `small` |
+| `colors` | the title's own menu colours, over a banner: `idle` and `lit` (outline, lower tone, upper tone) and `glow`, which `lit` pulses toward | the HUD's palettes |
 | `selected` | the palette of the choice under the cursor, `accent` or `text`; the others use the other one. Pick the brighter | `accent` |
 | `position`, `x`, `y`, `width`, `height` | as below | sized to the words, centred in rows 14-27 |
 
 Up, Down and Select move the cursor; Start, A or B chooses. Without a save CONTINUE is hidden (greyed in a `panel`); with one the cursor starts on it. The menu works without a title banner too: the build then writes the game's `title` on row 5. Games that use it: all seven showcase games and the starters. To drive it from your own C, see `core/README.md`, "Title menu".
+
+**Give it the game's personality.** Few words should not mean an empty screen. Paint the title over the whole screen (a 256×224 `title_banner`, §2.1), leave a calm spot in the painting for the choices (`x`, `y`), and pick letters, colours and a sprite cursor that belong to that game.
 
 Without `items` the title is a list of text lines and a PRESS START prompt over `art.title_banner` (it needs a banner; the banner fills rows 0-13):
 

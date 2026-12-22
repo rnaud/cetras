@@ -787,7 +787,8 @@ def overlay(game, proceed=None, root=None):
             hud_style=hud_style,
             ui_frame=ui_frame,
             ui_font=ui_font,
-            cursor=menu_title.get("cursor", "jewel") if choices is not None and not choices["framed"] else None,
+            cursor=menu_title.get("cursor", "jewel") if choices is not None and not (
+                choices["framed"] or choices["tall"] or choices["sprite"]) else None,
         )
         title = game["title"].split()[0][:10]
         panel_chars = PANEL_CHARS
@@ -1075,6 +1076,8 @@ def overlay(game, proceed=None, root=None):
             if choices is not None:
                 if not has_banner:  # spell the name where the banner would be
                     line(5, game["title"], pal=1)
+                if choices["tall"]:  # the kit writes the rows and their letters at boot
+                    return words(grid)
                 if choices["framed"]:
                     plaque(*choices["box"])
                 for i in range(len(choices["items"])):  # as at boot, the cursor on the first
@@ -2110,7 +2113,19 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False,
     import ui_art
     choices = ui_art.title_items(game)
     if choices is not None:
-        blobs["titlerows"] = choices["rows"].tobytes()
+        if choices["tall"]:
+            menu_title, _ = ui_art.menu(game)
+            letters, rows = ui_art.tall_letters(choices, ui_art.sheet_glyph(blobs["hud"]),
+                                                menu_title.get("cursor", "jewel"))
+            sheet = np.zeros((ui_art.TALL_TILES, 8, 8), dtype=np.uint8)
+            sheet[: len(letters)] = letters
+            blobs["titleletters"] = tiles(sheet.reshape(-1, 8), 2)
+            blobs["titlerows"] = rows.tobytes()
+        else:
+            blobs["titlerows"] = choices["rows"].tobytes()
+        glow = ui_art.title_glow(choices)
+        if glow is not None:
+            blobs["titleglow"] = glow.tobytes()
     # Change only the grade and postcard rows when a player finishes.
     blobs["resultrows"] = (
         blobs["clearmap"][7 * 64 : 12 * 64] + perfect[7 * 64 : 12 * 64]
@@ -3360,6 +3375,9 @@ def compile_art(game, root, proceed=None, *, traffic_layer=None, couriers=False,
             # Preserve our 3-tone metallic BG3 HUD palettes (0..15) on the title menu plaque!
             bpal = np.frombuffer(b["bannerpal"], dtype="<u2").copy()
             bpal[:16] = colors[:16]
+            choices = ui_art.title_items(game)
+            if choices is not None:
+                bpal[:16] = ui_art.title_palette(choices, bpal[:16])
             b["bannerpal"] = words(bpal)
         blobs.update(b)
     blobs["actors"] = tiles(obj)
